@@ -249,7 +249,7 @@ public final class PdbRuntime
 
     private List<Object> field(FbsNode node, String name)
     {
-        return readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_.execute(schema, node, name);
+        return org.finos.legend.pure.platform.java.runtime.PureValues.list(readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_.execute(schema, node, name));
     }
 
     /** A section of the archive, read as the FlatBuffers table `table`. */

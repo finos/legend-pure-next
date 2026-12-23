@@ -183,7 +183,7 @@ function platform::extensions::language::java::translation::platform::platformVa
                    && ($raw->toOne()->instanceOf(Class) || $raw->toOne()->instanceOf(Enumeration)), | javaClass($raw->toOne()->cast(@platform::pure::metamodel::PackageableElement)->platformTypeName($javaRoot)),
                                        | javaObject())))))))));
    if ($m->holdsManyValues() || !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity),
-      | javaParameterizedType(javaClass('java.util.List'), [$one]),
+      | platform::extensions::language::java::translation::javaIterable($one),
       | $one);
 }
 
@@ -336,6 +336,7 @@ function platform::extensions::language::java::translation::platform::platformIm
 {
    // A Pure Pair is a Map.Entry in translated code (pairCoder): ^Pair(...) builds
    // a PairImpl, which is one too, so both fit a Pair-typed property.
+   let fields = $conv->platform::extensions::language::java::translation::platform::hasPropertyFields();
    let entry = if ($cls == platform::pure::functions::collection::Pair, | [javaClass('java.util.Map.Entry')], | []->cast(@platform::extensions::language::java::metamodel::Type));
    let base = $entry->fold({e, c | $c->implements($e)},
                  javaClass(['public', 'final'], $cls->platformTypeName($javaRoot) + 'Impl')
@@ -351,14 +352,25 @@ function platform::extensions::language::java::translation::platform::platformIm
       let implType = javaClass($cls->platformTypeName($javaRoot) + 'Impl');
       let self = j_this($implType);
       let value = j_variable(javaObject(), 'v');
-      let body = if ($type->typeToString()->startsWith('java.util.List'), | j_return($self->j_invoke('many', [j_string($name)], $type)),
+      let many  = $type->platform::extensions::language::java::translation::isCollectionType();
+      // With fields (propertyField), a read is the field first, the read by name (decoding, default) only when the
+      // field holds nothing: LazyObject.one(field, name) / many(field, name).
+      let field = if ($fields, | $self->j_field($name->propertyFieldName(), if ($many, | javaList(javaObject()), | javaObject())), | []);
+      let body = if ($many, | j_return($self->j_invoke('many', $field->concatenate(j_string($name)), $type)),
                  |if ($raw->isNotEmpty() && $raw->toOne()->instanceOf(Enumeration) && $type != javaObject(),
                     // Read from a PDB an enum value is its name; set at run time, the constant.
-                    | [j_declare(javaObject(), 'v', $self->j_invoke('one', [j_string($name)], javaObject())),
+                    | [j_declare(javaObject(), 'v', $self->j_invoke('one', $field->concatenate(j_string($name)), javaObject())),
                        j_return(j_conditional(j_or(j_eq($value, j_null()), j_instanceof($value, $type)),
                                               $value->j_castWithoutChecks($type),
                                               j_invoke($type, 'valueOf', [$value->j_castWithoutChecks(javaString())], $type)))],
-                    | j_return($self->j_invoke('one', [j_string($name)], javaObject())->j_castWithoutChecks($type))));
+                    | j_return($self->j_invoke('one', $field->concatenate(j_string($name)), javaObject())->j_castWithoutChecks($type))));
+      let setByName = j_expressionStatement($self->j_invoke('set', [j_string($name), j_variable(javaObject(), 'value')], javaVoid()));
+      // One plain value for a to-one property is stored in the field as it is. Not the classifier: `set` checks it.
+      let setter = if ($fields && !$many && $name != 'classifierGenericType',
+                      | j_if($self->j_invoke('storesInField', [j_string($name), j_variable(javaObject(), 'value')], javaBoolean()),
+                             j_expressionStatement(j_assign($field->toOne(), j_variable(javaObject(), 'value'))),
+                             $setByName),
+                      | $setByName);
       // A pointer stands in for an element it has not been resolved to, so a
       // read of a slot it only inherits is a caller that skipped resolution:
       // guard it here, in the 28 pointer impls, rather than in LazyObject's
@@ -369,7 +381,7 @@ function platform::extensions::language::java::translation::platform::platformIm
                        | $body);
       $c->addMethod(javaMethod(['public'], $type, $name->getterName(), [], $guarded))
         ->addMethod(javaMethod(['public'], $implType, '_' + $name, [j_parameter(javaObject(), 'value')],
-             [j_expressionStatement($self->j_invoke('set', [j_string($name), j_variable(javaObject(), 'value')], javaVoid())), j_return($self)]))
+             [$setter, j_return($self)]))
         ->addMethod(javaMethod(['public'], $implType, '_' + $name + '_add', [j_parameter(javaObject(), 'value')],
              [j_expressionStatement($self->j_invoke('add', [j_string($name), j_variable(javaObject(), 'value')], javaVoid())), j_return($self)]));
    }, $conv->platform::extensions::language::java::translation::platformQualifiedPropertyMethods($cls, $javaRoot, true)->fold({m, c | $c->addMethod($m)},
@@ -377,7 +389,69 @@ function platform::extensions::language::java::translation::platform::platformIm
             j_return(j_this(javaClass($cls->platformTypeName($javaRoot) + 'Impl'))->j_invoke('copyInto', [j_new(javaClass($cls->platformTypeName($javaRoot) + 'Impl'), [])], javaClass($cls->platformTypeName($javaRoot) + 'Impl')))))))
       ->withAssociationFinish($cls, $javaRoot, $conv)
       ->platform::extensions::language::java::translation::platform::withKeyEquality($cls, $conv)
-      ->withPureToString($cls);
+      ->withPureToString($cls)
+      ->withPropertyFields($cls, $javaRoot, $fields);
+}
+
+// True when the host's LazyObject holds a property in a field of the generated class (the Java platform's: see
+// "WHERE A PROPERTY IS HELD" there). Another host (Truffle, which has its own LazyObject) keeps reads by name.
+function <<access.private>> platform::extensions::language::java::translation::platform::hasPropertyFields(conv: platform::extensions::language::java::translation::Conventions[1]): Boolean[1]
+{
+   $conv.pdbPackage == platform::extensions::language::java::translation::defaultPdbPackage(platform::extensions::language::java::translation::defaultPlatformPackage());
+}
+
+// The field of a property. `__f_` keeps it out of the way of anything a qualified property's body names.
+function <<access.private>> platform::extensions::language::java::translation::platform::propertyFieldName(propertyName: String[1]): String[1]
+{
+   '__f_' + $propertyName->getterName();
+}
+
+// One field for each property, and the four methods through which LazyObject reads and writes them by NAME
+// (__heldField, __holdField, __heldFieldNames, __copyFieldsInto): reflection, decoding, defaults and copies then work on
+// the same fields the getters read. A to-many property's field is its list; a to-one property's, the value itself
+// (LazyObject.NONE for "holds the empty collection").
+function <<access.private>> platform::extensions::language::java::translation::platform::withPropertyFields(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], fields: Boolean[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   if (!$fields, | $impl, | $impl->withPropertyFields($cls, $javaRoot));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::platform::withPropertyFields(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   let implType = javaClass($cls->platformTypeName($javaRoot) + 'Impl');
+   let self     = j_this($implType);
+   let lazy     = $impl.superType->toOne()->cast(@platform::extensions::language::java::metamodel::Class);
+   let listType = javaList(javaObject());
+   let props    = $cls->allPlatformProperties();
+   let names    = $props->map(p | $p.name->toOne());
+   let manys    = $props->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot)->platform::extensions::language::java::translation::isCollectionType());
+   let slots    = range($props->size());
+   let type     = {i: Integer[1] | if ($manys->at($i), | $listType, | javaObject())};
+   let field    = {i: Integer[1] | $self->j_field($names->at($i)->propertyFieldName(), $type->eval($i))};
+   let property = j_parameter(javaString(), 'property');
+   let held     = j_parameter($listType, 'held');
+   let collect  = j_parameter(javaClass('java.util.Collection'), 'names');
+   let target   = j_parameter($lazy, 'target');
+   let copy     = j_variable($implType, 'copy');
+   let heldCases = $slots->map(i | pair(j_string($names->at($i)),
+                      j_return(if ($manys->at($i), | $field->eval($i), | j_invoke($lazy, 'heldOne', [$field->eval($i)], $listType)))));
+   let holdCases = $slots->map(i | pair(j_string($names->at($i)),
+                      j_block([j_expressionStatement(j_assign($field->eval($i), if ($manys->at($i), | $held, | j_invoke($lazy, 'asOne', [$held], javaObject())))),
+                               j_return(j_ne($field->eval($i), j_null()))])));
+   $slots->fold({i, c | $c->addField(javaField(['private'], $type->eval($i), $names->at($i)->propertyFieldName()))}, $impl)
+      ->addMethod(javaMethod(['protected'], $listType, '__heldField', [$property],
+           [j_switch($property, $heldCases, j_return(j_null()))]))
+      ->addMethod(javaMethod(['protected'], javaBoolean(), '__holdField', [$property, $held],
+           [j_switch($property, $holdCases, j_return(j_false()))]))
+      ->addMethod(javaMethod(['protected'], javaVoid(), '__heldFieldNames', [$collect],
+           $slots->map(i | j_if(j_ne($field->eval($i), j_null()), j_expressionStatement($collect->j_invoke('add', [j_string($names->at($i))], javaBoolean()))))))
+      ->addMethod(javaMethod(['protected'], javaVoid(), '__copyFieldsInto', [$target],
+           j_declare($copy, $target->j_castWithoutChecks($implType))
+              ->concatenate($slots->map(i |
+                 let to = $copy->j_field($names->at($i)->propertyFieldName(), $type->eval($i));
+                 if ($manys->at($i),
+                    | [j_expressionStatement(j_assign($field->eval($i), j_invoke($lazy, 'readOnly', [$field->eval($i)], $listType))),
+                       j_expressionStatement(j_assign($to, $field->eval($i)))],
+                    | j_expressionStatement(j_assign($to, $field->eval($i))));))));
 }
 
 // `<Class>Value`: the interface of `cls` answered by ANOTHER object, the one `_ast()` gives. Every method of the
@@ -518,14 +592,14 @@ function platform::extensions::language::java::translation::platform::platformEn
    let immutableLists = j_field(javaClass('org.eclipse.collections.api.factory.Lists'), 'immutable',
                                 javaClass('org.eclipse.collections.api.factory.list.ImmutableListFactory'));
    let constants = $names->map(n | javaField(['public', 'static', 'final'], $type, $n->safeJavaName(), j_new($type, [j_string($n)])));
-   let values    = javaField(['private', 'static', 'final'], javaList($type), '$VALUES',
+   let values    = javaField(['private', 'static', 'final'], platform::extensions::language::java::translation::javaIterable($type), '$VALUES',
                              $immutableLists->j_invoke('with', $names->map(n | j_field($type, $n->safeJavaName(), $type)), javaClass('org.eclipse.collections.api.list.ImmutableList'))
-                                            ->j_invoke('castToList', [], javaList($type)));
+                                            ->j_castWithoutChecks(platform::extensions::language::java::translation::javaIterable($type)));
    javaClass(['public', 'final'], $e->platformTypeName($javaRoot))
       ->implements(javaClass($conv->platform::extensions::language::java::translation::pdbClass('PureEnumConstant')))
       ->addFields($constants->concatenate($values)->concatenate(javaField(['private', 'final'], javaString(), '$name')))
       ->addConstructor(javaConstructor(['private'], [javaParam(javaString(), '$name')], 'this.$name = $name;'))
-      ->addMethod(javaMethod(['public', 'static'], javaList($type), 'values', [], j_return(j_field($type, '$VALUES', javaList($type)))))
+      ->addMethod(javaMethod(['public', 'static'], platform::extensions::language::java::translation::javaIterable($type), 'values', [], j_return(j_field($type, '$VALUES', platform::extensions::language::java::translation::javaIterable($type)))))
       ->addMethod(javaMethod(['public', 'static'], $type, 'valueOf', [javaParam(javaString(), '$name')],
                              'for (' + $type->typeToString() + ' $v : $VALUES)\n{\n    if ($v.$name.equals($name))\n    {\n        return $v;\n    }\n}\n'
                              + 'throw new IllegalArgumentException("No value " + $name + " in ' + $e->elementToPath() + '");'))

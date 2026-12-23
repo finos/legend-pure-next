@@ -68,6 +68,11 @@ Class platform::extensions::language::java::translation::Conventions
    updatableInPlaceFlags   : Pair<String, String>[*];
    // The next lambda translated is handed each element of a list that alone holds it (elementsUpdatableInPlace).
    elementParameterUpdatableInPlace : Boolean[0..1];
+   // The `let`s in scope bound to a lazy value (see LAZY LETS): `lazyOnceVariables` hold one that computes each of
+   // its values once and keeps it (read as a list anywhere, as a source by the operations that take one);
+   // `lazyPlainVariables` hold a bare lazy iterable, read by exactly one operation, as its source.
+   lazyOnceVariables  : String[*];
+   lazyPlainVariables : String[*];
    // The lambdas written out as the argument of a call that only CALLS them (map, filter, fold, match, ...): nothing
    // can read such a lambda as a value, so it is emitted as a plain Java lambda, without its metadata (withLambdaMetadata).
    calledOnlyLambdas : LambdaFunction<platform::pure::metamodel::type::Any>[*];
@@ -830,7 +835,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::toOneWithMessage(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
 {
    $conv->runtimeCall('PureCollections', 'toOne',
-      [$conv->translateAsList($fe.parametersValues->at(0)),
+      [$conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail()),
        j_lambda([], $conv->translateExpression($fe.parametersValues->at(1))->toObjectCode())->j_castWithoutChecks(javaSupplier(javaObject()))], javaObject())
       ->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed());
 }
@@ -870,18 +875,12 @@ function <<access.private>> platform::extensions::language::java::translation::t
 // PureCollections call returning a fresh list.
 function <<access.private>> platform::extensions::language::java::translation::takeCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
-   assert($fe.parametersValues->size() == 2, | 'takeCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   // A negative count takes nothing (PureCollections.take clamps it).
-   $conv->runtimeCall('PureCollections', 'take',
-      [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong())], javaList());
+   $conv->lazyStageCode($fe, 'take')->j_invoke('toList', [], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::dropCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
-   assert($fe.parametersValues->size() == 2, | 'dropCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   // A negative count drops nothing (PureCollections.drop clamps it).
-   $conv->runtimeCall('PureCollections', 'drop',
-      [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong())], javaList());
+   $conv->lazyStageCode($fe, 'drop')->j_invoke('toList', [], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
 // map's second arg is an AtomicValue holding a LambdaFunction; the scalar
@@ -907,22 +906,302 @@ function <<access.private>> platform::extensions::language::java::translation::a
            j_block([j_return(
               j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke',
                  [$f->toObjectCode(),
-                  newPureList([j_variable(javaObject(), 'pureFnArg')], javaList())],
+                  newPureList([j_variable(javaObject(), 'pureFnArg')], javaPureList())],
                  javaObject()))]))
            ->j_castWithoutChecks(javaClass('java.util.function.Function')));
+}
+
+// The function a `map` applies, as a java.util.function.Function.
+function <<access.private>> platform::extensions::language::java::translation::mapFunctionValue(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
+{
+   let fnArg = $fe.parametersValues->at(1);
+   $conv->platform::extensions::language::java::translation::asJavaFunctionValue(
+      ^$conv(elementParameterUpdatableInPlace = $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace() && $fnArg->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))->callingOnly($fnArg)->translateExpression($fnArg),
+      $fnArg->instanceOf(platform::pure::metamodel::valuespecification::VariableExpression));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LAZY SOURCES. `xs->filter(p)->map(f)->fold(g, i)` builds no list: `filter` and `map` there are Eclipse Collections
+// lazy iterables (asLazy().select / collect / flatCollect), each value going through the whole chain before the
+// next is read, and a consumer that stops early (exists, find, isEmpty, head) stops the chain with it.
+//
+// A lazy iterable exists only as the SOURCE of the operation written around it, which reads it then and there:
+// translateAsSource is the one place that makes one, and only the coders of operations that read their collection
+// once, in order, call it. So it is never bound to a variable, stored, returned or passed on — every other use of a
+// `map` or a `filter` is the list it always was (mapCoder, filterCoder). That is what keeps it correct beside
+// collections updated in place (pure/specification/IN_PLACE_UPDATE_ANALYSIS.md): the compiler may let a list be changed in place
+// as soon as nothing else will read it, and a lazy view of it still to be read would see the change.
+// For the same reason `others` — the operation's other arguments, evaluated after the source is made and before it is
+// read — must not name a variable the source reads: one of them could be that update in place. Lambdas written there
+// are left out: they are called repeatedly, which rules out an update in place of anything outside them.
+// ---------------------------------------------------------------------------------------------------------------
+function <<access.private>> platform::extensions::language::java::translation::translateAsSource(conv: Conventions[1], vs: ValueSpecification[1], others: ValueSpecification[*]): Code[1]
+{
+   let lazy = $vs->platform::extensions::language::java::translation::lazyStageOf()->isNotEmpty()
+                 && $vs->platform::extensions::language::java::translation::variablesRead()->forAll(v | !$others->map(o | $o->platform::extensions::language::java::translation::variablesRead())->contains($v));
+   if ($conv->isLazyVariable($vs), | $conv->lazyVariable($vs->cast(@VariableExpression)),
+   |if ($lazy, | $conv->translateLazyStage($vs->cast(@FunctionExpression)),
+   | $conv->translateAsIterable($vs)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LAZY LETS. `let ys = $xs->filter(p)->map(f);` binds the lazy value, not a list. Two kinds:
+//  - read by exactly one operation, as its source (`$ys->fold(...)`): the bare lazy iterable, fused into that read;
+//  - anything else: one that computes each of its values ONCE and keeps it (PureCollections.lazyOnce), so a second
+//    read, or a read in a lambda run repeatedly, neither computes a value again nor gives another instance for it.
+//    A source read (`$ys->head()`, `$ys->exists(...)`) computes only as far as it reads; any other read is given
+//    the whole of it as a list (PureCollections.forced).
+// What stops a `let` being lazy (lazyLetKind):
+//  - its value makes a call marked as a side effect (lazyStageOf): when that runs can be seen;
+//  - it is never read: a function it calls may hold such a call (a check of every value), which is not looked into;
+//  - every read of it always happens and needs all of it (none is a source, none is in a branch or a lambda): being
+//    lazy would compute the same list at the first of them, through one more object;
+//  - a later lambda that may be kept reads it (one not written straight into a call that runs it before returning):
+//    the lazy value would outlive this body, and what it reads;
+//  - a variable its value reads — in its lambdas too, they run when it is read — has a later use marked updatable in
+//    place (pure/specification/IN_PLACE_UPDATE_ANALYSIS.md): the value would be read after that change. An unmarked later use
+//    changes nothing, and an alias made before a last use is shared, never marked: the marks on the variables it
+//    reads are all there is to look at.
+// What a lazy value changes: its lambdas run when it is read, and only for the values read.
+// ---------------------------------------------------------------------------------------------------------------
+function <<access.private>> platform::extensions::language::java::translation::lazyLetKind(conv: Conventions[1], vs: ValueSpecification[1], rest: ValueSpecification[*]): String[0..1]
+{
+   let name  = $vs->platform::extensions::language::java::translation::letBoundName();
+   let value = $vs->match([fe: FunctionExpression[1] | $fe.parametersValues->last(), x: ValueSpecification[1] | []]);
+   if ($name->isEmpty() || $value->isEmpty() || $value->toOne()->platform::extensions::language::java::translation::lazyStageOf()->isEmpty()
+          || !$conv->letVariableType($value->toOne())->isCollectionType(),
+      | [],
+      | $rest->platform::extensions::language::java::translation::lazyLetKindFor($name->toOne(), $value->toOne()));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::lazyLetKindFor(rest: ValueSpecification[*], name: String[1], value: ValueSpecification[1]): String[0..1]
+{
+   let later  = $rest->map(e | $e->platform::extensions::language::java::translation::variableUses());
+   let reads  = $later->filter(v | $v.name == $name);
+   let kept   = $rest->map(e | $e->platform::extensions::language::java::translation::variableUsesInKeptLambdas())->filter(v | $v.name == $name);
+   let roots  = $value->platform::extensions::language::java::translation::variableUses()->map(v | $v.name);
+   let unsafe = $later->filter(v | $roots->contains($v.name) && (($v.updatableInPlace == true) || $v.updatableInPlaceIfParameter->isNotEmpty()));
+   let asSource = $rest->map(e | $e->platform::extensions::language::java::translation::sourceReadsOf($name))->size();
+   // Reads that always happen, and need all of it: the statements' own, outside any lambda (a branch of an `if`
+   // is one) and not as a source.
+   let always   = $rest->map(e | $e->platform::extensions::language::java::translation::variablesRead())->filter(n | $n == $name)->size() - $asSource;
+   if ($reads->isEmpty() || $kept->isNotEmpty() || $unsafe->isNotEmpty() || ($always == $reads->size()), | [],
+   |if (($reads->size() == 1) && ($asSource == 1), | 'plain',
+   | 'once'));
+}
+
+// Every use of a variable in an expression, the lambdas written in it included.
+function <<access.private>> platform::extensions::language::java::translation::variableUses(vs: ValueSpecification[1]): VariableExpression[*]
+{
+   $vs->match([
+      v: VariableExpression[1]  | $v,
+      fe: FunctionExpression[1] | $fe.parametersValues->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(a | $a->platform::extensions::language::java::translation::variableUses()),
+      av: AtomicValue[1]        | $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l | $l->cast(@LambdaFunction<Any>).expressionSequence->map(e | $e->platform::extensions::language::java::translation::variableUses())),
+      c: Collection[1]          | $c.values->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(a | $a->platform::extensions::language::java::translation::variableUses()),
+      x: ValueSpecification[1]  | []->cast(@VariableExpression)
+   ]);
+}
+
+// The uses of a variable inside a lambda that may be kept: any lambda but one written straight into a call of a
+// function known to run it before returning (runsItsLambdas).
+function <<access.private>> platform::extensions::language::java::translation::variableUsesInKeptLambdas(vs: ValueSpecification[1]): VariableExpression[*]
+{
+   $vs->match([
+      fe: FunctionExpression[1] | $fe.parametersValues->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)
+                                     ->map(a | if ($fe->platform::extensions::language::java::translation::runsItsLambdas() && $a->instanceOf(AtomicValue),
+                                                  | $a->cast(@AtomicValue)->platform::extensions::language::java::translation::variableUsesInKeptLambdasOfBodies(),
+                                                  | $a->platform::extensions::language::java::translation::variableUsesInKeptLambdas())),
+      av: AtomicValue[1]        | $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l | $l->cast(@LambdaFunction<Any>).expressionSequence->map(e | $e->platform::extensions::language::java::translation::variableUses())),
+      c: Collection[1]          | $c.values->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(a | $a->platform::extensions::language::java::translation::variableUsesInKeptLambdas()),
+      x: ValueSpecification[1]  | []->cast(@VariableExpression)
+   ]);
+}
+
+// The same inside the bodies of lambdas that are themselves run, not kept.
+function <<access.private>> platform::extensions::language::java::translation::variableUsesInKeptLambdasOfBodies(av: AtomicValue[1]): VariableExpression[*]
+{
+   $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l | $l->cast(@LambdaFunction<Any>).expressionSequence->map(e | $e->platform::extensions::language::java::translation::variableUsesInKeptLambdas()));
+}
+
+// A call that runs the lambdas written as its arguments before it returns, and keeps none.
+function <<access.private>> platform::extensions::language::java::translation::runsItsLambdas(fe: FunctionExpression[1]): Boolean[1]
+{
+   $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::function::NativeFunction))
+      && ['if', 'match', 'map', 'filter', 'fold', 'exists', 'forAll', 'find']->contains($fe.functionName);
+}
+
+// The operations in `vs`, outside its lambdas, that read the variable `name` as their source.
+function <<access.private>> platform::extensions::language::java::translation::sourceReadsOf(vs: ValueSpecification[1], name: String[1]): FunctionExpression[*]
+{
+   $vs->match([
+      fe: FunctionExpression[1] | $fe->filter(f | $f->platform::extensions::language::java::translation::readsFirstArgumentAsSource() && $f.parametersValues->at(0)->match([v: VariableExpression[1] | $v.name == $name, x: Any[1] | false]))
+                                     ->concatenate($fe.parametersValues->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(a | $a->platform::extensions::language::java::translation::sourceReadsOf($name))),
+      c: Collection[1]          | $c.values->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(a | $a->platform::extensions::language::java::translation::sourceReadsOf($name)),
+      x: ValueSpecification[1]  | []->cast(@FunctionExpression)
+   ]);
+}
+
+// Whether the coder of this call reads its first argument through translateAsSource.
+function <<access.private>> platform::extensions::language::java::translation::readsFirstArgumentAsSource(fe: FunctionExpression[1]): Boolean[1]
+{
+   $fe.parametersValues->isNotEmpty() && ($fe->platform::extensions::language::java::translation::lazyStageOf()->isNotEmpty()
+      || $fe.func->filter(f | $f->instanceOf(platform::pure::metamodel::function::PackageableFunction))->map(f | $f->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())
+            ->exists(p | platform::extensions::language::java::translation::sourceReadingFunctions()->contains($p)));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::sourceReadingFunctions(): String[*]
+{
+   ['platform::pure::functions::collection::fold_T_MANY__Function_1__V_1__V_1_',
+    'platform::pure::functions::collection::fold_T_MANY__Function_1__V_MANY__V_MANY_',
+    'platform::pure::functions::collection::find_T_MANY__Function_1__T_$0_1$_',
+    'platform::pure::functions::collection::forAll_T_MANY__Function_1__Boolean_1_',
+    'platform::pure::functions::collection::exists_T_MANY__Function_1__Boolean_1_',
+    'platform::pure::functions::collection::size_Any_MANY__Integer_1_',
+    'platform::pure::functions::collection::isEmpty_Any_MANY__Boolean_1_',
+    'platform::pure::functions::collection::isNotEmpty_Any_MANY__Boolean_1_',
+    'platform::pure::functions::collection::head_T_MANY__T_$0_1$_',
+    'platform::pure::functions::collection::last_T_MANY__T_$0_1$_']
+}
+
+function <<access.private>> platform::extensions::language::java::translation::isLazyVariable(conv: Conventions[1], vs: ValueSpecification[1]): Boolean[1]
+{
+   $vs->match([v: VariableExpression[1] | $conv.lazyOnceVariables->contains($v.name) || $conv.lazyPlainVariables->contains($v.name), x: ValueSpecification[1] | false]);
+}
+
+// A lazy variable as it is: what an operation reading it as its source is given.
+function <<access.private>> platform::extensions::language::java::translation::lazyVariable(conv: Conventions[1], v: VariableExpression[1]): Code[1]
+{
+   j_variable($conv->pureTypeToJavaType($v.genericType, $v.multiplicity), $conv->platform::extensions::language::java::translation::javaNameFor($v.name));
+}
+
+// A lazy variable read as a value: the whole of it, as the list it stands for.
+function <<access.private>> platform::extensions::language::java::translation::forcedLazyVariable(conv: Conventions[1], v: VariableExpression[1]): Code[1]
+{
+   let type = $conv->pureTypeToJavaType($v.genericType, $v.multiplicity);
+   $conv->runtimeCall('PureCollections', 'forced', [$conv->lazyVariable($v)], javaPureList())->j_castWithoutChecks($type);
+}
+
+// The statement of a lazy `let`.
+function <<access.private>> platform::extensions::language::java::translation::translateLazyLet(conv: Conventions[1], fe: FunctionExpression[1], kind: String[1]): Code[1]
+{
+   let varName = $fe.parametersValues->at(0)->cast(@AtomicValue).value->cast(@String)->toOne()->platform::extensions::language::java::translation::safeJavaName();
+   let value   = $fe.parametersValues->at(1);
+   let varType = $conv->letVariableType($value);
+   let stage   = $conv->translateLazyStage($value->cast(@FunctionExpression));
+   let lazy    = if ($kind == 'plain', | $stage, | $conv->runtimeCall('PureCollections', 'lazyOnce', [$stage], javaIterable()));
+   j_declare($varType, $varName, $lazy->j_castWithoutChecks($varType));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::withLazyVariable(conv: Conventions[1], name: String[0..1], kind: String[0..1]): Conventions[1]
+{
+   if ($kind->isEmpty(), | $conv,
+   |if ($kind == 'plain', | ^$conv(lazyPlainVariables = $conv.lazyPlainVariables->concatenate($name)),
+   | ^$conv(lazyOnceVariables = $conv.lazyOnceVariables->concatenate($name))));
+}
+
+// One statement of a body that is not its last: its code, and what it binds for the statements after it.
+function <<access.private>> platform::extensions::language::java::translation::bodyStatement(acc: BodyScope[1], e: ValueSpecification[1], rest: ValueSpecification[*]): BodyScope[1]
+{
+   let c    = $acc.conv->platform::extensions::language::java::translation::withJavaLocal($e);
+   let kind = $c->lazyLetKind($e, $rest);
+   let code = if ($kind->isEmpty(), | $c->translateStatement($e), | $c->translateLazyLet($e->cast(@FunctionExpression), $kind->toOne()));
+   ^$acc(codes = $acc.codes->concatenate($code),
+         conv  = $c->withBinding($e)->withLazyVariable($e->platform::extensions::language::java::translation::letBoundName(), $kind));
+}
+
+// The lazy stage `vs` can be ('map', 'filter', 'take', 'drop', 'tail', 'slice', 'concatenate'); nothing when it cannot.
+function <<access.private>> platform::extensions::language::java::translation::lazyStageOf(vs: ValueSpecification[1]): String[0..1]
+{
+   $vs->match([
+      fe: FunctionExpression[1] | $fe.func->filter(f | $f->instanceOf(platform::pure::metamodel::function::PackageableFunction))
+                                     ->map(f | $f->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())
+                                     ->map(p | $p->platform::extensions::language::java::translation::lazyStageNamed($fe.multiplicity->holdsManyValues()))
+                                     ->filter(n | !$fe->platform::extensions::language::java::translation::callsSideEffectFunction())->head(),
+      x: ValueSpecification[1]  | []
+   ]);
+}
+
+// Pure is functional but for the functions marked <<functionType.SideEffectFunction>> (print, assert, a file write,
+// the clock): WHEN such a call runs can be seen, so an operation whose arguments make one — in its lambdas too — is
+// never a lazy stage. The call has to be written there: what a function called from there does is not looked into.
+function <<access.private>> platform::extensions::language::java::translation::callsSideEffectFunction(vs: ValueSpecification[1]): Boolean[1]
+{
+   $vs->match([
+      fe: FunctionExpression[1] | $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::PackageableElement) && $f->platform::extensions::pure::translation::canonical::hasSideEffect())
+                                     || $fe.parametersValues->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->exists(a | $a->platform::extensions::language::java::translation::callsSideEffectFunction()),
+      av: AtomicValue[1]        | $av.value->filter(v | $v->instanceOf(LambdaFunction))->exists(l | $l->cast(@LambdaFunction<Any>).expressionSequence->exists(e | $e->platform::extensions::language::java::translation::callsSideEffectFunction())),
+      c: Collection[1]          | $c.values->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification)->exists(a | $a->platform::extensions::language::java::translation::callsSideEffectFunction()),
+      x: ValueSpecification[1]  | false
+   ]);
+}
+
+function <<access.private>> platform::extensions::language::java::translation::lazyStageNamed(path: String[1], many: Boolean[1]): String[0..1]
+{
+   if ($path == 'platform::pure::functions::collection::map_T_MANY__Function_1__V_MANY_', | 'map',
+   |if (($path == 'platform::pure::functions::collection::map_T_m__Function_1__V_m_') && $many, | 'map',
+   |if ($path == 'platform::pure::functions::collection::filter_T_MANY__Function_1__T_MANY_', | 'filter',
+   |if ($path == 'platform::pure::functions::collection::take_T_MANY__Integer_1__T_MANY_', | 'take',
+   |if ($path == 'platform::pure::functions::collection::drop_T_MANY__Integer_1__T_MANY_', | 'drop',
+   |if ($path == 'platform::pure::functions::collection::tail_T_MANY__T_MANY_', | 'tail',
+   |if ($path == 'platform::pure::functions::collection::slice_T_MANY__Integer_1__Integer_1__T_MANY_', | 'slice',
+   |if ($path == 'platform::pure::functions::collection::concatenate_T_MANY__T_MANY__T_MANY_', | 'concatenate',
+   | []))))))));
+}
+
+// A stage of a lazy chain; its own source is one too when it can be.
+function <<access.private>> platform::extensions::language::java::translation::translateLazyStage(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
+{
+   $conv->lazyStageCode($fe, $fe->platform::extensions::language::java::translation::lazyStageOf()->toOne());
+}
+
+// The operation `fe` as the lazy stage named `stage`. As a list (takeCoder, dropCoder, tailCoder) it is this, read
+// into one.
+function <<access.private>> platform::extensions::language::java::translation::lazyStageCode(conv: Conventions[1], fe: FunctionExpression[1], stage: String[1]): Code[1]
+{
+   let args   = $fe.parametersValues;
+   let source = $conv->translateAsSource($args->at(0), $args->tail());
+   if ($stage == 'map',    | $conv->collectCode($source, $conv->mapFunctionValue($fe), $args->at(1)->platform::extensions::language::java::translation::mapResultShape() == 'One', true),
+   |if ($stage == 'filter', | $source->selectCode($conv->callingOnly($args->at(1))->translateExpression($args->at(1)), true),
+   |if ($stage == 'take',   | $source->asLazyCode()->j_invoke('take', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->j_castWithoutChecks(javaIterable()),
+   |if ($stage == 'drop',   | $source->asLazyCode()->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->j_castWithoutChecks(javaIterable()),
+   |if ($stage == 'tail',   | $source->asLazyCode()->j_invoke('drop', [j_int(1)], javaIterable())->j_castWithoutChecks(javaIterable()),
+   // [start, end): the first `end` values, without the first `start` of them.
+   |if ($stage == 'slice',  | $source->asLazyCode()->j_invoke('take', [$conv->countCode($conv->translateExpression($args->at(2)))], javaIterable())
+                                    ->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->j_castWithoutChecks(javaIterable()),
+   |                          j_invoke(javaClass('org.eclipse.collections.impl.utility.LazyIterate'), 'concatenate', [$source->j_castWithoutChecks(javaClass('java.lang.Iterable')), $conv->translateAsSource($args->at(1), $args->at(0))->j_castWithoutChecks(javaClass('java.lang.Iterable'))], javaIterable())->j_castWithoutChecks(javaIterable())))))));
+}
+
+// What the function of a `map` gives for each value, when it is written out as a lambda: 'One' (exactly one value,
+// so the stage is a plain collect), or '' (anything: none, one or many, which the stage flattens).
+function <<access.private>> platform::extensions::language::java::translation::mapResultShape(f: ValueSpecification[1]): String[1]
+{
+   let lambda = $f->match([
+                   av: AtomicValue[1]        | $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l | $l->cast(@LambdaFunction<Any>))->head(),
+                   x: ValueSpecification[1]  | []
+                ]);
+   let result = $lambda.expressionSequence->last().multiplicity;
+   if ($result->isNotEmpty() && $result->toOne()->isSingleValued() && !$result->toOne()->mayBeEmpty(), | 'One', | '');
+}
+
+// The variables an expression reads outside the lambdas written in it.
+function <<access.private>> platform::extensions::language::java::translation::variablesRead(vs: ValueSpecification[1]): String[*]
+{
+   $vs->match([
+      v: VariableExpression[1]  | $v.name,
+      fe: FunctionExpression[1] | $fe.parametersValues->map(p | $p->platform::extensions::language::java::translation::variablesRead()),
+      c: Collection[1]          | $c.values->map(x | $x->platform::extensions::language::java::translation::variablesRead()),
+      x: ValueSpecification[1]  | []->cast(@String)
+   ]);
 }
 
 function <<access.private>> platform::extensions::language::java::translation::mapCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'mapCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   let coll = $conv->translateAsList($fe.parametersValues->at(0));
-   let fnArg = $fe.parametersValues->at(1);
-   let f    = $conv->platform::extensions::language::java::translation::asJavaFunctionValue(
-                  ^$conv(elementParameterUpdatableInPlace = $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace() && $fnArg->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))->callingOnly($fnArg)->translateExpression($fnArg),
-                  $fnArg->instanceOf(platform::pure::metamodel::valuespecification::VariableExpression));
+   let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
+   let f    = $conv->mapFunctionValue($fe);
    // Pure's map concatenates the results: a to-many result is flattened and an
    // empty one (null) dropped.
-   let mapped = $conv->runtimeCall('PureCollections', 'map', [$coll, $f], javaList());
+   let mapped = $conv->collectCode($coll, $f, $fe.parametersValues->at(1)->platform::extensions::language::java::translation::mapResultShape() == 'One', false);
    // PureCollections.map always produces a List, but map's OWN multiplicity decides how
    // the result is represented: `$x->map(f)` where both are [0..1] is [0..1], a
    // single value, so the declared type is the element type and the List has to
@@ -1010,7 +1289,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
    |if ($conv.metadataElements,
       | j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke',
                  [$lambdaCode->typedFunctionValue(),
-                  newPureList($evalArgs->map(a | $a->typedFunctionValue()), javaList())], javaObject()),
+                  newPureList($evalArgs->map(a | $a->typedFunctionValue()), javaPureList())], javaObject()),
    |if ($evalArgs->isEmpty(),
        | $lambdaCode->j_cast(javaSupplier(javaObject()))->j_invoke('get', [], javaObject()),
        |if ($evalArgs->size() == 1,
@@ -1203,20 +1482,82 @@ function <<access.private>> platform::extensions::language::java::translation::p
 // arity assert.
 function <<access.private>> platform::extensions::language::java::translation::sortCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
-   // The native sort(col, key, comp): key and comp are [0..1], so each may be `[]` — written so (null here), or
-   // a value that holds nothing at run time (a parameter of sort(col, comp)), which PureCollections.sort reads as
-   // none. Raw list, so the raw result fits whatever list type the caller declares.
    assert($fe.parametersValues->size() == 3, | 'sortCoder: the native sort takes 3 arguments, got ' + $fe.parametersValues->size()->toString());
    let optional = {vs: ValueSpecification[1] | if ($vs->isEmptyCollectionLiteral(), | j_null(), | $conv->translateExpression($vs)->toObjectCode())};
-   $conv->runtimeCall('PureCollections', 'sort',
-      [$conv->translateAsList($fe.parametersValues->at(0)), $optional->eval($fe.parametersValues->at(1)), $optional->eval($fe.parametersValues->at(2))],
-      javaList(javaObject()));
+   // toSortedList, read straight from the source (a stable sort, as the other platforms are); only the order is
+   // Pure's own (PureCollections.ordering: mixed numbers by value, the optional key and comparator).
+   let order = $conv->runtimeCall('PureCollections', 'ordering', [$optional->eval($fe.parametersValues->at(1)), $optional->eval($fe.parametersValues->at(2))], javaClass('java.util.Comparator'));
+   $conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail())->j_invoke('toSortedList', [$order], javaPureList())->j_castWithoutChecks(javaPureList(javaObject()));
 }
 
 // A Pure predicate value as a java.util.function.Predicate. Casting works for a
 // lambda literal, but a lambda already created as a Function — a let-bound
 // `func` — throws ClassCastException when cast to Predicate at runtime, so
 // adapt through Function.apply in both cases.
+// ---------------------------------------------------------------------------------------------------------------
+// ITERATION IS ECLIPSE COLLECTIONS, WRITTEN AT THE CALL. A Pure iterator is the Eclipse Collections method on its
+// collection, in the generated code itself — no function of the runtime library in between:
+//   fold -> injectInto          filter -> select            map -> collect (+ flatCollect when a value may give
+//   find -> detect              exists -> anySatisfy        forAll -> allSatisfy          none or many)
+//   take/drop/tail -> asLazy().take/drop                    concatenate -> LazyIterate.concatenate
+// A lazy stage is the same call on `asLazy()`; a stage that has to be a list collects into a new FastList.
+// The lambdas reach them as Eclipse Collections blocks (asBlockPredicate, asBlockFunction): a method reference on
+// the translated function, so no parameter is named here that a nested one could clash with.
+// ---------------------------------------------------------------------------------------------------------------
+function <<access.private>> platform::extensions::language::java::translation::asBlockPredicate(fn: Code[1]): Code[1]
+{
+   j_methodReference($fn->j_castWithoutChecks(javaFunction(javaObject(), javaClass('java.lang.Boolean'))), 'apply', javaFunctionType([javaObject()], javaBoolean()))
+      ->j_castWithoutChecks(javaClass('org.eclipse.collections.api.block.predicate.Predicate'));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::asBlockFunction(fn: Code[1]): Code[1]
+{
+   j_methodReference($fn->j_castWithoutChecks(javaFunction(javaObject(), javaObject())), 'apply', javaFunctionType([javaObject()], javaObject()))
+      ->j_castWithoutChecks(javaClass('org.eclipse.collections.api.block.function.Function'));
+}
+
+// PureValues::list as a block: what a `map` function gave for one value (none, one or many), as its values.
+function <<access.private>> platform::extensions::language::java::translation::valuesOfBlock(conv: Conventions[1]): Code[1]
+{
+   j_methodReference(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureValues')), 'list', javaFunctionType([javaObject()], javaPureList()))
+      ->j_castWithoutChecks(javaClass('org.eclipse.collections.api.block.function.Function'));
+}
+
+// A new list to collect into. Raw, and `new`: nothing for javac to infer in argument position.
+function <<access.private>> platform::extensions::language::java::translation::newTargetList(): Code[1]
+{
+   j_new(javaClass('org.eclipse.collections.impl.list.mutable.FastList'), []);
+}
+
+function <<access.private>> platform::extensions::language::java::translation::asLazyCode(source: Code[1]): Code[1]
+{
+   $source->j_invoke('asLazy', [], javaIterable());
+}
+
+// `source->filter(pred)`: lazy, or collected into a list.
+function <<access.private>> platform::extensions::language::java::translation::selectCode(source: Code[1], pred: Code[1], lazy: Boolean[1]): Code[1]
+{
+   if ($lazy,
+      | $source->asLazyCode()->j_invoke('select', [$pred->asBlockPredicate()], javaIterable())->j_castWithoutChecks(javaIterable()),
+      | $source->j_invoke('select', [$pred->asBlockPredicate(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList()));
+}
+
+// `source->map(f)`: lazy, or collected into a list. `one`: f gives exactly one value for each, so nothing to flatten.
+function <<access.private>> platform::extensions::language::java::translation::collectCode(conv: Conventions[1], source: Code[1], f: Code[1], one: Boolean[1], lazy: Boolean[1]): Code[1]
+{
+   let each = $source->asLazyCode()->j_invoke('collect', [$f->asBlockFunction()], javaIterable());
+   if ($one && $lazy,  | $each->j_castWithoutChecks(javaIterable()),
+   |if ($one,          | $source->j_invoke('collect', [$f->asBlockFunction(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList()),
+   |if ($lazy,         | $each->j_invoke('flatCollect', [$conv->valuesOfBlock()], javaIterable())->j_castWithoutChecks(javaIterable()),
+   |                     $each->j_invoke('flatCollect', [$conv->valuesOfBlock(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList()))));
+}
+
+// A Pure count as the `int` Eclipse Collections takes: none below zero, all above what an int holds.
+function <<access.private>> platform::extensions::language::java::translation::countCode(conv: Conventions[1], n: Code[1]): Code[1]
+{
+   $conv->runtimeCall('PureValues', 'count', [$n->j_cast(javaLong())], javaInt());
+}
+
 function <<access.private>> platform::extensions::language::java::translation::asPredicate(fn: Code[1]): Code[1]
 {
    // A method reference, not a lambda: a lambda's parameter name would clash
@@ -1310,10 +1651,10 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let inferable = $then.type == $else.type;
    // A branch that is a collection makes the conditional one: `if(c, | [], | [$n])`
    // is typed String by its element type, but both branches are lists.
-   let listBranch = $then.type->platform::extensions::language::java::serialization::typeToString()->startsWith('java.util.List')
-                    || $else.type->platform::extensions::language::java::serialization::typeToString()->startsWith('java.util.List');
+   let listBranch = $then.type->platform::extensions::language::java::translation::isCollectionType()
+                    || $else.type->platform::extensions::language::java::translation::isCollectionType();
    let many = !$fe->resolvedMultiplicity()->isSingleValued() || $listBranch;
-   let type = if ($many, | javaList(), | $conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity())->toBoxed());
+   let type = if ($many, | javaPureList(), | $conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity())->toBoxed());
    let conditional = if ($inferable,
       | j_conditional($test, $then, $else),
       | j_conditional($test, $then->conditionalBranch($type, $many, $conv), $else->conditionalBranch($type, $many, $conv), $type));
@@ -1334,10 +1675,10 @@ function <<access.private>> platform::extensions::language::java::translation::t
 //   `-1L` into a subtraction: `(Long) -1L`), anything else is cast.
 function <<access.private>> platform::extensions::language::java::translation::conditionalBranch(code: Code[1], type: platform::extensions::language::java::metamodel::Type[1], many: Boolean[1], conv: Conventions[1]): Code[1]
 {
-   let isList       = $code.type->platform::extensions::language::java::serialization::typeToString()->startsWith('java.util.List');
+   let isList       = $code.type->platform::extensions::language::java::translation::isCollectionType();
    let isEmptyList  = $code->isEmptyPureList();
-   if ($many && $isList, | $code->j_castWithoutChecks(javaList()),
-   |if ($many,           | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaList()),
+   if ($many && $isList, | $code->j_castWithoutChecks(javaIterable()),
+   |if ($many,           | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList()),
    |if ($isEmptyList,    | j_null(),
    |if ($isList,         | $code->singleValueOf($conv)->j_castWithoutChecks($type),
    |if ($code.type->platform::extensions::language::java::metamodel::isJavaPrimitive(), | $code,
@@ -1362,8 +1703,8 @@ function <<access.private>> platform::extensions::language::java::translation::s
 // only value; anything else is left as it is (casts are the callers').
 function <<access.private>> platform::extensions::language::java::translation::fitToType(code: Code[1], type: platform::extensions::language::java::metamodel::Type[1], conv: Conventions[1]): Code[1]
 {
-   let isList     = $code.type->platform::extensions::language::java::serialization::typeToString()->startsWith('java.util.List');
-   let wantsList  = $type->platform::extensions::language::java::serialization::typeToString()->startsWith('java.util.List');
+   let isList     = $code.type->platform::extensions::language::java::translation::isCollectionType();
+   let wantsList  = $type->platform::extensions::language::java::translation::isCollectionType();
    // Otherwise a value typed more loosely than the declaration (an `if` whose
    // branches are Supplier IIFEs is an Object) is cast to it. Primitives are
    // left alone: `(Long) -1L` parses as a subtraction.
@@ -1374,10 +1715,10 @@ function <<access.private>> platform::extensions::language::java::translation::f
    // A value where a collection is expected becomes one at run time: it may be
    // a single value (what a compiled method returned, say), not a List.
    |if (!$isList && $wantsList,
-      | j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureValues')), 'list', [$code->toObjectCode()], javaList()),
-   // Two list types: through the raw List, since Java generics are invariant
-   // (a List<CO_FirmImpl> is not a List<CO_Firm>, and neither casts to the other).
-   |if ($isList && $wantsList && $code.type != $type, | $code->j_castWithoutChecks(javaList()),
+      | j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureValues')), 'list', [$code->toObjectCode()], javaPureList()),
+   // Two collection types: through the raw RichIterable, since Java generics are invariant
+   // (a RichIterable<CO_FirmImpl> is not a RichIterable<CO_Firm>, and neither casts to the other).
+   |if ($isList && $wantsList && $code.type != $type, | $code->j_castWithoutChecks(javaIterable()),
    // An Object where one value is expected may hold a list at run time (a
    // function whose own return type is a type parameter): take its only value.
    |if ($looser && $code.type == javaObject(), | $code->singleValueOfAny($conv)->j_castWithoutChecks($type),
@@ -1415,7 +1756,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
    assert($fe.parametersValues->size() == 1, | 'isEmptyCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    // translateAsList covers every representation: a List, a null standing for
    // an empty collection, and a lone value (never empty).
-   $conv->translateAsList($fe.parametersValues->at(0))->j_invoke('isEmpty', [], javaBoolean());
+   $conv->translateAsSource($fe.parametersValues->at(0), [])->j_invoke('isEmpty', [], javaBoolean());
 }
 
 // `size(coll)` — Pure's size returns Integer (Java long); Collection.size
@@ -1424,8 +1765,8 @@ function <<access.private>> platform::extensions::language::java::translation::i
 function <<access.private>> platform::extensions::language::java::translation::sizeCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'sizeCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
-   let coll = $conv->translateAsList($fe.parametersValues->at(0));
-   j_cast($coll->j_cast(javaClass('java.util.Collection'))->j_invoke('size', [], javaInt()), javaLong());
+   let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
+   j_cast($coll->j_invoke('size', [], javaInt()), javaLong());
 }
 
 // `length(str)` — String.length() returns int; Pure's length returns
@@ -1444,7 +1785,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
 {
    assert($fe.parametersValues->size() == 1, | 'isNotEmptyCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    // See {@link isEmptyCoder}.
-   j_not($conv->translateAsList($fe.parametersValues->at(0))->j_invoke('isEmpty', [], javaBoolean()));
+   j_not($conv->translateAsSource($fe.parametersValues->at(0), [])->j_invoke('isEmpty', [], javaBoolean()));
 }
 
 // `head(coll)` — Pure: first element (or empty if list is empty). Java:
@@ -1456,15 +1797,8 @@ function <<access.private>> platform::extensions::language::java::translation::h
    // The element is cast to the expression's boxed type: from a raw List,
    // get() is Object, and `cond ? null : x` must not force null into a primitive.
    let elemType = $conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed();
-   let list     = j_variable(javaList(), 'pureIifeIn');
-   valueIife(
-      $conv->translateAsList($fe.parametersValues->at(0)),
-      javaList(),
-      $elemType,
-      [j_return(j_conditional(
-         $list->j_invoke('isEmpty', [], javaBoolean()),
-         j_null(),
-         $list->j_invoke('get', [j_int(0)], javaObject())->j_cast($elemType)))]);
+   // RichIterable.getFirst: the first value, null when there is none — and of a lazy source, the only one computed.
+   $conv->translateAsSource($fe.parametersValues->at(0), [])->j_invoke('getFirst', [], javaObject())->j_cast($elemType);
 }
 
 // `last(coll)` — mirror of {@link headCoder} from the other end. Empty list
@@ -1474,15 +1808,8 @@ function <<access.private>> platform::extensions::language::java::translation::l
    assert($fe.parametersValues->size() == 1, | 'lastCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    // Same shape as {@link headCoder}.
    let elemType = $conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed();
-   let list     = j_variable(javaList(), 'pureIifeIn');
-   valueIife(
-      $conv->translateAsList($fe.parametersValues->at(0)),
-      javaList(),
-      $elemType,
-      [j_return(j_conditional(
-         $list->j_invoke('isEmpty', [], javaBoolean()),
-         j_null(),
-         $list->j_invoke('get', [j_minus($list->j_invoke('size', [], javaInt()), j_int(1))], javaObject())->j_cast($elemType)))]);
+   // RichIterable.getLast: the last value, null when there is none.
+   $conv->translateAsSource($fe.parametersValues->at(0), [])->j_invoke('getLast', [], javaObject())->j_cast($elemType);
 }
 
 // `tail(coll)` — everything except the first element. Empty stays empty.
@@ -1495,8 +1822,7 @@ function <<access.private>> platform::extensions::language::java::translation::l
 // without triggering Java's invariant-generics check.
 function <<access.private>> platform::extensions::language::java::translation::tailCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
-   assert($fe.parametersValues->size() == 1, | 'tailCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
-   $conv->runtimeCall('PureCollections', 'tail', [$conv->translateAsList($fe.parametersValues->at(0))], javaList());
+   $conv->lazyStageCode($fe, 'tail')->j_invoke('toList', [], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
 // `init(coll)` — everything except the last element. Same SubList→ArrayList
@@ -1504,7 +1830,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::initCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'initCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
-   $conv->runtimeCall('PureCollections', 'init', [$conv->translateAsList($fe.parametersValues->at(0))], javaList());
+   $conv->runtimeCall('PureCollections', 'init', [$conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail())], javaPureList());
 }
 
 // `reverse(coll)` — Pure: returns a fresh reversed list (PureCollections.reverse).
@@ -1613,7 +1939,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
    // would split on every character. -1 keeps trailing empty strings, as Pure does.
    let quoted = j_invoke(javaClass('java.util.regex.Pattern'), 'quote', [$token->j_cast(javaString())], javaString());
    let array = $s->j_cast(javaString())->j_invoke('split', [$quoted, j_int(-1)], javaObject());
-   newPureList([$array], javaList(javaString()));
+   newPureList([$array], javaPureList(javaString()));
 }
 
 // `matches(s, regexp)` — Java's String.matches anchors implicitly to the
@@ -1769,7 +2095,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
 {
    assert($fe.parametersValues->size() == 1, | 'entryNamesCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    j_invoke(javaClass($conv->pdbClass('PdbArchives')), 'entryNames',
-            [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaArray(javaByte()))], javaList(javaObject()));
+            [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaArray(javaByte()))], javaPureList(javaObject()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::entryBytesCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -1785,7 +2111,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
    assert($fe.parametersValues->size() == 1, | 'elementPathCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    assert($conv.metadataElements, | 'No coder for Pure function: elementPath');
    j_invoke(javaClass($conv->pdbClass('Metadata')), 'elementPath',
-            [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode()], javaList(javaObject()));
+            [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode()], javaPureList(javaObject()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::elementToPathCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -1828,7 +2154,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
 function <<access.private>> platform::extensions::language::java::translation::firstNonEmptyCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'firstNonEmptyCoder expects exactly 1 argument');
-   $conv->runtimeCall('PureCollections', 'firstNonEmpty', [$conv->translateFirstNonEmptyThunks($fe.parametersValues->at(0))], javaList());
+   $conv->runtimeCall('PureCollections', 'firstNonEmpty', [$conv->translateFirstNonEmptyThunks($fe.parametersValues->at(0))], javaPureList());
 }
 
 // When the arg is a literal {@code [| ..., | ..., ...]} Collection of 0-arg
@@ -1851,7 +2177,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    // through SAM inference — no per-element cast needed.
    let suplType = javaSupplier(javaObject());
    let thunks   = $coll.values->map(v | $conv->translateExpression($v));
-   j_invoke(pureListClass(), [$suplType], 'newListWith', $thunks, javaList($suplType));
+   j_invoke(pureListClass(), [$suplType], 'newListWith', $thunks, javaPureList($suplType));
 }
 
 // `slice(coll, start, end)` — Pure: returns elements [start, end). Java:
@@ -1861,9 +2187,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::sliceCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 3, | 'sliceCoder expects exactly 3 arguments');
-   // Bounds are clamped to the collection, as in Pure: slice past the end or before the start yields what
-   // overlaps, possibly nothing.
-   $conv->runtimeCall('PureCollections', 'slice', [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong()), $conv->translateExpression($fe.parametersValues->at(2))->j_cast(javaLong())], javaList());
+   $conv->lazyStageCode($fe, 'slice')->j_invoke('toList', [], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
 // `find(coll, predicate)` — first element matching the predicate, or empty: PureCollections.find
@@ -1871,10 +2195,10 @@ function <<access.private>> platform::extensions::language::java::translation::s
 function <<access.private>> platform::extensions::language::java::translation::findCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'findCoder expects exactly 2 arguments');
-   let coll = $conv->translateAsList($fe.parametersValues->at(0));
+   let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
    let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
    // The runtime takes a raw list and gives an Object; cast back to the element's boxed type.
-   $conv->runtimeCall('PureCollections', 'find', [$coll, $pred->asPredicate()], javaObject())
+   $coll->j_invoke('detect', [$pred->asBlockPredicate()], javaObject())
         ->j_cast($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed());
 }
 
@@ -1882,9 +2206,9 @@ function <<access.private>> platform::extensions::language::java::translation::f
 function <<access.private>> platform::extensions::language::java::translation::forAllCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'forAllCoder expects exactly 2 arguments');
-   let coll = $conv->translateAsList($fe.parametersValues->at(0));
+   let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
    let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
-   $conv->runtimeCall('PureCollections', 'forAll', [$coll, $pred->asPredicate()], javaBoolean());
+   $coll->j_invoke('allSatisfy', [$pred->asBlockPredicate()], javaBoolean());
 }
 
 // `add(set, val)` and `add(set, offset, val)` — a fresh list with val appended
@@ -1923,6 +2247,39 @@ function <<access.private>> platform::extensions::language::java::translation::v
 }
 
 // The class every list the generated code builds is: an Eclipse Collections
+// THE JAVA TYPES OF A PURE COLLECTION.
+// A value of a multiplicity that holds many is a RichIterable (javaIterable): that is what signatures, variables and
+// getters declare, and all the translated code may assume of one — it may be computed as it is read (a lazy
+// iterable), not held. Where a collection must be HELD — an argument of the runtime library, something indexed — it
+// is a MutableList (javaPureList), which PureValues.list makes of any value: the list itself when it is one, the
+// values a lazy iterable gives, a fresh list of a lone value.
+function platform::extensions::language::java::translation::javaIterable(): platform::extensions::language::java::metamodel::Class[1]
+{
+   javaClass('org.eclipse.collections.api.RichIterable');
+}
+
+function platform::extensions::language::java::translation::javaIterable(t: platform::extensions::language::java::metamodel::Type[1]): platform::extensions::language::java::metamodel::Type[1]
+{
+   javaParameterizedType(javaIterable(), [$t->toBoxed()]);
+}
+
+function platform::extensions::language::java::translation::javaPureList(): platform::extensions::language::java::metamodel::Class[1]
+{
+   javaClass('org.eclipse.collections.api.list.MutableList');
+}
+
+function platform::extensions::language::java::translation::javaPureList(t: platform::extensions::language::java::metamodel::Type[1]): platform::extensions::language::java::metamodel::Type[1]
+{
+   javaParameterizedType(javaPureList(), [$t->toBoxed()]);
+}
+
+// True for the type of a Pure collection, held or not.
+function platform::extensions::language::java::translation::isCollectionType(t: platform::extensions::language::java::metamodel::Type[1]): Boolean[1]
+{
+   let name = $t->platform::extensions::language::java::serialization::typeToString();
+   $name->startsWith('org.eclipse.collections.api.RichIterable') || $name->startsWith('org.eclipse.collections.api.list.MutableList') || $name->startsWith('java.util.List');
+}
+
 // FastList — fresh, growable and never shared, which is what lets a value the
 // compiler marks `updatableInPlace` be grown in place (PureCollections.isGrowable).
 function <<access.private>> platform::extensions::language::java::translation::pureListClass(): platform::extensions::language::java::metamodel::Class[1]
@@ -1956,10 +2313,10 @@ function <<access.private>> platform::extensions::language::java::translation::u
 {
    let flag = $conv->updatableInPlaceFlagOfValue($receiver);
    if ($receiver->markedUpdatableInPlace(),
-      | $conv->runtimeCall('PureCollections', $method + 'InPlace', $args, javaList()),
+      | $conv->runtimeCall('PureCollections', $method + 'InPlace', $args, javaPureList()),
       | if ($flag->isNotEmpty(),
-           | $conv->runtimeCall('PureCollections', $method + 'IfUpdatableInPlace', $args->concatenate(j_variable(javaBoolean(), $flag->toOne())), javaList()),
-           | $conv->runtimeCall('PureCollections', $method, $args, javaList())));
+           | $conv->runtimeCall('PureCollections', $method + 'IfUpdatableInPlace', $args->concatenate(j_variable(javaBoolean(), $flag->toOne())), javaPureList()),
+           | $conv->runtimeCall('PureCollections', $method, $args, javaPureList())));
 }
 
 // The Java boolean saying whether the parameter a use is conditionally updatable in place on was passed updatable in place, when one is
@@ -2031,7 +2388,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
    j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass($className)), $method, $args, $returnType);
 }
 
-// `vs` as a raw java.util.List, whatever it is at runtime. A plain cast is
+// `vs` as a raw MutableList, whatever it is at runtime. A plain cast is
 // wrong twice over: Pure lifts a single value into a collection argument
 // (`'a'->head()` would emit `((List) "a")`), and an empty collection can arrive
 // as null (an empty AtomicValue translates to null, so `((List) null).isEmpty()`
@@ -2039,8 +2396,29 @@ function <<access.private>> platform::extensions::language::java::translation::r
 // unresolved multiplicity parameter (`T[m]` in a generic helper) still works.
 function <<access.private>> platform::extensions::language::java::translation::translateAsList(conv: Conventions[1], vs: ValueSpecification[1]): Code[1]
 {
-   // toObjectCode: a lambda has no type of its own to pass as an Object.
-   $conv->runtimeCall('PureValues', 'list', [$conv->translateExpression($vs)->toObjectCode()], javaList());
+   // MULTIPLICITY DECIDES THE REPRESENTATION, at translation: an expression of many values IS a collection — never
+   // null, never a lone value — so it is only seen as a list (PureValues.asList: itself, or a lazy one read into
+   // one). Anything else is still looked at when it runs (PureValues.list).
+   let code = $conv->translateExpression($vs);
+   if ($vs->platform::extensions::language::java::translation::isStaticallyMany($code),
+      | $conv->runtimeCall('PureValues', 'asList', [$code->j_castWithoutChecks(javaIterable())], javaPureList()),
+      // toObjectCode: a lambda has no type of its own to pass as an Object.
+      | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList()));
+}
+
+// Whether `vs`, translated to `code`, is a collection by its multiplicity and typed as one in Java.
+function <<access.private>> platform::extensions::language::java::translation::isStaticallyMany(vs: ValueSpecification[1], code: Code[1]): Boolean[1]
+{
+   $vs->resolvedMultiplicity()->holdsManyValues() && $code.type->platform::extensions::language::java::translation::isCollectionType();
+}
+
+// `vs` as what an operation iterates: a collection by its multiplicity is given as it is, with no call at all.
+function <<access.private>> platform::extensions::language::java::translation::translateAsIterable(conv: Conventions[1], vs: ValueSpecification[1]): Code[1]
+{
+   let code = $conv->translateExpression($vs);
+   if ($vs->platform::extensions::language::java::translation::isStaticallyMany($code),
+      | $code->j_castWithoutChecks(javaIterable()),
+      | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList()));
 }
 
 // `stringToUtf8Bytes(s)` — the UTF-8 bytes of a string, as a Binary.
@@ -2185,7 +2563,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
    let type = $conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed();
    $conv->runtimeCall('PureMemo', 'memoize',
                       [$conv->translateExpression($fe.parametersValues->at(0))->typedFunctionValue(),
-                       newPureList($args, javaList())], javaObject())
+                       newPureList($args, javaPureList())], javaObject())
       ->fitToType($type, $conv);
 }
 
@@ -2225,7 +2603,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let message = if ($n == 2,
                     | j_lambda([], $conv->translateExpression($fe.parametersValues->at(1))->toObjectCode())->j_castWithoutChecks(javaSupplier(javaObject())),
                     | j_null());
-   $conv->runtimeCall('PureCollections', 'toOneMany', [$conv->translateAsList($fe.parametersValues->at(0)), $message->j_castWithoutChecks(javaSupplier(javaObject()))], javaList(javaObject()));
+   $conv->runtimeCall('PureCollections', 'toOneMany', [$conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail()), $message->j_castWithoutChecks(javaSupplier(javaObject()))], javaPureList(javaObject()));
 }
 
 // `datePart(d)` — the date without its time, as a StrictDate (a partial date
@@ -2244,13 +2622,13 @@ function <<access.private>> platform::extensions::language::java::translation::r
 {
    let n = $fe.parametersValues->size();
    assert($n >= 1 && $n <= 3, | 'rangeCoder expects 1 to 3 arguments, got ' + $n->toString());
-   $conv->runtimeCall('PureCollections', 'range', $fe.parametersValues->map(p | $conv->translateExpression($p)->j_cast(javaLong())), javaList());
+   $conv->runtimeCall('PureCollections', 'range', $fe.parametersValues->map(p | $conv->translateExpression($p)->j_cast(javaLong())), javaPureList());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::chunkCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'chunkCoder expects exactly 2 arguments');
-   $conv->runtimeCall('PureStrings', 'chunk', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString()), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong())], javaList());
+   $conv->runtimeCall('PureStrings', 'chunk', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString()), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong())], javaPureList());
 }
 
 // `zip(a, b)` — element-wise pair-up to {@code List<Map.Entry>}. Stops at
@@ -2258,7 +2636,12 @@ function <<access.private>> platform::extensions::language::java::translation::c
 function <<access.private>> platform::extensions::language::java::translation::zipCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'zipCoder expects exactly 2 arguments');
-   $conv->runtimeCall('PureCollections', 'zip', [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateAsList($fe.parametersValues->at(1))], javaList());
+   // zip pairs as long as the shorter side; each pair becomes a Pure Pair (PureCollections::pair).
+   let pair = j_methodReference(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureCollections')), 'pair', javaFunctionType([javaObject()], javaObject()))
+                 ->j_castWithoutChecks(javaClass('org.eclipse.collections.api.block.function.Function'));
+   $conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail())->asLazyCode()
+      ->j_invoke('zip', [$conv->translateAsSource($fe.parametersValues->at(1), $fe.parametersValues->at(0))->j_castWithoutChecks(javaClass('java.lang.Iterable'))], javaIterable())
+      ->j_invoke('collect', [$pair, newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
 // `groupBy(collection, key)` — a Map from each key to the Pure List of the
@@ -2266,7 +2649,7 @@ function <<access.private>> platform::extensions::language::java::translation::z
 function <<access.private>> platform::extensions::language::java::translation::groupByCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'groupByCoder expects exactly 2 arguments');
-   $conv->runtimeCall('PureCollections', 'groupBy', [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateExpression($fe.parametersValues->at(1))->j_castWithoutChecks(javaClass('java.util.function.Function'))], javaClass('java.util.Map'));
+   $conv->runtimeCall('PureCollections', 'groupBy', [$conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail()), $conv->translateExpression($fe.parametersValues->at(1))->j_castWithoutChecks(javaClass('java.util.function.Function'))], javaClass('java.util.Map'));
 }
 
 // regexpIndexOf(s, regex, group, parameters): where the first match (of `group`) starts, or -1.
@@ -2290,7 +2673,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
    assert($fe.parametersValues->size() == 5, | 'regexpExtractCoder: the native takes 5 arguments, got ' + $fe.parametersValues->size()->toString());
    $conv->runtimeCall('PureStrings', 'regexpExtract', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString()), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaString()),
       $conv->translateExpression($fe.parametersValues->at(2))->j_cast(javaBoolean()), $conv->translateExpression($fe.parametersValues->at(3))->j_cast(javaLong()),
-      $conv->regexpFlagsCode($fe.parametersValues->at(4))], javaList(javaString()));
+      $conv->regexpFlagsCode($fe.parametersValues->at(4))], javaPureList(javaString()));
 }
 
 // `assertError(f, msg)` — Pure: assert that invoking {@code f} throws and
@@ -2327,23 +2710,26 @@ function <<access.private>> platform::extensions::language::java::translation::j
 // argument translates to a bare String (the platform's generated getters return
 // `String`, not `List<String>`), and `(List<String>) aString` does not compile —
 // Pure happily passes a single value where `[*]` is declared.
-function <<access.private>> platform::extensions::language::java::translation::joinStringsCollection(conv: Conventions[1], vs: ValueSpecification[1]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::joinStringsCollection(conv: Conventions[1], vs: ValueSpecification[1], others: ValueSpecification[*]): Code[1]
 {
-   if ($vs->resolvedMultiplicity()->holdsManyValues(),
-      | $conv->translateExpression($vs)->j_cast(javaList(javaString())),
-      | $conv->translateAsList($vs)->j_cast(javaList(javaString())));
+   // A lazy source is joined as it is produced (String.join reads any Iterable).
+   if ($vs->platform::extensions::language::java::translation::lazyStageOf()->isNotEmpty() || $conv->isLazyVariable($vs),
+      | $conv->translateAsSource($vs, $others)->j_cast(javaIterable(javaString())),
+   |if ($vs->resolvedMultiplicity()->holdsManyValues(),
+      | $conv->translateExpression($vs)->j_cast(javaPureList(javaString())),
+      | $conv->translateAsList($vs)->j_cast(javaPureList(javaString()))));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::joinStrings2(conv: Conventions[1], args: ValueSpecification[*]): Code[1]
 {
-   let coll = $conv->platform::extensions::language::java::translation::joinStringsCollection($args->at(0));
+   let coll = $conv->platform::extensions::language::java::translation::joinStringsCollection($args->at(0), $args->tail());
    let sep  = $conv->translateExpression($args->at(1));
    j_invoke(javaString(), 'join', [$sep, $coll], javaString());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::joinStrings4(conv: Conventions[1], args: ValueSpecification[*]): Code[1]
 {
-   let coll   = $conv->platform::extensions::language::java::translation::joinStringsCollection($args->at(0));
+   let coll   = $conv->platform::extensions::language::java::translation::joinStringsCollection($args->at(0), $args->tail());
    let prefix = $conv->translateExpression($args->at(1));
    let sep    = $conv->translateExpression($args->at(2));
    let suffix = $conv->translateExpression($args->at(3));
@@ -2364,7 +2750,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
    if ($fe.parametersValues->size() == 2,
       | $conv->translateExpression($fe.parametersValues->at(0))->j_invoke('contains', [$val], javaBoolean()),
       | // contains(col, value, comparator): some element for which comparator(value, element) holds.
-        $conv->runtimeCall('PureCollections', 'contains', [$conv->translateAsList($fe.parametersValues->at(0)), $val->toObjectCode(), $conv->translateExpression($fe.parametersValues->at(2))->j_castWithoutChecks(javaClass('java.util.function.BiFunction'))], javaBoolean()));
+        $conv->runtimeCall('PureCollections', 'contains', [$conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail()), $val->toObjectCode(), $conv->translateExpression($fe.parametersValues->at(2))->j_castWithoutChecks(javaClass('java.util.function.BiFunction'))], javaBoolean()));
 }
 
 // `filter(coll, predicate)` — PureCollections.filter, a fresh list. The
@@ -2373,9 +2759,9 @@ function <<access.private>> platform::extensions::language::java::translation::c
 function <<access.private>> platform::extensions::language::java::translation::filterCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'filterCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   let coll = $conv->translateAsList($fe.parametersValues->at(0));
+   let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
    let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
-   $conv->runtimeCall('PureCollections', 'filter', [$coll, $pred->asPredicate()], javaList());
+   $coll->selectCode($pred, false);
 }
 
 // `removeDuplicates(coll)`, `(coll, eql)` and `(coll, key, eql)` — PureCollections.removeDuplicates.
@@ -2390,7 +2776,11 @@ function <<access.private>> platform::extensions::language::java::translation::r
    let eql = if ($n == 3, | $conv->optionalFunctionArg($fe.parametersValues->at(2), javaClass('java.util.function.BiFunction')),
              |if ($n == 2, | $conv->optionalFunctionArg($fe.parametersValues->at(1), javaClass('java.util.function.BiFunction')),
                            | j_null()));
-   $conv->runtimeCall('PureCollections', 'removeDuplicates', [$conv->translateAsList($fe.parametersValues->at(0)), $key->j_castWithoutChecks(javaClass('java.util.function.Function')), $eql->j_castWithoutChecks(javaClass('java.util.function.BiFunction'))], javaList());
+   let plain = ($n == 1) || $fe.parametersValues->tail()->forAll(a | $a->isEmptyCollectionLiteral());
+   // Neither a key nor an equality: distinct, by equals. Otherwise the keys are compared as asked (PureCollections.removeDuplicates).
+   if ($plain,
+      | $conv->translateAsSource($fe.parametersValues->at(0), [])->asLazyCode()->j_invoke('distinct', [], javaIterable())->j_invoke('toList', [], javaPureList())->j_castWithoutChecks(javaPureList()),
+      | $conv->runtimeCall('PureCollections', 'removeDuplicates', [$conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail()), $key->j_castWithoutChecks(javaClass('java.util.function.Function')), $eql->j_castWithoutChecks(javaClass('java.util.function.BiFunction'))], javaPureList()));
 }
 
 // `removeAll(set, other)` — order-preserving set difference. Compares with
@@ -2401,8 +2791,13 @@ function <<access.private>> platform::extensions::language::java::translation::r
 // gives `[]`.
 function <<access.private>> platform::extensions::language::java::translation::removeAllCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
-   assert($fe.parametersValues->size() == 2, | 'removeAllCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   $conv->runtimeCall('PureCollections', 'removeAll', [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateAsList($fe.parametersValues->at(1))], javaList());
+   assert($fe.parametersValues->size() == 2, | 'removeAllCoder expects exactly 2 arguments');
+   // rejectWith: the values that are not, by Pure equality, one of those to drop (PureValues::isIn) — which are
+   // read once for every value, so as a list.
+   let isIn = j_methodReference(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureValues')), 'isIn', javaFunctionType([javaObject(), javaObject()], javaBoolean()))
+                 ->j_castWithoutChecks(javaClass('org.eclipse.collections.api.block.predicate.Predicate2'));
+   $conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->tail())
+      ->j_invoke('rejectWith', [$isIn, $conv->translateAsList($fe.parametersValues->at(1))->toObjectCode(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
 // `vs`, represented as a List, as a single value: its first element or null.
@@ -2532,7 +2927,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
 function <<access.private>> platform::extensions::language::java::translation::findAllTypesCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($conv.metadataElements, | 'No coder for Pure function: findAllTypes');
-   j_invoke(javaClass(compilationClass()), 'findAllTypes', [], javaList());
+   j_invoke(javaClass(compilationClass()), 'findAllTypes', [], javaPureList());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::findFunctionsByNameAndArityCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -2541,7 +2936,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
    assert($conv.metadataElements, | 'No coder for Pure function: findFunctionsByNameAndArity');
    j_invoke(javaClass(compilationClass()), 'findFunctionsByNameAndArity',
             [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode(),
-             $conv->translateExpression($fe.parametersValues->at(1))->toObjectCode()], javaList());
+             $conv->translateExpression($fe.parametersValues->at(1))->toObjectCode()], javaPureList());
 }
 
 // `unescapePureString(s)` — a native because a chained replace is not stable
@@ -2626,7 +3021,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
    assert($fe.parametersValues->size() == 1, | 'resolveAndReturnGraphCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    assert($conv.metadataElements, | 'No coder for Pure function: resolveAndReturnGraph');
    j_invoke(javaClass($conv->pdbClass('PointerGraph')), 'resolveAndReturnGraph',
-            [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode()], javaList());
+            [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode()], javaPureList());
 }
 
 // `writeFile(path, content)` — writes the file, parent directories included,
@@ -2671,7 +3066,7 @@ function <<access.private>> platform::extensions::language::java::translation::w
 function <<access.private>> platform::extensions::language::java::translation::directoryTreeCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'directoryTreeCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
-   $conv->runtimeCall('PureFiles', 'directoryTree', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())], javaList());
+   $conv->runtimeCall('PureFiles', 'directoryTree', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())], javaPureList());
 }
 
 // `readFileBytes(path)` — the file's bytes as Pure Integers, through the
@@ -2730,7 +3125,9 @@ function <<access.private>> platform::extensions::language::java::translation::s
 function <<access.private>> platform::extensions::language::java::translation::indexOfCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2 || $fe.parametersValues->size() == 3, | 'indexOfCoder expects 2 or 3 arguments, got ' + $fe.parametersValues->size()->toString());
-   let receiver = $conv->translateExpression($fe.parametersValues->at(0));
+   // A collection is indexed as a held list (a RichIterable has no index); a String as it is.
+   let source   = $conv->translateExpression($fe.parametersValues->at(0));
+   let receiver = if ($source.type->platform::extensions::language::java::translation::isCollectionType(), | $conv->translateAsList($fe.parametersValues->at(0)), | $source);
    let val      = $conv->translateExpression($fe.parametersValues->at(1));
    let from     = $fe.parametersValues->slice(2, 3)->map(v | $conv->translateExpression($v)->j_cast(javaLong())->j_cast(javaInt()));
    j_cast($receiver->j_invoke('indexOf', $val->concatenate($from), javaInt()), javaLong());
@@ -2830,9 +3227,9 @@ function <<access.private>> platform::extensions::language::java::translation::a
 function <<access.private>> platform::extensions::language::java::translation::existsCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'existsCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   let coll = $conv->translateAsList($fe.parametersValues->at(0));
+   let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
    let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
-   $conv->runtimeCall('PureCollections', 'exists', [$coll, $pred->asPredicate()], javaBoolean());
+   $coll->j_invoke('anySatisfy', [$pred->asBlockPredicate()], javaBoolean());
 }
 
 // `value->instanceOf(SomeType)` — Pure runtime type check. Two cases:
@@ -3312,7 +3709,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
 function <<access.private>> platform::extensions::language::java::translation::foldCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 3, | 'foldCoder expects exactly 3 arguments (collection, lambda, init), got ' + $fe.parametersValues->size()->toString());
-   let coll      = $conv->translateAsList($fe.parametersValues->at(0));
+   let coll      = $conv->translateAsSource($fe.parametersValues->at(0), $fe.parametersValues->at(2));
    let lambdaArg = $fe.parametersValues->at(1);
    // Cast init to Object so injectInto's generic IV infers consistently
    // — the reducer's lambda return type is Object (β-inlined body or
@@ -3337,42 +3734,92 @@ function <<access.private>> platform::extensions::language::java::translation::f
 // start value was passed updatable in place and from the step's result summary (resultUpdatableInPlace, resultUpdatableInPlaceIfParameter).
 function <<access.private>> platform::extensions::language::java::translation::foldUpdatingInPlace(conv: Conventions[1], fe: FunctionExpression[1], lambda: LambdaFunction<Any>[1], coll: Code[1], init: Code[1], many: Boolean[1]): Code[1]
 {
+   // The step is told whether it holds the only reference to its accumulator. For the first step that is what the
+   // call says of the start value (`first`); for a later one, whether the step before it gave a value of its own.
+   // No state is kept to tell them apart — the accumulator says it:
+   //  - the step's result is its own (resultUpdatableInPlace): every accumulator but the start value is one, so the
+   //    flag is `first || accumulator != start`;
+   //  - it is its own if the accumulator was (resultUpdatableInPlaceIfParameter): `first`, all the way;
+   //  - neither: never — the one step that could have used the start value copies it.
    let accumulator = $lambda.parameters->at(1).name;
-   let call = $conv->runtimeCall('PureCollections', 'fold',
-        [$coll, $init, $conv->updatableInPlaceCode($fe.parametersValues->at(2)),
-         j_boolean($lambda.resultUpdatableInPlace == true), j_boolean($lambda.resultUpdatableInPlaceIfParameter == $accumulator), j_boolean($many),
-         $conv->translateFoldStep($lambda, $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace())], javaObject());
+   let first    = $conv->updatableInPlaceCode($fe.parametersValues->at(2));
+   let own      = $lambda.resultUpdatableInPlace == true;
+   let ifWas    = $lambda.resultUpdatableInPlaceIfParameter == $accumulator;
+   let suffix   = $lambda.parameters->map(p | '_' + $p.name)->joinStrings('');
+   let start    = j_variable(javaObject(), 'pureFoldStart' + $suffix);
+   let notStart = j_ne(j_variable(javaObject(), $conv->foldStepNames($lambda)->javaNameFor($accumulator) + '_pureArg'), $start);
+   let needsStart = $own && ($first->codeToText() != 'true');
+   let flag     = if (!$own && !$ifWas, | j_boolean(false),
+                  |if (!$own,           | $first,
+                  |if (!$needsStart,    | j_boolean(true),
+                  |if ($first->isFalseLiteral(), | $notStart,
+                  |                       j_or($first, $notStart)))));
+   let step     = $conv->translateFoldStep($lambda, $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace(), $flag, $many);
+   let source   = j_variable(javaIterable(), 'pureFoldIn' + $suffix);
+   // The start value is named only when the flag reads it: the collection first, then the start value, as written.
+   let call = if (!$needsStart,
+      | $coll->j_invoke('injectInto', [$init, $step], javaObject()),
+      | j_lambda([j_parameter(javaIterable(), 'pureFoldIn' + $suffix)],
+                 j_block([j_declare(javaObject(), 'pureFoldStart' + $suffix, $init),
+                          j_return($source->j_invoke('injectInto', [$start, $step], javaObject()))]))
+           ->j_cast(javaFunction(javaIterable(), javaObject()))
+           ->j_invoke('apply', [$coll], javaObject()));
    $call->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed());
+}
+
+// The conventions a fold step is translated with: its parameters in scope, renamed where they would shadow.
+function <<access.private>> platform::extensions::language::java::translation::foldStepNames(conv: Conventions[1], lambda: LambdaFunction<Any>[1]): Conventions[1]
+{
+   let params  = $lambda.parameters;
+   let taken   = $conv.scope->concatenate($conv.javaLocals)->map(n | $conv->platform::extensions::language::java::translation::javaNameFor($n));
+   ^$conv(scope   = $conv.scope->concatenate($params->map(p | $p.name)),
+          renames = $params->map(p | $p->platform::extensions::language::java::translation::renameIfShadowing($taken))
+                            ->concatenate($conv.renames));
 }
 
 // The step of a fold updatable in place: `(elt, acc, accUpdatableInPlace) -> body`, its third parameter the flag a use of the accumulator
 // updatable in place if it was passed updatable in place reads (updatableInPlaceFlags). Otherwise as translateLambdaValue.
-function <<access.private>> platform::extensions::language::java::translation::translateFoldStep(conv: Conventions[1], lambda: LambdaFunction<Any>[1], elementUpdatableInPlace: Boolean[1]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::translateFoldStep(conv: Conventions[1], lambda: LambdaFunction<Any>[1], elementUpdatableInPlace: Boolean[1], flagValue: Code[1], many: Boolean[1]): Code[1]
 {
+   // The step as injectInto takes it — (accumulator, element), where Pure writes (element, accumulator) — with the
+   // accumulator's flag as its first local. `many`: the accumulator is a list, a step's single value is one.
    let params  = $lambda.parameters;
-   let taken   = $conv.scope->concatenate($conv.javaLocals)->map(n | $conv->platform::extensions::language::java::translation::javaNameFor($n));
-   let named   = ^$conv(scope   = $conv.scope->concatenate($params->map(p | $p.name)),
-                        renames = $params->map(p | $p->platform::extensions::language::java::translation::renameIfShadowing($taken))
-                                          ->concatenate($conv.renames));
+   let named   = $conv->foldStepNames($lambda);
    let flag    = $named->platform::extensions::language::java::translation::javaNameFor($params->at(1).name) + '_pureUpdatableInPlace';
    let elementFlag = if($elementUpdatableInPlace, | pair($params->at(0).name, 'true'), | []->cast(@Pair<String, String>));
    let inner   = ^$named(updatableInPlaceFlags = pair($params->at(1).name, $flag)->concatenate($elementFlag)->concatenate($conv.updatableInPlaceFlags->filter(f | !$params.name->contains($f.first))));
-   let jParams = $params->map(p | j_parameter(javaTypeVar('var'), $inner->platform::extensions::language::java::translation::javaNameFor($p.name) + '_pureArg'))
-                   ->concatenate(j_parameter(javaTypeVar('var'), $flag));
+   let jParams = $params->reverse()->map(p | j_parameter(javaObject(), $inner->platform::extensions::language::java::translation::javaNameFor($p.name) + '_pureArg'));
    let rebinds = $params->map(p | $inner->rebindLambdaParameter($p));
    let exprs   = $lambda.expressionSequence;
    let stmts   = if ($exprs->size() == 1,
       | [j_return($inner->translateExpression($exprs->toOne()))],
       | $inner->buildJavaBody($exprs->toOneMany())
    );
-   j_lambda($jParams, j_block($rebinds->concatenate($stmts)));
+   let body    = if ($many, | $stmts->returningList($conv), | $stmts->returningObject());
+   j_lambda($jParams, j_block(j_declare(javaBoolean(), $flag, $flagValue)->concatenate($rebinds)->concatenate($body)));
 }
 
-// Any other fold: Eclipse Collections' ListIterate.injectInto over the translated lambda.
+// `body` with what it returns as a list (a step of a fold of many).
+function <<access.private>> platform::extensions::language::java::translation::returningList(body: Code[*], conv: Conventions[1]): Code[*]
+{
+   let returned = $body->last()->filter(c | $c->instanceOf(platform::extensions::language::java::metamodel::Return))->map(r | $r->cast(@platform::extensions::language::java::metamodel::Return).expression);
+   if ($returned->isEmpty(),
+      | $body,
+      | $body->init()->concatenate(j_return($conv->runtimeCall('PureValues', 'list', [$returned->toOne()->toObjectCode()], javaPureList())->toObjectCode())));
+}
+
+// `body` with what it returns as an Object: a lambda's returns have to agree on one type.
+function <<access.private>> platform::extensions::language::java::translation::returningObject(body: Code[*]): Code[*]
+{
+   let returned = $body->last()->filter(c | $c->instanceOf(platform::extensions::language::java::metamodel::Return))->map(r | $r->cast(@platform::extensions::language::java::metamodel::Return).expression);
+   if ($returned->isEmpty(), | $body, | $body->init()->concatenate(j_return($returned->toOne()->toObjectCode())));
+}
+
+// Any other fold: Eclipse Collections' RichIterable.injectInto over the translated lambda.
 function <<access.private>> platform::extensions::language::java::translation::streamFold(conv: Conventions[1], fe: FunctionExpression[1], lambdaArg: ValueSpecification[1], coll: Code[1], init: Code[1], many: Boolean[1]): Code[1]
 {
    let reducer = $conv->buildFoldReducer($lambdaArg, $many);
-   let foldCall = j_invoke(javaClass('org.eclipse.collections.impl.utility.ListIterate'), 'injectInto', [$init, $coll, $reducer], javaObject());
+   let foldCall = $coll->j_invoke('injectInto', [$init, $reducer], javaObject());
    // Cast the Object result to the FE's expected type so the
    // surrounding context (return statement, assignment, arg position)
    // typechecks. For primitive targets, route through the boxed type
@@ -3403,7 +3850,7 @@ function <<access.private>> platform::extensions::language::java::translation::b
    let step   = $bif->j_invoke('apply', [j_variable(javaObject(), 'pureFoldElt' + $suffix), j_variable(javaObject(), 'pureFoldAcc' + $suffix)], javaObject());
    j_lambda(
       [j_parameter(javaObject(), 'pureFoldAcc' + $suffix), j_parameter(javaObject(), 'pureFoldElt' + $suffix)],
-      if ($many, | $conv->runtimeCall('PureValues', 'list', [$step], javaList())->toObjectCode(), | $step)
+      if ($many, | $conv->runtimeCall('PureValues', 'list', [$step], javaPureList())->toObjectCode(), | $step)
    );
 }
 
@@ -3523,10 +3970,10 @@ function <<access.private>> platform::extensions::language::java::translation::m
 {
    let fnType    = if ($withExtra, | javaClass('java.util.function.BiFunction'), | javaClass('java.util.function.Function'));
    let calling   = $conv->callingOnly($fe.parametersValues->at(1));
-   let arms      = newPureList($lambdas->map(l | $calling->translateLambdaValue($l)->j_castWithoutChecks($fnType)), javaList());
+   let arms      = newPureList($lambdas->map(l | $calling->translateLambdaValue($l)->j_castWithoutChecks($fnType)), javaPureList());
    let params    = $lambdas->map(l | $l.parameters->at(0));
-   let bounds    = newPureList($params->map(p | $p.multiplicity->matchBounds())->map(b | j_long($b)), javaList());
-   let classes   = newPureList($params->map(p | $conv->matchClassLiteral($p)), javaList());
+   let bounds    = newPureList($params->map(p | $p.multiplicity->matchBounds())->map(b | j_long($b)), javaPureList());
+   let classes   = newPureList($params->map(p | $conv->matchClassLiteral($p)), javaPureList());
    let extra     = if ($withExtra, | $conv->translateExpression($fe.parametersValues->at(2))->toObjectCode(), | j_null());
    let many      = if ($fe.multiplicity->holdsManyValues(), | j_true(), | j_false());
    j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureMatch')), 'match',
@@ -3640,7 +4087,7 @@ function platform::extensions::language::java::translation::pureTypeToJavaType(c
    // A relation type (a row, `(a:Integer, b:String)`) has no path either: it is anonymous, structural. It
    // erases to Object, as the values of a type parameter do.
    |if ($rawOpt->toOne()->instanceOf(platform::pure::metamodel::relation::RelationType),
-      | if ($mult->holdsManyValues(), | javaList(), | javaObject()),
+      | if ($mult->holdsManyValues(), | javaIterable(), | javaObject()),
    |if ($rawOpt->toOne()->elementToPath()->startsWith('platform::pure::metamodel::function::') && !$mult->holdsManyValues(),
       | $g->javaFunctionalInterfaceFor(),
       | $conv->pureTypeToJavaTypeResolved($rawOpt->toOne(), $mult)
@@ -3783,11 +4230,11 @@ function <<access.private>> platform::extensions::language::java::translation::p
                 pair(| $raw->elementToPath()->startsWith('platform::pure::metamodel::function::'), | javaObject())],
                 | fail('Unsupported Pure type: ' + $raw->elementToPath()); javaVoid(););
    // Any multiplicity that can hold more than one value wraps in
-   // java.util.List<T> (javaList boxes primitive scalars automatically). An
+   // RichIterable<T> (javaIterable boxes primitive scalars automatically). An
    // optional single value ([0..1]) is boxed, because its absence is null and
    // a primitive can't hold null — `!(b == null) && !(Boolean) b` fails javac
    // for a primitive boolean. [1] keeps the bare, possibly primitive, form.
-   if ($mult->holdsManyValues(), | javaList($scalar),
+   if ($mult->holdsManyValues(), | javaIterable($scalar),
    |if ($mult->mayBeEmpty(),     | $scalar->toBoxed(),
                                  | $scalar));
 }
@@ -3830,13 +4277,15 @@ function <<access.private>> platform::extensions::language::java::translation::h
 function platform::extensions::language::java::translation::translateExpression(conv: Conventions[1], expr: ValueSpecification[1]): Code[1]
 {
    $expr->match([
-      v: VariableExpression[1]  | if ($v.name->startsWith('~'), | $conv->parentRefCode($v), | j_variable($conv->pureTypeToJavaType($v.genericType, $v.multiplicity), $conv->platform::extensions::language::java::translation::javaNameFor($v.name))),
+      v: VariableExpression[1]  | if ($v.name->startsWith('~'), | $conv->parentRefCode($v),
+                                  |if ($conv.lazyOnceVariables->contains($v.name), | $conv->forcedLazyVariable($v),
+                                  | j_variable($conv->pureTypeToJavaType($v.genericType, $v.multiplicity), $conv->platform::extensions::language::java::translation::javaNameFor($v.name)))),
       a: AtomicValue[1]         | $conv->translateAtomicValue($a),
       fe: FunctionExpression[1] | $conv->translateFunctionExpression($fe),
       // Compiled-form list literal (`[a, b, c]` / `[]`). Each element is
       // itself a VS, so recurse via translateExpression and concatenate into
       // a fresh `List<Object>` (newPureList, primitives auto-boxed).
-      c: Collection[1]          | newPureList($c.values->map(v | $conv->translateExpression($v)), javaList(javaObject())),
+      c: Collection[1]          | newPureList($c.values->map(v | $conv->translateExpression($v)), javaPureList(javaObject())),
       // `@CC_Person` — a type written as a value. With metadata it is the
       // holder the platform builds for that type.
       h: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1] | $conv->translateTypeHolder($h),
@@ -3887,7 +4336,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 {
    if([pair(| $values->isEmpty(), | $acc),
        pair(| $values->size() == 1, | $acc->j_invoke('_' + $p.name->toOne(), [$conv->translateMetamodelValue($values->toOne())], $clsType))],
-      | $acc->j_invoke('_' + $p.name->toOne(), [newPureList($values->map(x | $conv->translateMetamodelValue($x)), javaList(javaObject()))], $clsType));
+      | $acc->j_invoke('_' + $p.name->toOne(), [newPureList($values->map(x | $conv->translateMetamodelValue($x)), javaPureList(javaObject()))], $clsType));
 }
 
 // Every property of `cls`, inherited ones included, metamodel ancestors and all (allUserProperties stops at them).
@@ -4046,7 +4495,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let liftsOne = !$udf.returnMultiplicity->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity)
                   && $fe.multiplicity->holdsManyValues();
    if ($liftsOne,
-      | $conv->runtimeCall('PureValues', 'list', [$call], javaList())->j_castWithoutChecks($castTarget),
+      | $conv->runtimeCall('PureValues', 'list', [$call], javaPureList())->j_castWithoutChecks($castTarget),
       | $call->j_castWithoutChecks($castTarget));
 }
 
@@ -4176,12 +4625,12 @@ function <<access.private>> platform::extensions::language::java::translation::t
    // object's own list, which the reader may change in place (LazyObject.updatableInPlaceValues).
    let updatableInPlace = if ($fe.multiplicity->holdsManyValues() && $fe.parametersValues->at(0)->instanceOf(VariableExpression), | $conv->updatableInPlaceCode($fe), | j_boolean(false));
    let updatableInPlaceRead = {| j_invoke(javaClass($conv->pdbClass('LazyObject')), 'updatableInPlaceValues',
-                        [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode(), j_string($fe.functionName->toOne())], javaList())};
+                        [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode(), j_string($fe.functionName->toOne())], javaPureList())};
    if ($updatableInPlace->platform::extensions::language::java::translation::isFalseLiteral(),
       | $read,
       | if ($updatableInPlace->platform::extensions::language::java::translation::codeToText() == 'true',
            | $updatableInPlaceRead->eval(),
-           | j_conditional($updatableInPlace, $updatableInPlaceRead->eval(), $read->j_castWithoutChecks(javaList()), javaList())));
+           | j_conditional($updatableInPlace, $updatableInPlaceRead->eval(), $read->j_castWithoutChecks(javaPureList()), javaPureList())));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::translateNonParentPropertyAccess(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
@@ -4287,7 +4736,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let declared = $fe->platform::extensions::language::java::translation::resolvedProperty().multiplicity;
    let listed   = $declared->exists(m | !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity));
    if ($fe.multiplicity->holdsManyValues(),
-      | $read->j_castWithoutChecks(javaList()),
+      | $read->j_castWithoutChecks(javaPureList()),
    |if ($listed,
       | $read->singleValueOfAny($conv)->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed()),
       | $read->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed())));
@@ -4424,8 +4873,8 @@ function <<access.private>> platform::extensions::language::java::translation::w
            | $ctor->j_invoke('_classifierGenericType',
                 [j_invoke(javaClass($conv->pdbClass('Metadata')), 'classifier',
                           [j_string($pureClass->at(0)->elementToPath()),
-                           newPureList($typeArgs, javaList()),
-                           newPureList($typeVars, javaList())], javaObject())], $cls)););
+                           newPureList($typeArgs, javaPureList()),
+                           newPureList($typeVars, javaPureList())], javaObject())], $cls)););
 }
 
 // `Metadata.set(Metadata.set(instance, "k1", v1), "k2", v2)` — the setters of a
@@ -4706,7 +5155,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
 function <<access.private>> platform::extensions::language::java::translation::keysCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'keysCoder expects exactly 1 argument');
-   $conv->pureMapCall('keys', [$conv->translateExpression($fe.parametersValues->at(0))], javaList(javaObject()));
+   $conv->pureMapCall('keys', [$conv->translateExpression($fe.parametersValues->at(0))], javaPureList(javaObject()));
 }
 
 // `map->values()`; on anything but a Map, `values` is a property — `$list.values`
@@ -4715,14 +5164,14 @@ function <<access.private>> platform::extensions::language::java::translation::v
 {
    assert($fe.parametersValues->size() == 1, | 'valuesCoder expects exactly 1 argument');
    if ($fe.parametersValues->at(0).genericType->rawType() == [platform::pure::functions::collection::Map],
-      | $conv->pureMapCall('values', [$conv->translateExpression($fe.parametersValues->at(0))], javaList(javaObject())),
+      | $conv->pureMapCall('values', [$conv->translateExpression($fe.parametersValues->at(0))], javaPureList(javaObject())),
       | $conv->translatePropertyAccess($fe));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::keyValuesCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'keyValuesCoder expects exactly 1 argument');
-   $conv->pureMapCall('keyValues', [$conv->translateExpression($fe.parametersValues->at(0))], javaList(javaObject()));
+   $conv->pureMapCall('keyValues', [$conv->translateExpression($fe.parametersValues->at(0))], javaPureList(javaObject()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::replaceAllCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -4831,10 +5280,10 @@ function <<access.private>> platform::extensions::language::java::translation::t
 {
    let v = $a.value;
    if ($v->isEmpty(),
-       | newPureList([], javaList(javaObject())),
+       | newPureList([], javaPureList(javaObject())),
        | if ($v->size() == 1,
              | $conv->translateScalarAtomicValueTyped($v->toOne(), $a),
-             | newPureList($v->map(x | $conv->translateScalarAtomicValue($x)), javaList(javaObject()))
+             | newPureList($v->map(x | $conv->translateScalarAtomicValue($x)), javaPureList(javaObject()))
          )
    );
 }
@@ -5212,7 +5661,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 {
    if ($values->size() == 1,
       | $conv->translateScalarAtomicValue($values->toOne()),
-      | newPureList($values->map(x | $conv->translateScalarAtomicValue($x)), javaList(javaObject())));
+      | newPureList($values->map(x | $conv->translateScalarAtomicValue($x)), javaPureList(javaObject())));
 }
 
 // `cls`'s properties including those inherited from user superclasses, stopping
@@ -5416,7 +5865,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
                   ->filter(n | !$n->startsWith('~') && $scope->contains($n));
    let pairs = $names->map(n | [j_string($n), j_variable(javaObject(), $n->platform::extensions::language::java::translation::safeJavaName())]);
    j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureValues')), 'captures',
-            [newPureList($pairs, javaList())], javaClass('java.util.Map'));
+            [newPureList($pairs, javaPureList())], javaClass('java.util.Map'));
 }
 
 // A Java name not already bound in `taken`, reached by appending `_` until free.
@@ -5460,8 +5909,8 @@ function <<access.private>> platform::extensions::language::java::translation::r
    // reference such as equal_Any_MANY__Any_MANY_ called with two elements).
    let value = if ($p.multiplicity->holdsManyValues(),
       | j_conditional(j_instanceof($arg, javaList()), $arg,
-           j_conditional(j_eq($arg, j_null()), newPureList([], javaList()),
-              newPureList([$arg], javaList()), javaObject()), javaObject()),
+           j_conditional(j_eq($arg, j_null()), newPureList([], javaPureList()),
+              newPureList([$arg], javaPureList()), javaObject()), javaObject()),
       | $arg);
    j_declare(if ($declared->platform::extensions::language::java::metamodel::isJavaPrimitive(), | $declared, | $type), $name, $value->j_castWithoutChecks($type));
 }
@@ -6029,7 +6478,7 @@ function <<access.private>> platform::extensions::language::java::translation::b
       | $body,
       | $body->slice(0, $body->size() - 1)->concatenate(j_return(
            // Already a list (a `[1]` literal is typed [1] but translated as a List): as is.
-           $conv->runtimeCall('PureValues', 'list', [$body->at($body->size() - 1)->cast(@platform::extensions::language::java::metamodel::Return).expression->toOne()->toObjectCode()], javaList()))));
+           $conv->runtimeCall('PureValues', 'list', [$body->at($body->size() - 1)->cast(@platform::extensions::language::java::metamodel::Return).expression->toOne()->toObjectCode()], javaPureList()))));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::buildJavaBody(
@@ -6040,12 +6489,8 @@ function <<access.private>> platform::extensions::language::java::translation::b
    let lastIdx = $exprs->size() - 1;
    // Each statement is translated with the variables bound before it, so a
    // lambda knows what it can capture (see capturesCode).
-   let built   = range(0, $lastIdx)->fold({i, acc |
-                    let e = $exprs->at($i);
-                    let c = $acc.conv->platform::extensions::language::java::translation::withJavaLocal($e);
-                    ^$acc(codes = $acc.codes->concatenate($c->translateStatement($e)),
-                          conv  = $c->withBinding($e));
-                 }, ^platform::extensions::language::java::translation::BodyScope(conv = $conv, codes = []));
+   let built   = range(0, $lastIdx)->fold({i, acc | $acc->platform::extensions::language::java::translation::bodyStatement($exprs->at($i), $exprs->drop($i + 1))},
+                    ^platform::extensions::language::java::translation::BodyScope(conv = $conv, codes = []));
    let stmts   = $built.codes;
    let tailConv = $built.conv;
    let last    = $exprs->at($lastIdx);
@@ -6160,7 +6605,7 @@ function <<access.private>> platform::extensions::language::java::translation::v
 function <<access.private>> platform::extensions::language::java::translation::variantToManyCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'variantToManyCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
-   j_invoke($conv->javaVariantType(), 'toMany', [$conv->variantArgument($fe.parametersValues->at(0)), $conv->variantConverter($fe->variantTarget())], javaList());
+   j_invoke($conv->javaVariantType(), 'toMany', [$conv->variantArgument($fe.parametersValues->at(0)), $conv->variantConverter($fe->variantTarget())], javaPureList());
 }
 
 // The T of `to(@T)` / `toMany(@T)`, read from the `@T` holder — its

@@ -55,16 +55,16 @@ public interface PureEnumConstant extends PureEnumValue, Enum
 
     @Override
     @SuppressWarnings("unchecked")
-    default List<Stereotype> stereotypes()
+    default org.eclipse.collections.api.RichIterable<Stereotype> stereotypes()
     {
-        return (List<Stereotype>) (List<?>) Metadata.enumValueSlots(this, "stereotypes");
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable((List<?>) Metadata.enumValueSlots(this, "stereotypes"));
     }
 
     @Override
     @SuppressWarnings("unchecked")
-    default List<TaggedValue> taggedValues()
+    default org.eclipse.collections.api.RichIterable<TaggedValue> taggedValues()
     {
-        return (List<TaggedValue>) (List<?>) Metadata.enumValueSlots(this, "taggedValues");
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable((List<?>) Metadata.enumValueSlots(this, "taggedValues"));
     }
 
     @Override

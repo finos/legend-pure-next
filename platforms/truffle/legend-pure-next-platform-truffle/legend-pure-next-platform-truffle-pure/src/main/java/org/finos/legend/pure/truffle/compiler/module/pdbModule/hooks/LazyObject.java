@@ -51,14 +51,10 @@ public abstract class LazyObject
 
     /** Every value of a property, never null. */
     @SuppressWarnings("unchecked")
-    protected final <T> List<T> many(String property)
+    protected final <T> org.eclipse.collections.api.list.MutableList<T> many(String property)
     {
-        Object v = properties.get(property);
-        if (v == null)
-        {
-            return Collections.emptyList();
-        }
-        return v instanceof List<?> l ? (List<T>) l : (List<T>) Collections.singletonList(v);
+        // An Eclipse Collections list, as every Pure collection is in translated code (PureValues.list).
+        return (org.eclipse.collections.api.list.MutableList<T>) PureValues.list(properties.get(property));
     }
 
     /** Replace a property's values. A collection sets all of them. */
@@ -101,9 +97,9 @@ public abstract class LazyObject
         return value;
     }
 
-    public static List<Object> updatableInPlaceValues(Object object, String property)
+    public static org.eclipse.collections.api.list.MutableList<Object> updatableInPlaceValues(Object object, String property)
     {
-        return object instanceof LazyObject lazy ? Collections.unmodifiableList(lazy.<Object>many(property)) : null;
+        return object instanceof LazyObject lazy ? lazy.<Object>many(property).asUnmodifiable() : null;
     }
 
     /** Copy every property into {@code target} — the generated `_copy()`. */

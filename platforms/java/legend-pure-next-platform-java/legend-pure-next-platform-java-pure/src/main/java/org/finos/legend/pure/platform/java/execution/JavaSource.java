@@ -92,7 +92,8 @@ public final class JavaSource
         try
         {
             // A stub takes (Object...): the arguments go in as one array.
-            return method.invoke(null, method.isVarArgs() ? new Object[]{args.toArray()} : args.toArray());
+            Object[] entering = org.finos.legend.pure.platform.java.runtime.PureValues.entering(args.toArray());
+            return method.invoke(null, method.isVarArgs() ? new Object[]{entering} : entering);
         }
         catch (IllegalArgumentException e)
         {

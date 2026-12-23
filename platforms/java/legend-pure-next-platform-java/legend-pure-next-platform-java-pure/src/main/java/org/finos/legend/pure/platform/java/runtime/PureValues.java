@@ -18,6 +18,10 @@ import org.finos.legend.pure.m3.platform.pure.functions.collection.ListImpl;
 import org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.AtomicValue;
 import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureLambda;
 
+import org.eclipse.collections.api.LazyIterable;
+import org.eclipse.collections.api.RichIterable;
+import org.eclipse.collections.api.list.ImmutableList;
+import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.list.mutable.FastList;
 
 import java.math.BigDecimal;
@@ -47,10 +51,21 @@ public final class PureValues
         return v instanceof List && ((List<?>) v).size() == 1 ? ((List<?>) v).get(0) : v;
     }
 
+    /**
+     * Whether {@code value} is, by Pure equality ({@link #equal}), one of {@code values}: what {@code removeAll}
+     * rejects with — so an {@code <<equality.Key>>} class matches a freshly built instance by its keys, as
+     * bootstrap's CollectionNatives and Truffle's RemoveAllNode do.
+     */
+    public static boolean isIn(Object value, Object values)
+    {
+        return ((MutableList<Object>) values).anySatisfyWith(PureValues::equal, value);
+    }
+
     public static boolean equal(Object a, Object b)
     {
-        Object x = atomicValue(norm(a));
-        Object y = atomicValue(norm(b));
+        // An AtomicValue is itself, never the literal it holds: a read that should give the value gives the value.
+        Object x = norm(a);
+        Object y = norm(b);
         // Pure has one zero: Double.equals tells -0.0 from 0.0, and `%-000.000` parses to a negative zero that
         // must still equal the literal 0.0.
         if (x instanceof Double && y instanceof Double && ((Double) x) == 0.0 && ((Double) y) == 0.0)
@@ -71,29 +86,6 @@ public final class PureValues
         return Objects.equals(x, y);
     }
 
-    /**
-     * An AtomicValue compares as the value it WRAPS: a ValueSpecification lifted out of an expressionSequence
-     * equals the literal it holds. Both other hosts with this object model compare that way (Truffle's
-     * EqualNode.normalizeForEquals, the JS runtime's __unwrapAtomicValue), so equality is the ONE place that
-     * looks through the wrapper — a property read hands back the AtomicValue itself on every host, and nothing
-     * else may unwrap it. A loop, not one step: an AtomicValue can wrap another. A wrapper holding [] is not
-     * its absent value, so it stays itself.
-     */
-    public static Object atomicValue(Object v)
-    {
-        Object x = v;
-        while (x instanceof AtomicValue)
-        {
-            Object inner = one(((AtomicValue) x).value());
-            if (inner == null)
-            {
-                return x;
-            }
-            x = inner;
-        }
-        return x;
-    }
-
     /** A lambda's captured variables, from alternating names and values: each value as a Pure List. */
     public static Map<Object, Object> captures(List<?> namesAndValues)
     {
@@ -106,17 +98,69 @@ public final class PureValues
     }
 
     /**
-     * A value as a List: a List is itself (not copied — it may be shared, so a caller must not mutate it unless
+     * A collection as a list: what an expression of many values is seen as where a list is needed. It is one already,
+     * or a lazy one, read into one. Its multiplicity said it is a collection: no null, no lone value, to look for.
+     */
+    public static org.eclipse.collections.api.list.MutableList asList(org.eclipse.collections.api.RichIterable<?> values)
+    {
+        return values instanceof org.eclipse.collections.api.list.MutableList ? (org.eclipse.collections.api.list.MutableList) values : values.toList();
+    }
+
+    /** A Pure count as the {@code int} a collection takes: none below zero, all above what an int holds. */
+    public static int count(long n)
+    {
+        return (int) Math.min(Math.max(0L, n), Integer.MAX_VALUE);
+    }
+
+    /**
+     * A value as a held collection, an Eclipse Collections MutableList: a list is itself (not copied — it may be shared, so a caller must not mutate it unless
      * {@link PureCollections#isGrowable} and the compiler said it is updatable in place), one value a fresh list of it, and
      * absence a fresh empty list.
      */
-    public static List list(Object v)
+    public static MutableList list(Object v)
     {
         if (v == null)
         {
             return FastList.newList(0);
         }
-        return v instanceof List ? (List) v : FastList.newListWith(v);
+        // One value, the common case, is settled by one test: every collection is an Iterable.
+        if (!(v instanceof Iterable))
+        {
+            return FastList.newListWith(v);
+        }
+        if (v instanceof MutableList)
+        {
+            return (MutableList) v;
+        }
+        if (v instanceof List)
+        {
+            return PureCollections.mutable((List<?>) v);
+        }
+        // A collection that is not held: one computed as it is read (a lazy iterable), or an immutable list.
+        if (v instanceof LazyIterable || v instanceof ImmutableList)
+        {
+            return ((RichIterable) v).toList();
+        }
+        return FastList.newListWith(v);
+    }
+
+    /**
+     * Arguments on their way into translated code from the host: a list the JDK made is viewed as the Eclipse
+     * Collections list a Pure collection is there (a RichIterable parameter would refuse it). The same array when
+     * there is nothing to change.
+     */
+    public static Object[] entering(Object[] args)
+    {
+        Object[] out = args;
+        for (int i = 0; i < args.length; i++)
+        {
+            if (args[i] instanceof List && !(args[i] instanceof RichIterable))
+            {
+                out = out == args ? args.clone() : out;
+                out[i] = PureCollections.mutable((List<?>) args[i]);
+            }
+        }
+        return out;
     }
 
     public static Object one(Object v)

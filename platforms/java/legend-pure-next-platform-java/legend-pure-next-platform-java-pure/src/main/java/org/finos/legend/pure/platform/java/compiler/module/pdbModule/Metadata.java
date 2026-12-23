@@ -272,14 +272,14 @@ public final class Metadata
      * IS part of one. They are told apart by identity with the installed
      * runtime's root element, never by "has no parent".</p>
      */
-    public static List<Object> elementPath(Object element)
+    public static org.eclipse.collections.api.list.MutableList<Object> elementPath(Object element)
     {
         java.util.LinkedList<Object> out = new java.util.LinkedList<>();
         for (Object current = element; current != null && !isMetadataRoot(current); current = parentPackageOf(current))
         {
             out.addFirst(current);
         }
-        return out;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(out);
     }
 
     /**
@@ -492,7 +492,7 @@ public final class Metadata
      * its `values`, or on each property's default value, and a value may be
      * stored as the text "Enumeration.VALUE" rather than an object.
      */
-    public static List<Object> enumValues(Object enumeration)
+    public static org.eclipse.collections.api.list.MutableList<Object> enumValues(Object enumeration)
     {
         LazyObject object = (LazyObject) enumeration;
         List<Object> values = object.__values("values");
@@ -533,7 +533,7 @@ public final class Metadata
             }
             enums.add(enumValue);
         }
-        return enums;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(enums);
     }
 
     /**

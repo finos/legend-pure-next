@@ -41,7 +41,7 @@ public final class PointerGraph
     {
     }
 
-    public static List<Object> resolveAndReturnGraph(Object elements)
+    public static org.eclipse.collections.api.list.MutableList<Object> resolveAndReturnGraph(Object elements)
     {
         Map<?, ?> map = (Map<?, ?>) elements;
         // A pointer under a path is not a live element: resolving to it would
@@ -60,7 +60,7 @@ public final class PointerGraph
         {
             resolved.add(walk(entry.getValue(), byPath, copies));
         }
-        return resolved;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(resolved);
     }
 
     private static Object walk(Object value, Map<String, Object> byPath, IdentityHashMap<Object, Object> copies)

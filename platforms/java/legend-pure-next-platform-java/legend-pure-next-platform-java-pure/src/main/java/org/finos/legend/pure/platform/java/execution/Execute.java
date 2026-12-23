@@ -75,6 +75,8 @@ public final class Execute
     public static Object invoke(String path, Object... args) throws Exception
     {
         Method execute = executeMethod(Class.forName(className(path)), args.length);
+        // What the host passes in as a collection becomes the collection translated code expects.
+        args = org.finos.legend.pure.platform.java.runtime.PureValues.entering(args);
         try
         {
             return execute.invoke(null, execute.isVarArgs() ? new Object[]{args} : args);

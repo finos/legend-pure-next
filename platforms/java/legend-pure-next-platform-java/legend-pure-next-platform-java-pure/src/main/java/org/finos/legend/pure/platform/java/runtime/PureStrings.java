@@ -177,7 +177,7 @@ public final class PureStrings
     }
 
     /** {@code chunk(s, size)}: consecutive pieces of {@code size} characters, the last possibly shorter. */
-    public static List<String> chunk(String s, long size)
+    public static org.eclipse.collections.api.list.MutableList<String> chunk(String s, long size)
     {
         int sz = (int) size;
         List<String> out = FastList.newList();
@@ -185,7 +185,7 @@ public final class PureStrings
         {
             out.add(s.substring(i, Math.min(i + sz, s.length())));
         }
-        return out;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(out);
     }
 
     /**
@@ -261,7 +261,7 @@ public final class PureStrings
      * {@code regexpExtract(s, regex, extractAll, group, parameters)}: every match (of {@code group}), or the first
      * one; a group that did not take part in a match contributes nothing.
      */
-    public static List<String> regexpExtract(String s, String regex, boolean extractAll, long group, int flags)
+    public static org.eclipse.collections.api.list.MutableList<String> regexpExtract(String s, String regex, boolean extractAll, long group, int flags)
     {
         return matches(s, regex, flags)
                 .take(extractAll ? Integer.MAX_VALUE : 1)

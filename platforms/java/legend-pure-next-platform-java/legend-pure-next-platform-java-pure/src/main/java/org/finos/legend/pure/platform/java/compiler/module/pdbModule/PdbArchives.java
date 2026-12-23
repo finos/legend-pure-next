@@ -29,9 +29,9 @@ public final class PdbArchives
     {
     }
 
-    public static List<Object> entryNames(byte[] archive)
+    public static org.eclipse.collections.api.list.MutableList<Object> entryNames(byte[] archive)
     {
-        return new ArrayList<>(open(archive).entries().keySet());
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(new ArrayList<>(open(archive).entries().keySet()));
     }
 
     /**

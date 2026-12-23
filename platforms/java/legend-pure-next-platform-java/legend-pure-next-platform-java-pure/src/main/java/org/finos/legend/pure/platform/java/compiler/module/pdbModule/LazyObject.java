@@ -37,6 +37,14 @@ import java.util.Map;
  * </ul>
  * A value set on a node-backed object overrides the stored one, so a copy of a
  * PDB element ({@link #copyInto}) keeps reading its other properties lazily.
+ *
+ * <p>WHERE A PROPERTY IS HELD. A generated class has one Java field for each property of its Pure class, and what
+ * the object holds for a property is in that field: a read is a field read, not a lookup by name. The class tells
+ * this one about its fields through four methods it overrides ({@link #__heldField}, {@link #__holdField},
+ * {@link #__heldFieldNames}, {@link #__copyFieldsInto}), so everything here that works by property NAME — reflection,
+ * decoding, defaults, copies — reads and writes the same fields. What no field can hold goes in {@link #values}: the
+ * properties of an object without a generated class, and a to-one property given something other than at most one
+ * value. A property is in its field or in that map, never both.</p>
  */
 public abstract class LazyObject
 {
@@ -45,13 +53,131 @@ public abstract class LazyObject
     /** The element path this object was read from, when it is a top-level element. */
     String elementPath;
     LazyObject parent;
-    // Insertion order: the order properties were set (or first read).
-    private final Map<String, List<Object>> values = new LinkedHashMap<>();
+    /**
+     * What the object holds that no field of its class can: null until there is something. Insertion order, the
+     * order properties were set (or first read).
+     */
+    private Map<String, List<Object>> values;
     /** The default values computed for this object's unset properties, kept once read (not carried by a copy). */
     private Map<String, List<Object>> defaults;
 
     /** The Pure class path of this object. */
     public abstract String _purePath();
+
+    // -- the fields of a generated class -------------------------------------------------------------------------------
+    // A to-MANY property's field is the list the object holds for it, null when it holds none. A to-ONE property's
+    // field is the value itself, null when the object holds nothing for the property, and NONE when it holds the
+    // empty collection (set to nothing, or read and found to have no value and no default).
+
+    /** In a to-one property's field: the object holds the empty collection for it. */
+    protected static final Object NONE = new Object()
+    {
+        @Override
+        public String toString()
+        {
+            return "<no value>";
+        }
+    };
+
+    /** What a field holds for a property, as its values; null when it holds none or the class has no such field. */
+    protected List<Object> __heldField(String property)
+    {
+        return null;
+    }
+
+    /** Hold {@code held} in the property's field: false when the class has no such field, or it cannot hold that. */
+    protected boolean __holdField(String property, List<Object> held)
+    {
+        return false;
+    }
+
+    /** Add to {@code names} the properties a field holds something for. */
+    protected void __heldFieldNames(java.util.Collection<String> names)
+    {
+    }
+
+    /** Give {@code target}, an object of this class, what the fields hold; a growable list is read-only for both from then on. */
+    protected void __copyFieldsInto(LazyObject target)
+    {
+    }
+
+    /** A to-one field's content as the values held. */
+    protected static List<Object> heldOne(Object field)
+    {
+        return field == null ? null : field == NONE ? Lists.fixedSize.empty() : Lists.fixedSize.of(field);
+    }
+
+    /** The values to hold as a to-one field's content; null when a field cannot hold them (more than one, or a list of the object's own). */
+    protected static Object asOne(List<Object> held)
+    {
+        return held.isEmpty() ? NONE
+                : held.size() == 1 && !org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(held) ? held.get(0)
+                : null;
+    }
+
+    /** A to-many field's list, read-only from now on. */
+    protected static List<Object> readOnly(List<Object> field)
+    {
+        return field != null && org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(field)
+                ? org.finos.legend.pure.platform.java.runtime.PureCollections.stored(field) : field;
+    }
+
+    /** A to-one property read: its field when it holds something, else the read by name (decoding, default). */
+    protected final Object one(Object field, String property)
+    {
+        return field == null ? one(property) : field == NONE ? null : field;
+    }
+
+    /** A to-many property read: its field when it holds a list anyone may read, else the read by name. */
+    @SuppressWarnings("unchecked")
+    protected final <T> MutableList<T> many(List<Object> field, String property)
+    {
+        return field == null || org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(field) ? many(property) : (MutableList<T>) (List<?>) field;
+    }
+
+    /**
+     * Whether a to-one property's setter may store {@code value} in the field as it is: one plain value. Then the
+     * field is all the object holds for the property. Anything else (nothing, a collection, a value marked
+     * updatable in place) goes through {@link #set}.
+     */
+    protected final boolean storesInField(String property, Object value)
+    {
+        if (value == null || value instanceof List || value instanceof UpdatingInPlace)
+        {
+            return false;
+        }
+        if (values != null)
+        {
+            values.remove(property);
+        }
+        return true;
+    }
+
+    /** What the object holds for a property, as it is: null when nothing. */
+    private List<Object> held(String property)
+    {
+        List<Object> field = __heldField(property);
+        return field != null ? field : values == null ? null : values.get(property);
+    }
+
+    private void hold(String property, List<Object> held)
+    {
+        // Every collection a property holds is an Eclipse Collections list: what a getter hands out.
+        held = org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(held);
+        if (__holdField(property, held))
+        {
+            if (values != null)
+            {
+                values.remove(property);
+            }
+            return;
+        }
+        if (values == null)
+        {
+            values = new LinkedHashMap<>();
+        }
+        values.put(property, held);
+    }
 
     /**
      * Every value of a property, decoded lazily (empty when absent).
@@ -73,7 +199,7 @@ public abstract class LazyObject
             {
                 return ofItsClass;
             }
-            cached = node == null ? Lists.fixedSize.empty() : runtime.read(this, property);
+            cached = node == null ? Lists.fixedSize.empty() : org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(runtime.read(this, property));
             if (cached.isEmpty())
             {
                 // Never set: its default value, if the class gives it one, computed for this object on its first
@@ -85,6 +211,7 @@ public abstract class LazyObject
                     computed = Metadata.defaultValue(this, property);
                     if (computed != null)
                     {
+                        computed = org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(computed);
                         if (defaults == null)
                         {
                             defaults = new java.util.HashMap<>();
@@ -97,7 +224,7 @@ public abstract class LazyObject
                     return computed;
                 }
             }
-            values.put(property, cached);
+            hold(property, cached);
         }
         return cached;
     }
@@ -118,12 +245,12 @@ public abstract class LazyObject
         {
             return ofItsClass;
         }
-        List<Object> decoded = node == null ? Lists.fixedSize.empty() : runtime.read(this, property);
+        List<Object> decoded = node == null ? Lists.fixedSize.empty() : org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(runtime.read(this, property));
         // Decoded once, as a read keeps it: every read is the same collection (is.pure). An empty one is not kept,
         // so a later read still computes the default.
         if (!decoded.isEmpty())
         {
-            values.put(property, decoded);
+            hold(property, decoded);
         }
         return decoded;
     }
@@ -148,7 +275,13 @@ public abstract class LazyObject
     /** The properties this object holds values for: set, or already decoded from its PDB node. */
     public final java.util.Set<String> _propertyNames()
     {
-        return Collections.unmodifiableSet(values.keySet());
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        __heldFieldNames(names);
+        if (values != null)
+        {
+            names.addAll(values.keySet());
+        }
+        return Collections.unmodifiableSet(names);
     }
 
     // -- a field's own collection (pure/specification/IN_PLACE_UPDATE_ANALYSIS.md) --------------------------------------------
@@ -175,19 +308,19 @@ public abstract class LazyObject
      * A property's values, read where the compiler proved the read holds the only reference to them: the object's
      * own list itself, which the reader may change in place. Anything else reads as usual.
      */
-    public static List<Object> updatableInPlaceValues(Object object, String property)
+    public static MutableList<Object> updatableInPlaceValues(Object object, String property)
     {
         if (object instanceof LazyObject lazy)
         {
-            List<Object> own = lazy.values.get(property);
+            List<Object> own = lazy.held(property);
             if (own != null && org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(own))
             {
-                return own;
+                return (MutableList<Object>) own;
             }
             // Not one it holds as its own (a default computed for it, say): read-only.
             List<Object> read = lazy.__values(property);
             return org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(read)
-                    ? org.finos.legend.pure.platform.java.runtime.PureCollections.stored(read) : read;
+                    ? org.finos.legend.pure.platform.java.runtime.PureCollections.stored(read) : (MutableList<Object>) read;
         }
         return null;
     }
@@ -195,11 +328,11 @@ public abstract class LazyObject
     /** What this object holds for a property, its own list from now on read-only (null when nothing is held). */
     private List<Object> frozen(String property)
     {
-        List<Object> held = values.get(property);
+        List<Object> held = held(property);
         if (held != null && org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(held))
         {
             held = org.finos.legend.pure.platform.java.runtime.PureCollections.stored(held);
-            values.put(property, held);
+            hold(property, held);
         }
         return held;
     }
@@ -212,7 +345,7 @@ public abstract class LazyObject
         {
             if (updatableInPlace.value() instanceof List<?> list && org.finos.legend.pure.platform.java.runtime.PureCollections.isGrowable(list))
             {
-                values.put(property, (List<Object>) list);
+                hold(property, (List<Object>) list);
                 return;
             }
             value = updatableInPlace.value();
@@ -227,7 +360,7 @@ public abstract class LazyObject
         // caller may grow in place (PureCollections.isGrowable) — the caller
         // that set it may still hold the list itself — yet `is` the very list
         // that was stored (PureCollections.StoredList).
-        values.put(property, value == null ? Lists.fixedSize.empty()
+        hold(property, value == null ? Lists.fixedSize.empty()
                 : value instanceof List<?> list ? org.finos.legend.pure.platform.java.runtime.PureCollections.stored(list)
                 : Lists.fixedSize.of(value));
     }
@@ -244,7 +377,7 @@ public abstract class LazyObject
         {
             all.add(value);
         }
-        values.put(property, all.asUnmodifiable());
+        hold(property, all.asUnmodifiable());
     }
 
     /**
@@ -280,12 +413,17 @@ public abstract class LazyObject
         copy.runtime = runtime;
         copy.node = node;
         copy.parent = parent;
-        // A list this object updatable in place is now held by two: both read it as a view from now on.
-        for (String property : new java.util.ArrayList<>(values.keySet()))
+        // A list this object updatable in place is now held by two: both read it as a view from now on. What is
+        // not in a field first: making one read-only can move it to its field.
+        if (values != null)
         {
-            frozen(property);
+            for (String property : new java.util.ArrayList<>(values.keySet()))
+            {
+                frozen(property);
+            }
         }
-        copy.values.putAll(values);
+        __copyFieldsInto(copy);
+        copy.values = values == null || values.isEmpty() ? null : new LinkedHashMap<>(values);
         return target;
     }
 
@@ -296,9 +434,9 @@ public abstract class LazyObject
     }
 
     @SuppressWarnings("unchecked")
-    protected final <T> List<T> many(String property)
+    protected final <T> MutableList<T> many(String property)
     {
-        return (List<T>) (List<?>) __values(property);
+        return (MutableList<T>) (List<?>) __values(property);
     }
 
     /**

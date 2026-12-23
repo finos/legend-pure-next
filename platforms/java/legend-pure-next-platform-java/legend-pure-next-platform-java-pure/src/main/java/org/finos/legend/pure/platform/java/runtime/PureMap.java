@@ -62,18 +62,18 @@ public final class PureMap
         return PersistentOrderedMap.of(m).without(key);
     }
 
-    public static List keys(Map m)
+    public static org.eclipse.collections.api.list.MutableList keys(Map m)
     {
         return FastList.newList(m.keySet());
     }
 
-    public static List values(Map m)
+    public static org.eclipse.collections.api.list.MutableList values(Map m)
     {
         return FastList.newList(m.values());
     }
 
     /** Pure pairs, not Java entries: {@code $map->keyValues()} is a Pair[*]. */
-    public static List keyValues(Map m)
+    public static org.eclipse.collections.api.list.MutableList keyValues(Map m)
     {
         MutableList<Object> pairs = FastList.newList(m.size());
         for (Map.Entry<?, ?> e : ((Map<?, ?>) m).entrySet())

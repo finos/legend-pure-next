@@ -15,12 +15,12 @@
 
 package org.finos.legend.pure.platform.java.compiler.module.pdbModule;
 
-import java.util.AbstractList;
+import org.finos.legend.pure.platform.java.runtime.PureReadOnlyList;
+
 import java.util.List;
-import java.util.RandomAccess;
 
 /** A file's bytes as the PDB reader's Integer[*]: unsigned, boxed only when read, sliced without copying. */
-final class ByteList extends AbstractList<Long> implements RandomAccess
+final class ByteList extends PureReadOnlyList<Long>
 {
     private final byte[] data;
     private final int offset;
@@ -70,7 +70,7 @@ final class ByteList extends AbstractList<Long> implements RandomAccess
     }
 
     @Override
-    public List<Long> subList(int from, int to)
+    public ByteList subList(int from, int to)
     {
         if (from < 0 || to > length || from > to)
         {

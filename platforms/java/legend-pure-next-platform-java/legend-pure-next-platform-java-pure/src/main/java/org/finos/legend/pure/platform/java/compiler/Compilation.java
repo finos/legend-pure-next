@@ -78,15 +78,15 @@ public final class Compilation
     }
 
     /** `findAllTypes()`: every type the loaded modules hold. */
-    public static List<Object> findAllTypes()
+    public static org.eclipse.collections.api.list.MutableList<Object> findAllTypes()
     {
-        return Metadata.runtime().allTypes();
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(Metadata.runtime().allTypes());
     }
 
     /** `findFunctionsByNameAndArity(name, arity)`: from the archives' function index. */
-    public static List<Object> findFunctionsByNameAndArity(Object name, Object arity)
+    public static org.eclipse.collections.api.list.MutableList<Object> findFunctionsByNameAndArity(Object name, Object arity)
     {
-        return Metadata.runtime().functionsByNameAndArity((String) name, ((Number) arity).longValue());
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(Metadata.runtime().functionsByNameAndArity((String) name, ((Number) arity).longValue()));
     }
 
     /**

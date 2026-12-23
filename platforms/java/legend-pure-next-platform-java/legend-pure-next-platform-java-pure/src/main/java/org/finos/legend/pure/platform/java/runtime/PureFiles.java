@@ -85,7 +85,7 @@ public final class PureFiles
     }
 
     /** {@code directoryTree(path)}: every regular file under {@code path}, recursively, sorted. */
-    public static List<String> directoryTree(String path)
+    public static org.eclipse.collections.api.list.MutableList<String> directoryTree(String path)
     {
         MutableList<String> files = FastList.newList();
         try

@@ -85,12 +85,12 @@ public final class PureStack
      * The Pure functions on {@code t}'s stack, innermost first. Empty when none
      * are recognisable — a host-only failure, which is reported as-is.
      */
-    public static List<String> frames(Throwable t)
+    public static org.eclipse.collections.api.list.MutableList<String> frames(Throwable t)
     {
         List<String> frames = new ArrayList<>();
         if (t == null)
         {
-            return frames;
+            return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(frames);
         }
         // The frames that matter are where the error arose, not where it was
         // rewrapped — the same innermost-cause walk Truffle's formatter does.
@@ -109,7 +109,7 @@ public final class PureStack
                 frames.add(frame);
             }
         }
-        return frames;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(frames);
     }
 
     /** The Pure function a host frame belongs to, or null when it is not one. */

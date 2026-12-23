@@ -85,7 +85,7 @@ public final class Antlr
         return withoutSuffix.isEmpty() ? withoutSuffix : Character.toLowerCase(withoutSuffix.charAt(0)) + withoutSuffix.substring(1);
     }
 
-    public static List<Object> getTopLevelChildren(Object context)
+    public static org.eclipse.collections.api.list.MutableList<Object> getTopLevelChildren(Object context)
     {
         List<ParseTree> children = ((ParserRuleContext) context).children;
         List<Object> rules = new ArrayList<>(children == null ? 0 : children.size());
@@ -96,7 +96,7 @@ public final class Antlr
                 rules.add(child);
             }
         }
-        return rules;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(rules);
     }
 
     public static Object getChild(Object context, String name)
@@ -105,16 +105,16 @@ public final class Antlr
         return child instanceof ParserRuleContext ? child : null;
     }
 
-    public static List<Object> getChildren(Object context, String name)
+    public static org.eclipse.collections.api.list.MutableList<Object> getChildren(Object context, String name)
     {
         // ANTLR generates `ctx.name()` returning the context for a single
         // occurrence and a List for `+`/`*`: Pure sees a collection either way.
         Object child = named(context, name);
         if (child == null)
         {
-            return List.of();
+            return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(List.of());
         }
-        return child instanceof List ? new ArrayList<>((List<?>) child) : List.of(child);
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(child instanceof List ? new ArrayList<>((List<?>) child) : List.of(child));
     }
 
     public static boolean hasChild(Object context, String name)
@@ -128,7 +128,7 @@ public final class Antlr
         return token instanceof TerminalNode ? ((TerminalNode) token).getText() : null;
     }
 
-    public static List<Object> getTokenTexts(Object context, String name)
+    public static org.eclipse.collections.api.list.MutableList<Object> getTokenTexts(Object context, String name)
     {
         Object token = named(context, name);
         List<Object> texts = new ArrayList<>();
@@ -139,7 +139,7 @@ public final class Antlr
                 texts.add(((TerminalNode) each).getText());
             }
         }
-        return texts;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(texts);
     }
 
     public static boolean hasToken(Object context, String name)

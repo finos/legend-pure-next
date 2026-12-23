@@ -39,6 +39,8 @@ function <<test.Test>> platform::pure::functions::valueSpecificationManipulation
     true;
 }
 
+// An expression is not the literal it holds: `==` compares the expression itself, so its value is read first.
+// (The name dates from when equality looked through the expression; it is the key of this test in the baselines.)
 function <<test.Test>> platform::pure::functions::valueSpecificationManipulation::testCollectionValuesAreUnwrapped():Boolean[1]
 {
     let fn = platform::pure::functions::valueSpecificationManipulation::sampleFunction__Any_MANY_;
@@ -51,9 +53,9 @@ function <<test.Test>> platform::pure::functions::valueSpecificationManipulation
     );
     let vals = $coll.values;
     assert($vals->size() == 3);
-    assertEquals(1, $vals->at(0));
-    assertEquals('hello', $vals->at(1));
-    assertEquals(true, $vals->at(2));
+    assertEquals(1, $vals->at(0)->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value);
+    assertEquals('hello', $vals->at(1)->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value);
+    assertEquals(true, $vals->at(2)->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value);
     true;
 }
 
