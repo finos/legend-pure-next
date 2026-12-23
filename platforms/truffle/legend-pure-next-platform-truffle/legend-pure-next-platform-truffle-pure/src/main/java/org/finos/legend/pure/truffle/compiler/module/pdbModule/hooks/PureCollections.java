@@ -16,6 +16,7 @@ package org.finos.legend.pure.truffle.compiler.module.pdbModule.hooks;
 
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.list.mutable.FastList;
+import org.eclipse.collections.impl.utility.ListIterate;
 
 import java.util.List;
 import java.util.function.Function;
@@ -227,15 +228,25 @@ public final class PureCollections
     /** {@code filter(coll, predicate)}: a fresh list of the values the predicate holds for, in order. */
     public static List filter(List<?> values, Predicate predicate)
     {
-        MutableList<Object> out = FastList.newList();
-        for (Object v : values)
-        {
-            if (predicate.test(v))
-            {
-                out.add(v);
-            }
-        }
-        return out;
+        return ListIterate.select((List<Object>) values, predicate::test);
+    }
+
+    /** {@code find(coll, predicate)}: the first value the predicate holds for, or null (Pure's empty). */
+    public static Object find(List<?> values, Predicate predicate)
+    {
+        return ListIterate.detect((List<Object>) values, predicate::test);
+    }
+
+    /** {@code exists(coll, predicate)}: whether the predicate holds for a value. */
+    public static boolean exists(List<?> values, Predicate predicate)
+    {
+        return ListIterate.anySatisfy((List<Object>) values, predicate::test);
+    }
+
+    /** {@code forAll(coll, predicate)}: whether the predicate holds for every value. */
+    public static boolean forAll(List<?> values, Predicate predicate)
+    {
+        return ListIterate.allSatisfy((List<Object>) values, predicate::test);
     }
 
     /** {@code take(coll, n)}: the first {@code n} values; a negative count takes nothing. */

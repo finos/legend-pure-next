@@ -541,6 +541,31 @@ public final class Metadata
      * a function of the metadata — a PDB element, whose translated class is
      * named after its path — which is how a discovered test is run.
      */
+    // -- `$f->eval(...)` with its arguments as they are -------------------------------------------------------------
+    // What the translator emits for a function value called with up to three arguments. A lambda value
+    // (PureLambdaValue) is called directly: nothing is looked up and no argument list is built. Anything else — a
+    // property, a function of the metadata, a function reference — goes through invoke, as before.
+
+    public static Object call(Object function)
+    {
+        return function instanceof PureLambda0 ? ((PureLambda0) function).get() : invoke(function, Lists.mutable.empty());
+    }
+
+    public static Object call(Object function, Object first)
+    {
+        return function instanceof PureLambda1 ? ((PureLambda1) function).apply(first) : invoke(function, Lists.mutable.with(first));
+    }
+
+    public static Object call(Object function, Object first, Object second)
+    {
+        return function instanceof PureLambda2 ? ((PureLambda2) function).apply(first, second) : invoke(function, Lists.mutable.with(first, second));
+    }
+
+    public static Object call(Object function, Object first, Object second, Object third)
+    {
+        return function instanceof PureLambda3 ? ((PureLambda3) function).apply(first, second, third) : invoke(function, Lists.mutable.with(first, second, third));
+    }
+
     public static Object invoke(Object function, List<Object> args)
     {
         if (function instanceof LazyObject && isProperty((LazyObject) function))

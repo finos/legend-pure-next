@@ -136,8 +136,11 @@ public final class PureStack
         // A lambda frame is named just `lambda`, as the other three hosts name it:
         // the enclosing function is the frame below it, so repeating it here would
         // diverge from the text they all emit.
-        String named = element.getMethodName().startsWith("lambda$") ? "lambda" : path;
-        String position = positionOf(className.substring(0, lastDot + 1) + outer, element.getLineNumber(), element.getMethodName().startsWith("lambda$"));
+        // A lambda body is a Java lambda's method, or a method of the class nested in the function's for a lambda
+        // that is a value (PureLambdaValue): the translator nests nothing else in a function's class.
+        boolean lambda = element.getMethodName().startsWith("lambda$") || nested >= 0;
+        String named = lambda ? "lambda" : path;
+        String position = positionOf(className.substring(0, lastDot + 1) + outer, element.getLineNumber(), lambda);
         return position == null ? named : named + " (" + position + ")";
     }
 

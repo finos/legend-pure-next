@@ -177,12 +177,16 @@ public final class PureLambda
     /** True when `value` is a lambda this class wrapped. */
     static boolean isPureLambda(Object value)
     {
-        return value != null && Proxy.isProxyClass(value.getClass()) && Proxy.getInvocationHandler(value) instanceof Handler;
+        return value instanceof PureLambdaValue || value != null && Proxy.isProxyClass(value.getClass()) && Proxy.getInvocationHandler(value) instanceof Handler;
     }
 
     /** What `lambda` captured, when it is one of ours; nothing otherwise. */
     static java.util.Map<?, ?> capturesOf(Object lambda)
     {
+        if (lambda instanceof PureLambdaValue)
+        {
+            return ((PureLambdaValue) lambda)._captures();
+        }
         if (Proxy.isProxyClass(lambda.getClass()) && Proxy.getInvocationHandler(lambda) instanceof Handler)
         {
             return ((Handler) Proxy.getInvocationHandler(lambda)).captures();
@@ -276,25 +280,31 @@ public final class PureLambda
             }
             if (ast == null)
             {
-                try
-                {
-                    List<?> lambdas = (List<?>) org.finos.legend.pure.platform.java.execution.Execute.invoke(LAMBDAS_IN_FUNCTION, owner);
-                    if (index >= lambdas.size())
-                    {
-                        throw new IllegalStateException("No lambda " + index + " in " + owner + " (it has " + lambdas.size() + ")");
-                    }
-                    ast = lambdas.get((int) index);
-                }
-                catch (RuntimeException e)
-                {
-                    throw e;
-                }
-                catch (Exception e)
-                {
-                    throw new RuntimeException("Cannot read the metadata of " + owner + "$lambda/" + index + ": " + e.getMessage(), e);
-                }
+                ast = astOf(owner, index);
             }
             return ast;
+        }
+    }
+
+    /** The metadata of the lambda written at {@code index} among the lambdas of the function {@code owner}. */
+    static Object astOf(String owner, long index)
+    {
+        try
+        {
+            List<?> lambdas = (List<?>) org.finos.legend.pure.platform.java.execution.Execute.invoke(LAMBDAS_IN_FUNCTION, owner);
+            if (index >= lambdas.size())
+            {
+                throw new IllegalStateException("No lambda " + index + " in " + owner + " (it has " + lambdas.size() + ")");
+            }
+            return lambdas.get((int) index);
+        }
+        catch (RuntimeException e)
+        {
+            throw e;
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException("Cannot read the metadata of " + owner + "$lambda/" + index + ": " + e.getMessage(), e);
         }
     }
 }
