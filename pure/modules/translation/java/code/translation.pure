@@ -68,6 +68,9 @@ Class platform::extensions::language::java::translation::Conventions
    updatableInPlaceFlags   : Pair<String, String>[*];
    // The next lambda translated is handed each element of a list that alone holds it (elementsUpdatableInPlace).
    elementParameterUpdatableInPlace : Boolean[0..1];
+   // The lambdas written out as the argument of a call that only CALLS them (map, filter, fold, match, ...): nothing
+   // can read such a lambda as a value, so it is emitted as a plain Java lambda, without its metadata (withLambdaMetadata).
+   calledOnlyLambdas : LambdaFunction<platform::pure::metamodel::type::Any>[*];
    functionCoders  : Map<String, platform::pure::metamodel::function::Function<{FunctionExpression[1], Conventions[1] -> Code[1]}>>[1];
    // Which parameter of the function being translated witnesses each of its
    // type parameters: `castAsHint<T>(value:Any[1], hint:T[1])` casts to T, and
@@ -915,7 +918,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
    let coll = $conv->translateAsList($fe.parametersValues->at(0));
    let fnArg = $fe.parametersValues->at(1);
    let f    = $conv->platform::extensions::language::java::translation::asJavaFunctionValue(
-                  ^$conv(elementParameterUpdatableInPlace = $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace() && $fnArg->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))->translateExpression($fnArg),
+                  ^$conv(elementParameterUpdatableInPlace = $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace() && $fnArg->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))->callingOnly($fnArg)->translateExpression($fnArg),
                   $fnArg->instanceOf(platform::pure::metamodel::valuespecification::VariableExpression));
    // Pure's map concatenates the results: a to-many result is flattened and an
    // empty one (null) dropped.
@@ -999,7 +1002,12 @@ function <<access.private>> platform::extensions::language::java::translation::e
    let evalArgs   = $argVals->map(p | $conv->translateExpression($p));
    // On the platform the callee may be a function of the metadata (a test the
    // runner discovered), which is called through its translated class.
-   if ($conv.metadataElements,
+   // Up to three arguments are passed as they are (Metadata.call): a lambda value is then called directly, and no
+   // list is built for the call. Only the Java platform has it.
+   if ($conv->platform::extensions::language::java::translation::hasLambdaValueClasses() && $evalArgs->size() <= 3,
+      | j_invoke(javaClass($conv->pdbClass('Metadata')), 'call',
+                 $lambdaCode->typedFunctionValue()->toObjectCode()->concatenate($evalArgs->map(a | $a->typedFunctionValue()->toObjectCode())), javaObject()),
+   |if ($conv.metadataElements,
       | j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke',
                  [$lambdaCode->typedFunctionValue(),
                   newPureList($evalArgs->map(a | $a->typedFunctionValue()), javaList())], javaObject()),
@@ -1014,7 +1022,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
                  | fail('evalCoder: arities > 3 not yet supported, got ' + $evalArgs->size()->toString()); j_null();
              ))
         )
-   ));
+   )));
 }
 
 // β-reduction fast path. If `lambdaArg` is an {@link AtomicValue} wrapping a
@@ -1858,31 +1866,25 @@ function <<access.private>> platform::extensions::language::java::translation::s
    $conv->runtimeCall('PureCollections', 'slice', [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong()), $conv->translateExpression($fe.parametersValues->at(2))->j_cast(javaLong())], javaList());
 }
 
-// `find(coll, predicate)` — first element matching the predicate, or empty.
-// {@code coll.stream().filter(p).findFirst().orElse(null)}; Pure callers
-// see [0..1] (null = empty).
+// `find(coll, predicate)` — first element matching the predicate, or empty: PureCollections.find
+// (Eclipse Collections' detect); Pure callers see [0..1] (null = empty).
 function <<access.private>> platform::extensions::language::java::translation::findCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'findCoder expects exactly 2 arguments');
    let coll = $conv->translateAsList($fe.parametersValues->at(0));
-   let pred = $conv->translateExpression($fe.parametersValues->at(1));
-   let optType = javaClass('java.util.Optional');
-   // orElse on a raw stream is Object; cast back to the element's boxed type.
-   $coll->j_invoke('stream', [], javaStream(javaObject()))
-        ->j_invoke('filter', [$pred->asPredicate()], javaStream(javaObject()))
-        ->j_invoke('findFirst', [], $optType)
-        ->j_invoke('orElse', [j_null()], javaObject())
+   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   // The runtime takes a raw list and gives an Object; cast back to the element's boxed type.
+   $conv->runtimeCall('PureCollections', 'find', [$coll, $pred->asPredicate()], javaObject())
         ->j_cast($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed());
 }
 
-// `forAll(coll, predicate)` — Stream.allMatch is the direct mirror.
+// `forAll(coll, predicate)` — PureCollections.forAll (Eclipse Collections' allSatisfy).
 function <<access.private>> platform::extensions::language::java::translation::forAllCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'forAllCoder expects exactly 2 arguments');
    let coll = $conv->translateAsList($fe.parametersValues->at(0));
-   let pred = $conv->translateExpression($fe.parametersValues->at(1));
-   $coll->j_invoke('stream', [], javaStream(javaObject()))
-        ->j_invoke('allMatch', [$pred->asPredicate()], javaBoolean());
+   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   $conv->runtimeCall('PureCollections', 'forAll', [$coll, $pred->asPredicate()], javaBoolean());
 }
 
 // `add(set, val)` and `add(set, offset, val)` — a fresh list with val appended
@@ -2372,7 +2374,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
 {
    assert($fe.parametersValues->size() == 2, | 'filterCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
    let coll = $conv->translateAsList($fe.parametersValues->at(0));
-   let pred = $conv->translateExpression($fe.parametersValues->at(1));
+   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
    $conv->runtimeCall('PureCollections', 'filter', [$coll, $pred->asPredicate()], javaList());
 }
 
@@ -2824,14 +2826,13 @@ function <<access.private>> platform::extensions::language::java::translation::a
    $conv->runtimeCall('PureAsserts', 'assertTrue', [$cond->j_cast(javaBoolean()), $msg->toObjectCode()], javaBoolean());
 }
 
-// `exists(coll, predicate)` — Stream.anyMatch with the translated predicate.
+// `exists(coll, predicate)` — PureCollections.exists (Eclipse Collections' anySatisfy) with the translated predicate.
 function <<access.private>> platform::extensions::language::java::translation::existsCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 2, | 'existsCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
    let coll = $conv->translateAsList($fe.parametersValues->at(0));
-   let pred = $conv->translateExpression($fe.parametersValues->at(1));
-   $coll->j_invoke('stream',    [], javaStream(javaObject()))
-        ->j_invoke('anyMatch',  [$pred->asPredicate()], javaBoolean());
+   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   $conv->runtimeCall('PureCollections', 'exists', [$coll, $pred->asPredicate()], javaBoolean());
 }
 
 // `value->instanceOf(SomeType)` — Pure runtime type check. Two cases:
@@ -3304,18 +3305,16 @@ function <<access.private>> platform::extensions::language::java::translation::e
    $t->extendedPrimitiveOpt()->at(0);
 }
 
-// `coll->fold({elt, acc | body}, init)` — left fold. Stream.reduce expects the
+// `coll->fold({elt, acc | body}, init)` — left fold. Eclipse Collections' injectInto expects the
 // accumulator as `(acc, elt) -> newAcc` (acc first) but Pure's fold lambda is
 // `(elt, acc) -> newAcc` (elt first). Wrap the translated lambda in a flip
-// lambda before passing to reduce. The combiner is required by reduce's
-// signature for parallel streams; since `.stream()` is sequential, our
-// combiner is never invoked — just return the first operand.
+// lambda before passing it.
 function <<access.private>> platform::extensions::language::java::translation::foldCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 3, | 'foldCoder expects exactly 3 arguments (collection, lambda, init), got ' + $fe.parametersValues->size()->toString());
    let coll      = $conv->translateAsList($fe.parametersValues->at(0));
    let lambdaArg = $fe.parametersValues->at(1);
-   // Cast init to Object so Stream.reduce's generic U infers consistently
+   // Cast init to Object so injectInto's generic IV infers consistently
    // — the reducer's lambda return type is Object (β-inlined body or
    // BiFunction<Object,Object,Object>), so init must agree or Java fails
    // type inference ("inference variable U has incompatible bounds").
@@ -3369,29 +3368,22 @@ function <<access.private>> platform::extensions::language::java::translation::t
    j_lambda($jParams, j_block($rebinds->concatenate($stmts)));
 }
 
-// Any other fold: Stream.reduce over the translated lambda.
+// Any other fold: Eclipse Collections' ListIterate.injectInto over the translated lambda.
 function <<access.private>> platform::extensions::language::java::translation::streamFold(conv: Conventions[1], fe: FunctionExpression[1], lambdaArg: ValueSpecification[1], coll: Code[1], init: Code[1], many: Boolean[1]): Code[1]
 {
    let reducer = $conv->buildFoldReducer($lambdaArg, $many);
-   // Prefixed names: a lambda parameter may not shadow one of the enclosing
-   // method's, and a Pure function is free to call its own parameters a and b.
-   let combiner = j_lambda(
-      [j_parameter(javaObject(), 'pureFoldA'), j_parameter(javaObject(), 'pureFoldB')],
-      j_variable(javaObject(), 'pureFoldA')
-   );
-   let reduceCall = $coll->j_invoke('stream', [], javaStream(javaObject()))
-        ->j_invoke('reduce', [$init, $reducer, $combiner], javaObject());
-   // Cast the Object reduce result to the FE's expected type so the
+   let foldCall = j_invoke(javaClass('org.eclipse.collections.impl.utility.ListIterate'), 'injectInto', [$init, $coll, $reducer], javaObject());
+   // Cast the Object result to the FE's expected type so the
    // surrounding context (return statement, assignment, arg position)
    // typechecks. For primitive targets, route through the boxed type
    // so {@code j_cast}'s primitive proxy handles auto-unboxing.
    let feRetType = $conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity);
-   $reduceCall->j_castWithoutChecks($feRetType->toBoxed());
+   $foldCall->j_castWithoutChecks($feRetType->toBoxed());
 }
 
 // The `(Object acc, Object elt) -> ...` reducer: the translated fold lambda
 // cast to {@code BiFunction<Object,Object,Object>} and applied as
-// {@code .apply(elt, acc)} (note the flip: Pure puts elt first, Stream.reduce
+// {@code .apply(elt, acc)} (note the flip: Pure puts elt first, injectInto
 // passes the accumulator first). The lambda's `var` parameters are rebound to
 // their Pure types (see {@link translateLambdaValue}), so its body reads
 // properties and copies objects through the generated classes. An earlier
@@ -3401,7 +3393,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 // parameter names so a fold nested in the lambda doesn't redeclare them.
 function <<access.private>> platform::extensions::language::java::translation::buildFoldReducer(conv: Conventions[1], lambdaArg: ValueSpecification[1], many: Boolean[1]): Code[1]
 {
-   let f      = $conv->translateExpression($lambdaArg);
+   let f      = $conv->callingOnly($lambdaArg)->translateExpression($lambdaArg);
    let bif    = $f->j_castWithoutChecks(javaBiFunction(javaObject(), javaObject(), javaObject()));
    let names  = $lambdaArg->match([
                    av: AtomicValue[1] | $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l | $l->cast(@LambdaFunction<Any>).parameters->map(p | $p.name)),
@@ -3474,9 +3466,64 @@ function <<access.private>> platform::extensions::language::java::translation::h
 
 function <<access.private>> platform::extensions::language::java::translation::literalMatch(conv: Conventions[1], fe: FunctionExpression[1], withExtra: Boolean[1]): Code[1]
 {
-   let lambdas   = $fe.parametersValues->at(1)->matchLambdas();
+   let lambdas = $fe.parametersValues->at(1)->matchLambdas();
+   if (!$withExtra && $fe->platform::extensions::language::java::translation::matchesOneValueByClass($lambdas),
+      | $conv->matchOneValue($fe, $lambdas),
+      | $conv->matchByRuntime($fe, $lambdas, $withExtra));
+}
+
+// True when the match is over exactly one value and each arm takes one value of a type that is one Java class:
+// which arm runs is then a sequence of instanceof tests, known here (matchOneValue). Anything else — a collection
+// matched on its size, an arm a lambda can match (several Java classes stand for a function value), a match with
+// no source position to name its local after — is dispatched by the runtime (matchByRuntime).
+function <<access.private>> platform::extensions::language::java::translation::matchesOneValueByClass(fe: FunctionExpression[1], lambdas: LambdaFunction<Any>[*]): Boolean[1]
+{
+   $fe.sourceInformation->isNotEmpty()
+      && $fe.parametersValues->at(0).multiplicity->matchBounds() == [1, 1]
+      && $lambdas->forAll(l | $l.parameters->at(0).multiplicity->matchBounds()->at(1) == 1
+                             && !$l.parameters->at(0)->platform::extensions::language::java::translation::matchArmTakesFunction());
+}
+
+// `((Function<Object, Object>) raw -> { Object v = PureMatch.one(raw); if (v instanceof A) { Object r = armA.apply(v);
+// return PureMatch.shaped(r, many); } if (v instanceof B) { ... } return PureMatch.fail(v); }).apply(value)`.
+// The value is evaluated once. The locals are named after where the match is written: a match nested in an arm has
+// its own, since javac rejects a local of a lambda body shadowing an enclosing one.
+// STATEMENTS, and each arm's result in a local, on purpose: javac attributes a conditional or a call written as an
+// ARGUMENT speculatively, and again for each one it is nested in — a chain of `? :` inside a call took time
+// exponential in the number of arms to compile.
+function <<access.private>> platform::extensions::language::java::translation::matchOneValue(conv: Conventions[1], fe: FunctionExpression[1], lambdas: LambdaFunction<Any>[*]): Code[1]
+{
+   let at      = $fe.sourceInformation->toOne();
+   let name    = 'pureMatch_' + $at.startLine->toString() + '_' + $at.startColumn->toString();
+   let raw     = j_parameter(javaObject(), $name + '_raw');
+   let value   = j_variable(javaObject(), $name);
+   let calling = $conv->callingOnly($fe.parametersValues->at(1));
+   let match   = javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureMatch'));
+   let many    = j_boolean($fe.multiplicity->holdsManyValues());
+   let arms    = $lambdas->map(l | $calling->matchArmStatement($l, $value, $name + '_result', $match, $many));
+   let body    = j_declare($value, j_invoke($match, 'one', [$raw], javaObject()))
+                    ->concatenate($arms)
+                    ->concatenate(j_return(j_invoke($match, 'fail', [$value], javaObject())));
+   j_lambda([$raw], j_block($body))
+      ->j_cast(javaFunction(javaObject(), javaObject()))
+      ->j_invoke('apply', [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode()], javaObject())
+      ->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed());
+}
+
+// `if (value instanceof <the arm's class>) { Object result = arm.apply(value); return PureMatch.shaped(result, many); }`.
+function <<access.private>> platform::extensions::language::java::translation::matchArmStatement(conv: Conventions[1], arm: LambdaFunction<Any>[1], value: Code[1], resultName: String[1], match: platform::extensions::language::java::metamodel::Class[1], many: Code[1]): Code[1]
+{
+   let result = j_variable(javaObject(), $resultName);
+   j_if(j_instanceof($value, $conv->matchArmType($arm.parameters->at(0))),
+        [j_declare($result, $conv->translateLambdaValue($arm)->j_castWithoutChecks(javaFunction(javaObject(), javaObject()))->j_invoke('apply', [$value], javaObject())),
+         j_return(j_invoke($match, 'shaped', [$result, $many], javaObject()))]);
+}
+
+function <<access.private>> platform::extensions::language::java::translation::matchByRuntime(conv: Conventions[1], fe: FunctionExpression[1], lambdas: LambdaFunction<Any>[*], withExtra: Boolean[1]): Code[1]
+{
    let fnType    = if ($withExtra, | javaClass('java.util.function.BiFunction'), | javaClass('java.util.function.Function'));
-   let arms      = newPureList($lambdas->map(l | $conv->translateLambdaValue($l)->j_castWithoutChecks($fnType)), javaList());
+   let calling   = $conv->callingOnly($fe.parametersValues->at(1));
+   let arms      = newPureList($lambdas->map(l | $calling->translateLambdaValue($l)->j_castWithoutChecks($fnType)), javaList());
    let params    = $lambdas->map(l | $l.parameters->at(0));
    let bounds    = newPureList($params->map(p | $p.multiplicity->matchBounds())->map(b | j_long($b)), javaList());
    let classes   = newPureList($params->map(p | $conv->matchClassLiteral($p)), javaList());
@@ -3509,26 +3556,38 @@ function <<access.private>> platform::extensions::language::java::translation::m
    );
 }
 
-// `T.class` for the Java type of one value of the parameter's Pure type.
-function <<access.private>> platform::extensions::language::java::translation::matchClassLiteral(conv: Conventions[1], p: VariableExpression[1]): Code[1]
+// The classes among a match parameter's raw type that the platform has an interface for.
+function <<access.private>> platform::extensions::language::java::translation::matchArmClasses(p: VariableExpression[1]): platform::pure::metamodel::type::Type[*]
+{
+   $p.genericType->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class) && !$t->instanceOf(platform::pure::metamodel::type::Enumeration) && $t != Any);
+}
+
+// The Java type of one value of a match parameter's Pure type.
+function <<access.private>> platform::extensions::language::java::translation::matchArmType(conv: Conventions[1], p: VariableExpression[1]): platform::extensions::language::java::metamodel::Type[1]
 {
    // A class arm tests the platform interface: a function type would otherwise
    // test the Java functional interface it is called through (or Object), which
    // a metamodel LambdaFunction read from a PDB is not, and anything would match.
-   let raw  = $p.genericType->rawType();
-   let cls  = $raw->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class) && !$t->instanceOf(platform::pure::metamodel::type::Enumeration) && $t != Any);
-   let type = if ($cls->isEmpty(),
-                 | $conv->pureTypeToJavaType($p.genericType, PureOne)->toBoxed(),
-                 | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType(PureOne, platform::extensions::language::java::translation::platform::platformRoot()));
-   let literal = j_field($type, 'class', javaClass('java.lang.Class'));
-   // A Pure function value is either a metamodel object (read from a PDB) or a
-   // Java lambda (a closure): an arm a LAMBDA can match accepts any of those
-   // classes. Only an arm for LambdaFunction or one of its supertypes: a closure
-   // is never a property, and every function value is a java.util.function.Function,
-   // so an AbstractProperty arm listing it took function references too.
+   if ($p->platform::extensions::language::java::translation::matchArmClasses()->isEmpty(),
+      | $conv->pureTypeToJavaType($p.genericType, PureOne)->toBoxed(),
+      | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType(PureOne, platform::extensions::language::java::translation::platform::platformRoot()));
+}
+
+// True when a lambda can match the arm. A Pure function value is either a metamodel object (read from a PDB) or a
+// Java lambda (a closure): such an arm accepts any of those classes. Only an arm for LambdaFunction or one of its
+// supertypes: a closure is never a property, and every function value is a java.util.function.Function, so an
+// AbstractProperty arm listing it took function references too.
+function <<access.private>> platform::extensions::language::java::translation::matchArmTakesFunction(p: VariableExpression[1]): Boolean[1]
+{
    let lambdaTypes = platform::pure::metamodel::function::LambdaFunction->platform::extensions::language::java::translation::selfAndSupertypePaths();
-   let isFunction = $cls->exists(c | $lambdaTypes->contains($c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()));
-   if (!$isFunction,
+   $p->platform::extensions::language::java::translation::matchArmClasses()->exists(c | $lambdaTypes->contains($c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()));
+}
+
+// `T.class` for the Java type of one value of the parameter's Pure type.
+function <<access.private>> platform::extensions::language::java::translation::matchClassLiteral(conv: Conventions[1], p: VariableExpression[1]): Code[1]
+{
+   let literal = j_field($conv->matchArmType($p), 'class', javaClass('java.lang.Class'));
+   if (!$p->platform::extensions::language::java::translation::matchArmTakesFunction(),
       | $literal,
       | j_invoke(javaList(), 'of', [$literal,
            j_field(javaClass('java.util.function.Function'), 'class', javaClass('java.lang.Class')),
@@ -4357,11 +4416,16 @@ function <<access.private>> platform::extensions::language::java::translation::w
         // `^X(8)(...)`: a class may declare type VARIABLES, and their values
         // belong to the classifier — that is where `$x` is read from.
         let typeVars = $typeVariableValues->map(v | $conv->translateExpression($v)->toObjectCode());
-        let classifier = j_invoke(javaClass($conv->pdbClass('Metadata')), 'classifier',
-                                  [j_string($pureClass->at(0)->elementToPath()),
-                                   newPureList($typeArgs, javaList()),
-                                   newPureList($typeVars, javaList())], javaObject());
-        $ctor->j_invoke('_classifierGenericType', [$classifier], $cls););
+        // With neither, the classifier says nothing the object's class does not: it is not built here, and a read of
+        // classifierGenericType answers from the class (the platform runtime's LazyObject). Metadata is paid for by
+        // the code that reads it, not by every `^X(...)`.
+        if ($typeArgs->isEmpty() && $typeVars->isEmpty(),
+           | $ctor,
+           | $ctor->j_invoke('_classifierGenericType',
+                [j_invoke(javaClass($conv->pdbClass('Metadata')), 'classifier',
+                          [j_string($pureClass->at(0)->elementToPath()),
+                           newPureList($typeArgs, javaList()),
+                           newPureList($typeVars, javaList())], javaObject())], $cls)););
 }
 
 // `Metadata.set(Metadata.set(instance, "k1", v1), "k2", v2)` — the setters of a
@@ -5204,6 +5268,26 @@ function <<access.private>> platform::extensions::language::java::translation::d
    j_invoke(javaClass($javaClassName), 'parse', [j_string($stripped)], javaClass($javaClassName));
 }
 
+// The conventions to translate `vs` with when it is the function argument of a call that only calls it, before it
+// returns, and keeps no reference to it: the lambdas written out in `vs` need no metadata. A function held by a
+// variable, or one passed on to a user function, is still a value anything may read (its parameters, its body, its
+// open variables), and keeps it.
+function <<access.private>> platform::extensions::language::java::translation::callingOnly(conv: Conventions[1], vs: ValueSpecification[1]): Conventions[1]
+{
+   let written = $vs->platform::extensions::language::java::translation::writtenLambdas();
+   if ($written->isEmpty(), | $conv, | ^$conv(calledOnlyLambdas = $conv.calledOnlyLambdas->concatenate($written)));
+}
+
+// The lambdas `vs` writes out: a lambda literal, or a collection of them (the arms of a match).
+function <<access.private>> platform::extensions::language::java::translation::writtenLambdas(vs: ValueSpecification[1]): LambdaFunction<Any>[*]
+{
+   $vs->match([
+      c: Collection[1]         | $c.values->map(v | $v->platform::extensions::language::java::translation::writtenLambdas()),
+      a: AtomicValue[1]        | $a.value->filter(v | $v->instanceOf(LambdaFunction))->map(v | $v->cast(@LambdaFunction<Any>)),
+      x: ValueSpecification[1] | []->cast(@LambdaFunction<Any>)
+   ]);
+}
+
 // Translate a Pure LambdaFunction value (as it appears when used as an
 // argument to higher-order natives) into a Java lambda expression. Single-
 // expression bodies emit the expression-bodied form `(a) -> expr`; multi-
@@ -5240,8 +5324,55 @@ function <<access.private>> platform::extensions::language::java::translation::t
       | [j_return($inner->translateExpression($exprs->toOne()))],
       | $inner->buildJavaBody($exprs->toOneMany())
    );
-   let code    = j_lambda($jParams, j_block($rebinds->concatenate($stmts)));
-   $conv->withLambdaMetadata($code, $lambda);
+   let body    = j_block($rebinds->concatenate($stmts));
+   // On the Java platform a lambda that is a VALUE (anything may read it) is a class of its own, which says where it
+   // was written (lambdaValueObject). Anywhere else, and for a lambda that is only called, a Java lambda.
+   let address = if ($conv->platform::extensions::language::java::translation::hasLambdaValueClasses() && $params->size() <= 3, | $conv->lambdaAddress($lambda), | []);
+   if ($address->isEmpty(),
+      | $conv->withLambdaMetadata(j_lambda($jParams, $body), $lambda),
+      | $inner->lambdaValueObject($lambda, $body, $address->toOne(), $conv.scope));
+}
+
+// True when the host has the lambda value classes (PureLambda0..3): the Java platform, whose hooks are its own.
+// Another host (Truffle, whose generated reader hands no lambda to Pure) keeps Java lambdas.
+function <<access.private>> platform::extensions::language::java::translation::hasLambdaValueClasses(conv: Conventions[1]): Boolean[1]
+{
+   $conv.metadataElements
+      && $conv.pdbPackage == platform::extensions::language::java::translation::defaultPdbPackage(platform::extensions::language::java::translation::defaultPlatformPackage());
+}
+
+// Where a lambda is written: its index among the lambdas of the function being translated (lambdasInFunction), which
+// is how its metadata is found again. Nothing for a lambda that is only called (callingOnly), outside a function, or
+// without a source position.
+function <<access.private>> platform::extensions::language::java::translation::lambdaAddress(conv: Conventions[1], lambda: LambdaFunction<platform::pure::metamodel::type::Any>[1]): Integer[0..1]
+{
+   let calledOnly = $conv.calledOnlyLambdas->exists(l | $l->atSamePosition($lambda));
+   let all        = if ($calledOnly, | [], | $conv.owner->map(o | platform::extensions::language::java::translation::lambdasInFunction($o)));
+   range($all->size())->filter(i | $all->at($i)->atSamePosition($lambda))->head();
+}
+
+// A lambda VALUE on the Java platform: `new PureLambda<arity>() { apply(...) { body } _owner() _index() _captures() }`.
+// The object is the closure and nothing more — what it captured, as javac keeps it — and it IS a LambdaFunction: the
+// three methods beside the body say where it was written and what it captured BY NAME, and are run only by code
+// that reads the lambda (its parameters, its body, openVariableValues). Code that calls it never reaches them.
+// `conv` binds the lambda's parameters (the body's conventions); `scope` is what was bound where it is written.
+function <<access.private>> platform::extensions::language::java::translation::lambdaValueObject(conv: Conventions[1], lambda: LambdaFunction<platform::pure::metamodel::type::Any>[1], body: Code[1], address: Integer[1], scope: String[*]): Code[1]
+{
+   let arity    = $lambda.parameters->size();
+   let jParams  = $lambda.parameters->map(p | j_parameter(javaObject(), $conv->platform::extensions::language::java::translation::javaNameFor($p.name) + '_pureArg'));
+   let captured = $lambda.openVariables->map(v | $v.name)->removeDuplicates()->filter(n | !$n->startsWith('~') && $scope->contains($n));
+   let captures = if ($captured->isEmpty(),
+                     | []->cast(@Code),
+                     | j_method(['public'], javaClass('java.util.Map'), '_captures', [], j_return($lambda->capturesCode($scope, $conv))));
+   let type     = if ($arity == 0, | javaClass('java.util.function.Supplier'),
+                  |if ($arity == 1, | javaClass('java.util.function.Function'),
+                  |if ($arity == 2, | javaClass('java.util.function.BiFunction'),
+                                    | javaClass(platform::extensions::language::java::translation::pureFunction3Class()))));
+   j_newAnon(javaClass($conv->pdbClass('PureLambda' + $arity->toString())), [],
+             [j_method(['public'], javaObject(), if ($arity == 0, | 'get', | 'apply'), $jParams, $body),
+              j_method(['public'], javaString(), '_owner', [], j_return(j_string($conv.owner->toOne()))),
+              j_method(['public'], javaLong(), '_index', [], j_return(j_long($address)))]->concatenate($captures))
+      ->j_castWithoutChecks($type);
 }
 
 // A lambda value on the Java platform is callable AND its own metadata: the
@@ -5250,7 +5381,9 @@ function <<access.private>> platform::extensions::language::java::translation::t
 // the function being translated and its index in {@link lambdasInFunction}.
 function <<access.private>> platform::extensions::language::java::translation::withLambdaMetadata(conv: Conventions[1], code: Code[1], lambda: LambdaFunction<platform::pure::metamodel::type::Any>[1]): Code[1]
 {
-   let all   = $conv.owner->map(o | platform::extensions::language::java::translation::lambdasInFunction($o));
+   // A lambda only ever called (callingOnly) is not a value anything reads: no address is looked up for it.
+   let calledOnly = $conv.calledOnlyLambdas->exists(l | $l->atSamePosition($lambda));
+   let all   = if ($calledOnly, | [], | $conv.owner->map(o | platform::extensions::language::java::translation::lambdasInFunction($o)));
    // Addressed by where it is written: both sides compare the same numbers,
    // and a lambda without a source position is left unwrapped.
    let index = range($all->size())->filter(i | $all->at($i)->atSamePosition($lambda));

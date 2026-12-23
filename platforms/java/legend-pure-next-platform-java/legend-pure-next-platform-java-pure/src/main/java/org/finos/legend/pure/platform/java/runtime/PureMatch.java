@@ -128,7 +128,32 @@ public final class PureMatch
         return upper == 1 ? (values.isEmpty() ? null : values.get(0)) : values;
     }
 
-    private static Object shaped(Object result, boolean many)
+    /**
+     * The one value a match of multiplicity one is over: an expression of one value may still be written as a
+     * collection ({@code [1]->match(...)}), which reaches here as a list of it.
+     */
+    public static Object one(Object value)
+    {
+        if (!(value instanceof List))
+        {
+            return value;
+        }
+        List<?> values = (List<?>) value;
+        if (values.size() != 1)
+        {
+            throw new RuntimeException("Match failure: " + value);
+        }
+        return values.get(0);
+    }
+
+    /** No arm of a match over one value (the translator's instanceof tests) takes it. */
+    public static Object fail(Object value)
+    {
+        throw new RuntimeException("Match failure: " + value);
+    }
+
+    /** An arm's result as the match's multiplicity has it: a List when {@code many}, else one value (null for none). */
+    public static Object shaped(Object result, boolean many)
     {
         if (many)
         {

@@ -68,6 +68,11 @@ public abstract class LazyObject
         List<Object> cached = frozen(property);
         if (cached == null)
         {
+            List<Object> ofItsClass = classifierOfItsClass(property);
+            if (ofItsClass != null)
+            {
+                return ofItsClass;
+            }
             cached = node == null ? Lists.fixedSize.empty() : runtime.read(this, property);
             if (cached.isEmpty())
             {
@@ -108,6 +113,11 @@ public abstract class LazyObject
         {
             return cached;
         }
+        List<Object> ofItsClass = classifierOfItsClass(property);
+        if (ofItsClass != null)
+        {
+            return ofItsClass;
+        }
         List<Object> decoded = node == null ? Lists.fixedSize.empty() : runtime.read(this, property);
         // Decoded once, as a read keeps it: every read is the same collection (is.pure). An empty one is not kept,
         // so a later read still computes the default.
@@ -116,6 +126,23 @@ public abstract class LazyObject
             values.put(property, decoded);
         }
         return decoded;
+    }
+
+    /**
+     * The classifier of an object built at run time that was given none: the generic type of its class, which the
+     * metadata holds. {@code ^X(...)} stores a classifier only when it says more than the class does (type arguments,
+     * type variable values), so an object costs nothing for metadata until something reads it. Not kept: the answer
+     * is the metadata's own element, the same at every read, and the object stays what was set on it. Null for any
+     * other property, an object read from a PDB, or when the metadata cannot answer (none installed, or decoding).
+     */
+    private List<Object> classifierOfItsClass(String property)
+    {
+        if (node != null || !"classifierGenericType".equals(property))
+        {
+            return null;
+        }
+        Object classifier = Metadata.classifier(_purePath());
+        return classifier == null ? null : Lists.fixedSize.of(classifier);
     }
 
     /** The properties this object holds values for: set, or already decoded from its PDB node. */

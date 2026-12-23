@@ -185,7 +185,7 @@ function <<test.Test>> platform::extensions::language::java::translation::tests:
 }
 
 // A fold whose step adds to its accumulator: PureCollections.fold tells the step whether it holds the only reference
-// to the accumulator, and the step's add reads that flag. A fold whose step only reads it keeps Stream.reduce.
+// to the accumulator, and the step's add reads that flag. A fold whose step only reads it goes through ListIterate.injectInto.
 function platform::extensions::language::java::translation::tests::collect(values: Integer[*]): Integer[*]
 {
    $values->fold({e, acc|if($e > 1, |$acc->add($e), |$acc)}, [])
@@ -335,7 +335,7 @@ function <<test.Test>> platform::extensions::language::java::translation::tests:
 function <<test.Test>> platform::extensions::language::java::translation::tests::testFoldOfValuesKeepsReduce(): Boolean[1]
 {
    let code = translateAndStringify(total_Integer_MANY__Integer_1_);
-   assert(!$code->contains('PureCollections.fold(') && $code->contains('.reduce('), | 'expected Stream.reduce in:\n' + $code);
+   assert(!$code->contains('PureCollections.fold(') && $code->contains('ListIterate.injectInto('), | 'expected ListIterate.injectInto in:\n' + $code);
 }
 
 // A list alone holding its elements (elementsUpdatableInPlace): map's lambda changes each in place, rather than copying.

@@ -120,6 +120,8 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    $classes->map(c | $c->platformFile($javaRoot, $conv->platformInterface($c, $javaRoot)))
       ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::serialization::classToStringWithPositions()))
       ->concatenate($enums->map(e | $e->platformFile($javaRoot, $e->platformEnum($javaRoot, $conv))))
+      ->concatenate($classes->filter(c | $c == platform::pure::metamodel::function::LambdaFunction)
+                       ->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Value')->replace('.', '/') + '.java\n' + $conv->platformDelegate($c, $javaRoot)->platform::extensions::language::java::serialization::classToStringWithPositions()))
       ->concatenate('//// FILE ' + ($javaRoot + '.PdbTypes')->replace('.', '/') + '.java\n' + $classes->platform::extensions::language::java::translation::platform::platformTypeFactory($javaRoot, $conv)->platform::extensions::language::java::serialization::classToStringWithPositions())
       ->joinStrings('\n')
       ->platform::extensions::language::java::translation::withPositionTable();
@@ -376,6 +378,29 @@ function platform::extensions::language::java::translation::platform::platformIm
       ->withAssociationFinish($cls, $javaRoot, $conv)
       ->platform::extensions::language::java::translation::platform::withKeyEquality($cls, $conv)
       ->withPureToString($cls);
+}
+
+// `<Class>Value`: the interface of `cls` answered by ANOTHER object, the one `_ast()` gives. Every method of the
+// interface and of the interfaces it extends forwards to it, so the class holds nothing itself. It is what a lambda
+// VALUE extends (the platform runtime's PureLambdaValue): a closure that is also a LambdaFunction, whose metadata is
+// looked up by the first method that reads it and by nothing before — code that only calls the lambda pays for a
+// Java object and no more.
+function platform::extensions::language::java::translation::platform::platformDelegate(conv: platform::extensions::language::java::translation::Conventions[1], cls: Class<Any>[1], javaRoot: String[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   let self     = javaClass($cls->platformTypeName($javaRoot));
+   let type     = javaClass(['public', 'abstract'], $cls->platformTypeName($javaRoot) + 'Value');
+   let base     = $type->implements($self)
+                     ->javaDoc('Pure class ' + $cls->elementToPath() + ', answered by the object _ast() gives. Generated.')
+                     ->addMethod(javaMethod(['public', 'abstract'], $self, '_ast', []))
+                     ->addMethod(javaMethod(['public'], javaString(), '_purePath', [], j_return(j_string($cls->elementToPath()))));
+   // The class's own interface first: its setters return it, which is what every interface above it accepts.
+   let declared = $cls->generalizationClosure()->map(c | $conv->platformInterface($c, $javaRoot).methods)
+                     ->filter(m | $m.name != '_purePath')
+                     ->removeDuplicatesBy(m | $m.name + '(' + $m.parameters->map(p | $p.type->typeToString())->joinStrings(',') + ')');
+   $declared->fold({m, c |
+      $c->addMethod(javaMethod(['public'], $m.returnType, $m.name, $m.parameters,
+         j_return(j_this($type)->j_invoke('_ast', [], $self)->j_invoke($m.name, $m.parameters->map(p | j_variable($p.type, $p.name)), $m.returnType))))
+   }, $base);
 }
 
 // `_pureFinish()` on a class with association properties (its own or inherited):
