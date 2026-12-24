@@ -210,14 +210,14 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    let base = defaultConventions(platform::extensions::language::java::translation::platform::platformRoot());
    let conv = ^$base(metadataElements = true);
    let udf  = $functionPath->pathToElement()->cast(@UserDefinedFunction<Any>);
-   $conv->translateUdf($udf)->classToString();
+   $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports()->classToString();
 }
 
 // The `//// FILE` block of a function's class, or of its stub when it doesn't translate.
 function <<test.TestDependency>> platform::extensions::language::java::translation::udfFileOrStub(conv: Conventions[1], udf: UserDefinedFunction<Any>[1]): String[1]
 {
    let className = $conv->udfClassName($udf);
-   let attempt   = tryEval(| $conv->translateUdf($udf)->platform::extensions::language::java::serialization::classToStringWithPositions());
+   let attempt   = tryEval(| $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions());
    let source    = if ($attempt.failure->isEmpty(),
                       | $attempt.value->toOne(),
                       | $className->untranslatedStub($udf.parameters->size(), $udf->elementToPath() + ': ' + $attempt.failure->toOne().message));
@@ -232,7 +232,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 function <<test.TestDependency>> platform::extensions::language::java::translation::nativeFileOrStub(conv: Conventions[1], native: platform::pure::metamodel::function::NativeFunction<Any>[1]): String[1]
 {
    let className = $conv->udfClassName($native);
-   let attempt   = tryEval(| $conv->translateNative($native)->platform::extensions::language::java::serialization::classToStringWithPositions());
+   let attempt   = tryEval(| $conv->translateNative($native)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions());
    let source    = if ($attempt.failure->isEmpty(),
                       | $attempt.value->toOne(),
                       | $className->untranslatedStub($native.parameters->size(), $native->elementToPath() + ': ' + $attempt.failure->toOne().message));
@@ -311,7 +311,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    javaClass(['public'], $className)
       ->addMethod(javaMethod(['public', 'static'], javaObject(), 'execute', range($arity)->map(i | j_parameter(javaObject(), 'a' + $i->toString())),
            j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string($message)]))))
-      ->platform::extensions::language::java::serialization::classToString();
+      ->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToString();
 }
 
 // Functions, classes and enumerations under `pkg`, sub-packages included,

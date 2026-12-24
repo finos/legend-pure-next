@@ -74,13 +74,7 @@ public interface PureEnumConstant extends PureEnumValue, Enum
     }
 
     @Override
-    default Enum _name(Object value)
-    {
-        throw immutable("name");
-    }
-
-    @Override
-    default Enum _name_add(Object value)
+    default Enum _name(String value)
     {
         throw immutable("name");
     }
@@ -92,19 +86,7 @@ public interface PureEnumConstant extends PureEnumValue, Enum
     }
 
     @Override
-    default Enum _stereotypes_add(Object value)
-    {
-        throw immutable("stereotypes");
-    }
-
-    @Override
     default Enum _taggedValues(Object value)
-    {
-        throw immutable("taggedValues");
-    }
-
-    @Override
-    default Enum _taggedValues_add(Object value)
     {
         throw immutable("taggedValues");
     }
@@ -116,31 +98,13 @@ public interface PureEnumConstant extends PureEnumValue, Enum
     }
 
     @Override
-    default Enum _elementOverride_add(Object value)
-    {
-        throw immutable("elementOverride");
-    }
-
-    @Override
     default Enum _classifierGenericType(Object value)
     {
         throw immutable("classifierGenericType");
     }
 
     @Override
-    default Enum _classifierGenericType_add(Object value)
-    {
-        throw immutable("classifierGenericType");
-    }
-
-    @Override
     default Enum _sourceInformation(Object value)
-    {
-        throw immutable("sourceInformation");
-    }
-
-    @Override
-    default Enum _sourceInformation_add(Object value)
     {
         throw immutable("sourceInformation");
     }

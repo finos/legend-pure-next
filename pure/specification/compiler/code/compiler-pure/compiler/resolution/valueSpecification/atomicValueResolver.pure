@@ -145,26 +145,13 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                   let resolvedAv = ^$av(value = $resolvedLambda, genericType = $lambdaGT);
                                   // Cache the body outcome including any errors that fired.
                                   let errorsFired = $ctx1.errors->drop($preBodyErrorCount);
-                                  // Capture the recording delta: edges added during
-                                  // this body resolution. Diff (target → callers) so
-                                  // a cache hit can replay the same recordings against
-                                  // the new caller scope. Comparing against
-                                  // {@code $context.referencedBy} (pre-resolve state)
-                                  // catches everything {@code resolveExpressionSequence}
-                                  // and its sub-resolvers added.
-                                  let beforeIdx = $context.referencedBy;
-                                  let afterIdx = $ctx1.referencedBy;
-                                  let deltaPairs = $afterIdx->keyValues()->map({kv |
-                                      let target = $kv.first;
-                                      let afterCallers = $kv.second.values;
-                                      let beforeOpt = $beforeIdx->get($target);
-                                      let beforeCallers = if($beforeOpt->isEmpty(), | []->cast(@String), | $beforeOpt->toOne().values);
-                                      let newCallers = $afterCallers->filter(c | !$beforeCallers->contains($c));
-                                      if($newCallers->isEmpty(),
-                                          | []->cast(@Pair<String, List<String>>),
-                                          | pair($target, ^List<String>(values = $newCallers))
-                                      );
-                                  })->concatenate([]->cast(@Pair<String, List<String>>));
+                                  // The recording delta: the edges this body's resolution added to the reverse
+                                  // index, so a cache hit can replay the same recordings against the new
+                                  // caller scope. Read off the log of what was added (referencesAddedSince),
+                                  // which covers everything {@code resolveExpressionSequence} and its
+                                  // sub-resolvers recorded: comparing the index before and after would walk
+                                  // every target the compilation has seen, for each lambda.
+                                  let deltaPairs = $ctx1->referencesAddedSince($context.referenceLogSize);
                                   let outcome = ^CachedLambdaOutcome(av = $resolvedAv, errorsFired = $errorsFired, recordingsDelta = $deltaPairs);
                                   let ctxOut = if($cacheKey->isEmpty(),
                                       | $ctx1,

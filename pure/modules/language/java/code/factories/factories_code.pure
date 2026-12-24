@@ -289,7 +289,79 @@ function platform::extensions::language::java::factory::j_throw(expression:Code[
 
 function platform::extensions::language::java::factory::j_castWithoutChecks(expression:Code[1], castTo:platform::extensions::language::java::metamodel::Type[1]):Code[1]
 {
-   ^Cast(expression=$expression, type=$castTo);
+   // A cast that says nothing is not written: `(T) (T) x` is `(T) x`, and a cast of a cast that the outer one
+   // makes pointless goes (`(Object) (String) x`, `(List) (List<String>) x` are `(Object) x`, `(List) x`).
+   let inner = $expression->match([p: CastProxy[1] | [], c: Cast[1] | $c, o: Code[1] | []]);
+   // A lambda whose parameters name their types — `(Point p) -> ...` — is cast to the functional interface OF those
+   // types: `(Function<Point, Object>)`, where the bare `(Function)` would have it take an Object.
+   let typedLambda = $expression->match([l: Lambda[1] | $l, o: Code[1] | []])->filter(l | $l->namesParameterTypes() && $castTo->isUntypedFunctionalInterface());
+   if ($typedLambda->isNotEmpty(),                                              | ^Cast(expression=$expression, type=$castTo->functionalInterfaceOf($typedLambda->toOne())),
+   |if ($inner->isNotEmpty() && $inner->toOne().type == $castTo,                | $expression,
+   |if ($inner->isNotEmpty() && $inner->toOne()->isCastSupersededBy($castTo),   | ^Cast(expression=$inner->toOne().expression, type=$castTo),
+                                                                                | ^Cast(expression=$expression, type=$castTo))));
+}
+
+// True for a lambda with a parameter declared of a class other than Object.
+function <<access.private>> platform::extensions::language::java::factory::namesParameterTypes(l:Lambda[1]):Boolean[1]
+{
+   $l.parameters->exists(p | $p.type->toOne()->instanceOf(platform::extensions::language::java::metamodel::Class) && $p.type != javaObject());
+}
+
+// True for a functional interface that says nothing of what it takes: the raw one, or one of Objects.
+function <<access.private>> platform::extensions::language::java::factory::isUntypedFunctionalInterface(type:platform::extensions::language::java::metamodel::Type[1]):Boolean[1]
+{
+   $type->match([
+      p: platform::extensions::language::java::metamodel::ParameterizedType[1] | $p.rawType->instanceOf(platform::extensions::language::java::metamodel::Class) && $p.typeArguments->forAll(a | $a == javaObject()),
+      c: platform::extensions::language::java::metamodel::Class[1]             | true,
+      o: platform::extensions::language::java::metamodel::Type[1]              | false
+   ]);
+}
+
+// The functional interface `type`, of what the lambda's parameters are declared to be: its parameters' types, then
+// (for one that gives a value: not a predicate, a procedure, a consumer or a comparator) Object for what it gives.
+// A comparator has one type for both.
+function <<access.private>> platform::extensions::language::java::factory::functionalInterfaceOf(type:platform::extensions::language::java::metamodel::Type[1], l:Lambda[1]):platform::extensions::language::java::metamodel::Type[1]
+{
+   let raw  = $type->match([
+      p: platform::extensions::language::java::metamodel::ParameterizedType[1] | $p.rawType->cast(@platform::extensions::language::java::metamodel::Class),
+      c: platform::extensions::language::java::metamodel::Class[1]             | $c
+   ]);
+   let name = $raw.simpleName;
+   let of   = $l.parameters->map(p | $p.type->toOne());
+   let args = if ($name->contains('Comparator'),                                                         | $of->at(0),
+              |if ($name->contains('Predicate') || $name->contains('Procedure') || $name->contains('Consumer'), | $of,
+                                                                                                         | $of->concatenate($l->lambdaGives())));
+   javaParameterizedType($raw, $args);
+}
+
+// What a lambda gives, where its body says so plainly — one `return` of a value of a class (`String`, `Long` for a
+// long): `Function<Point, String>`. Anything else is an Object.
+function <<access.private>> platform::extensions::language::java::factory::lambdaGives(l:Lambda[1]):platform::extensions::language::java::metamodel::Type[1]
+{
+   let returned = $l.expression->match([
+      b: Block[1] | if ($b.statements->size() == 1, | $b.statements->at(0)->match([r: Return[1] | $r.expression, o: Code[1] | []]), | []),
+      s: Statement[1] | [],
+      e: Code[1]  | $e
+   ]);
+   // (A conditional's type is what its two sides come to, which is not always what it was built as.)
+   let type = $returned->filter(e | !$e->instanceOf(Conditional)).type->map(t | $t->toBoxed())->filter(t | $t->instanceOf(platform::extensions::language::java::metamodel::Class));
+   if ($type->size() == 1, | $type->toOne(), | javaObject());
+}
+
+// Is `inner`, a cast, pointless under a cast to `outer`? Both name classes (a cast to a primitive converts), `outer`
+// is Object or the raw class of what `inner` casts to, and what is cast needs no target type from `inner` (a lambda
+// or a method reference has no type but the one its cast gives it).
+function <<access.private>> platform::extensions::language::java::factory::isCastSupersededBy(inner:Cast[1], outer:platform::extensions::language::java::metamodel::Type[1]):Boolean[1]
+{
+   let innerType = $inner.type->toOne();
+   let rawOfInner = $innerType->match([p: platform::extensions::language::java::metamodel::ParameterizedType[1] | $p.rawType, o: platform::extensions::language::java::metamodel::Type[1] | []]);
+   !$innerType->instanceOf(platform::extensions::language::java::metamodel::PrimitiveType)
+      && !$outer->instanceOf(platform::extensions::language::java::metamodel::PrimitiveType)
+      && !$inner.expression->instanceOf(Lambda)
+      && !$inner.expression->instanceOf(MethodReference)
+      && !$inner.expression->instanceOf(StaticMethodReference)
+      && !$inner.expression->instanceOf(Conditional)
+      && ($outer == javaObject() || $rawOfInner == $outer);
 }
 
 function <<access.private>> platform::extensions::language::java::factory::functionTypeCastBody(expression:Code[1], castTo:platform::extensions::language::java::metamodel::Type[1]):Code[1]
@@ -715,6 +787,13 @@ function platform::extensions::language::java::factory::j_preInc(expression:Code
 function platform::extensions::language::java::factory::j_preDec(expression:Code[1]):Code[1]
 {
    ^PrefixExpression(expression=$expression, op='--', type=$expression.type);
+}
+
+// `expression instanceof Type name`: the test, naming the value as a `Type` where it holds.
+function platform::extensions::language::java::factory::j_instanceof(expression:Code[1], type:platform::extensions::language::java::metamodel::Type[1], binding:String[1]):Code[1]
+{
+   let test = j_instanceof($expression, $type)->cast(@InstanceOf);
+   ^$test(binding = $binding);
 }
 
 function platform::extensions::language::java::factory::j_instanceof(expression:Code[1], type:platform::extensions::language::java::metamodel::Type[1]):Code[1]

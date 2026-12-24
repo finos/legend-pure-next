@@ -637,7 +637,11 @@ function __assertSize(coll, n) {
   if (__eq(len, n)) return true;
   throw new Error("assertSize failed");
 }
+// compare(a, b) gives a Pure Integer: a bigint, as every Integer is.
 function __compare(a, b) {
+  return BigInt(__compareNumber(a, b));
+}
+function __compareNumber(a, b) {
   const rank = (x) => {
     if (x === null || x === void 0) return 0;
     if (typeof x === "boolean") return 1;
@@ -829,7 +833,10 @@ function __eq(a, b) {
       }
       return true;
     }
-    const keysOf = (o) => Object.keys(o).filter((k) => !k.startsWith("_") && o[k] !== void 0);
+    // What a value is classified as is compared as what it SAYS it is (its own slot, or what its class says:
+    // translateClassDecl), not as a key it may or may not own.
+    if (!__eq(cgtA, cgtB)) return false;
+    const keysOf = (o) => Object.keys(o).filter((k) => !k.startsWith("_") && k !== "classifierGenericType" && o[k] !== void 0);
     const ka = keysOf(a);
     const kb = keysOf(b);
     if (ka.length !== kb.length) return false;
@@ -1494,6 +1501,24 @@ function __match(v, arms, withArg) {
   }
   throw new Error("match: no arm matched value " + __toRepresentation(v));
 }
+// -- match written as statements (translation.pure, matchStatements) ---------------------------------------------------
+// Whether ONE value is an instance of the class at `path`. An instance of a generated class this program built says
+// what it is itself: its class holds the paths of the classes it specialises (`static __pureIs`, translateClassDecl).
+// Anything else (a metadata element, a function, a value of a host without the class) is asked as __matchType asks.
+function __isA(v, path) {
+  if (v !== null && typeof v === "object" && v.__purePath === void 0) {
+    const is = v.constructor?.__pureIs;
+    if (is !== void 0) return is.has(path);
+  }
+  return __matchType(v, path, 1, 1);
+}
+// What an arm of one value binds, when what is matched may be a collection: its value.
+function __matchedOne(v) {
+  return __asArr(v)[0];
+}
+function __matchFailure(v) {
+  return new Error("match: no arm matched value " + __toRepresentation(v));
+}
 function __lambdaParamType(lam) {
   const path = lam && lam.__purePath;
   if (!path) return null;
@@ -1996,6 +2021,11 @@ function __foldUpdatingInPlace(coll, init, initUpdatableInPlace, stepResultUpdat
     updatableInPlace = stepResultUpdatableInPlace || (stepResultUpdatableInPlaceIfAccumulator && updatableInPlace);
   }
   return acc;
+}
+// The value of a call typed [1] to a function that computes on arrays (map, sort, reverse over one value): the value
+// itself, since only a [1] is a bare value.
+function __one(v) {
+  return Array.isArray(v) && v.length === 1 ? v[0] : v;
 }
 function __asArr(v) {
   return v === void 0 || v === null ? [] : Array.isArray(v) ? v : [v];
@@ -2595,14 +2625,14 @@ function __regexpExtract(s, pat, extractAll, groupNumber, params) {
 function __regexpIndexOf(s, pat, groupNumber, params) {
   const g = Number(groupNumber) || 0;
   const m = new RegExp(pat, __regexpFlags(false, params) + "d").exec(String(s));
-  if (m === null) return -1;
-  if (g === 0) return m.index;
+  if (m === null) return -1n;
+  if (g === 0) return BigInt(m.index);
   const idx = m.indices;
-  return idx && idx[g] ? idx[g][0] : -1;
+  return idx && idx[g] ? BigInt(idx[g][0]) : -1n;
 }
 function __regexpCount(s, pat, params) {
   const m = String(s).match(new RegExp(pat, __regexpFlags(true, params)));
-  return m ? m.length : 0;
+  return BigInt(m ? m.length : 0);
 }
 function __reverseString(s) {
   return [...String(s)].reverse().join("");
@@ -3237,7 +3267,7 @@ function __newByType(cgt) {
     }
   }
   if (typeof Cls !== "function") return { classifierGenericType: cgt };
-  const out = new Cls();
+  const out = Object.create(Cls.prototype);
   out.classifierGenericType = cgt;
   return out;
 }
@@ -3290,7 +3320,7 @@ function __newCgt(slots) {
 function __newOf(mangled, slots) {
   const Cls = globalThis[mangled];
   if (typeof Cls !== "function") return __withAccessors(slots);
-  return Object.assign(new Cls(), slots);
+  return Object.assign(Object.create(Cls.prototype), slots);
 }
 // The prototype of a value whose class is not loaded in this host: it answers the generated accessors (`_type()`
 // reads `type`, `_type(v)` sets it) as an instance of the class would — translated code reads a Class-typed value
@@ -3461,6 +3491,9 @@ function __copy(base, overrides) {
   if (Array.isArray(base) && base.length === 1) base = base[0];
   const self = __markCopy(__spreadEager(base));
   if (self === null || typeof self !== "object") return self;
+  // A copy of an instance an association may point at (its construction tagged it) is one too, built now: a copy
+  // written without a scope of its own (constructionNeedsItsScope) is tagged here.
+  if (base.__epoch !== void 0) __tagEpoch(self, __epochDepth === 0 ? __nextEpoch++ : __currentEpoch);
   return Object.assign(self, __storedOverrides(overrides));
 }
 // -- a field's own array (pure/specification/IN_PLACE_UPDATE_ANALYSIS.md, Fields) ------------------------------------------
@@ -3503,6 +3536,14 @@ function __copyInPlace(base, overrides) {
       || ("__purePath" in base && !base.__isCopy)) return __copy(base, overrides);
   __keptDefaults.delete(base);
   return Object.assign(base, __storedOverrides(overrides));
+}
+// Whether `base` can be written: what __copyInPlace asks before it writes. A copy written as field writes
+// (translation.pure, copyStatements) asks it, then writes.
+function __writable(base) {
+  if (base === null || typeof base !== "object" || Array.isArray(base) || Object.isFrozen(base)
+      || ("__purePath" in base && !base.__isCopy)) return false;
+  __keptDefaults.delete(base);
+  return true;
 }
 function __copyIfUpdatableInPlace(base, overrides, updatableInPlace) { return updatableInPlace ? __copyInPlace(base, overrides) : __copy(base, overrides); }
 function __copyCtx(src, fill) {

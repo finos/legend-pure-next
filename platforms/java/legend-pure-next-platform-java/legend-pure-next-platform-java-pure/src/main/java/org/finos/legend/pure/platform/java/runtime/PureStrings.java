@@ -15,7 +15,7 @@
 package org.finos.legend.pure.platform.java.runtime;
 
 import org.eclipse.collections.impl.list.mutable.FastList;
-import org.finos.legend.pure.platform.java.compiler.module.pdbModule.LazyObject;
+import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject;
 
 import java.math.BigDecimal;
 import java.time.temporal.Temporal;
@@ -115,14 +115,14 @@ public final class PureStrings
         {
             return ((Enum<?>) v).name();
         }
-        if (v instanceof LazyObject)
+        if (v instanceof PureObject)
         {
-            return printedInstance((LazyObject) v, depth);
+            return printedInstance((PureObject) v, depth);
         }
         return String.valueOf(v);
     }
 
-    private static String printedInstance(LazyObject lo, int depth)
+    private static String printedInstance(PureObject lo, int depth)
     {
         String path = lo._purePath();
         StringBuilder sb = new StringBuilder(path.substring(path.lastIndexOf(':') + 1));
@@ -169,9 +169,9 @@ public final class PureStrings
      */
     private static String elementName(Object v)
     {
-        if (v instanceof LazyObject && !((LazyObject) v).__values("package").isEmpty() && !((LazyObject) v).__values("name").isEmpty())
+        if (v instanceof PureObject && !((PureObject) v).__values("package").isEmpty() && !((PureObject) v).__values("name").isEmpty())
         {
-            return String.valueOf(((LazyObject) v).__values("name").get(0));
+            return String.valueOf(((PureObject) v).__values("name").get(0));
         }
         return null;
     }

@@ -341,7 +341,7 @@ public final class PdbRuntime
         // A table the schema does not declare is a language extension's element read by a runtime that
         // never registered that language (and so never got its schema fragment): say so, rather than
         // decode an object whose every property is empty.
-        if (table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, typeName + "Def") == null)
+        if (table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, typeName + "Def").isEmpty())
         {
             throw new IllegalStateException(path + ": no schema for " + typeName + "Def — is the language that defines it registered?");
         }
@@ -407,17 +407,17 @@ public final class PdbRuntime
      */
     private static Object receiversColumn(LazyObject read, Object func)
     {
-        if (!(func instanceof LazyObject column) || !COLUMN.equals(column._purePath()))
+        if (!(func instanceof BuiltObject column) || !COLUMN.equals(column._purePath()))
         {
             return func;
         }
         Object name = first(column.__values("name"));
         Object receiver = first(read.__values("parametersValues"));
-        Object genericType = receiver instanceof LazyObject r ? first(r.__values("genericType")) : null;
-        Object type = genericType instanceof LazyObject g ? first(g.__values("type")) : null;
-        if (type instanceof LazyObject t)
+        Object genericType = receiver instanceof BuiltObject r ? first(r.__values("genericType")) : null;
+        Object type = genericType instanceof BuiltObject g ? first(g.__values("type")) : null;
+        if (type instanceof BuiltObject t)
         {
-            Object found = Lists.adapt(t.__values("columns")).detect(c -> c instanceof LazyObject lc && name != null && name.equals(first(lc.__values("name"))));
+            Object found = Lists.adapt(t.__values("columns")).detect(c -> c instanceof BuiltObject lc && name != null && name.equals(first(lc.__values("name"))));
             if (found != null)
             {
                 return found;
@@ -439,13 +439,13 @@ public final class PdbRuntime
     {
         for (Object genericType : atomicValue.__values("genericType"))
         {
-            if (!(genericType instanceof LazyObject))
+            if (!(genericType instanceof BuiltObject))
             {
                 continue;
             }
-            for (Object type : ((LazyObject) genericType).__values("type"))
+            for (Object type : ((BuiltObject) genericType).__values("type"))
             {
-                if (type instanceof LazyObject && ((LazyObject) type)._purePath().equals("platform::pure::metamodel::type::Enumeration"))
+                if (type instanceof BuiltObject && ((BuiltObject) type)._purePath().equals("platform::pure::metamodel::type::Enumeration"))
                 {
                     // No generated enum (an enumeration compiled at run time): the text stays, and
                     // enumValues turns it into the value. Reading the enumeration's values here would
@@ -517,7 +517,7 @@ public final class PdbRuntime
             FbsNode root = decodeExtensionValue_FbsSchema_1__FbsNode_1__FbsNode_1_.execute(schema, node);
             // A value of a language this runtime never registered (so its schema fragment is missing): say so,
             // as for an element, rather than decode an object whose every property is empty.
-            if (table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, (String) root.type()) == null)
+            if (table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, (String) root.type()).isEmpty())
             {
                 throw new IllegalStateException("no schema for " + root.type() + " — is the language that defines it registered?");
             }
@@ -573,7 +573,7 @@ public final class PdbRuntime
     /** The first value of `lists` on `owner` whose name is `name`. */
     private static Object member(Object owner, String name, String... lists)
     {
-        if (!(owner instanceof LazyObject lazy))
+        if (!(owner instanceof BuiltObject lazy))
         {
             return null;
         }
@@ -581,7 +581,7 @@ public final class PdbRuntime
         {
             for (Object candidate : lazy.__values(list))
             {
-                if (candidate instanceof LazyObject c && name.equals(c.one("name")))
+                if (candidate instanceof BuiltObject c && name.equals(c.one("name")))
                 {
                     return candidate;
                 }
@@ -592,11 +592,11 @@ public final class PdbRuntime
 
     private static Object valued(Object owner, String value, String list)
     {
-        if (owner instanceof LazyObject lazy)
+        if (owner instanceof BuiltObject lazy)
         {
             for (Object candidate : lazy.__values(list))
             {
-                if (candidate instanceof LazyObject c && value.equals(c.one("value")))
+                if (candidate instanceof BuiltObject c && value.equals(c.one("value")))
                 {
                     return candidate;
                 }
@@ -608,7 +608,7 @@ public final class PdbRuntime
     /** The FlatBuffer field holding `property` on the node's table, or null when the table has none. */
     private String fieldName(FbsNode node, String property)
     {
-        FbsTable table = table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, (String) node.type());
+        FbsTable table = table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, (String) node.type()).getFirst();
         if (table == null)
         {
             return null;

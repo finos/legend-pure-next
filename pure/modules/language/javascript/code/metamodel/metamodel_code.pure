@@ -31,6 +31,11 @@ Class platform::extensions::language::javascript::metamodel::ReturnStatement ext
    expression : Expression[0..1];
 }
 
+Class platform::extensions::language::javascript::metamodel::ThrowStatement extends Statement
+{
+   expression : Expression[1];
+}
+
 Class platform::extensions::language::javascript::metamodel::IfStatement extends Statement
 {
    <<equality.Key>> expression : Expression[1];

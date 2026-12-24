@@ -121,6 +121,9 @@ function platform::extensions::language::javascript::factories::jsBlock(statemen
 function platform::extensions::language::javascript::factories::jsReturn(expression: Expression[0..1]): ReturnStatement[1]
 { ^ReturnStatement(expression=$expression) }
 
+function platform::extensions::language::javascript::factories::jsThrow(expression: Expression[1]): ThrowStatement[1]
+{ ^ThrowStatement(expression=$expression) }
+
 function platform::extensions::language::javascript::factories::jsExprStmt(expression: Expression[1]): ExpressionStatement[1]
 { ^ExpressionStatement(expression=$expression) }
 

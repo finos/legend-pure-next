@@ -108,7 +108,10 @@ function platform::extensions::language::java::factory::inferImports(class:platf
                                     ->filter(c| $c.package != anonymousPackage())
                                     ->removeDuplicates();
          let inSamePackage = $classesUsed->filter(c| $c.package == $class.package);
-         let toImport      = $classesUsed->filter(c| !$inSamePackage.simpleName->contains($c.simpleName));
+         // A class named as one of java.lang is (a generated `Class`, `Function`, `String`) is not imported: the
+         // printer writes java.lang's without its package, and the two would be one name.
+         let lang          = javaLangPackage();
+         let toImport      = $classesUsed->filter(c| !$inSamePackage.simpleName->contains($c.simpleName) && (($c.package == $lang.package) || !$lang.classNames->contains($c.simpleName)));
          let withImports   = $toImport->fold({i, c| $c->imports($i)}, $class);
          ^$withImports(additionalImports=$withImports.additionalImports->sort());
       },

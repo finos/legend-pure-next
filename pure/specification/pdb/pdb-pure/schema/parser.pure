@@ -42,7 +42,7 @@ function platform::pure::pdb::schema::parseFbs(src:String[1]):platform::pure::pd
       ->filter(l | ($l != '') && !$l->platform::pure::pdb::schema::startsWith('//'))
       ->fold({line, s | $s->platform::pure::pdb::schema::parseLine($line)},
              ^platform::pure::pdb::schema::ParseState(tables = [], unions = [], enums = [], currentFields = []));
-   ^platform::pure::pdb::schema::FbsSchema(tables = $end.tables, unions = $end.unions, enums = $end.enums);
+   ^platform::pure::pdb::schema::FbsSchema(tables = $end.tables, unions = $end.unions, enums = $end.enums)->platform::pure::pdb::schema::indexed();
 }
 
 function platform::pure::pdb::schema::parseLine(s:platform::pure::pdb::schema::ParseState[1], line:String[1]):platform::pure::pdb::schema::ParseState[1]

@@ -242,7 +242,7 @@ function <<test.Test>> platform::extensions::language::java::translation::tests:
 function <<test.Test>> platform::extensions::language::java::translation::tests::testSharedArgumentCallsExecute(): Boolean[1]
 {
    let code = translateAndStringify(callsAppendAndKeeps__Integer_MANY_)->replace('\n', ' ')->replace(' ', '');
-   assert(!$code->contains('executeUpdatingInPlace(') && $code->contains('.execute((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureValues.asList((org.eclipse.collections.api.RichIterable)(org.eclipse.collections.api.RichIterable<Long>)org.finos.legend.pure.platform.java.runtime.PureCollections.forced(xs)))'), | 'expected plain execute for a list read again in:\n' + $code);
+   assert(!$code->contains('executeUpdatingInPlace(') && $code->contains('.execute((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureValues.asList((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureCollections.forced(xs)))'), | 'expected plain execute for a list read again in:\n' + $code);
 }
 
 // A qualified property with parameters has an `UpdatingInPlace` method taking an updatability mask; a call passing a list it never

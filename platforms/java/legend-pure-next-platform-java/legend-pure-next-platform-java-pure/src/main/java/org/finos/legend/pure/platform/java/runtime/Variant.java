@@ -16,7 +16,7 @@ package org.finos.legend.pure.platform.java.runtime;
 
 import org.eclipse.collections.impl.list.mutable.FastList;
 import org.finos.legend.pure.m3.platform.pure.functions.collection.ListImpl;
-import org.finos.legend.pure.platform.java.compiler.module.pdbModule.LazyObject;
+import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject;
 
 import java.math.BigDecimal;
 import java.time.temporal.Temporal;
@@ -479,7 +479,7 @@ public final class Variant
         }
         if (value instanceof List || isPureList(value))
         {
-            return make("ARRAY", elementsOf(value instanceof List ? value : ((LazyObject) value).__values("values")), false);
+            return make("ARRAY", elementsOf(value instanceof List ? value : ((PureObject) value).__values("values")), false);
         }
         if (value instanceof Map)
         {
@@ -510,7 +510,7 @@ public final class Variant
 
     private static boolean isPureList(Object value)
     {
-        return value instanceof LazyObject && ((LazyObject) value)._purePath().equals(LIST);
+        return value instanceof PureObject && ((PureObject) value)._purePath().equals(LIST);
     }
 
     private static List<Object> elementsOf(Object values)

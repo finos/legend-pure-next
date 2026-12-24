@@ -319,7 +319,7 @@ function platform::extensions::language::javascript::translation::pdb::renderUdf
    // arrows can't answer reflective reads (.expressionSequence, genericType).
    // Its updatability mask and the flags it decodes (updatableInPlaceSignature), when its body reads one.
    let updatableInPlace = $udf->platform::extensions::language::javascript::translation::updatableInPlaceSignature(conventionForRoot($udf)->withTypeVarWitness($udf.parameters));
-   let body = $udf.expressionSequence->buildJsFunctionBody($updatableInPlace.conv);
+   let body = $udf->platform::extensions::language::javascript::translation::bodyOf($updatableInPlace.conv);
    let fn = ^FunctionDeclaration(
       name              = $shortName,
       modifiers         = [ModifierFlag.Export],

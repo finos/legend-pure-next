@@ -155,7 +155,7 @@ export class PureRuntime {
         // A Pure CompilationResult, built through the generated class so a caller reads it with the
         // same accessors as any other Pure value (`$r.elements`, `$r.errors`).
         const Cls = globalThis["platform$pure$compiler$CompilationResult"];
-        return typeof Cls === "function" ? Object.assign(new Cls(), { elements, errors }) : { elements, errors };
+        return typeof Cls === "function" ? Object.assign(Object.create(Cls.prototype), { elements, errors }) : { elements, errors };
     }
 
     /** Execute `fn` — an element from registry.getElement(path), or its path — with `args`. */

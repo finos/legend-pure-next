@@ -98,6 +98,33 @@ public final class PureValues
     }
 
     /**
+     * A value or {@code null} as the collection of none or one that a {@code [0..1]} is. For what is KNOWN to be a
+     * value or null (a getter of an optional property, {@code getFirst()}): only the null is looked at.
+     */
+    public static org.eclipse.collections.api.list.MutableList optional(Object value)
+    {
+        // A FastList, as every other held collection is: a second list class here was measured to slow UNRELATED
+        // code down (a fold over a range, 2x) — the JIT no longer sees one implementation behind the interface.
+        return value == null ? org.eclipse.collections.impl.list.mutable.FastList.newList(0) : org.eclipse.collections.impl.list.mutable.FastList.newListWith(value);
+    }
+
+    /** A fresh list of ONE value: a {@code [1]} is a value, never null and never a collection, so nothing is looked at. */
+    public static org.eclipse.collections.api.list.MutableList listOf(Object value)
+    {
+        return org.eclipse.collections.impl.list.mutable.FastList.newListWith(value);
+    }
+
+    /** {@code toOne} of a value or {@code null} (a {@code [0..1]} read straight from where it is held): none is an error. */
+    public static Object toOneValue(Object value)
+    {
+        if (value == null)
+        {
+            throw new RuntimeException("toOne expected exactly 1 element, got 0");
+        }
+        return value;
+    }
+
+    /**
      * A collection as a list: what an expression of many values is seen as where a list is needed. It is one already,
      * or a lazy one, read into one. Its multiplicity said it is a collection: no null, no lone value, to look for.
      */

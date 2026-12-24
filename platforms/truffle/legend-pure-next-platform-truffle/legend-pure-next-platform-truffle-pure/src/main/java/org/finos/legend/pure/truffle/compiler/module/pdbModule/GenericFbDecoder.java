@@ -480,7 +480,7 @@ public final class GenericFbDecoder
             this.pureProperty = pureProperty;
             this.rawFieldName = f.name();
             var pureField = pureFieldOf(tableName, f.name());
-            this.fbsId = pureField == null ? -1 : pureField.id().intValue();
+            this.fbsId = pureField == null ? -1 : (int) pureField.id();
             this.fbsType = pureField == null ? f.type() : pureField.type();
             this.scalarWidth = (int) scalarWidth_String_1__Integer_1_.execute(this.fbsType);
             if (f.isUnion())
@@ -832,7 +832,7 @@ public final class GenericFbDecoder
         if (v instanceof ReadPointerRef ref)
         {
             return FbsResolverHelper.resolvePointerRef(
-                    ref.kind() == null ? 0L : ref.kind(), segsOf(ref), resolver);
+                    ref.kind(), segsOf(ref), resolver);
         }
         return v;
     }

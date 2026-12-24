@@ -129,6 +129,11 @@ Class platform::pure::compiler::CompilerContext
     // Pure's {@code Map} is single-value, so callers are accumulated in
     // {@code List<String>} per target; downstream printers dedup + sort.
     referencedBy : Map<String, List<String>>[1];
+    // The edges of the reverse index in the order they were added, newest first, and how many there are: what a
+    // stretch of compilation added is the entries above the count it started from (referencesAddedSince), found
+    // without looking at the rest of the index.
+    referenceLog : platform::pure::compiler::ReferenceLogEntry[0..1];
+    referenceLogSize : Integer[1];
 
     // Sub-element-aware caller path. Set by {@code setCurrentElement} once per
     // element compile (pass 2 and pass 3), pushed/popped by
@@ -145,6 +150,22 @@ Class platform::pure::compiler::CompilerContext
     // — mirrors {@code PureLanguageCompilerContext.constructionTypeStack} in
     // the Java compiler. Top-of-stack = innermost construction (depth 0).
     constructionTypeStack : platform::pure::metamodel::type::generics::GenericType[*];
+}
+
+// One edge of the reverse index, as it was added: the `index`-th, after `previous`.
+Class platform::pure::compiler::ReferenceLogEntry
+{
+    target : String[1];
+    caller : String[1];
+    index : Integer[1];
+    previous : platform::pure::compiler::ReferenceLogEntry[0..1];
+}
+
+// Where referencesAddedSince stands as it walks the log back.
+Class platform::pure::compiler::ReferenceLogWalk
+{
+    at : platform::pure::compiler::ReferenceLogEntry[0..1];
+    found : Pair<String, List<String>>[*];
 }
 
 Class platform::pure::compiler::CachedLambdaOutcome
@@ -176,7 +197,8 @@ function platform::pure::compiler::newPlainCompilerContext():CompilerContext[1]
         inferenceRollbacks=0,
         candidateEvaluations=0,
         rollbackSites=newMap([]->cast(@Pair<String, Integer>)),
-        referencedBy=newMap([]->cast(@Pair<String, List<String>>))
+        referencedBy=newMap([]->cast(@Pair<String, List<String>>)),
+        referenceLogSize=0
     );
     // Seed the cache with universe types so {@code linearize} can be called
     //   straight away — every helper-test that constructs a plain context
@@ -255,17 +277,44 @@ function platform::pure::compiler::recordReference(context:CompilerContext[1], r
             || $targetPath == $context.currentElementPath->toOne()
             || $targetPath->startsWith('platform::pure::metamodel::'),
         | $context,
-        | let caller = $context.currentElementPath->toOne();
-          let existing = $context.referencedBy->get($targetPath);
-          let callers = if($existing->isEmpty(),
-              | ^List<String>(values = [$caller]),
-              | if($existing->toOne().values->contains($caller),
-                  | $existing->toOne(),
-                  | ^List<String>(values = $existing->toOne().values->concatenate($caller))
-              )
-          );
-          ^$context(referencedBy = $context.referencedBy->put($targetPath, $callers));
+        | $context->addReference($targetPath, $context.currentElementPath->toOne())
     );
+}
+
+// `caller` among the callers of `target`: added to the index, and to the log of what was added, if it is not one
+// already. The ONE place an edge enters the index, so the log misses none.
+function platform::pure::compiler::addReference(context:CompilerContext[1], target:String[1], caller:String[1]):CompilerContext[1]
+{
+    let existing = $context.referencedBy->get($target);
+    if($existing->isNotEmpty() && $existing->toOne().values->contains($caller),
+        | $context,
+        | let callers = if($existing->isEmpty(),
+              | ^List<String>(values = [$caller]),
+              | ^List<String>(values = $existing->toOne().values->concatenate($caller))
+          );
+          let size = $context.referenceLogSize + 1;
+          ^$context(referencedBy = $context.referencedBy->put($target, $callers),
+                    referenceLog = ^ReferenceLogEntry(target = $target, caller = $caller, index = $size, previous = $context.referenceLog),
+                    referenceLogSize = $size);
+    );
+}
+
+// The edges added to the index since it had `since` of them, oldest first, each as its target and its one caller.
+// The log is walked back from its newest entry: the cost is what was added, whatever the index holds.
+function platform::pure::compiler::referencesAddedSince(context:CompilerContext[1], since:Integer[1]):Pair<String, List<String>>[*]
+{
+    let added = $context.referenceLogSize - $since;
+    if($added <= 0,
+        | []->cast(@Pair<String, List<String>>),
+        | range($added)->fold({i, walk | $walk->stepBack()}, ^ReferenceLogWalk(at = $context.referenceLog)).found
+    );
+}
+
+function platform::pure::compiler::stepBack(walk:ReferenceLogWalk[1]):ReferenceLogWalk[1]
+{
+    let entry = $walk.at->toOne();
+    ^ReferenceLogWalk(at = $entry.previous,
+                      found = pair($entry.target, ^List<String>(values = [$entry.caller]))->concatenate($walk.found));
 }
 
 // Record a reference to a function. Dispatches by function flavour to produce

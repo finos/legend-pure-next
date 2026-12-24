@@ -196,16 +196,7 @@ function platform::pure::compiler::recordFuncEdge(context:CompilerContext[1], fn
             || $targetPath->toOne()->startsWith('platform::pure::metamodel::')
             || $targetPath->toOne() == $caller,
         | $context,
-        | let target = $targetPath->toOne();
-          let existing = $context.referencedBy->get($target);
-          let callers = if($existing->isEmpty(),
-              | ^List<String>(values = [$caller]),
-              | if($existing->toOne().values->contains($caller),
-                  | $existing->toOne(),
-                  | ^List<String>(values = $existing->toOne().values->concatenate($caller))
-              )
-          );
-          ^$context(referencedBy = $context.referencedBy->put($target, $callers));
+        | $context->addReference($targetPath->toOne(), $caller)
     );
 }
 

@@ -80,3 +80,51 @@ function platform::extensions::pure::translation::inPlaceUpdate::updatableInPlac
 {
    range($i)->fold({k, acc | $acc * 2}, 1)
 }
+
+// ----------------------------------------------------------------------------
+// The keys of a copy written one after the other.
+//
+// A copy computes every key value before it sets any: a value may read a property another key sets. A copy made in
+// place can still be `base.a = va; base.b = vb;`, each value computed just before it is written, when no value
+// reads what a key before it wrote. That holds when each value uses `base` (a variable) only to read a property that
+// is not written yet; a value handing `base` itself to anything else is not looked into, and says no.
+// ----------------------------------------------------------------------------
+
+function platform::extensions::pure::translation::inPlaceUpdate::writtenInOrder(keys: FunctionExpression[*], base: String[1]): Boolean[1]
+{
+   $keys->forAll(k | ($k.parametersValues->size() == 2) && $k.parametersValues->at(0)->instanceOf(AtomicValue))
+      && range(1, $keys->size())->forAll(j | $keys->at($j).parametersValues->at(1)->leavesAlone($base, $keys->take($j)->map(k | $k->writtenName())));
+}
+
+// The same, of a copy whose source may be any expression: only a variable can be written this way.
+function platform::extensions::pure::translation::inPlaceUpdate::writtenInOrderOn(keys: FunctionExpression[*], source: ValueSpecification[1]): Boolean[1]
+{
+   $source->match([
+      ve: VariableExpression[1] | $keys->writtenInOrder($ve.name),
+      o:  ValueSpecification[1] | false
+   ]);
+}
+
+function platform::extensions::pure::translation::inPlaceUpdate::writtenName(key: FunctionExpression[1]): String[1]
+{
+   $key.parametersValues->at(0)->cast(@AtomicValue).value->cast(@String)->toOne();
+}
+
+function platform::extensions::pure::translation::inPlaceUpdate::leavesAlone(vs: ValueSpecification[1], base: String[1], written: String[*]): Boolean[1]
+{
+   $vs->match([
+      ve: VariableExpression[1] | $ve.name != $base,
+      fe: FunctionExpression[1] | if ($fe->readsAPropertyOf($base),
+                                     | !$written->contains($fe.func->toOne()->cast(@platform::pure::metamodel::function::property::Property<Nil,Any|*>).name->toOne()),
+                                     | $fe.parametersValues->forAll(p | $p->leavesAlone($base, $written))),
+      c:  platform::pure::metamodel::valuespecification::Collection[1] | $c.values->forAll(v | $v->leavesAlone($base, $written)),
+      av: AtomicValue[1] | $av.value->filter(v | $v->instanceOf(LambdaFunction))->cast(@LambdaFunction<Any>)->forAll(l | $l.expressionSequence->forAll(e | $e->leavesAlone($base, $written))),
+      o:  ValueSpecification[1] | true
+   ]);
+}
+
+function platform::extensions::pure::translation::inPlaceUpdate::readsAPropertyOf(fe: FunctionExpression[1], base: String[1]): Boolean[1]
+{
+   $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::function::property::Property)) && ($fe.parametersValues->size() == 1)
+      && $fe.parametersValues->at(0)->match([ve: VariableExpression[1] | $ve.name == $base, o: ValueSpecification[1] | false]);
+}

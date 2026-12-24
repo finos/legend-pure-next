@@ -73,7 +73,7 @@ public final class PointerGraph
         }
         if (isPointer(value))
         {
-            Object resolved = resolve((LazyObject) value, byPath, copies);
+            Object resolved = resolve((BuiltObject) value, byPath, copies);
             if (resolved != null)
             {
                 return resolved;
@@ -95,16 +95,16 @@ public final class PointerGraph
             // Already being copied: the in-progress copy keeps a cycle finite.
             return cached;
         }
-        if (!(value instanceof LazyObject))
+        if (!(value instanceof BuiltObject))
         {
             // A runtime value (PureMap, a lambda): it holds no elements to rewrite.
             return value;
         }
-        return walkObject((LazyObject) value, byPath, copies);
+        return walkObject((BuiltObject) value, byPath, copies);
     }
 
     /** The live element a pointer names: the map being compiled first, then the metadata. */
-    private static Object resolve(LazyObject pointer, Map<String, Object> byPath, IdentityHashMap<Object, Object> copies)
+    private static Object resolve(BuiltObject pointer, Map<String, Object> byPath, IdentityHashMap<Object, Object> copies)
     {
         List<Object> paths = pointer.__values("path");
         if (paths.isEmpty() || !(paths.get(0) instanceof String) || ((String) paths.get(0)).isEmpty())
@@ -133,13 +133,13 @@ public final class PointerGraph
         return live;
     }
 
-    private static Object walkObject(LazyObject value, Map<String, Object> byPath, IdentityHashMap<Object, Object> copies)
+    private static Object walkObject(BuiltObject value, Map<String, Object> byPath, IdentityHashMap<Object, Object> copies)
     {
         if (isCanonical(value, byPath))
         {
             return value;
         }
-        LazyObject copy = copyOf(value);
+        BuiltObject copy = copyOf(value);
         if (copy == null)
         {
             return value;
@@ -158,7 +158,7 @@ public final class PointerGraph
     }
 
     /** An element the metadata already holds under its own path: shared, never cloned. */
-    private static boolean isCanonical(LazyObject value, Map<String, Object> byPath)
+    private static boolean isCanonical(BuiltObject value, Map<String, Object> byPath)
     {
         if (Metadata.runtimeOrNull() == null || value.__values("name").isEmpty())
         {
@@ -194,11 +194,11 @@ public final class PointerGraph
     }
 
     /** `_copy()` — every generated implementation has one; a hand-written value may not. */
-    private static LazyObject copyOf(LazyObject value)
+    private static BuiltObject copyOf(BuiltObject value)
     {
         try
         {
-            return (LazyObject) value.getClass().getMethod("_copy").invoke(value);
+            return (BuiltObject) value.getClass().getMethod("_copy").invoke(value);
         }
         catch (ReflectiveOperationException e)
         {
@@ -212,8 +212,8 @@ public final class PointerGraph
      */
     private static boolean isPointer(Object value)
     {
-        return value instanceof LazyObject
-                && ((LazyObject) value)._purePath().startsWith(POINTER_PACKAGE)
-                && ((LazyObject) value).__values("element").isEmpty();
+        return value instanceof BuiltObject
+                && ((BuiltObject) value)._purePath().startsWith(POINTER_PACKAGE)
+                && ((BuiltObject) value).__values("element").isEmpty();
     }
 }

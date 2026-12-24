@@ -173,7 +173,7 @@ function platform::extensions::language::java::translation::gallery::translateLa
     // The platform types the program names are prebuilt classes of the platform,
     // not part of this test's Java: show the program's own unit.
     let helpers = $sig.extraClasses->map(h | $h->classToString()->stripPackageHeader());
-    $sig.class->classToString() + if ($helpers->isEmpty(), | '', | '\n\n' + $helpers->joinStrings('\n\n'));
+    $sig.class->platform::extensions::language::java::translation::withImports()->classToString() + if ($helpers->isEmpty(), | '', | '\n\n' + $helpers->joinStrings('\n\n'));
 }
 
 // Recursively walk a tree of value specifications collecting the lambda
