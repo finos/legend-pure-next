@@ -158,6 +158,7 @@ function platform::extensions::language::javascript::serialization::serializeSta
 {
    $stmt->match([
       i: ImportDeclaration[1]    | $i->serializeImport($indent),
+      e: ExportDeclaration[1]    | $e->serializeExport($indent),
       c: ClassDeclaration[1]     | $c->serializeClass($indent),
       f: FunctionDeclaration[1]  | $f->serializeFunction($indent),
       b: Block[1]                | $indent + $b->serializeBlock($indent),
@@ -184,14 +185,23 @@ function platform::extensions::language::javascript::serialization::serializeImp
                      || $i.namedImports->isNotEmpty()
                      || $i.namespaceImport->isNotEmpty();
    let defaultPart = if($i.defaultImport->isEmpty(), | '', | $i.defaultImport->toOne());
-   let namedPart   = if($i.namedImports->isEmpty(),
-                        | '',
-                        | '{ ' + $i.namedImports->map(s | $s->serializeImportSpec())->joinStrings(', ') + ' }');
+   // a few names on the line, many one to a line
+   let namedPart   = if([pair(| $i.namedImports->isEmpty(),    | ''),
+                         pair(| $i.namedImports->size() <= 3,  | '{ ' + $i.namedImports->map(s | $s->serializeImportSpec())->joinStrings(', ') + ' }')],
+                        | '{\n' + $i.namedImports->map(s | $indent + '  ' + $s->serializeImportSpec())->joinStrings(',\n') + '\n' + $indent + '}');
    let nsPart      = if($i.namespaceImport->isEmpty(), | '', | '* as ' + $i.namespaceImport->toOne());
    let parts = [$defaultPart, $namedPart, $nsPart]->filter(p | $p != '');
    if($hasBindings,
       | $indent + 'import ' + $parts->joinStrings(', ') + ' from \'' + $i.moduleSpecifier + '\';',
       | $indent + 'import \'' + $i.moduleSpecifier + '\';');
+}
+
+// What a module gives, one name to a line.
+function platform::extensions::language::javascript::serialization::serializeExport(e: ExportDeclaration[1], indent: String[1]): String[1]
+{
+   $indent + 'export {\n'
+      + $e.exports->map(s | $indent + '  ' + $s.name + $s.exportedAs->map(a | ' as ' + $a)->joinStrings(''))->joinStrings(',\n')
+      + '\n' + $indent + '};';
 }
 
 // =============================================================================

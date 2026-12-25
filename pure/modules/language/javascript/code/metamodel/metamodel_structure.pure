@@ -88,6 +88,26 @@ Class platform::extensions::language::javascript::metamodel::ImportSpecifier ext
 }
 
 // =============================================================================
+// ExportDeclaration — the list of what an ES module gives.
+//
+//   export {
+//     orElse as platform$pure$functions$collection$orElse,
+//     size
+//   };
+// =============================================================================
+
+Class platform::extensions::language::javascript::metamodel::ExportDeclaration extends Statement
+{
+   exports : ExportSpecifier[*];
+}
+
+Class platform::extensions::language::javascript::metamodel::ExportSpecifier extends Node
+{
+   <<equality.Key>> name : String[1];                // name in the module
+   exportedAs : String[0..1];                        // name it is exported under (`name as exportedAs`)
+}
+
+// =============================================================================
 // ClassDeclaration
 //   class Name extends Base { ... }
 // `extendsClause` is an Expression (JS classes extend an expression, not a

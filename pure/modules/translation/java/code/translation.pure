@@ -754,6 +754,181 @@ function <<access.private>> platform::extensions::language::java::translation::t
                                                                                    | $code->j_castWithoutChecks(javaObject())));
 }
 
+// ----------------------------------------------------------------------------
+// No cast that says nothing.
+//
+// A cast is written for what it does: it makes a legal expression of one that is not, it chooses a type the
+// reader of the value needs, or it spares javac attributing an argument twice (a lambda, a conditional, a call of
+// a generic method are attributed against each candidate where they are arguments). Where the expression is of
+// the wanted type as it stands, nothing is written.
+// ----------------------------------------------------------------------------
+
+// The Java interface of the Pure class `vs` is of, when `code` is typed as it: what the translator knows `code`
+// to be, exactly (an interface: a cast of it to any other interface is legal).
+function <<access.private>> platform::extensions::language::java::translation::isTypedAsItsPureClass(code: Code[1], vs: ValueSpecification[1]): Boolean[1]
+{
+   // (Any class, the metamodel's too: what says it is the interface is `code` being typed as the class's own.)
+   let raw = $vs.genericType->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class) && !$t->instanceOf(platform::pure::metamodel::type::Enumeration));
+   $raw->isNotEmpty() && $code.type->isNotEmpty()
+      && ($code.type->toOne() == javaClass($raw->toOne()->cast(@platform::pure::metamodel::PackageableElement)->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot())));
+}
+
+// Is `code` an `owner` as it stands? It is typed as the interface of its Pure class, which extends the interfaces
+// of the classes that one generalizes: a property `owner` declares is read off it with no cast.
+function <<access.private>> platform::extensions::language::java::translation::isAlreadyA(code: Code[1], vs: ValueSpecification[1], owner: platform::pure::metamodel::type::Class<Any>[*]): Boolean[1]
+{
+   $owner->size() == 1 && $code->isTypedAsItsPureClass($vs)
+      && $vs.genericType->rawType()->toOne()->selfAndSupertypePaths()->contains($owner->toOne()->elementToPath());
+}
+
+// `code` to be cast to a class: through Object (`(T) (Object) x`) only where `(T) x` may not be legal. It is legal
+// of an Object, and of an interface (what a Pure class is typed as), whatever T is.
+function <<access.private>> platform::extensions::language::java::translation::throughObjectWhereNeeded(code: Code[1], vs: ValueSpecification[1]): Code[1]
+{
+   let straight = !$code->instanceOf(platform::extensions::language::java::metamodel::Lambda) && (($code.type == javaObject()) || $code->isTypedAsItsPureClass($vs));
+   if ($straight, | $code, | $code->castToObject());
+}
+
+// The class a type is of, parameterized or not.
+function <<access.private>> platform::extensions::language::java::translation::rawClassOf(code: Code[1]): platform::extensions::language::java::metamodel::Type[0..1]
+{
+   $code.type->map(t | $t->match([
+      p: platform::extensions::language::java::metamodel::ParameterizedType[1] | $p.rawType,
+      o: platform::extensions::language::java::metamodel::Type[1]              | $o
+   ]));
+}
+
+// Is the type the translator gave `code` the type Java gives it? Of a variable (declared with it), a cast, and
+// what the runtime's list makers return. Not of a call in general: what Eclipse Collections returns follows its
+// receiver's type arguments, which the translator's raw types do not say.
+function <<access.private>> platform::extensions::language::java::translation::isTypedExactly(code: Code[1]): Boolean[1]
+{
+   $code->match([
+      p: platform::extensions::language::java::metamodel::CastProxy[1]        | false,
+      c: platform::extensions::language::java::metamodel::Cast[1]             | true,
+      v: platform::extensions::language::java::metamodel::Variable[1]         | true,
+      s: platform::extensions::language::java::metamodel::StaticMethodCall[1] | $s->makesARawList(),
+      m: platform::extensions::language::java::metamodel::MethodCall[1]       | $m->isAGetterRead(),
+      o: Code[1]                           | false
+   ]);
+}
+
+// `x.property()`, typed as the interface declares it (typedAsItsGetter, manyAsItsGetter).
+function <<access.private>> platform::extensions::language::java::translation::isAGetterRead(m: platform::extensions::language::java::metamodel::MethodCall[1]): Boolean[1]
+{
+   $m.arguments->isEmpty() && $m.type->isNotEmpty() && $m.type->toOne()->instanceOf(platform::extensions::language::java::metamodel::ParameterizedType);
+}
+
+// PureValues.asList / list / listOf / optional: a raw MutableList, as declared.
+function <<access.private>> platform::extensions::language::java::translation::makesARawList(s: platform::extensions::language::java::metamodel::StaticMethodCall[1]): Boolean[1]
+{
+   $s.class->instanceOf(platform::extensions::language::java::metamodel::Class) && ($s.class->cast(@platform::extensions::language::java::metamodel::Class).simpleName == 'PureValues')
+      && ['asList', 'list', 'listOf', 'optional']->contains($s.methodName);
+}
+
+function <<access.private>> platform::extensions::language::java::translation::isAListType(t: platform::extensions::language::java::metamodel::Type[0..1]): Boolean[1]
+{
+   $t == javaPureList() || $t == pureListClass();
+}
+
+function <<access.private>> platform::extensions::language::java::translation::isACollectionType(t: platform::extensions::language::java::metamodel::Type[0..1]): Boolean[1]
+{
+   $t->isAListType() || $t == javaIterable() || $t == javaClass('org.eclipse.collections.api.LazyIterable');
+}
+
+// `code`, a collection of one type, where a collection of ANOTHER is wanted (Java generics are invariant): the raw
+// RichIterable, by a cast unless it is raw already. A property read keeps no type of its own here.
+function <<access.private>> platform::extensions::language::java::translation::asRawIterableOfAnother(code: Code[1]): Code[1]
+{
+   if ($code->isTypedExactly() && !$code->instanceOf(platform::extensions::language::java::metamodel::StaticMethodCall) && $code.type->isACollectionType(),
+      | $code,
+      | $code->j_castWithoutChecks(javaIterable()));
+}
+
+// `code` as a raw RichIterable: itself when it is a raw collection already (a raw MutableList is passed where a
+// RichIterable<T> is taken as the raw RichIterable is, unchecked), else `(RichIterable) code`.
+function <<access.private>> platform::extensions::language::java::translation::asRawIterable(code: Code[1]): Code[1]
+{
+   if ($code->isTypedExactly() && !$code->instanceOf(platform::extensions::language::java::metamodel::StaticMethodCall) && $code.type->isACollectionType(),
+      | $code,
+   // A property read (`x.values()`, a RichIterable<T>) is read as it stands: what is called on it, or what takes
+   // it, takes a RichIterable of anything. It keeps its type: where a RichIterable of something else is wanted
+   // (a variable of Any), what fits it to that type sees the difference and casts.
+   |if ($code->instanceOf(platform::extensions::language::java::metamodel::MethodCall) && $code->isTypedExactly() && $code->rawClassOf() == javaIterable() && $code->isOfAPlatformInterface(),
+      | $code,
+      | $code->j_castWithoutChecks(javaIterable())));
+}
+
+// An expression of many values as a list (PureValues.asList: itself, or a lazy one read into one). What IS a list
+// already (a fresh FastList, what a list maker returned, what was cast to one) is only typed as the raw one; what
+// is a collection is passed as it stands, `asList` taking any.
+function <<access.private>> platform::extensions::language::java::translation::seenAsAList(code: Code[1], conv: Conventions[1]): Code[1]
+{
+   let raw     = $code->rawClassOf();
+   let isAList = $raw->isAListType() && ($code->isTypedExactly() || $code->isAFreshFastList());
+   if ($isAList,
+      | $code->j_castWithoutChecks(javaPureList()),
+   // (a cast to a collection of something stays one cast, the raw one: asRawIterable)
+   |if (($code->instanceOf(platform::extensions::language::java::metamodel::Variable) || $code->instanceOf(platform::extensions::language::java::metamodel::MethodCall)) && $code->isTypedExactly() && $raw->isACollectionType(),
+      | $conv->runtimeCall('PureValues', 'asList', [$code], javaPureList()),
+      | $conv->runtimeCall('PureValues', 'asList', [$code->asRawIterable()], javaPureList())));
+}
+
+// A collection of a class of the platform (`RichIterable<ValueSpecification>`): its elements are what the code
+// reading them says they are. Not one of Objects (a property of a type parameter), of Strings or of Map entries
+// (a Pair), which what reads them may type otherwise: those are read raw.
+function <<access.private>> platform::extensions::language::java::translation::isOfAPlatformInterface(code: Code[1]): Boolean[1]
+{
+   let root = platform::extensions::language::java::translation::platform::platformRoot() + '.';
+   $code.type->toOne()->match([
+      p: platform::extensions::language::java::metamodel::ParameterizedType[1] | $p.typeArguments->size() == 1 && $p.typeArguments->at(0)->match([
+                                              c: platform::extensions::language::java::metamodel::Class[1] | $c->platform::extensions::language::java::serialization::typeToString()->startsWith($root),
+                                              o: platform::extensions::language::java::metamodel::Type[1]  | false
+                                            ]),
+      o: platform::extensions::language::java::metamodel::Type[1]              | false
+   ]);
+}
+
+// What was made a list only to be read (`PureValues.asList(xs)` of a variable or of a property read), where any
+// collection is taken: the collection itself.
+function <<access.private>> platform::extensions::language::java::translation::asAnyCollection(code: Code[1]): Code[1]
+{
+   $code->match([
+      s: platform::extensions::language::java::metamodel::StaticMethodCall[1] | if ($s.methodName == 'asList' && $s.arguments->size() == 1
+                                                 && ($s.arguments->at(0)->instanceOf(platform::extensions::language::java::metamodel::Variable) || $s.arguments->at(0)->instanceOf(platform::extensions::language::java::metamodel::MethodCall))
+                                                 && $s.arguments->at(0)->isTypedExactly(),
+                                              | $s.arguments->at(0),
+                                              | $s),
+      o: Code[1]                           | $o
+   ]);
+}
+
+// `FastList.newListWith(...)`, `FastList.newList()`.
+function <<access.private>> platform::extensions::language::java::translation::isAFreshFastList(code: Code[1]): Boolean[1]
+{
+   $code->match([
+      s: platform::extensions::language::java::metamodel::StaticMethodCall[1] | $s.class == pureListClass() && ['newListWith', 'newList']->contains($s.methodName),
+      o: Code[1]                           | false
+   ]);
+}
+
+// A call that is no poly expression, so that javac attributes it once wherever it stands: a getter (no argument
+// to infer a type parameter from), a call of the runtime library or of a generated function (neither is generic).
+function <<access.private>> platform::extensions::language::java::translation::isACallAttributedOnce(code: Code[1]): Boolean[1]
+{
+   $code->match([
+      m: platform::extensions::language::java::metamodel::MethodCall[1]       | $m.arguments->isEmpty(),
+      s: platform::extensions::language::java::metamodel::StaticMethodCall[1] | $s.arguments->isEmpty() && $s.class->instanceOf(platform::extensions::language::java::metamodel::Class)
+                                                && $s.class->cast(@platform::extensions::language::java::metamodel::Class).simpleName->isOfTheRuntimeOrGenerated(),
+      o: Code[1]                           | false
+   ]);
+}
+
+function <<access.private>> platform::extensions::language::java::translation::isOfTheRuntimeOrGenerated(simpleName: String[1]): Boolean[1]
+{
+   $simpleName->startsWith('_') || ['PureValues', 'PureStrings', 'PureMap', 'Metadata', 'LazyObject']->contains($simpleName);
+}
+
 // `(Object) code`, written out: the first of two casts (`(T) (Object) x`, where `(T) x` alone is not a legal cast).
 function <<access.private>> platform::extensions::language::java::translation::castToObject(code: Code[1]): Code[1]
 {
@@ -765,7 +940,8 @@ function <<access.private>> platform::extensions::language::java::translation::c
 // Is `code` an object as it stands, so that `(Object) code` says nothing? A variable, `this`, a cast, a `new` or a
 // string, of a class. Not a primitive (the cast boxes it, and chooses among overloads: `injectInto(0L, ...)` is not
 // `injectInto((Object) 0L, ...)`), not a boxed one (two of them in a `? :` would be unboxed and promoted), and not a
-// call or a conditional: javac attributes those speculatively where they are arguments, and the cast spares it that.
+// conditional or a call that may be of a generic method: javac attributes those speculatively where they are
+// arguments, and the cast spares it that (isACallAttributedOnce: the calls it does not).
 function <<access.private>> platform::extensions::language::java::translation::isPlainlyAnObject(code: Code[1]): Boolean[1]
 {
    let plain = $code->match([
@@ -775,7 +951,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
       t: platform::extensions::language::java::metamodel::This[1]      | true,
       n: platform::extensions::language::java::metamodel::New[1]       | true,
       l: platform::extensions::language::java::metamodel::Literal[1]   | $l.type == javaString(),
-      o: Code[1]                                                       | false
+      o: Code[1]                                                       | $o->isACallAttributedOnce()
    ]);
    $plain && $code.type->isNotEmpty()
           && !$code.type->toOne()->platform::extensions::language::java::metamodel::isJavaPrimitive()
@@ -1197,13 +1373,13 @@ function <<access.private>> platform::extensions::language::java::translation::l
    let source = $conv->translateAsSource($args->at(0), $args->tail());
    if ($stage == 'map',    | $conv->collectCode($source, $conv->mapFunctionValue($fe), $args->at(1)->platform::extensions::language::java::translation::mapResultShape() == 'One', true),
    |if ($stage == 'filter', | $source->selectCode($conv->callingOnly($args->at(1))->translateExpression($args->at(1)), true),
-   |if ($stage == 'take',   | $source->asLazyCode()->j_invoke('take', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->j_castWithoutChecks(javaIterable()),
-   |if ($stage == 'drop',   | $source->asLazyCode()->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->j_castWithoutChecks(javaIterable()),
-   |if ($stage == 'tail',   | $source->asLazyCode()->j_invoke('drop', [j_int(1)], javaIterable())->j_castWithoutChecks(javaIterable()),
+   |if ($stage == 'take',   | $source->asLazyCode()->j_invoke('take', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->asRawIterable(),
+   |if ($stage == 'drop',   | $source->asLazyCode()->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->asRawIterable(),
+   |if ($stage == 'tail',   | $source->asLazyCode()->j_invoke('drop', [j_int(1)], javaIterable())->asRawIterable(),
    // [start, end): the first `end` values, without the first `start` of them.
    |if ($stage == 'slice',  | $source->asLazyCode()->j_invoke('take', [$conv->countCode($conv->translateExpression($args->at(2)))], javaIterable())
-                                    ->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->j_castWithoutChecks(javaIterable()),
-   |                          j_invoke(javaClass('org.eclipse.collections.impl.utility.LazyIterate'), 'concatenate', [$source->j_castWithoutChecks(javaClass('java.lang.Iterable')), $conv->translateAsSource($args->at(1), $args->at(0))->j_castWithoutChecks(javaClass('java.lang.Iterable'))], javaIterable())->j_castWithoutChecks(javaIterable())))))));
+                                    ->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->asRawIterable(),
+   |                          j_invoke(javaClass('org.eclipse.collections.impl.utility.LazyIterate'), 'concatenate', [$source->j_castWithoutChecks(javaClass('java.lang.Iterable')), $conv->translateAsSource($args->at(1), $args->at(0))->j_castWithoutChecks(javaClass('java.lang.Iterable'))], javaIterable())->asRawIterable()))))));
 }
 
 // What the function of a `map` gives for each value, when it is written out as a lambda: 'One' (exactly one value,
@@ -1591,7 +1767,7 @@ function <<access.private>> platform::extensions::language::java::translation::a
 function <<access.private>> platform::extensions::language::java::translation::selectCode(source: Code[1], pred: Code[1], lazy: Boolean[1]): Code[1]
 {
    if ($lazy,
-      | $source->asLazyCode()->j_invoke('select', [$pred->asBlockPredicate()], javaIterable())->j_castWithoutChecks(javaIterable()),
+      | $source->asLazyCode()->j_invoke('select', [$pred->asBlockPredicate()], javaIterable())->asRawIterable(),
       | $source->j_invoke('select', [$pred->asBlockPredicate(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList()));
 }
 
@@ -1599,9 +1775,9 @@ function <<access.private>> platform::extensions::language::java::translation::s
 function <<access.private>> platform::extensions::language::java::translation::collectCode(conv: Conventions[1], source: Code[1], f: Code[1], one: Boolean[1], lazy: Boolean[1]): Code[1]
 {
    let each = $source->asLazyCode()->j_invoke('collect', [$f->asBlockFunction()], javaIterable());
-   if ($one && $lazy,  | $each->j_castWithoutChecks(javaIterable()),
+   if ($one && $lazy,  | $each->asRawIterable(),
    |if ($one,          | $source->j_invoke('collect', [$f->asBlockFunction(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList()),
-   |if ($lazy,         | $each->j_invoke('flatCollect', [$conv->valuesOfBlock()], javaIterable())->j_castWithoutChecks(javaIterable()),
+   |if ($lazy,         | $each->j_invoke('flatCollect', [$conv->valuesOfBlock()], javaIterable())->asRawIterable(),
    |                     $each->j_invoke('flatCollect', [$conv->valuesOfBlock(), newTargetList()], javaPureList())->j_castWithoutChecks(javaPureList()))));
 }
 
@@ -1739,7 +1915,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
 {
    let isList       = $code.type->platform::extensions::language::java::translation::isCollectionType();
    let isEmptyList  = $code->isEmptyPureList();
-   if ($many && $isList, | $code->j_castWithoutChecks(javaIterable()),
+   if ($many && $isList, | $code->asRawIterable(),
    // A branch of exactly one value, in a collection: nothing looked at.
    |if ($many && $one,   | $code->listOfOne($conv),
    |if ($many,           | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList()),
@@ -1756,8 +1932,8 @@ function <<access.private>> platform::extensions::language::java::translation::c
 function <<access.private>> platform::extensions::language::java::translation::asCollectionOfAny(code: Code[1], conv: Conventions[1]): Code[1]
 {
    if ($code.type->platform::extensions::language::java::translation::isCollectionType(),
-      | $code->j_castWithoutChecks(javaIterable()),
-      | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList())->j_castWithoutChecks(javaIterable()));
+      | $code->asRawIterable(),
+      | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList())->asRawIterable());
 }
 
 // The value of an expression whose SHAPE IS NOT KNOWN when it is translated: what a function value called
@@ -1776,7 +1952,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 function <<access.private>> platform::extensions::language::java::translation::singleValueOf(code: Code[1], conv: Conventions[1]): Code[1]
 {
    let nullable = $code->nullableUnder();
-   if ($nullable->isNotEmpty(), | $nullable->toOne(), | $code->j_castWithoutChecks(javaIterable())->j_invoke('getFirst', [], javaObject()));
+   if ($nullable->isNotEmpty(), | $nullable->toOne(), | $code->asRawIterable()->j_invoke('getFirst', [], javaObject()));
 }
 
 // `code` fitted to `type`: a list where a single value is expected becomes its
@@ -1798,7 +1974,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
       | j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureValues')), 'list', [$code->toObjectCode()], javaPureList()),
    // Two collection types: through the raw RichIterable, since Java generics are invariant
    // (a RichIterable<CO_FirmImpl> is not a RichIterable<CO_Firm>, and neither casts to the other).
-   |if ($isList && $wantsList && $code.type != $type, | $code->j_castWithoutChecks(javaIterable()),
+   |if ($isList && $wantsList && $code.type != $type, | $code->asRawIterableOfAnother(),
    // An Object where one value is expected IS that value: the producers whose shape is not known statically
    // (singleValueOfAny) have already taken it out.
    |if ($looser,               | $code->j_castWithoutChecks($type),
@@ -2430,7 +2606,8 @@ function <<access.private>> platform::extensions::language::java::translation::u
       | $conv->runtimeCall('PureCollections', $method + 'InPlace', $args, javaPureList()),
       | if ($flag->isNotEmpty(),
            | $conv->runtimeCall('PureCollections', $method + 'IfUpdatableInPlace', $args->concatenate(j_variable(javaBoolean(), $flag->toOne())), javaPureList()),
-           | $conv->runtimeCall('PureCollections', $method, $args, javaPureList())));
+           // (what is not updated in place takes any collection: asAnyCollection)
+           | $conv->runtimeCall('PureCollections', $method, $args->map(a | $a->asAnyCollection()), javaPureList())));
 }
 
 // The Java boolean saying whether the parameter a use is conditionally updatable in place on was passed updatable in place, when one is
@@ -2518,7 +2695,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    if ($code->nullableUnder()->isNotEmpty(),
       | $code->j_castWithoutChecks(javaPureList()),
    |if ($vs->platform::extensions::language::java::translation::isStaticallyMany($code),
-      | $conv->runtimeCall('PureValues', 'asList', [$code->j_castWithoutChecks(javaIterable())], javaPureList()),
+      | $code->seenAsAList($conv),
    // [1] IS A VALUE, NEVER NULL: a list of it, with nothing looked at.
    |if ($vs->isOneValue($code),
       | $code->listOfOne($conv),
@@ -2551,7 +2728,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 {
    let code = $conv->translateExpression($vs);
    if ($vs->platform::extensions::language::java::translation::isStaticallyMany($code),
-      | $code->j_castWithoutChecks(javaIterable()),
+      | $code->asRawIterable(),
    |if ($vs->isOneValue($code),
       | $code->listOfOne($conv),
       | $conv->runtimeCall('PureValues', 'list', [$code->toObjectCode()], javaPureList())));
@@ -2992,7 +3169,7 @@ function <<access.private>> platform::extensions::language::java::translation::a
    assert($fe.parametersValues->size() == 2, | 'atCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
    // An offset outside the collection fails with Pure's message; the element (Object) is cast back to its
    // boxed type.
-   $conv->runtimeCall('PureCollections', 'at', [$conv->translateAsList($fe.parametersValues->at(0)), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong())], javaObject())
+   $conv->runtimeCall('PureCollections', 'at', [$conv->translateAsList($fe.parametersValues->at(0))->asAnyCollection(), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaLong())], javaObject())
       ->castToCallType($fe, $conv);
 }
 
@@ -3390,7 +3567,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
    if (!$typeArg->instanceOf(AtomicValue),
       | j_invoke(javaClass($conv->pdbClass('Metadata')), 'instanceOf',
                  [$value->toObjectCode(), $conv->translateExpression($typeArg)->toObjectCode()], javaBoolean()),
-      | $conv->literalInstanceOf($value, $typeArg->cast(@AtomicValue).value->toOne()));
+      | $conv->literalInstanceOf($value, $fe.parametersValues->at(0), $typeArg->cast(@AtomicValue).value->toOne()));
 }
 
 // Any enum value, whatever enumeration it belongs to: a generated platform enum
@@ -3401,7 +3578,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
         j_instanceof($value->j_cast(javaObject()), javaClass(platform::pure::metamodel::type::Enum->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot()))));
 }
 
-function <<access.private>> platform::extensions::language::java::translation::literalInstanceOf(conv: Conventions[1], value: Code[1], tval: Any[1]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::literalInstanceOf(conv: Conventions[1], value: Code[1], vs: ValueSpecification[1], tval: Any[1]): Code[1]
 {
    // An enumeration is the generated Java enum; Any is anything present (it is
    // a Pure Class, and would otherwise emit a non-existent `instanceof Any`).
@@ -3415,7 +3592,7 @@ function <<access.private>> platform::extensions::language::java::translation::l
    |if ($tval == Any,
       | j_ne($value->j_cast(javaObject()), j_null()),
    |if ($tval->instanceOf(platform::pure::metamodel::type::Class),
-      | $conv->classInstanceOf($value, $tval->cast(@platform::pure::metamodel::PackageableElement)),
+      | $conv->classInstanceOf($value, $vs, $tval->cast(@platform::pure::metamodel::PackageableElement)),
       | $conv->primitiveInstanceOf($value, $tval->cast(@platform::pure::metamodel::type::Type))
    ))));
 }
@@ -3423,9 +3600,12 @@ function <<access.private>> platform::extensions::language::java::translation::l
 // User-defined class check — our generated helper Java classes share the
 // Pure class's short name in the conventions package, so a plain Java
 // `instanceof GeneratedClass` works directly.
-function <<access.private>> platform::extensions::language::java::translation::classInstanceOf(conv: Conventions[1], value: Code[1], cls: platform::pure::metamodel::PackageableElement[1]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::classInstanceOf(conv: Conventions[1], value: Code[1], vs: ValueSpecification[1], cls: platform::pure::metamodel::PackageableElement[1]): Code[1]
 {
-   j_instanceof($value->j_cast(javaObject()), javaClass($cls->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot())));
+   // `(Object) x instanceof T` where javac would refuse `x instanceof T` (a String is never a Type). Of an interface,
+   // what a value typed as its Pure class is, it refuses nothing: T is an interface too.
+   let subject = if ($value->isTypedAsItsPureClass($vs) && !$cls->instanceOf(platform::pure::metamodel::type::Enumeration), | $value, | $value->j_cast(javaObject()));
+   j_instanceof($subject, javaClass($cls->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot())));
 }
 
 // Primitive-side instanceOf: box the value to Object then use Java
@@ -3657,7 +3837,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
                        | []->cast(@TypeVarWitness));
    if ($witnessed->isNotEmpty(), | $conv->witnessedCast($value, $witnessed->toOne(), $fe),
    |if ($target->isNotEmpty(), | $conv->withConstraints($conv->checkedCast($value, $target->toOne(), $fe), $target->toOne(), $fe)->platform::extensions::language::java::translation::shapedAs($value),
-   |if ($typed,               | $value->castToObject()->fitToType($conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity())->toBoxed(), $conv),
+   |if ($typed,               | $value->throughObjectWhereNeeded($fe.parametersValues->at(0))->fitToType($conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity())->toBoxed(), $conv),
                               | $value)));
 }
 
@@ -3665,7 +3845,7 @@ function <<access.private>> platform::extensions::language::java::translation::c
 function <<access.private>> platform::extensions::language::java::translation::shapedAs(code: Code[1], value: Code[1]): Code[1]
 {
    if ($value.type->platform::extensions::language::java::translation::isCollectionType() && !$code.type->platform::extensions::language::java::translation::isCollectionType(),
-      | $code->j_castWithoutChecks(javaIterable()),
+      | $code->asRawIterable(),
       | $code);
 }
 
@@ -3693,7 +3873,7 @@ function <<access.private>> platform::extensions::language::java::translation::w
    let narrowsToOne = $fe.multiplicity->isExactlyOne()
                       && $value.type->platform::extensions::language::java::translation::isCollectionType();
    if ($narrowsToOne,
-      | j_invoke($metadata, 'castToWitness', [$value->toObjectCode(), $witnessed], javaObject())->j_castWithoutChecks(javaIterable())->singleValueOf($conv),
+      | j_invoke($metadata, 'castToWitness', [$value->toObjectCode(), $witnessed], javaObject())->asRawIterable()->singleValueOf($conv),
    |if ($witness.declaringClass->isNotEmpty(),
       | j_invoke($metadata, 'castTo', [$value->toObjectCode(),
                  j_invoke($metadata, 'witnessClassTypeParameter', [$witnessed, j_string($witness.declaringClass->toOne()), j_string($witness.classParameter->toOne())], javaObject())], javaObject()),
@@ -4903,14 +5083,14 @@ function <<access.private>> platform::extensions::language::java::translation::t
                   ->filter(i | $updatableInPlace->contains($params->at($i).name) && ($i < $fe.parametersValues->size()))
                   ->map(i | pair($i, $fe.parametersValues->at($i))));
    let call = if ($mask->isEmpty(),
-      | j_invoke($cls, 'execute' + $suffix, $typedArgs, javaObject()),
-      | j_invoke($cls, 'executeUpdatingInPlace' + $suffix, $typedArgs->concatenate($mask), javaObject()));
+      | j_invoke($cls, $declared->udfMethodName() + $suffix, $typedArgs, javaObject()),
+      | j_invoke($cls, $declared->udfInPlaceMethodName() + $suffix, $typedArgs->concatenate($mask), javaObject()));
    // A function returning T[m] gives a collection, whatever `m` is here: a call of ONE value takes it out, and that
    // is decided now. A call of a parameterised multiplicity itself (a reference to the function used as a value)
    // passes the collection on.
    let parameterised = !$udf.returnMultiplicity->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
    let takesOne = $parameterised && $feMultiplicity->isSingleValued();
-   let given    = if ($parameterised, | $call->j_castWithoutChecks(javaIterable()), | $call);
+   let given    = if ($parameterised, | $call->asRawIterable(), | $call);
    // What the method called is declared to return: where that is the type this call has, its result is that
    // already (`fib.execute(n - 1L)` is a long), and a cast would say nothing.
    let declaredRetType = $conv->pureTypeToJavaType($udf.returnGenericType, $udf.returnMultiplicity);
@@ -4930,9 +5110,9 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let code = $conv->translateExpression($vs);
    let m    = $vs->resolvedMultiplicity();
    if ($code.type->platform::extensions::language::java::translation::isCollectionType(),
-      | $code->j_castWithoutChecks(javaIterable()),
+      | $code->asRawIterable(),
    |if ($m->isSingleValued() && !$m->mayBeEmpty() && !$code.type->platform::extensions::language::java::metamodel::isJavaPrimitive() && $code.type != javaObject(),
-      | newPureList([$code], javaPureList())->j_castWithoutChecks(javaIterable()),
+      | newPureList([$code], javaPureList())->asRawIterable(),
       | $code->asCollectionOfAny($conv)));
 }
 
@@ -4985,7 +5165,152 @@ function <<access.private>> platform::extensions::language::java::translation::u
 function <<access.private>> platform::extensions::language::java::translation::udfClassName(conv: Conventions[1], udf: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1]): String[1]
 {
    let root = platform::extensions::language::java::translation::platform::platformRoot();
-   $udf->platform::extensions::language::java::translation::platform::platformPackage($root) + '.' + $udf.name->toOne('udfClassName: UDF missing name')->replace('~', '_');
+   let unit = $udf->unitSource();
+   $udf->platform::extensions::language::java::translation::platform::platformPackage($root) + '.'
+      + if ($unit->isEmpty(), | $udf.name->toOne('udfClassName: UDF missing name')->replace('~', '_'), | $unit->toOne()->unitClassName() + $udf->unitPart());
+}
+
+// ----------------------------------------------------------------------------
+// One class for the functions of a file.
+//
+// The functions a Pure file declares in a package are the static methods of ONE Java class, `_<file name>`, in the
+// Java package of that Pure package: `orElse.pure` gives `_orElse`, and a call reads `_orElse.orElse(value, other)`.
+// A method has the function's own name when no other function of the class has it, and the name with its
+// signature (`orElse_T_$0_1$__T_1__T_1_`) when the function is overloaded there: which one a call reaches is then
+// said by the name, never left to Java to choose among overloads Pure tells apart by multiplicity.
+//
+// The class is of a file AND a package, not of the file alone: a file's tests live in a `tests` package the platform
+// generates apart from the functions they test, and what is generated together has to be one class. A function with
+// no file (a native, one compiled at run time) is a class of its own, named by its signature, with `execute`.
+// ----------------------------------------------------------------------------
+
+// The file a function is written in, when it is one whose functions share a class.
+function platform::extensions::language::java::translation::unitSource(f: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1]): String[0..1]
+{
+   $f->filter(x | $x->instanceOf(platform::pure::metamodel::function::UserDefinedFunction)).sourceInformation.sourceId->filter(id | $id->endsWith('.pure'))->head();
+}
+
+// A long file is several classes, `_translation`, `_translation_2`, ...: its functions by where they start, so many
+// lines to a class. (A class has limits a file has not: the JVM bounds a method, and javac writes ONE method for
+// all the serializable lambdas of a class, as Eclipse Collections' functions are.) Which class a function is in
+// is then read off the function alone, the same wherever it is asked.
+function platform::extensions::language::java::translation::unitPart(f: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1]): String[1]
+{
+   let part = $f.sourceInformation.startLine->toOne()->divide(platform::extensions::language::java::translation::linesToAClass())->floor();
+   if ($part == 0, | '', | '_' + ($part + 1)->toString());
+}
+
+function platform::extensions::language::java::translation::linesToAClass(): Integer[1]
+{
+   2000;
+}
+
+// `_orElse` for `lang/flow/orElse.pure`.
+function platform::extensions::language::java::translation::unitClassName(source: String[1]): String[1]
+{
+   let file = $source->split('/')->last()->toOne();
+   '_' + $file->substring(0, $file->length() - 5)->replace('-', '_')->replace('.', '_')->replace(' ', '_')->replace('+', '_');
+}
+
+// The functions of the class `f` is in: those of its package written in its file (in its part of it).
+function platform::extensions::language::java::translation::unitFunctions(f: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   let source = $f->unitSource();
+   $f.package.children->map(c | $c->platform::extensions::language::java::translation::childElement())
+      ->filter(e | $e->instanceOf(platform::pure::metamodel::function::UserDefinedFunction))->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)
+      ->filter(u | ($u->unitSource() == $source) && ($u->unitPart() == $f->unitPart()));
+}
+
+// A child of a package as the element it is: a package may hold a pointer to it for the element itself.
+function platform::extensions::language::java::translation::childElement(c: platform::pure::metamodel::PackageableElement[1]): platform::pure::metamodel::PackageableElement[1]
+{
+   if ($c->instanceOf(platform::pure::metamodel::pointer::TempCompilerPointer),
+      | pathToElement($c->cast(@platform::pure::metamodel::pointer::TempCompilerPointer).path)->cast(@platform::pure::metamodel::PackageableElement),
+      | $c);
+}
+
+// Whether another function of the class of `f` has its name (the children of a package are named by signature,
+// `orElse_T_$0_1$__T_1__T_1_`: only those that may be one are looked at).
+function platform::extensions::language::java::translation::isOverloadedInItsUnit(f: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): Boolean[1]
+{
+   let name   = $f.functionName->toOne();
+   let source = $f->unitSource();
+   $f.package.children->filter(c | $c.name->exists(n | $n->startsWith($name + '_')))->map(c | $c->platform::extensions::language::java::translation::childElement())
+      ->filter(e | $e->instanceOf(platform::pure::metamodel::function::UserDefinedFunction))->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)
+      ->filter(u | ($u.functionName == $name) && ($u->unitSource() == $source) && ($u.name != $f.name))
+      ->isNotEmpty();
+}
+
+// The method a function is: `execute` in a class of its own, else its name, with its signature when the name
+// alone would not say which function (or is one Java gives every class).
+function platform::extensions::language::java::translation::udfMethodName(udf: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1]): String[1]
+{
+   if ($udf->unitSource()->isEmpty(),
+      | 'execute',
+      | let f = $udf->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>);
+        let name = $f.functionName->toOne();
+        if ($f->isOverloadedInItsUnit() || platform::extensions::language::java::translation::namesNoMethodCanHave()->contains($name),
+           | $f.name->toOne()->replace('~', '_'),
+           | $name->platform::extensions::language::java::translation::safeJavaName()););
+}
+
+// What Java gives every class (a static `toString()` would clash with Object's), and its literals, which are not
+// reserved words but no names either (a Pure function may be called `null`).
+function platform::extensions::language::java::translation::namesNoMethodCanHave(): String[*]
+{
+   ['toString', 'hashCode', 'equals', 'getClass', 'notify', 'notifyAll', 'wait', 'clone', 'finalize', 'null', 'true', 'false'];
+}
+
+// The method taking the updatability mask too: `executeUpdatingInPlace`, `orElseUpdatingInPlace`.
+function platform::extensions::language::java::translation::udfInPlaceMethodName(udf: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1]): String[1]
+{
+   $udf->udfMethodName() + 'UpdatingInPlace';
+}
+
+// Whole classes: a function brings the others of its class, and what they call, until nothing is added. For the
+// packages the Java platform generates ahead, in several steps: two steps reaching one class then write the same
+// class. A program translated at run time, or a host generating once, keeps to the functions it reaches.
+function platform::extensions::language::java::translation::closedOverUnits(conv: Conventions[1], udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   let firsts = $udfs->filter(u | $u->unitSource()->isNotEmpty())->removeDuplicatesBy(u | $conv->udfClassName($u));
+   let added  = $firsts->map(u | $u->unitFunctions())->filter(u | !$udfs->contains($u));
+   if ($added->isEmpty(), | $udfs, | $conv->closedOverUnits($conv->collectReferencedUdfs($added->map(u | $u.expressionSequence), $udfs->concatenate($added))));
+}
+
+// The Java files of `udfs`, one for each class (closedOverUnits has made them whole).
+function platform::extensions::language::java::translation::unitFiles(conv: Conventions[1], udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]): String[*]
+{
+   let named = $udfs->map(u | pair($conv->udfClassName($u), $u));
+   $named.first->removeDuplicates()->map(cn | $conv->unitFile($cn, $named->filter(n | $n.first == $cn).second));
+}
+
+// One class: the methods of its functions. A function that cannot be translated is a method that says so when
+// called (untranslatedMethod); which ones are looked for one by one only when the class as a whole fails.
+function platform::extensions::language::java::translation::unitFile(conv: Conventions[1], className: String[1], udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]): String[1]
+{
+   let whole  = tryEval(| $className->unitSourceText($udfs->map(u | $conv->translateUdf($u).methods)));
+   let source = if ($whole.failure->isEmpty(), | $whole.value->toOne(), | $className->unitSourceText($udfs->map(u | $conv->udfMethodsOrStub($className, $u))));
+   '//// FILE ' + $className->replace('.', '/') + '.java\n' + $source;
+}
+
+function platform::extensions::language::java::translation::unitSourceText(className: String[1], methods: platform::extensions::language::java::metamodel::Method[*]): String[1]
+{
+   javaClass(['public'], $className)->addMethods($methods)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions();
+}
+
+function platform::extensions::language::java::translation::udfMethodsOrStub(conv: Conventions[1], className: String[1], udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::extensions::language::java::metamodel::Method[*]
+{
+   let attempt = tryEval(| $className->unitSourceText($conv->translateUdf($udf).methods));
+   if ($attempt.failure->isEmpty(),
+      | $conv->translateUdf($udf).methods,
+      | $udf->untranslatedMethod($udf->elementToPath() + ': ' + $attempt.failure->toOne().message));
+}
+
+// `name(a0, a1, ...)` throwing "not translated: <reason>".
+function platform::extensions::language::java::translation::untranslatedMethod(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1], reason: String[1]): platform::extensions::language::java::metamodel::Method[1]
+{
+   javaMethod(['public', 'static'], javaObject(), $udf->udfMethodName(), range($udf.parameters->size())->map(i | j_parameter(javaObject(), 'a' + $i->toString())),
+      j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string('not translated: ' + $reason->split('\n')->at(0))])));
 }
 
 // Property-access heuristic: an FE is property-like when its `func` slot
@@ -5038,9 +5363,9 @@ function <<access.private>> platform::extensions::language::java::translation::q
 {
    let translated = $conv->translateExpression($receiverVS);
    let viaType    = $owner->map(c | javaClass($c->platform::extensions::language::java::translation::platform::platformTypeName($javaRoot)));
-   if ($viaType->isEmpty() || $translated.type == $viaType->toOne(),
+   if ($viaType->isEmpty() || $translated.type == $viaType->toOne() || $translated->isAlreadyA($receiverVS, $owner),
       | $translated,
-      | $translated->castToObject()->j_castWithoutChecks($viaType->toOne()));
+      | $translated->throughObjectWhereNeeded($receiverVS)->j_castWithoutChecks($viaType->toOne()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::isPropertyAccessLike(conv: Conventions[1], fe: FunctionExpression[1]): Boolean[1]
@@ -5148,9 +5473,9 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let owner    = $fe->propertyOwnerClass();
    let readVia  = if ($owner->isNotEmpty(), | $owner, | $generated);
    let viaType  = $readVia->map(c | javaClass($c->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot())));
-   let receiver = if ($viaType->isEmpty() || $receiverVS.multiplicity->holdsManyValues() || $translated.type == $viaType->toOne(),
+   let receiver = if ($viaType->isEmpty() || $receiverVS.multiplicity->holdsManyValues() || $translated.type == $viaType->toOne() || $translated->isAlreadyA($receiverVS, $readVia),
       | $translated,
-      | $translated->castToObject()->j_castWithoutChecks($viaType->toOne()));
+      | $translated->throughObjectWhereNeeded($receiverVS)->j_castWithoutChecks($viaType->toOne()));
    // Special-case `.type()` which is a generated method, not a field. An enum
    // value's `name` is its constant's name(), the name it was declared with.
    let isProperty = $fe.func->isNotEmpty() && $fe.func->toOne()->instanceOf(platform::pure::metamodel::function::property::Property);
@@ -5186,10 +5511,32 @@ function <<access.private>> platform::extensions::language::java::translation::t
    |if ($nullable && $fe.multiplicity->isOptional(),
       | $read->nullableAsCollection($fe, $conv),
    |if ($fe.multiplicity->holdsManyValues(),
-      | $read->j_castWithoutChecks(javaPureList()),
+      | $conv->manyAsItsGetter($fe, $read),
    |if ($listed && $fe.multiplicity->isSingleValued(),
-      | $read->j_castWithoutChecks(javaIterable())->singleValueOf($conv)->castToCallType($fe, $conv),
-      | $read->castToCallType($fe, $conv)))));
+      | $read->asRawIterable()->singleValueOf($conv)->castToCallType($fe, $conv),
+      | $conv->typedAsItsGetter($fe, $read)->castToCallType($fe, $conv)))));
+}
+
+// The read of a property of many values: what the getter of the platform's interface gives, a `RichIterable<T>`,
+// typed as that and read as it stands (what is done with it is mostly what any collection does). Without the
+// platform's types, or for a property of a type parameter, the raw list it is held as.
+function <<access.private>> platform::extensions::language::java::translation::manyAsItsGetter(conv: Conventions[1], fe: FunctionExpression[1], read: Code[1]): Code[1]
+{
+   let property = $fe->platform::extensions::language::java::translation::resolvedProperty()->filter(p | $conv.metadataElements && $p.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity) && $p.multiplicity->holdsManyValues());
+   let declared = $property->map(p | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType($p.multiplicity, platform::extensions::language::java::translation::platform::platformRoot()))
+                     ->filter(t | $t->instanceOf(platform::extensions::language::java::metamodel::ParameterizedType) && ($t->cast(@platform::extensions::language::java::metamodel::ParameterizedType).rawType == javaIterable()));
+   if ($declared->isEmpty(), | $read->j_castWithoutChecks(javaPureList()), | ^$read(type = $declared->toOne()));
+}
+
+// The read of a property of ONE value, typed as the getter of the platform's interface declares it (`String name()`,
+// `GenericType genericType()`): what it gives is of the property's type as it stands, and is cast only where the
+// call wants another (a property of a type parameter is an Object in the interface). Without the platform's types
+// (a class generated for one program), a getter gives an Object.
+function <<access.private>> platform::extensions::language::java::translation::typedAsItsGetter(conv: Conventions[1], fe: FunctionExpression[1], read: Code[1]): Code[1]
+{
+   let property = $fe->platform::extensions::language::java::translation::resolvedProperty()->filter(p | $conv.metadataElements && $p.multiplicity->holdsExactlyOne());
+   let declared = $property->map(p | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType($p.multiplicity, platform::extensions::language::java::translation::platform::platformRoot()));
+   if ($declared->isEmpty() || $declared->toOne()->isCollectionType(), | $read, | ^$read(type = $declared->toOne()));
 }
 
 // `new(holder, [KeyExpression('k1', v1), KeyExpression('k2', v2), ...])`
@@ -5200,7 +5547,15 @@ function <<access.private>> platform::extensions::language::java::translation::t
 //      java.util.Map.entry("k2", v2Code))`
 // The `__class__` marker distinguishes instances of different Pure classes
 // with the same property shape so PCT assertEquals still discriminates.
+// `^X(k = v, ...)`. A Pure Map is the platform's map, never a generated class: `^Map<K, V>()` is an empty one.
 function <<access.private>> platform::extensions::language::java::translation::newCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
+{
+   if ($fe.genericType->rawType() == platform::pure::functions::collection::Map,
+      | $conv->pureMapCall('newMap', [j_invoke(pureListClass(), 'newList', [], javaPureList(javaObject()))], javaMap(javaObject(), javaObject())),
+      | $fe->platform::extensions::language::java::translation::newInstanceCoder($conv));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::newInstanceCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() >= 1, | 'newCoder expects at least 1 argument (target type holder), got ' + $fe.parametersValues->size()->toString());
    let className = $conv->extractNewTargetName($fe.parametersValues->at(0));
@@ -6325,6 +6680,9 @@ function <<access.private>> platform::extensions::language::java::translation::l
                   |if ($arity == 1, | javaClass('java.util.function.Function'),
                   |if ($arity == 2, | javaClass('java.util.function.BiFunction'),
                                     | javaClass(platform::extensions::language::java::translation::pureFunction3Class()))));
+   // The cast is written though a PureLambda<arity> is one of these already: it is ALSO a metamodel object (a
+   // LambdaFunction), and the cast is what has an overloaded helper take it as something to call. (Measured:
+   // without it everything compiles, and the grammar suite goes 0 / 72.)
    j_newAnon(javaClass($conv->pdbClass('PureLambda' + $arity->toString())), [],
              [j_method(['public'], javaObject(), if ($arity == 0, | 'get', | 'apply'), $jParams, $body),
               j_method(['public'], javaString(), '_owner', [], j_return(j_string($conv.owner->toOne()))),
@@ -6461,7 +6819,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
    if ($declared->platform::extensions::language::java::translation::isCollectionType(),
       | $conv->rebindLambdaParameter($p),
       | j_declare(if ($declared->platform::extensions::language::java::metamodel::isJavaPrimitive(), | $declared, | $declared->toBoxed()), $name,
-                  $arg->j_castWithoutChecks(javaIterable())->singleValueOf($conv)->j_castWithoutChecks($declared->toBoxed())));
+                  $arg->asRawIterable()->singleValueOf($conv)->j_castWithoutChecks($declared->toBoxed())));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -6517,7 +6875,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
    assert($conv.metadataElements && $arity <= 3, | 'A function value passed where its type has a multiplicity parameter is only supported with metadata, up to 3 parameters');
    let names = range($arity)->map(i | j_parameter(javaObject(), 'pureSlotArg' + $i->toString()));
    let args  = range($arity)->map(i | if ($params->contains($i),
-                                         | j_variable(javaObject(), 'pureSlotArg' + $i->toString())->j_castWithoutChecks(javaIterable())->singleValueOf($conv),
+                                         | j_variable(javaObject(), 'pureSlotArg' + $i->toString())->asRawIterable()->singleValueOf($conv),
                                          | j_variable(javaObject(), 'pureSlotArg' + $i->toString())));
    let call  = j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke', [$conv->translateExpression($vs)->typedFunctionValue()->toObjectCode(), newPureList($args, javaPureList())], javaObject());
    let type  = if ($arity == 0, | javaClass('java.util.function.Supplier'), |if ($arity == 1, | javaClass('java.util.function.Function'), |if ($arity == 2, | javaClass('java.util.function.BiFunction'), | javaClass(platform::extensions::language::java::translation::pureFunction3Class()))));
@@ -6679,7 +7037,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
                   $c->platform::extensions::language::java::translation::platform::platformFile($root, $conv->platform::extensions::language::java::translation::platform::platformInterface($c, $root)),
                   '//// FILE ' + ($c->platform::extensions::language::java::translation::platform::platformTypeName($root) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platform::extensions::language::java::translation::platform::platformImplementation($c, $root)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()])
                ->concatenate($enumerations->map(e | $e->platform::extensions::language::java::translation::platform::platformFile($root, $e->platform::extensions::language::java::translation::platform::platformEnum($root, $conv))));
-   let udfFiles = $udfs->map(u | '//// FILE ' + $conv->udfClassName($u)->replace('.', '/') + '.java\n' + $conv->translateUdf($u)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToString());
+   let udfFiles = $conv->unitFiles($udfs);
    ^platform::extensions::language::java::translation::SupportCode(classes = [], files = $udfFiles->concatenate($files));
 }
 
@@ -6994,16 +7352,16 @@ function <<access.private>> platform::extensions::language::java::translation::t
                         | $raw->returningNormalized($conv)));
    let javaCls     = javaClass(['public'], $className);
    if ($updatableInPlace->isEmpty(),
-      | javaMethod(['public', 'static'], $returnType, 'execute' + $suffix, $jParams, $body),
+      | javaMethod(['public', 'static'], $returnType, $udf->udfMethodName() + $suffix, $jParams, $body),
       | // `executeUpdatingInPlace(params, long pureUpdatableInPlace)` holds the body, bit i of the mask saying whether argument i was passed
         // updatable in place, as for a qualified property (platformQualifiedPropertyMethodsFor); `execute(params)`, what every
         // other caller (a reflective or dynamic call) reaches, passes no bit set: those arguments may be shared.
-        let updatableInPlaceMtd = javaMethod(['public', 'static'], $returnType, 'executeUpdatingInPlace' + $suffix,
+        let updatableInPlaceMtd = javaMethod(['public', 'static'], $returnType, $udf->udfInPlaceMethodName() + $suffix,
                                   $jParams->concatenate(j_parameter(javaLong(), 'pureUpdatableInPlace')),
                                   $conditional->map(i | $udf.parameters->at($i).name->platform::extensions::language::java::translation::updatableInPlaceDecode($i))->concatenate($body));
-        let forward  = j_invoke($javaCls, 'executeUpdatingInPlace' + $suffix,
+        let forward  = j_invoke($javaCls, $udf->udfInPlaceMethodName() + $suffix,
                                 $jParams->map(jp | j_variable($jp.type, $jp->cast(@platform::extensions::language::java::metamodel::CodeParameter).name))->concatenate(j_long(0)), $returnType);
-        [javaMethod(['public', 'static'], $returnType, 'execute' + $suffix, $jParams, [j_return($forward)]), $updatableInPlaceMtd];);
+        [javaMethod(['public', 'static'], $returnType, $udf->udfMethodName() + $suffix, $jParams, [j_return($forward)]), $updatableInPlaceMtd];);
 }
 
 // The parameters of a user function its translated body reads the updatability flag of (flagReaders): what its
@@ -7292,7 +7650,7 @@ function <<access.private>> platform::extensions::language::java::translation::a
         if ($shape->exists(vs | $vs->isOneValue($value)),
            | $start->j_invoke('with', [$value->toObjectCode()], $list),
         |if ($shape->exists(vs | $vs->isStaticallyMany($value)),
-           | $start->j_invoke('withAll', [$value->j_castWithoutChecks(javaIterable())], $list),
+           | $start->j_invoke('withAll', [$value->asRawIterable()], $list),
            | $start->j_invoke('withAll', [$conv->runtimeCall('PureValues', 'list', [$value->toObjectCode()], javaPureList())], $list))););
 }
 

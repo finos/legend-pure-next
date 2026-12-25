@@ -297,8 +297,22 @@ function platform::extensions::language::java::factory::j_castWithoutChecks(expr
    let typedLambda = $expression->match([l: Lambda[1] | $l, o: Code[1] | []])->filter(l | $l->namesParameterTypes() && $castTo->isUntypedFunctionalInterface());
    if ($typedLambda->isNotEmpty(),                                              | ^Cast(expression=$expression, type=$castTo->functionalInterfaceOf($typedLambda->toOne())),
    |if ($inner->isNotEmpty() && $inner->toOne().type == $castTo,                | $expression,
+   // Nor is a cast of what is of that type as it stands: a variable declared of it, a getter returning it (a call
+   // with no argument, which javac attributes once wherever it is: the cast spares it nothing).
+   |if ($expression->isOfItsTypeAsItStands() && $expression.type == $castTo,    | $expression,
    |if ($inner->isNotEmpty() && $inner->toOne()->isCastSupersededBy($castTo),   | ^Cast(expression=$inner->toOne().expression, type=$castTo),
-                                                                                | ^Cast(expression=$expression, type=$castTo))));
+                                                                                | ^Cast(expression=$expression, type=$castTo)))));
+}
+
+// A variable, or a call with no argument on one (a getter, or getters one after the other).
+function <<access.private>> platform::extensions::language::java::factory::isOfItsTypeAsItStands(expression:Code[1]):Boolean[1]
+{
+   $expression->match([
+      p: CastProxy[1]  | false,
+      v: Variable[1]   | true,
+      m: MethodCall[1] | $m.arguments->isEmpty() && $m.instance->match([v: Variable[1] | true, c: Cast[1] | true, t: This[1] | true, i: MethodCall[1] | $i->isOfItsTypeAsItStands(), o: Code[1] | false]),
+      o: Code[1]       | false
+   ]);
 }
 
 // True for a lambda with a parameter declared of a class other than Object.

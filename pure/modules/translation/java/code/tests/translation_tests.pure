@@ -204,8 +204,8 @@ function <<test.Test>> platform::extensions::language::java::translation::tests:
 }
 
 // A function that adds to its parameter takes it over when its caller passes it updatableInPlace: the caller of `appendTwice`
-// passes a fresh list it never reads again (executeUpdatingInPlace, bit 0 set); `appendTwice` passes its own parameter on to
-// `append` with its own flag as that bit; a caller that reads its list again calls plain `execute`.
+// passes a fresh list it never reads again (appendTwiceUpdatingInPlace, bit 0 set); `appendTwice` passes its own parameter on to
+// `append` with its own flag as that bit; a caller that reads its list again calls plain `appendTwice`.
 function platform::extensions::language::java::translation::tests::append(values: Integer[*], value: Integer[1]): Integer[*]
 {
    $values->add($value)
@@ -232,17 +232,17 @@ function platform::extensions::language::java::translation::tests::callsAppendAn
 function <<test.Test>> platform::extensions::language::java::translation::tests::testUpdatabilityPassesThroughCalls(): Boolean[1]
 {
    let code = translateAllAndStringify(callsAppend__Integer_MANY_)->replace('\n', ' ')->replace(' ', '');
-   assert($code->contains('PureValues.asList((org.eclipse.collections.api.RichIterable)xs),1L)'), | 'expected the updatableInPlace list passed with bit 0 set in:\n' + $code);
+   assert($code->contains('PureValues.asList(xs),1L)'), | 'expected the updatableInPlace list passed with bit 0 set in:\n' + $code);
    assert($code->contains('values_pureUpdatableInPlace?1L:0L'), | 'expected appendTwice to pass its own flag on as bit 0 in:\n' + $code);
    assert($code->contains('values_pureUpdatableInPlace=(pureUpdatableInPlace&1L)!=0L'), | 'expected the body to decode bit 0 in:\n' + $code);
    assert($code->contains('PureCollections.addIfUpdatableInPlace('), | 'expected append to add told its updatability in:\n' + $code);
-   assert($code->contains(',0L);'), | 'expected execute to forward with no bit set in:\n' + $code);
+   assert($code->contains(',0L);'), | 'expected appendTwice to forward with no bit set in:\n' + $code);
 }
 
 function <<test.Test>> platform::extensions::language::java::translation::tests::testSharedArgumentCallsExecute(): Boolean[1]
 {
    let code = translateAndStringify(callsAppendAndKeeps__Integer_MANY_)->replace('\n', ' ')->replace(' ', '');
-   assert(!$code->contains('executeUpdatingInPlace(') && $code->contains('.execute((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureValues.asList((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureCollections.forced(xs)))'), | 'expected plain execute for a list read again in:\n' + $code);
+   assert(!$code->contains('appendTwiceUpdatingInPlace(') && $code->contains('.appendTwice((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureValues.asList((org.eclipse.collections.api.RichIterable)org.finos.legend.pure.platform.java.runtime.PureCollections.forced(xs)))'), | 'expected plain appendTwice for a list read again in:\n' + $code);
 }
 
 // A qualified property with parameters has an `UpdatingInPlace` method taking an updatability mask; a call passing a list it never

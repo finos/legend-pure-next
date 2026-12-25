@@ -59,6 +59,17 @@ Class platform::extensions::language::javascript::translation::Convention
    updatableInPlaceFlags : Pair<String, String>[*];
    // The next lambda translated is handed each element of a list that alone holds it (elementsUpdatableInPlace).
    elementParameterUpdatableInPlace : Boolean[0..1];
+   // The parameters in scope that ARE arrays: those of the function being translated that it made so on its way in
+   // (arrayParameters), less the ones a lambda's own parameter of the same name hides.
+   arrayParameters : String[*];
+   // The names in scope given what an optional property reads as: the value itself, or undefined (isABareOptional).
+   bareOptionals : String[*];
+   // The names the functions of the module being written go by inside it, by their paths (localNames): none when what
+   // is written is not a module, and every function is called by its global name.
+   localNames : Map<String, String>[0..1];
+   // The names the body being translated gives to its own variables: a function of the module called there by one
+   // of them would be that variable, so it is called by its global name (jsCallName).
+   hiddenNames : String[*];
 }
 
 // A translated function's updatability: its parameters plus the mask it takes, the statements decoding the mask's bits
@@ -684,6 +695,78 @@ function platform::extensions::language::javascript::translation::jsUdfName(udf:
    safeJsName($udf->elementToPath()->split('::')->joinStrings('$'));
 }
 
+// A FUNCTION GOES BY A SHORT NAME INSIDE ITS MODULE. A generated file is an ES module: what it declares is its own,
+// so `orElse(value, other)` there is `function orElse` and a call to it from the same file reads `orElse(x, y)`, as
+// written by hand. Every function is also published under its global name (jsUdfName), which is what another
+// module, the host, and code translated at run time call it by.
+// The name of `udf` at a call site: its name in the module being written, unless the body gives that name to a
+// variable of its own.
+function platform::extensions::language::javascript::translation::jsCallName(udf: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1], conv: Convention[1], hidden: String[*]): String[1]
+{
+   let local = $conv.localNames->map(names | $names->get($udf->elementToPath()));
+   if ($local->isEmpty() || $conv.hiddenNames->contains($local->toOne()) || $hidden->contains($local->toOne()), | jsUdfName($udf), | $local->toOne());
+}
+
+// The names the functions of one module go by inside it: the name the function has in Pure when it is the only one
+// of the module with it, else that name with its signature, else its global name.
+function platform::extensions::language::javascript::translation::localNames(functions: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[*]): Map<String, String>[1]
+{
+   let short     = $functions->map(f | $f.functionName->toOne()->shortNameOrNone());
+   let signature = $functions->map(f | safeJsName($f->elementToPath()->split('::')->last()->toOne()));
+   let shorts    = $short->filter(n | $n != '')->timesSeen();
+   let signed    = $signature->timesSeen();
+   newMap(range($functions->size())->map(i | pair($functions->at($i)->elementToPath(),
+      if ([pair(| ($short->at($i) != '') && ($shorts->get($short->at($i)) == 1), | $short->at($i)),
+           pair(| ($signed->get($signature->at($i)) == 1) && $shorts->get($signature->at($i))->isEmpty(), | $signature->at($i))],
+          | jsUdfName($functions->at($i))))));
+}
+
+function platform::extensions::language::javascript::translation::timesSeen(names: String[*]): Map<String, Integer>[1]
+{
+   $names->fold({n, seen | $seen->put($n, $seen->get($n)->map(c | $c + 1)->concatenate(1)->at(0))}, newMap([]->cast(@Pair<String, Integer>)));
+}
+
+// A function's Pure name as a JS name of a module, or '' when it cannot be one: a word of the language, a name the
+// translated code or the host reads as a global, or one not written as a function's is (an enumeration's const
+// goes by its capitalised short name).
+function platform::extensions::language::javascript::translation::shortNameOrNone(name: String[1]): String[1]
+{
+   let taken = ['value', 'v', 'self', 'pureUpdatableInPlace', 'parseFloat', 'parseInt', 'isNaN', 'isFinite', 'globalThis', 'console', 'process',
+                'require', 'module', 'exports', 'window', 'document', 'navigator', 'location', 'name', 'length', 'status', 'event', 'top', 'parent',
+                'origin', 'history', 'screen', 'frames', 'performance', 'crypto', 'fetch', 'print', 'alert', 'open', 'close', 'stop', 'focus', 'blur',
+                'find', 'scroll', 'escape', 'unescape', 'atob', 'btoa', 'toString', 'valueOf', 'constructor', 'hasOwnProperty', 'setTimeout',
+                'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'structuredClone', 'let', 'get', 'set', 'static'];
+   let first = $name->substring(0, 1);
+   if ((safeJsName($name) == $name) && !$taken->contains($name) && !$name->contains('$') && ($first != '_') && ($first->toLower() == $first) && ($first->toUpper() != $first),
+      | $name,
+      | '');
+}
+
+// The names a body gives to its own variables: its lets, and the parameters of the lambdas written in it.
+function platform::extensions::language::javascript::translation::namesGiven(exprs: ValueSpecification[*]): String[*]
+{
+   $exprs->map(e | $e->namesGivenIn())->removeDuplicates();
+}
+
+function platform::extensions::language::javascript::translation::namesGivenIn(vs: ValueSpecification[1]): String[*]
+{
+   $vs->match([
+      fe: FunctionExpression[1] |
+         let args = $fe.parametersValues->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification);
+         let name = if (($fe.functionName == 'letFunction') && ($args->size() == 2) && $args->at(0)->instanceOf(AtomicValue),
+                       | $args->at(0)->cast(@AtomicValue).value->filter(v | $v->instanceOf(String))->cast(@String),
+                       | []->cast(@String));
+         $name->concatenate($args->map(a | $a->namesGivenIn()));,
+      av: AtomicValue[1] |
+         $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l |
+            let lambda = $l->cast(@LambdaFunction<Any>);
+            $lambda.parameters->map(p | $p.name)->concatenate($lambda.expressionSequence->namesGiven()););,
+      col: Collection[1] |
+         $col.values->filter(v | $v->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(v | $v->namesGivenIn()),
+      other: ValueSpecification[1] | []
+   ]);
+}
+
 function platform::extensions::language::javascript::translation::translateExpression(expr: ValueSpecification[1], conv: Convention[1]): Expression[1]
 {
    // Every translated Pure call carries its source position into the JS AST;
@@ -839,7 +922,7 @@ function platform::extensions::language::javascript::translation::translateExpre
                  //   declaration alongside `execute`.
                  if ($fe->resolveUdf()->isNotEmpty(),
                      | let udf = $fe->resolveUdf()->toOne();
-                       let udfName = jsUdfName($udf);
+                       let udfName = $udf->jsCallName($conv, []);
                        // Its updatability mask (updatableInPlaceSignature) when the callee reads a flag and an argument for it may be
                        // updatable in place; nothing otherwise, which is no argument updatable in place.
                        let read = $udf.expressionSequence->platform::extensions::pure::translation::inPlaceUpdate::flagReaders($udf.parameters->map(p | $p.name));
@@ -945,7 +1028,12 @@ function platform::extensions::language::javascript::translation::lambdaArrow(la
 // The convention for the body of a lambda: the updatability flags its own parameters do not hide.
 function platform::extensions::language::javascript::translation::insideLambda(conv: Convention[1], lam: LambdaFunction<Any>[1]): Convention[1]
 {
-   ^$conv(elementParameterUpdatableInPlace = false, updatableInPlaceFlags = $conv->flagsHiddenBy($lam));
+   ^$conv(elementParameterUpdatableInPlace = false, updatableInPlaceFlags = $conv->flagsHiddenBy($lam), arrayParameters = $conv->arrayParametersHiddenBy($lam), bareOptionals = $conv.bareOptionals->filter(n | !$lam.parameters->map(p | $p.name)->contains($n)));
+}
+
+function platform::extensions::language::javascript::translation::arrayParametersHiddenBy(conv: Convention[1], lambda: LambdaFunction<Any>[1]): String[*]
+{
+   $conv.arrayParameters->filter(n | !$lambda.parameters->map(p | $p.name)->contains($n));
 }
 
 // An argument a native only calls: the plain arrow when it is a lambda written in place, else the value as it is.
@@ -976,6 +1064,56 @@ function platform::extensions::language::javascript::translation::thunkValue(vs:
 // what a chain reads as when written by hand.
 // ----------------------------------------------------------------------------
 
+// The same, where the parameters in scope are known: one the function made an array on its way in is one.
+function platform::extensions::language::javascript::translation::isAnArrayForSure(vs: ValueSpecification[1], conv: Convention[1]): Boolean[1]
+{
+   $vs->isAnArrayForSure() || $vs->match([
+      v:  VariableExpression[1] | $conv.arrayParameters->contains($v.name),
+      fe: FunctionExpression[1] | $fe->readsAPropertyOfMany(),
+      o:  ValueSpecification[1] | false
+   ]);
+}
+
+// AN OPTIONAL PROPERTY READS AS ITS VALUE, OR AS UNDEFINED. `$firm.owner` of one instance is read through the accessor
+// its class declares (`firm._owner()`), and the accessor of a [0..1] property gives the value itself or undefined,
+// whatever the slot holds (propertyAccessor): asking whether there is one is `firm._owner() === undefined`, as
+// written by hand. A read that may take the object's own array (updatable in place) is not one of these.
+function platform::extensions::language::javascript::translation::isABareOptional(vs: ValueSpecification[1], conv: Convention[1]): Boolean[1]
+{
+   $vs->match([
+      v:  VariableExpression[1] | $conv.bareOptionals->contains($v.name),
+      fe: FunctionExpression[1] | $fe->readsAnOptionalProperty() && !$fe->markedUpdatableInPlace() && $conv->updatableInPlaceFlagOfValue($fe)->isEmpty(),
+      o:  ValueSpecification[1] | false
+   ]);
+}
+
+function platform::extensions::language::javascript::translation::readsAnOptionalProperty(fe: FunctionExpression[1]): Boolean[1]
+{
+   ($fe.parametersValues->size() == 1)
+      && $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::function::property::Property))
+      && $fe.multiplicity->isZeroOrOneMult()
+      && $fe.parametersValues->at(0)->isScalarClassReceiver()
+      && $fe->parentRefDepth()->isEmpty()
+      && $fe.parametersValues->at(0)->parentRefDepth()->isEmpty()
+      && $fe->enumValueAccess()->isEmpty()
+      && $fe->classMetadataAccess()->isEmpty();
+}
+
+// A PROPERTY OF MANY READS AS AN ARRAY. `$firm.employees` of one instance is read through the accessor its class
+// declares (`firm._employees()`), and the accessor of a property of many gives an array whatever the slot holds,
+// nothing or one bare value included (propertyAccessor): what reads it reads the array's own.
+function platform::extensions::language::javascript::translation::readsAPropertyOfMany(fe: FunctionExpression[1]): Boolean[1]
+{
+   ($fe.parametersValues->size() == 1)
+      && $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::function::property::Property) && $f->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|*>).multiplicity->isToManyMult())
+      && $fe.multiplicity->isToManyMult()
+      && $fe.parametersValues->at(0)->isScalarClassReceiver()
+      && $fe->parentRefDepth()->isEmpty()
+      && $fe.parametersValues->at(0)->parentRefDepth()->isEmpty()
+      && $fe->enumValueAccess()->isEmpty()
+      && $fe->classMetadataAccess()->isEmpty();
+}
+
 function platform::extensions::language::javascript::translation::isAnArrayForSure(vs: ValueSpecification[1]): Boolean[1]
 {
    $vs->match([
@@ -1005,8 +1143,43 @@ function platform::extensions::language::javascript::translation::isStatedAndNot
 // returnsAnArray says of it has to hold for every one of them.
 function platform::extensions::language::javascript::translation::bodyOf(udf: platform::pure::metamodel::function::UserDefinedFunction<Any>[1], conv: Convention[1]): Block[1]
 {
-   let written = $udf.expressionSequence->buildJsFunctionBody($conv);
-   if ($udf->returnsAnArray(), | $written->returningAnArray()->cast(@Block), | $written);
+   // A PARAMETER OF MANY IS AN ARRAY, from the first line on: what calls the function may pass one value bare or
+   // nothing at all (a caller that is not translated code, a lambda handed to a native), so a parameter the body
+   // reads as a collection is made one once, on the way in (`xs = __toMany(xs)`), and every read of it after that
+   // is the array's own (`xs.length`, `xs.filter(f)`) with no helper looking at what it was given.
+   let names   = $udf.expressionSequence->readAsCollections($udf.parameters->filter(p | $p.multiplicity->isStatedAndNotOne())->map(p | $p.name));
+   let made    = $names->map(n | jsExprStmt(jsBinary(jsId(safeJsName($n)), '=', jsCall(jsId('__toMany'), [jsId(safeJsName($n))])))->cast(@platform::extensions::language::javascript::metamodel::Statement));
+   let given   = if ($conv.localNames->isEmpty(), | [], | $udf.parameters->map(p | $p.name)->concatenate($udf.expressionSequence->namesGiven()));
+   let written = $udf.expressionSequence->buildJsFunctionBody(^$conv(arrayParameters = $names, hiddenNames = $given));
+   let whole   = ^$written(statements = $made->concatenate($written.statements));
+   if ($udf->returnsAnArray(), | $whole->returningAnArray()->cast(@Block), | $whole);
+}
+
+// The parameters among `names` the body reads as a collection: handed first to a native (`$xs->isEmpty()`,
+// `$xs->map(...)`, `$xs->at(0)`). One only passed on, or only read for a property, is left as it came. A lambda's
+// own parameters hide outer ones of the same name.
+function platform::extensions::language::javascript::translation::readAsCollections(exprs: ValueSpecification[*], names: String[*]): String[*]
+{
+   if ($names->isEmpty(), | [], | $exprs->map(e | $e->readAsCollectionsIn($names))->removeDuplicates());
+}
+
+function platform::extensions::language::javascript::translation::readAsCollectionsIn(vs: ValueSpecification[1], names: String[*]): String[*]
+{
+   $vs->match([
+      fe: FunctionExpression[1] |
+         let args = $fe.parametersValues->filter(a | $a->instanceOf(ValueSpecification))->cast(@ValueSpecification);
+         let here = $args->head()->filter(a | $a->instanceOf(VariableExpression))->cast(@VariableExpression)
+                       ->filter(v | $names->contains($v.name) && $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::function::NativeFunction)))
+                       ->map(v | $v.name);
+         $here->concatenate($args->map(a | $a->readAsCollectionsIn($names)));,
+      av: AtomicValue[1] |
+         $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l |
+            let lambda = $l->cast(@LambdaFunction<Any>);
+            $lambda.expressionSequence->readAsCollections($names->filter(n | !$lambda.parameters->map(p | $p.name)->contains($n))););,
+      col: Collection[1] |
+         $col.values->filter(v | $v->instanceOf(ValueSpecification))->cast(@ValueSpecification)->map(v | $v->readAsCollectionsIn($names)),
+      other: ValueSpecification[1] | []
+   ]);
 }
 
 // The statements of a body, each `return` giving an array (see returnsAnArray). Functions written inside are
@@ -1079,7 +1252,7 @@ function platform::extensions::language::javascript::translation::chained(receiv
 function platform::extensions::language::javascript::translation::linkOrHelper(fe: ValueSpecification[*], method: String[1], helper: String[1], fn: Expression[1], conv: Convention[1]): Expression[1]
 {
    let receiver = $fe->at(0);
-   if ([pair(| !$receiver->isAnArrayForSure(), | jsCall(jsId($helper), [translateExpression($receiver, $conv), $fn])),
+   if ([pair(| !$receiver->isAnArrayForSure($conv), | jsCall(jsId($helper), [translateExpression($receiver, $conv), $fn])),
         pair(| $receiver->isALink(),           | jsCall(jsAccess(jsCall(jsAccess($receiver->lazily($conv), $method), [$fn]), 'toArray'), []))],
        | jsCall(jsAccess(translateExpression($receiver, $conv), $method), [$fn]));
 }
@@ -1096,7 +1269,7 @@ function platform::extensions::language::javascript::translation::buildsAnArray(
 // `receiver.method(args)` on an array for sure, else the helper over (receiver, args).
 function platform::extensions::language::javascript::translation::arrayMethodOrHelper(receiver: ValueSpecification[1], method: String[1], helper: String[1], jsArgs: Expression[*], conv: Convention[1]): Expression[1]
 {
-   if ($receiver->isAnArrayForSure(),
+   if ($receiver->isAnArrayForSure($conv),
       | jsCall(jsAccess($receiver->chained($conv), $method), $jsArgs),
       | jsCall(jsId($helper), translateExpression($receiver, $conv)->concatenate($jsArgs)));
 }
@@ -1241,8 +1414,8 @@ function platform::extensions::language::javascript::translation::isEmptyCoder(a
    assert($args->size() == 1, | 'isEmptyCoder expects exactly 1 argument');
    // __isEmpty coerces via __asArr so undefined/null/[] all read as empty
    // (a non-array scalar is size 1). Avoids the double-eval of inlining.
-   if ($args->at(0)->isAnArrayForSure(),
-      | jsBinary(jsLength(translateExpression($args->at(0), $conv)), '===', jsNumLit('0')),
+   if ([pair(| $args->at(0)->isAnArrayForSure($conv), | jsBinary(jsLength(translateExpression($args->at(0), $conv)), '===', jsNumLit('0'))),
+        pair(| $args->at(0)->isABareOptional($conv),  | jsBinary(translateExpression($args->at(0), $conv), '===', jsId('undefined')))],
       | jsCall(jsId('__isEmpty'), [translateExpression($args->at(0), $conv)]));
 }
 
@@ -1305,7 +1478,7 @@ function platform::extensions::language::javascript::translation::foldCoder(args
            jsBoolLit($step.resultUpdatableInPlace == true),
            jsBoolLit($step.resultUpdatableInPlaceIfParameter == $accumulator),
            ^$conv(elementParameterUpdatableInPlace = $args->at(0)->elementsMarkedUpdatableInPlace())->foldStep($step)]);,
-      | if ($args->at(0)->isAnArrayForSure() && $lambda->isNotEmpty() && ($lambda.parameters->size() == 2),
+      | if ($args->at(0)->isAnArrayForSure($conv) && $lambda->isNotEmpty() && ($lambda.parameters->size() == 2),
            | jsCall(jsAccess($args->at(0)->chained($conv), 'reduce'), [$lambda->toOne()->reducer($conv), translateExpression($args->at(2), $conv)]),
            | jsCall(jsId('__fold'), [translateExpression($args->at(0), $conv), $args->at(1)->calledFunction($conv), translateExpression($args->at(2), $conv)])));
 }
@@ -1315,7 +1488,7 @@ function platform::extensions::language::javascript::translation::foldCoder(args
 function platform::extensions::language::javascript::translation::foldStep(conv: Convention[1], lambda: LambdaFunction<Any>[1]): Expression[1]
 {
    let flag   = safeJsName($lambda.parameters->at(1).name) + '_pureUpdatableInPlace';
-   let inner  = ^$conv(elementParameterUpdatableInPlace = false, updatableInPlaceFlags = pair($lambda.parameters->at(1).name, $flag)->concatenate($conv->flagsHiddenBy($lambda)));
+   let inner  = ^$conv(elementParameterUpdatableInPlace = false, updatableInPlaceFlags = pair($lambda.parameters->at(1).name, $flag)->concatenate($conv->flagsHiddenBy($lambda)), arrayParameters = $conv->arrayParametersHiddenBy($lambda), bareOptionals = $conv.bareOptionals->filter(n | !$lambda.parameters->map(p | $p.name)->contains($n)));
    let params = $lambda.parameters->map(p | jsParam(safeJsName($p.name)))->concatenate(jsParam($flag));
    if (($lambda.expressionSequence->size() == 1) && !$lambda.expressionSequence->toOne()->isWrittenInPlace($inner),
       | jsArrowExpr($params, translateExpression($lambda.expressionSequence->toOne(), $inner)),
@@ -2177,7 +2350,7 @@ function platform::extensions::language::javascript::translation::sizeCoder(args
    // __size coerces via __asArr, so a single value (slot assigned a scalar
    // PDO, e.g. `expressionSequence = ^AtomicValue(...)`) reports 1 rather
    // than `undefined` (a raw `.length` on a non-array object).
-   if ($args->at(0)->isAnArrayForSure(),
+   if ($args->at(0)->isAnArrayForSure($conv),
       | jsCall(jsId('BigInt'), [jsLength(translateExpression($args->at(0), $conv))]),
       | jsCall(jsId('__size'), [translateExpression($args->at(0), $conv)]));
 }
@@ -2222,8 +2395,8 @@ function platform::extensions::language::javascript::translation::isNotEmptyCode
    assert($args->size() == 1, | 'isNotEmptyCoder expects exactly 1 argument');
    // __isNotEmpty coerces via __asArr: undefined/null/[] are empty, a non-array
    // scalar (a [1] slot value) is size 1. Single eval of the argument.
-   if ($args->at(0)->isAnArrayForSure(),
-      | jsBinary(jsLength(translateExpression($args->at(0), $conv)), '>', jsNumLit('0')),
+   if ([pair(| $args->at(0)->isAnArrayForSure($conv), | jsBinary(jsLength(translateExpression($args->at(0), $conv)), '>', jsNumLit('0'))),
+        pair(| $args->at(0)->isABareOptional($conv),  | jsBinary(translateExpression($args->at(0), $conv), '!==', jsId('undefined')))],
       | jsCall(jsId('__isNotEmpty'), [translateExpression($args->at(0), $conv)]));
 }
 
@@ -3428,8 +3601,12 @@ function platform::extensions::language::javascript::translation::matchArmStatem
    let ofAClass = $matched.multiplicity->isExactlyOneMult() && $param.multiplicity->isExactlyOneMult()
                      && $type->isNotEmpty() && $type->toOne()->instanceOf(platform::pure::metamodel::type::Class)
                      && ($typePath != 'platform::pure::metamodel::type::Any');
-   let test     = if ($ofAClass,
-                      | jsCall(jsId('__isA'), [jsId($name), jsStrLit($typePath)]),
+   // `s instanceof Circle`, as written by hand. A translated class answers it as Pure does (classTest): for an
+   // instance of a subclass too, and for a value that is of the class without being built by it (an element read
+   // from a pdb). A class whose values are JS functions has no such answer to give.
+   let tested   = $ofAClass && !$type->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->isFunctionValuedClass();
+   let test     = if ([pair(| $tested,   | jsBinary(jsId($name), 'instanceof', jsId(safeJsName($typePath->split('::')->joinStrings('$'))))),
+                       pair(| $ofAClass, | jsCall(jsId('__isA'), [jsId($name), jsStrLit($typePath)]))],
                       | jsCall(jsId('__matchType'), [jsId($name), jsStrLit($typePath), jsNumLit($mult.lowerBound.value->toOne()->toString()),
                            if ($mult.upperBound->isEmpty(), | jsId('undefined'), | jsNumLit($mult.upperBound->toOne().value->toOne()->toString()))]));
    let asItIs   = $arm->armTakesItAsItIs($matched);
@@ -4287,7 +4464,7 @@ function platform::extensions::language::javascript::translation::functionRefToA
         // inside countDown).
         if ($f->instanceOf(platform::pure::metamodel::function::UserDefinedFunction),
            | jsArrowExpr($argNames->map(n | jsParam($n)),
-                         jsCall(jsId(jsUdfName($f->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>))), $argNames->map(n | jsId($n)))),
+                         jsCall(jsId($f->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)->jsCallName($conv, $argNames)), $argNames->map(n | jsId($n)))),
         // Any other function definition with a body — inline it as an arrow,
         // using the function's OWN parameter names so the translated body's
         // `$a`/`$b` references resolve to the arrow params.
@@ -4905,6 +5082,18 @@ function platform::extensions::language::javascript::translation::propertyNamesN
    $direct->concatenate($supers->map(s | $s->propertyNamesNotAlwaysOne()))->removeDuplicates();
 }
 
+// The properties of a class, its own and inherited, that hold many values.
+function platform::extensions::language::javascript::translation::propertyNamesOfMany(
+   cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]): String[*]
+{
+   let direct = $cls.properties->concatenate($cls.propertiesFromAssociations)->filter(p | $p.multiplicity->isToManyMult())->map(p | $p.name->toOne());
+   let supers = $cls.generalizations
+      ->map(g | $g.general->platform::pure::metamodel::type::rawType())
+      ->filter(ty | $ty->isNotEmpty() && $ty->toOne()->instanceOf(platform::pure::metamodel::type::Class))
+      ->map(ty | $ty->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>));
+   $direct->concatenate($supers->map(s | $s->propertyNamesOfMany()))->removeDuplicates();
+}
+
 // ----------------------------------------------------------------------------
 // The constructor.
 //
@@ -5015,7 +5204,7 @@ function platform::extensions::language::javascript::translation::defaultAccesso
 // writes). One method covering both arities keeps a single name per property, which is what a reader
 // of the class wants to see.
 function platform::extensions::language::javascript::translation::propertyAccessor(
-   name: String[1], one: Boolean[1]): platform::extensions::language::javascript::metamodel::MethodDeclaration[1]
+   name: String[1], one: Boolean[1], many: Boolean[1], optional: Boolean[1]): platform::extensions::language::javascript::metamodel::MethodDeclaration[1]
 {
    let slot = jsAccess(jsThis(), $name);
    // A read hands out the slot's array as held by the reader too (__held); a write stores an array the compiler did
@@ -5024,7 +5213,9 @@ function platform::extensions::language::javascript::translation::propertyAccess
    jsMethod('_' + $name, [jsParam('value')],
       jsBlock([
          // one value is never an array: there is nothing to hold (see oneOfACollection)
-         jsIfStmt(jsBinary(jsLength(jsId('arguments')), '===', jsNumLit('0')), jsReturn(if ($one, | $slot, | jsCall(jsId('__held'), [$slot]))), []),
+         // a property of many reads as an array, an optional one as its value or undefined, whatever the slot holds
+         // (readsAPropertyOfMany, isABareOptional)
+         jsIfStmt(jsBinary(jsLength(jsId('arguments')), '===', jsNumLit('0')), jsReturn(if ([pair(| $one, | $slot), pair(| $many, | jsCall(jsId('__heldMany'), [$slot])), pair(| $optional, | jsCall(jsId('__heldOptional'), [$slot]))], | jsCall(jsId('__held'), [$slot]))), []),
          jsExprStmt(jsBinary($slot, '=', jsCall(jsId('__stored'), [jsId('value')]))),
          jsReturn(jsThis())
       ]));
@@ -5066,8 +5257,10 @@ function platform::extensions::language::javascript::translation::translateClass
    // Prototype methods say the same thing without the cost: they declare every property the class
    // holds and put not one key on an instance.
    let several = $cls->propertyNamesNotAlwaysOne();
+   let many    = $cls->propertyNamesOfMany();
+   let optionalNames = $cls->propertyNamesZeroOrOne();
    let accessors = $cls->allPropertyNames()
-      ->map(n | propertyAccessor($n, !$several->contains($n))->cast(@platform::extensions::language::javascript::metamodel::ClassMember))
+      ->map(n | propertyAccessor($n, !$several->contains($n), $many->contains($n), $optionalNames->contains($n))->cast(@platform::extensions::language::javascript::metamodel::ClassMember))
       ->concatenate($cls->defaultedProperties()->map(p | $cls->defaultAccessors($p, $conv)));
    // GUARDED, and not exported. A top-level `class X {}` is a global LEXICAL binding when a host
    // runs the file through `vm.runInThisContext` (which is how the lean parser host loads generated
@@ -5121,8 +5314,15 @@ function platform::extensions::language::javascript::translation::translateClass
          ->cast(@platform::extensions::language::javascript::metamodel::ClassMember)
    ];
    let publish = jsExprStmt(jsBinary(jsAccess(jsId('globalThis'), $name), '=', jsId($name)));
+   // what `value instanceof <the class>` answers: what Pure says of the value (matchArmStatement)
+   // A function of its own for each class, not one shared by all: each then only ever sees its own class, which is
+   // what lets the engine compile the comparison down to one (measured: shared, a match is no faster than __isA).
+   let builtByIt = jsBinary(jsBinary(jsBinary(jsId('v'), '!==', jsId('null')), '&&', jsBinary(jsTypeof(jsId('v')), '===', jsStrLit('object'))), '&&', jsBinary(jsAccess(jsId('v'), 'constructor'), '===', jsId($name)));
+   let classTest = jsExprStmt(jsCall(jsId('__classTest'), [jsId($name),
+                      jsArrowExpr([jsParam('v')], jsBinary($builtByIt, '||', jsCall(jsId('__isA'), [jsId('v'), jsStrLit($cls->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())])))]));
    jsIfStmt(jsBinary(jsTypeof(jsAccess(jsId('globalThis'), $name)), '===', jsStrLit('undefined')),
             jsBlock([jsClass($name, $statics->concatenate($whatItIs)->concatenate($zeroOrOne)->concatenate($cls->constructorOf())->concatenate($classifier)->concatenate($accessors))->cast(@platform::extensions::language::javascript::metamodel::Statement),
+                     $classTest->cast(@platform::extensions::language::javascript::metamodel::Statement),
                      $publish->cast(@platform::extensions::language::javascript::metamodel::Statement)]),
             [])->cast(@platform::extensions::language::javascript::metamodel::Statement);
 }
@@ -5206,10 +5406,13 @@ function platform::extensions::language::javascript::translation::translateEnume
 // is the value" semantics.
 function platform::extensions::language::javascript::translation::buildJsFunctionBody(
    exprs: ValueSpecification[*],
-   conv: Convention[1]
+   outer: Convention[1]
 ): Block[1]
 {
    assert($exprs->size() >= 1, | 'buildJsFunctionBody: empty expressionSequence');
+   // A `let` given an array (`let kept = $xs->filter(...)`) names an array from there on, as a parameter made one
+   // does: what reads it reads the array's own (`kept.length`).
+   let conv = ^$outer(arrayParameters = $outer.arrayParameters->concatenate($exprs->arrayLets($outer)), bareOptionals = $outer.bareOptionals->concatenate($exprs->optionalLets($outer)));
    let lastIdx = $exprs->size() - 1;
    let last    = $exprs->at($lastIdx);
    // Drop spurious `let ~ = ...` bindings: `~` is the parent/self reference,
@@ -5238,6 +5441,22 @@ function platform::extensions::language::javascript::translation::buildJsFunctio
         if ($written->isEmpty(), | [jsReturn(translateExpression($last, $conv))->cast(@Statement)], | $written);
    );
    jsBlock($stmts->concatenate($tail));
+}
+
+// The names the `let`s of a body give to arrays.
+function platform::extensions::language::javascript::translation::arrayLets(exprs: ValueSpecification[*], conv: Convention[1]): String[*]
+{
+   $exprs->filter(e | $e->instanceOf(FunctionExpression))->cast(@FunctionExpression)
+      ->filter(fe | ($fe.functionName == 'letFunction') && ($fe.parametersValues->size() == 2) && $fe.parametersValues->at(1)->isAnArrayForSure($conv))
+      ->map(fe | $fe.parametersValues->at(0)->cast(@AtomicValue).value->cast(@String)->toOne());
+}
+
+// The names the `let`s of a body give to what an optional property reads as.
+function platform::extensions::language::javascript::translation::optionalLets(exprs: ValueSpecification[*], conv: Convention[1]): String[*]
+{
+   $exprs->filter(e | $e->instanceOf(FunctionExpression))->cast(@FunctionExpression)
+      ->filter(fe | ($fe.functionName == 'letFunction') && ($fe.parametersValues->size() == 2) && $fe.parametersValues->at(1)->isABareOptional($conv))
+      ->map(fe | $fe.parametersValues->at(0)->cast(@AtomicValue).value->cast(@String)->toOne());
 }
 
 // True when `vs` is a `let ~ = ...` (parent/self-reference binding). Such a

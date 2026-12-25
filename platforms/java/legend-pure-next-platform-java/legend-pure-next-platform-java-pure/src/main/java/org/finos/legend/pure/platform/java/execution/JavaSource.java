@@ -230,6 +230,32 @@ public final class JavaSource
             this.bytecode = bytecode;
         }
 
+        /**
+         * A class of a file (`_<file>`, the functions written in it) is the one just compiled, even when the
+         * platform has one of that name: what was compiled is the functions this program needs, which the
+         * platform's may not hold (a function added to the file by a module compiled apart), and the program was
+         * compiled against it. It holds static methods and no state, so two of a name do no harm. Every other
+         * class (a Pure type above all, which has ONE class, or casts fail) is the platform's when it has one.
+         */
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
+        {
+            if (!(name.charAt(name.lastIndexOf('.') + 1) == '_' && bytecode.containsKey(name)))
+            {
+                return super.loadClass(name, resolve);
+            }
+            synchronized (getClassLoadingLock(name))
+            {
+                Class<?> loaded = findLoadedClass(name);
+                Class<?> cls = loaded == null ? findClass(name) : loaded;
+                if (resolve)
+                {
+                    resolveClass(cls);
+                }
+                return cls;
+            }
+        }
+
         @Override
         protected Class<?> findClass(String name) throws ClassNotFoundException
         {

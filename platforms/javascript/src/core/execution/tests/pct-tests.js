@@ -44,7 +44,7 @@ const ROOT_PACKAGE = "platform::pure::functions";
 
 // The PCT corpus itself lives in core-tests — test content this harness runs, which is why it asks
 // for it rather than the language carrying it for everyone.
-const { translatePackage, evalJs, call, resolveFn } = await loadRuntime({ extraPdbs: ["shared/core-tests.pdb"] });
+const { translatePackage, evalModule, call, resolveFn } = await loadRuntime({ extraPdbs: ["shared/core-tests.pdb"] });
 
 // The compiler/translator print progress to stdout; mute while they run.
 const realWrite = process.stdout.write.bind(process.stdout);
@@ -69,7 +69,7 @@ console.log(source === jvmEmitted
       `${inProcFails} vs ${jvmFails} elements failed to translate (informational — byte parity is aspirational)`);
 
 // --- 2. eval the emitted source ----------------------------------------------
-evalJs(source, "pure-runtime-functions.inprocess.js");
+evalModule(source, "pure-runtime-functions.inprocess.js");
 
 // --- 3. discover and run the PCT corpus --------------------------------------
 const asArr = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);

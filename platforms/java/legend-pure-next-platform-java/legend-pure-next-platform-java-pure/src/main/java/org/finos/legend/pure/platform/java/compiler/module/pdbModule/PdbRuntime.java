@@ -16,19 +16,15 @@
 package org.finos.legend.pure.platform.java.compiler.module.pdbModule;
 
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.FbsNode;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.decodeExtensionValue_FbsSchema_1__FbsNode_1__FbsNode_1_;
+import org.finos.legend.pure.m3.platform.pure.pdb.reader._reader;
 import org.finos.legend.pure.platform.java.compiler.module.pdbModule.archive.Zip;
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.ReadAncestorRef;
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.ReadPointerRef;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.unwrapValueDef_FbsNode_1__Any_1_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.elementNode_Binary_1__String_1__FbsNode_1_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.rootNode_Binary_1__String_1__FbsNode_1_;
 import org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsField;
 import org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsSchema;
-import org.finos.legend.pure.m3.platform.pure.pdb.schema.parseFbs_String_1__FbsSchema_1_;
+import org.finos.legend.pure.m3.platform.pure.pdb.schema._parser;
 import org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsTable;
-import org.finos.legend.pure.m3.platform.pure.pdb.schema.table_FbsSchema_1__String_1__FbsTable_$0_1$_;
+import org.finos.legend.pure.m3.platform.pure.pdb.schema._model;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -120,7 +116,7 @@ public final class PdbRuntime
      */
     public static PdbRuntime open(String schemaText, Function<String, LazyObject> types, Path... pdbs) throws IOException
     {
-        PdbRuntime runtime = new PdbRuntime(parseFbs_String_1__FbsSchema_1_.execute(schemaText), types);
+        PdbRuntime runtime = new PdbRuntime(_parser.parseFbs(schemaText), types);
         for (Path pdb : pdbs)
         {
             runtime.archives.add(new Archive(new Zip(Files.readAllBytes(pdb))));
@@ -249,7 +245,7 @@ public final class PdbRuntime
 
     private List<Object> field(FbsNode node, String name)
     {
-        return org.finos.legend.pure.platform.java.runtime.PureValues.list(readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_.execute(schema, node, name));
+        return org.finos.legend.pure.platform.java.runtime.PureValues.list(_reader.readField(schema, node, name));
     }
 
     /** A section of the archive, read as the FlatBuffers table `table`. */
@@ -258,7 +254,7 @@ public final class PdbRuntime
         Zip.Entry entry = archive.sections.get(section);
         return entry == null
                 ? null
-                : rootNode_Binary_1__String_1__FbsNode_1_.execute(archive.zip.read(entry), table);
+                : _reader.rootNode(archive.zip.read(entry), table);
     }
 
     private String sectionText(Archive archive, String section)
@@ -341,11 +337,11 @@ public final class PdbRuntime
         // A table the schema does not declare is a language extension's element read by a runtime that
         // never registered that language (and so never got its schema fragment): say so, rather than
         // decode an object whose every property is empty.
-        if (table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, typeName + "Def").isEmpty())
+        if (_model.table(schema, typeName + "Def").isEmpty())
         {
             throw new IllegalStateException(path + ": no schema for " + typeName + "Def — is the language that defines it registered?");
         }
-        return wrap(elementNode_Binary_1__String_1__FbsNode_1_.execute(data, typeName), null);
+        return wrap(_reader.elementNode(data, typeName), null);
     }
 
     /**
@@ -386,7 +382,7 @@ public final class PdbRuntime
             return Lists.fixedSize.empty();
         }
         MutableList<Object> decoded = Lists.mutable.empty();
-        for (Object value : readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_.execute(schema, owner.node, field))
+        for (Object value : _reader.readField(schema, owner.node, field))
         {
             Object converted = convert(owner, property, value);
             if (converted != null)
@@ -469,7 +465,7 @@ public final class PdbRuntime
             {
                 return wrap(node, owner);
             }
-            Object unwrapped = unwrapValueDef_FbsNode_1__Any_1_.execute(node);
+            Object unwrapped = _reader.unwrapValueDef(node);
             // An enum value in an AtomicValue is written as its text, "Enumeration.VALUE": the
             // AtomicValue's type says which it is (testEnumValuePropertyDefaultValueIsTheValue).
             if ("value".equals(property) && "StringValueDef".equals(node.type()) && owner._purePath().endsWith("::AtomicValue"))
@@ -514,10 +510,10 @@ public final class PdbRuntime
         LazyObject object = byPosition.get((Long) node.pos());
         if (object == null)
         {
-            FbsNode root = decodeExtensionValue_FbsSchema_1__FbsNode_1__FbsNode_1_.execute(schema, node);
+            FbsNode root = _reader.decodeExtensionValue(schema, node);
             // A value of a language this runtime never registered (so its schema fragment is missing): say so,
             // as for an element, rather than decode an object whose every property is empty.
-            if (table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, (String) root.type()).isEmpty())
+            if (_model.table(schema, (String) root.type()).isEmpty())
             {
                 throw new IllegalStateException("no schema for " + root.type() + " — is the language that defines it registered?");
             }
@@ -608,7 +604,7 @@ public final class PdbRuntime
     /** The FlatBuffer field holding `property` on the node's table, or null when the table has none. */
     private String fieldName(FbsNode node, String property)
     {
-        FbsTable table = table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(schema, (String) node.type()).getFirst();
+        FbsTable table = _model.table(schema, (String) node.type()).getFirst();
         if (table == null)
         {
             return null;

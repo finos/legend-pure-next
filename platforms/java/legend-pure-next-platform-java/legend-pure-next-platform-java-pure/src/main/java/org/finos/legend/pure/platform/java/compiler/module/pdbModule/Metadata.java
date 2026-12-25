@@ -1195,7 +1195,7 @@ public final class Metadata
     /** Translates the function at `path` with the platform's own transform, compiles it, and calls it. */
     public static Object translateAndInvoke(String path, List<Object> args)
     {
-        return invokeTranslated(TRANSLATED_BY_PATH.computeIfAbsent(path, p -> translate(TRANSLATE_PATH, p, p)), path, args);
+        return invokeTranslated(TRANSLATED_BY_PATH.computeIfAbsent(path, p -> translate(TRANSLATE_PATH, p, p)), path, null, args);
     }
 
     /**
@@ -1213,7 +1213,7 @@ public final class Metadata
             source = translate(TRANSLATE_VALUE, function, path);
             TRANSLATED.put(function, source);
         }
-        return invokeTranslated(source, path, args);
+        return invokeTranslated(source, path, function, args);
     }
 
     private static String translate(String translator, Object argument, String path)
@@ -1248,12 +1248,12 @@ public final class Metadata
      */
     private static final String LAMBDA_VALUE_CLASS = "org.finos.legend.pure.m3.PureLambdaValue";
 
-    private static Object invokeTranslated(String source, String path, List<Object> args)
+    private static Object invokeTranslated(String source, String path, Object function, List<Object> args)
     {
-        String className = path == null || path.isEmpty()
-                ? LAMBDA_VALUE_CLASS
-                : org.finos.legend.pure.platform.java.execution.Execute.className(path);
-        return org.finos.legend.pure.platform.java.execution.JavaSource.compileAndExecute(source, className, "execute", args);
+        String[] target = path == null || path.isEmpty()
+                ? new String[]{LAMBDA_VALUE_CLASS, "execute"}
+                : org.finos.legend.pure.platform.java.execution.Execute.target(path, function);
+        return org.finos.legend.pure.platform.java.execution.JavaSource.compileAndExecute(source, target[0], target[1], args);
     }
 
     /** `openVariableValues(lambda)`: what a lambda value captured, by name. */

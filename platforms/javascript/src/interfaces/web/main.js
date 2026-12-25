@@ -13,8 +13,8 @@
 // limitations under the License.
 
 // Browser glue for the standalone Pure compiler + executor. Runs as an ES
-// module after the classic <script>s (runtime-lib.js, antlr-bundle.js,
-// parser-mappings-bundle.js) have defined the runtime helpers and the parsers;
+// module after the classic <script>s (runtime-lib.js, antlr-bundle.js)
+// have defined the runtime helpers and the parsers;
 // the PureRuntime built below installs globalThis.__pureHost, which runtime-lib forwards to.
 //
 // It backs the metadata globals with the in-browser PDB reader (src/core/compiler/module): fetch
@@ -55,7 +55,7 @@ const GEN = "../../../generated";
 // Generated JS loaded into the shared global scope: the core library the
 // emitted code calls into, then the translator stack, then the compiler.
 const GEN_MODULES = [
-    "pure/compiler/metamodel.js", "pure/grammar/protocol.js", "pure/runtime/functions.js", "ui.js",
+    "pure/compiler/metamodel.js", "pure/grammar/protocol.js", "pure/runtime/functions.js", "pure/grammar/parser.js", "ui.js",
     "test.js", "pure/runtime/translator/shared.js", "pure/runtime/translator/javascript.js", "pure/runtime/translator/translation.js",
     "pure/pdb/pdb.js",
     "pure/compiler/compiler.js",

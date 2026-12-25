@@ -111,6 +111,18 @@ function platform::extensions::language::javascript::translation::pdb::emitEleme
    elements: platform::pure::metamodel::PackageableElement[*],
    half: String[1]): String[1]
 {
+   $rootPackagePath->emitElements($elements, $half, [], []);
+}
+
+// The same as one module among `modules`, the files translated code is laid out in: what it calls in another of
+// them it imports from it (importedBy).
+function platform::extensions::language::javascript::translation::pdb::emitElements(
+   rootPackagePath: String[1],
+   elements: platform::pure::metamodel::PackageableElement[*],
+   half: String[1],
+   module: JsModule[0..1],
+   modules: JsModule[*]): String[1]
+{
    let header = '// Auto-generated from Pure PDB rooted at ' + $rootPackagePath + $half + '\n' +
                 '// Source: pure/modules/translation/javascript/code/translatePackageToJs.pure\n\n';
    // CLASSES FIRST. A generated file builds values at LOAD time — an enumeration's const is
@@ -123,10 +135,125 @@ function platform::extensions::language::javascript::translation::pdb::emitEleme
    // A class declaration itself builds nothing, so hoisting them is always safe.
    let classes = $elements->filter(e | $e->instanceOf(platform::pure::metamodel::type::Class));
    let others  = $elements->filter(e | !$e->instanceOf(platform::pure::metamodel::type::Class));
-   let parts = $classes->concatenate($others)->map(e | $e->translateElement());
-   let nonEmpty = $parts->filter(p | $p != '');
-   $header + $nonEmpty->joinStrings('\n\n');
+   // AN ES MODULE: its functions go by short names inside it (localNames) and are its own, and the list closing
+   // the file exports each under its global name, which is what everything outside the file knows it by: another
+   // module imports it by that name, and a host gives it to code that has no imports (what is translated at run
+   // time, a native) as a global of that name.
+   let ordered   = $classes->concatenate($others);
+   let functions = $ordered->filter(e | $e->instanceOf(platform::pure::metamodel::function::PackageableFunction))
+                      ->cast(@platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>);
+   let imported  = $module->map(m | $functions->importedBy($m, $modules));
+   let names     = $functions->concatenate($imported.function)->platform::extensions::language::javascript::translation::localNames();
+   let imports   = $imported.module->removeDuplicates()->map(from |
+                      jsImport($module->toOne().file->specifierOf($from.file),
+                               $imported->filter(i | $i.module == $from)->map(i | jsImported(jsUdfName($i.function), $i.function->nameIn($names)))));
+   let parts     = $ordered->map(e | $e->translateElement($names));
+   let published = range($ordered->size())
+                      ->filter(i | $ordered->at($i)->instanceOf(platform::pure::metamodel::function::PackageableFunction) && $parts->at($i)->isWritten())
+                      ->map(i | $ordered->at($i)->cast(@platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>))
+                      ->map(f | jsExported($f->nameIn($names), jsUdfName($f)));
+   let nonEmpty  = $parts->filter(p | $p != '');
+   $header
+      + if ($imports->isEmpty(), | '', | jsSourceFile('translated.js', $imports)->serialize() + '\n')
+      + $nonEmpty->joinStrings('\n\n')
+      + if ($published->isEmpty(), | '', | '\n\n// What this module gives, by its global names.\n' + jsSourceFile('translated.js', [jsExport($published)])->serialize());
 }
+
+// ----------------------------------------------------------------------------
+// MODULES. Translated code is laid out in files, each an ES module holding one half of a package tree (its code,
+// its tests, or both). The layout is the build's: it hands every translation the whole of it, so that a module
+// can import what it calls from the module that gives it, `import { ... as orElse } from '../runtime/functions.js'`,
+// and call it by a short name as it calls its own. What a module gives is exported under its global name
+// (emitElements), which no layout changes, so the name an import asks for needs nothing known of the other file.
+// A function the layout places nowhere, or one of a file translated without the layout, is called by its global
+// name, as a global.
+// ----------------------------------------------------------------------------
+
+Class platform::extensions::language::javascript::translation::pdb::JsModule
+{
+   file    : String[1];   // below generated/, e.g. pure/compiler/compiler.js
+   package : String[1];   // the root of the package tree it holds
+   half    : String[1];   // 'code', 'tests' or 'all'
+}
+
+Class platform::extensions::language::javascript::translation::pdb::JsImported
+{
+   function : platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1];
+   module   : JsModule[1];
+}
+
+// One module of a layout, written `<file>|<package>|<half>` and the layout as those joined by `;`.
+function platform::extensions::language::javascript::translation::pdb::translateModuleToJs(file: String[1], layout: String[1]): String[1]
+{
+   let modules  = $layout->split(';')->map(m | ^JsModule(file = $m->split('|')->at(0), package = $m->split('|')->at(1), half = $m->split('|')->at(2)));
+   let module   = $modules->filter(m | $m.file == $file)->toOne('the layout has no module ' + $file);
+   let root     = pathToElement($module.package)->cast(@platform::pure::metamodel::Package);
+   let elements = $root->collectAllElements()->filter(e | ($module.half == 'all') || ($e->isTestElement() == ($module.half == 'tests')));
+   $module.package->emitElements($elements,
+      if ([pair(| $module.half == 'tests', | ' (TEST elements only)'), pair(| $module.half == 'code', | ' (library elements; tests are in the -tests companion)')], | ''),
+      $module, $modules);
+}
+
+// What the functions of a module call that another module gives, each with the module giving it.
+function platform::extensions::language::javascript::translation::pdb::importedBy(own: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[*], module: JsModule[1], modules: JsModule[*]): JsImported[*]
+{
+   let ownPaths = $own->map(f | $f->elementToPath());
+   $own->filter(f | $f->instanceOf(platform::pure::metamodel::function::UserDefinedFunction))->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)
+      ->map(f | $f.expressionSequence->functionsCalled())
+      ->removeDuplicates()
+      ->filter(f | !$ownPaths->contains($f->elementToPath()))
+      ->map(f | $f->moduleOf($modules)->filter(m | $m != $module)->map(m | ^JsImported(function = $f, module = $m)));
+}
+
+// The module giving a function: the one holding the deepest package tree it is in, and its half of it.
+function platform::extensions::language::javascript::translation::pdb::moduleOf(f: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1], modules: JsModule[*]): JsModule[0..1]
+{
+   let path    = $f->elementToPath();
+   let holding = $modules->filter(m | $path->startsWith($m.package + '::'));
+   let deepest = $holding->map(m | $m.package->length())->sort()->last();
+   let half    = if ($f->isTestElement(), | 'tests', | 'code');
+   $holding->filter(m | ($m.package->length() == $deepest->toOne()) && (($m.half == 'all') || ($m.half == $half)))->head();
+}
+
+// The functions written in Pure that a body calls, anywhere in it.
+function platform::extensions::language::javascript::translation::pdb::functionsCalled(exprs: platform::pure::metamodel::valuespecification::ValueSpecification[*]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $exprs->map(e | $e->functionsCalledIn());
+}
+
+function platform::extensions::language::javascript::translation::pdb::functionsCalledIn(vs: platform::pure::metamodel::valuespecification::ValueSpecification[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $vs->match([
+      fe: platform::pure::metamodel::valuespecification::FunctionExpression[1] |
+         $fe->resolveUdf()->concatenate($fe.parametersValues->filter(a | $a->instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification))
+                                           ->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)->map(a | $a->functionsCalledIn())),
+      av: platform::pure::metamodel::valuespecification::AtomicValue[1] |
+         $av.value->filter(v | $v->instanceOf(platform::pure::metamodel::function::LambdaFunction))
+            ->map(l | $l->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>).expressionSequence->functionsCalled()),
+      col: platform::pure::metamodel::valuespecification::Collection[1] |
+         $col.values->filter(v | $v->instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification))
+            ->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)->map(v | $v->functionsCalledIn()),
+      other: platform::pure::metamodel::valuespecification::ValueSpecification[1] | []
+   ]);
+}
+
+// How a module names another in an import: the path from its own folder, `./x.js` or `../runtime/functions.js`.
+function platform::extensions::language::javascript::translation::pdb::specifierOf(from: String[1], to: String[1]): String[1]
+{
+   let here   = $from->split('/')->init();
+   let there  = $to->split('/');
+   let shared = range($here->size())->filter(i | ($i < ($there->size() - 1)) && ($here->take($i + 1)->joinStrings('/') == $there->take($i + 1)->joinStrings('/')))->size();
+   let up     = range($here->size() - $shared)->map(i | '..');
+   if ($up->isEmpty(), | ['.'], | $up)->concatenate($there->drop($shared))->joinStrings('/');
+}
+
+// Whether an element was written as code: not left out, and not left as the comment saying why it could not be.
+function platform::extensions::language::javascript::translation::pdb::isWritten(part: String[1]): Boolean[1]
+{
+   $part != '';
+}
+
+
 
 // Walk a Package recursively, returning every PE we know how to translate:
 // A Package.children entry resolved to the live element.
@@ -178,15 +305,34 @@ function platform::extensions::language::javascript::translation::pdb::isTransla
 
 // Dispatch on element kind. Returns '' for elements we skip silently (e.g.
 // abstract / typemodifiers-marked classes that wouldn't translate cleanly).
+// One element on its own, as a host translating at run time asks for it: not part of a module, so a function is
+// declared, and calls the others, by its global name.
 function platform::extensions::language::javascript::translation::pdb::translateElement(
    e: platform::pure::metamodel::PackageableElement[1]
 ): String[1]
 {
+   $e->translateElement(newMap([]->cast(@Pair<String, String>)));
+}
+
+// The name a function goes by in the module whose names these are; its global name when it is not one of them.
+function platform::extensions::language::javascript::translation::pdb::nameIn(
+   f: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1],
+   names: Map<String, String>[1]
+): String[1]
+{
+   $names->get($f->elementToPath())->concatenate(jsUdfName($f))->at(0);
+}
+
+function platform::extensions::language::javascript::translation::pdb::translateElement(
+   e: platform::pure::metamodel::PackageableElement[1],
+   names: Map<String, String>[1]
+): String[1]
+{
    if ($e->instanceOf(platform::pure::metamodel::function::UserDefinedFunction),
       | let udf = $e->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>);
-        $udf->translateUdfElement();,
+        $udf->translateUdfElement($names);,
    |if ($e->instanceOf(platform::pure::metamodel::function::NativeFunction),
-      | $e->cast(@platform::pure::metamodel::function::NativeFunction<platform::pure::metamodel::type::Any>)->translateNativeElement();,
+      | $e->cast(@platform::pure::metamodel::function::NativeFunction<platform::pure::metamodel::type::Any>)->translateNativeElement($names);,
    |if ($e->instanceOf(platform::pure::metamodel::type::Enumeration),
       | let en = $e->cast(@platform::pure::metamodel::type::Enumeration<platform::pure::metamodel::type::Any>);
         $en->translateEnumeration();,
@@ -249,16 +395,16 @@ function platform::extensions::language::javascript::translation::pdb::translate
 // wrapper and rename to the UDF's short name so the bundle reads like a
 // hand-written TS module.
 function platform::extensions::language::javascript::translation::pdb::translateUdfElement(
-   udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]
+   udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1],
+   names: Map<String, String>[1]
 ): String[1]
 {
    let path = $udf->elementToPath();
-   // Unique per-overload JS identifier (signature-mangled); short-name aliases
-   // for non-overloaded functions are emitted once, by translatePackageToJs.
-   let jsName = jsUdfName($udf);
-   let attempt = tryEval(| $udf->renderUdfTs($jsName));
+   // The name it goes by in this module (localNames); the table closing the file publishes it under its global one.
+   let jsName = $udf->nameIn($names);
+   let attempt = tryEval(| $udf->renderUdfTs($jsName, $names));
    if ($attempt.failure->isNotEmpty(),
-      | '// translation failed for ' + $path + ': ' + $attempt.failure->toOne().message,
+      | '// translation failed for ' + $path + ': ' + $attempt.failure->toOne().message + $jsName->untranslated($path, $names),
       | '// ' + $path + '\n' + $attempt.value);
 }
 
@@ -267,22 +413,25 @@ function platform::extensions::language::javascript::translation::pdb::translate
 // VALUE runs as (`evaluate($native, ...)`), which resolves a function by that name. A native this platform has no
 // coder for is not emitted.
 function platform::extensions::language::javascript::translation::pdb::translateNativeElement(
-   native: platform::pure::metamodel::function::NativeFunction<platform::pure::metamodel::type::Any>[1]
+   native: platform::pure::metamodel::function::NativeFunction<platform::pure::metamodel::type::Any>[1],
+   names: Map<String, String>[1]
 ): String[1]
 {
    let conv = defaultConvention();
    if ($native->coderFor($conv)->isEmpty(),
       | '',
       | let path = $native->elementToPath();
-        let attempt = tryEval(| $native->renderNativeTs($conv));
+        let attempt = tryEval(| $native->renderNativeTs($conv, $native->nameIn($names), $names));
         if ($attempt.failure->isNotEmpty(),
-           | '// translation failed for ' + $path + ': ' + $attempt.failure->toOne().message,
+           | '// translation failed for ' + $path + ': ' + $attempt.failure->toOne().message + $native->nameIn($names)->untranslated($path, $names),
            | '// ' + $path + '\n' + $attempt.value););
 }
 
 function platform::extensions::language::javascript::translation::pdb::renderNativeTs(
    native: platform::pure::metamodel::function::NativeFunction<platform::pure::metamodel::type::Any>[1],
-   conv: Convention[1]
+   conv: Convention[1],
+   name: String[1],
+   names: Map<String, String>[1]
 ): String[1]
 {
    let call = ^platform::pure::metamodel::valuespecification::FunctionInvocation(
@@ -294,8 +443,8 @@ function platform::extensions::language::javascript::translation::pdb::renderNat
    );
    let pkg = $native.package->map(p | $p->elementToPath())->filter(s | $s != '')->joinStrings('');
    let fn = ^FunctionDeclaration(
-      name              = jsUdfName($native),
-      modifiers         = [ModifierFlag.Export],
+      name              = $name,
+      modifiers         = $names->declaredAs(),
       parameters        = $native.parameters->map(p | jsParam(safeJsName($p.name))),
       body              = [$call]->buildJsFunctionBody($conv->withTypeVarWitness($native.parameters)),
       sourceInformation = $native.sourceInformation,
@@ -306,7 +455,8 @@ function platform::extensions::language::javascript::translation::pdb::renderNat
 
 function platform::extensions::language::javascript::translation::pdb::renderUdfTs(
    udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1],
-   shortName: String[1]
+   shortName: String[1],
+   names: Map<String, String>[1]
 ): String[1]
 {
    // safeJsName escapes Pure parameter names that clash with TS reserved
@@ -318,15 +468,38 @@ function platform::extensions::language::javascript::translation::pdb::renderUdf
    // wrapLambdaWithAst's metadata address (`<udfPath>$lambda/<idx>`) — bare
    // arrows can't answer reflective reads (.expressionSequence, genericType).
    // Its updatability mask and the flags it decodes (updatableInPlaceSignature), when its body reads one.
-   let updatableInPlace = $udf->platform::extensions::language::javascript::translation::updatableInPlaceSignature(conventionForRoot($udf)->withTypeVarWitness($udf.parameters));
+   let updatableInPlace = $udf->platform::extensions::language::javascript::translation::updatableInPlaceSignature(conventionForRoot($udf)->inModule($names)->withTypeVarWitness($udf.parameters));
    let body = $udf->platform::extensions::language::javascript::translation::bodyOf($updatableInPlace.conv);
    let fn = ^FunctionDeclaration(
       name              = $shortName,
-      modifiers         = [ModifierFlag.Export],
+      modifiers         = $names->declaredAs(),
       parameters        = $updatableInPlace.parameters,
       body              = ^$body(statements = $updatableInPlace.prologue->concatenate($body.statements)),
       sourceInformation = $udf.sourceInformation,
       pureName          = $udf->pureFrameName()
    );
    jsSourceFile('translated.js', [$fn])->serialize();
+}
+
+// The convention for a function of a module whose functions go by `names` inside it.
+function platform::extensions::language::javascript::translation::pdb::inModule(conv: Convention[1], names: Map<String, String>[1]): Convention[1]
+{
+   ^$conv(localNames = $names);
+}
+
+// How a function is declared: on its own (no module, no names) it is exported as it stands; in a module the list
+// closing the file exports it.
+function platform::extensions::language::javascript::translation::pdb::declaredAs(names: Map<String, String>[1]): ModifierFlag[*]
+{
+   if ($names->keys()->isEmpty(), | [ModifierFlag.Export], | []);
+}
+
+// What stands for a function of a module that could not be translated: the module still gives its name, which
+// another imports, and calling it says what happened. On its own (no module) the comment is all there is.
+function platform::extensions::language::javascript::translation::pdb::untranslated(name: String[1], path: String[1], names: Map<String, String>[1]): String[1]
+{
+   if ($names->keys()->isEmpty(),
+      | '',
+      | '\n' + jsSourceFile('translated.js', [^FunctionDeclaration(name = $name, modifiers = [], parameters = [],
+                   body = jsBlock([jsThrow(^platform::extensions::language::javascript::metamodel::NewExpression(expression = jsId('Error'), arguments = [jsStrLit('no translation of ' + $path)]))]))])->serialize());
 }

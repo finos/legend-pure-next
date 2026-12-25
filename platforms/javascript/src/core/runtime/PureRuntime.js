@@ -46,7 +46,7 @@ function dependencyOrder(modules) {
     return ordered;
 }
 
-// The translated parser-mappings entry point (parser-mappings-bundle.js).
+// The translated parser-mappings entry point (generated/pure/grammar/parser.js).
 const PARSE_DOCUMENT = "platform$pure$parser$mappings$interpreter$parseDocument_AntlrContext_1__String_1__Pair_MANY__PureFile_1_";
 
 export class PureRuntime {
@@ -96,7 +96,7 @@ export class PureRuntime {
     parse(sourceId, content) {
         const parseDocument = globalThis[PARSE_DOCUMENT];
         if (typeof globalThis.__parseAntlr !== "function" || typeof parseDocument !== "function") {
-            throw new Error("PureRuntime.parse: the parser bundles are not loaded (antlr-bundle.js, parser-mappings-bundle.js)");
+            throw new Error("PureRuntime.parse: the parser is not loaded (antlr-bundle.js, generated/pure/grammar/parser.js)");
         }
         const document = globalThis.__parseAntlr(content, "TopParser", sourceId, 0n);
         return parseDocument(document, sourceId, this.sectionParsers());

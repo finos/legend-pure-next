@@ -61,8 +61,9 @@ def java_translation_srcjar(name, steps):
             %s
             cd $$OUT_DIR
             $$ZIPPER c $$SRCJAR $$(find . -name '*.java' | sed 's|^\\./||' | sort)
-            POS=$$(find . -name '*.pos' | sed 's|^\\./||' | sort)
-            if [ -n "$$POS" ]; then $$ZIPPER c $$POSITIONS $$POS; else $$ZIPPER c $$POSITIONS; fi
+            # by an argument file: one small file for each function is more than a command line holds
+            find . -name '*.pos' -o -name '*.target' | sed 's|^\\./||' | sort > $$T/positions.txt
+            if [ -s $$T/positions.txt ]; then $$ZIPPER c $$POSITIONS @$$T/positions.txt; else $$ZIPPER c $$POSITIONS; fi
         """ % (name, name, runs),
         tools = [_TRUFFLE_CLI],
         exec_tools = ["@bazel_tools//tools/zip:zipper"],

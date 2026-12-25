@@ -1505,6 +1505,12 @@ function __match(v, arms, withArg) {
 // Whether ONE value is an instance of the class at `path`. An instance of a generated class this program built says
 // what it is itself: its class holds the paths of the classes it specialises (`static __pureIs`, translateClassDecl).
 // Anything else (a metadata element, a function, a value of a host without the class) is asked as __matchType asks.
+// What `value instanceof Cls` answers for a translated class: what Pure says. An instance the class itself built
+// is one at once; anything else is asked as __isA asks (an instance of a subclass, an element read from a pdb).
+// The test is written by each class for itself (translateClassDecl).
+function __classTest(Cls, test) {
+  Object.defineProperty(Cls, Symbol.hasInstance, { value: test });
+}
 function __isA(v, path) {
   if (v !== null && typeof v === "object" && v.__purePath === void 0) {
     const is = v.constructor?.__pureIs;
@@ -3164,6 +3170,19 @@ const __OPT_DEFAULTS = {
   typeVariableValues: () => [],
   __equalityKeys: () => []
 };
+// The accessor the class of a pdb-backed element declares for `name`, or null when this host has not loaded that class.
+function __declaredAccessor(element, name) {
+  try {
+    const cgt = element.classifierGenericType;
+    const t = cgt && cgt.type;
+    const path = t && (typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : void 0);
+    const Cls = typeof path === "string" ? globalThis[path.split("::").join("$")] : void 0;
+    const accessor = typeof Cls === "function" ? Cls.prototype[name] : void 0;
+    return typeof accessor === "function" ? accessor : null;
+  } catch (e) {
+    return null;
+  }
+}
 function __pureResolve(address) {
   const hit = __resolveCache[address];
   if (hit !== void 0) return hit;
@@ -3206,8 +3225,15 @@ function __pureResolve(address) {
         const hit = accessors.get(prop);
         if (hit !== void 0) return hit;
         const slot = prop.slice(1);
+        // The read is the one the element's class declares, when this host has loaded it: a property of many
+        // reads as an array there whatever the slot holds (__heldMany), and has to here too, since translated
+        // code calls the array's own methods on what it is given.
+        let declared;
         const fn = function (...args) {
-          if (args.length === 0) return p[slot];
+          if (args.length === 0) {
+            if (declared === void 0) declared = __declaredAccessor(p, prop);
+            return declared === null ? p[slot] : declared.call(p);
+          }
           throw new Error("Cannot set " + slot + " on " + address
             + ": a pdb-backed element is immutable — copy it (`^$x(" + slot + " = ...)`) instead");
         };
@@ -3325,12 +3351,57 @@ function __newOf(mangled, slots) {
 // The prototype of a value whose class is not loaded in this host: it answers the generated accessors (`_type()`
 // reads `type`, `_type(v)` sets it) as an instance of the class would — translated code reads a Class-typed value
 // through them, whichever way the value was built. A prototype, not a wrapper, so the value keeps its identity.
+// What a property of the class of `object` holds, by its name: "many", "optional", or "one"; undefined when the
+// class cannot be told or is not in the metadata. Kept by class.
+const __propertyShapesCache = new Map();
+function __propertyShapeOf(object, name) {
+  try {
+    const cgt = object.classifierGenericType;
+    const t = cgt && cgt.type;
+    const path = t && (typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : void 0);
+    if (typeof path !== "string") return void 0;
+    let shapes = __propertyShapesCache.get(path);
+    if (shapes === void 0) { shapes = __propertyShapes(path); __propertyShapesCache.set(path, shapes); }
+    return shapes.get(name);
+  } catch (e) {
+    return void 0;
+  }
+}
+function __propertyShapes(classPath) {
+  const shapes = new Map();
+  const seen = new Set();
+  const queue = [classPath];
+  const bound = (b) => (b === void 0 || b === null || b.value === void 0 || b.value === null ? void 0 : Number(__asArr(b.value)[0]));
+  while (queue.length) {
+    const path = queue.shift();
+    if (typeof path !== "string" || seen.has(path)) continue;
+    seen.add(path);
+    const cls = __pureResolve(path);
+    [...__asArr(cls.properties), ...__asArr(cls.propertiesFromAssociations)].forEach((p) => {
+      const m = p && p.multiplicity;
+      if (!p || typeof p.name !== "string" || shapes.has(p.name) || m === void 0 || m === null || (m.lowerBound === void 0 && m.upperBound === void 0)) return;
+      const lower = bound(__asArr(m.lowerBound)[0]);
+      const upper = bound(__asArr(m.upperBound)[0]);
+      shapes.set(p.name, upper === void 0 || upper > 1 ? "many" : lower === 1 ? "one" : "optional");
+    });
+    __asArr(cls.generalizations).forEach((g) => {
+      const gt = g && g.general && g.general.type;
+      queue.push(gt && (gt.__purePath !== void 0 ? gt.__purePath : gt.path));
+    });
+  }
+  return shapes;
+}
 const __accessorPrototype = new Proxy(Object.create(Object.prototype), {
   get(target, prop, receiver) {
     if (typeof prop === "string" && prop.length > 1 && prop.charCodeAt(0) === 95 && prop.charCodeAt(1) !== 95) {
       const field = prop.substring(1);
       return function (value) {
-        if (arguments.length === 0) return __held(receiver[field]);
+        // A read gives what the accessor the class declares would: an array for a property of many, the value or
+        // undefined for an optional one. The class is not loaded here, so its properties are asked of the metadata.
+        if (arguments.length === 0) {
+          const shape = __propertyShapeOf(receiver, field);
+          return shape === "many" ? __heldMany(receiver[field]) : shape === "optional" ? __heldOptional(receiver[field]) : __held(receiver[field]);
+        }
         receiver[field] = __stored(value);
         return receiver;
       };
@@ -3514,14 +3585,29 @@ function __held(value) {
   if (Array.isArray(value) && !Object.isFrozen(value)) Object.freeze(value);
   return value;
 }
+// The same for a property of many, which reads as an array whatever its slot holds: nothing, or one bare value.
+const __NONE = Object.freeze([]);
+function __heldMany(value) {
+  if (Array.isArray(value)) {
+    if (!Object.isFrozen(value)) Object.freeze(value);
+    return value;
+  }
+  return value === void 0 || value === null ? __NONE : [value];
+}
+// And for an optional property, which reads as its value or as undefined: a slot may hold it as `[]` or `[value]`
+// (what a function returning [0..1] gives) or as null (a decoded element).
+function __heldOptional(value) {
+  if (Array.isArray(value)) return value.length === 0 ? void 0 : value.length === 1 ? value[0] : __held(value);
+  return value === null ? void 0 : value;
+}
 // A read proved to hold the only reference to a field's array: the object's own array itself.
 function __updatableInPlaceRead(object, name) {
   const o = __pdo(object);
   if (o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, name)) {
     const v = o[name];
-    return v === void 0 ? [] : v;
+    return v === void 0 || v === null ? [] : Array.isArray(v) ? v : [v];
   }
-  return __held(o == null ? [] : (o[name] === void 0 ? [] : o[name]));
+  return __heldMany(o == null ? void 0 : o[name]);
 }
 // Overrides of a copy, each stored as a value is.
 function __storedOverrides(overrides) {

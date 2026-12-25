@@ -28,7 +28,7 @@
 // antlr/*.g4. That is what lets the extension jar be packaged before any PDB
 // exists (CI builds the jar in truffle-self-host, upstream of the javascript
 // PDBs). The translated parser-mappings interpreter and `__pureParseTop` live
-// in the companion bundle: parser-mappings-entry.js -> parser-mappings-bundle.js.
+// in the companion bundle: generated/pure/grammar/parser.js, an ES module like every generated file.
 
 import {
     __parseAntlr,

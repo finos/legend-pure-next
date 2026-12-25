@@ -90,15 +90,19 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    let conv     = ^$base(metadataElements = true);
    let elements = $rootPackagePaths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElements());
    let seeds    = $elements->filter(e | $e->instanceOf(UserDefinedFunction))->cast(@UserDefinedFunction<Any>);
-   let udfs     = $conv->collectReferencedUdfs($seeds->map(u | $u.expressionSequence), $seeds);
+   // The Java platform generates its packages in several steps, and a class two steps reach has to be the same in
+   // both: each step writes whole classes. A host generating all it needs in one step (the two packages are one
+   // there) keeps to the functions it reaches.
+   let reached  = $conv->collectReferencedUdfs($seeds->map(u | $u.expressionSequence), $seeds);
+   let udfs     = if ($hooksPackage == $runtimePackage, | $reached, | $conv->platform::extensions::language::java::translation::closedOverUnits($reached));
    let types    = $elements->filter(e | $e->instanceOf(Class) || $e->instanceOf(Enumeration))->cast(@Type);
    let support  = $conv->supportClasses(
                      $udfs->map(u | $u.expressionSequence),
                      $udfs->map(u | $u.parameters->map(p | $p.genericType)->concatenate($u.returnGenericType)),
                      [],
                      $types);
-   $udfs->map(u | $conv->udfFileOrStub($u))->concatenate($support.files)->joinStrings('\n')
-      ->platform::extensions::language::java::translation::withPositionTable();
+   $conv->platform::extensions::language::java::translation::unitFiles($udfs)->concatenate($support.files)->joinStrings('\n')
+      ->platform::extensions::language::java::translation::withPositionTable() + if ($hooksPackage == $runtimePackage, | '', | $conv->platform::extensions::language::java::translation::targetTables($udfs));
 }
 
 // Every element under `pkg`, INCLUDING its `tests` packages.
@@ -123,15 +127,15 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    let conv     = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true);
    let elements = $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElementsWithTests());
    let seeds    = $elements->filter(e | $e->instanceOf(UserDefinedFunction))->cast(@UserDefinedFunction<Any>);
-   let udfs     = $conv->collectReferencedUdfs($seeds->map(u | $u.expressionSequence), $seeds);
+   let udfs     = $conv->platform::extensions::language::java::translation::closedOverUnits($conv->collectReferencedUdfs($seeds->map(u | $u.expressionSequence), $seeds));
    let types    = $elements->filter(e | $e->instanceOf(Class) || $e->instanceOf(Enumeration))->cast(@Type);
    let support  = $conv->supportClasses(
                      $udfs->map(u | $u.expressionSequence),
                      $udfs->map(u | $u.parameters->map(p | $p.genericType)->concatenate($u.returnGenericType)),
                      [],
                      $types);
-   $udfs->map(u | $conv->udfFileOrStub($u))->concatenate($support.files)->joinStrings('\n')
-      ->platform::extensions::language::java::translation::withPositionTable();
+   $conv->platform::extensions::language::java::translation::unitFiles($udfs)->concatenate($support.files)->joinStrings('\n')
+      ->platform::extensions::language::java::translation::withPositionTable() + $conv->platform::extensions::language::java::translation::targetTables($udfs);
 }
 
 // One function and everything it needs, as `//// FILE` blocks: the function's
@@ -173,6 +177,32 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // The simple name a pathless lambda value is emitted under. Must agree with
 // Metadata.LAMBDA_VALUE_CLASS, which is what invokeTranslated looks up when the
 // value has no path of its own.
+// Where each function generated ahead is, for the platform to call it knowing only its path (Execute.target): a
+// file named after the function's signature, as its class was when every function had one, holding
+// `<class>#<method>`. Read without any metadata: a program need not have loaded the module the function is from.
+function <<test.TestDependency>> platform::extensions::language::java::translation::targetTables(conv: Conventions[1], udfs: UserDefinedFunction<Any>[*]): String[1]
+{
+   let root = platform::extensions::language::java::translation::platform::platformRoot();
+   $udfs->filter(u | $u->platform::extensions::language::java::translation::unitSource()->isNotEmpty())
+      ->map(u | '\n//// FILE ' + ($u->platform::extensions::language::java::translation::platform::platformPackage($root) + '.' + $u.name->toOne()->replace('~', '_'))->replace('.', '/') + '.target\n'
+                 + $conv->udfClassName($u) + '#' + $u->platform::extensions::language::java::translation::udfMethodName())
+      ->joinStrings('');
+}
+
+// The same for a function that was NOT generated ahead (one a program compiled, translated when first called):
+// asked of the translator, which then has the function at hand. The naming is the translator's alone (udfClassName,
+// udfMethodName); the platform finds THIS function by name, so it stays in this file and keeps its name.
+function platform::extensions::language::java::translation::javaTargetOf(path: String[1]): String[1]
+{
+   $path->pathToElement()->cast(@platform::pure::metamodel::function::PackageableFunction<Any>)->platform::extensions::language::java::translation::javaTarget();
+}
+
+// The same for a function the metadata does not hold (one compiled at run time), from the function itself.
+function platform::extensions::language::java::translation::javaTarget(f: platform::pure::metamodel::function::PackageableFunction<Any>[1]): String[1]
+{
+   defaultConventions(platform::extensions::language::java::translation::platform::platformRoot())->udfClassName($f) + '#' + $f->platform::extensions::language::java::translation::udfMethodName();
+}
+
 function platform::extensions::language::java::translation::lambdaValueClassName(): String[1]
 {
    'PureLambdaValue'
@@ -199,7 +229,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    // JavaSource.compileAndExecute, which reads every `//// FILE` block as a
    // compilation unit, so a .tsv section would be handed to javac. A function
    // translated at run time has no position table — its frames are unpositioned.
-   $udfs->map(u | $conv->udfFileOrStub($u))->concatenate($support.files)->joinStrings('\n')
+   $conv->platform::extensions::language::java::translation::unitFiles($udfs)->concatenate($support.files)->joinStrings('\n')
       ->platform::extensions::language::java::serialization::withoutMarkers();
 }
 

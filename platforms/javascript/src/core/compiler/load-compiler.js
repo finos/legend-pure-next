@@ -86,7 +86,7 @@ export async function loadCompiler({ tests = false } = {}) {
             .withNatives(NativeRegistry.createDefault([antlrExtension]))
             .withRuntimeModule(runtimeModule)
             .build();
-        loadBundle();
+        await loadBundle();
         for (const m of (tests ? [...GEN_MODULES, ...GEN_TEST_MODULES] : GEN_MODULES)) {
             Object.assign(globalThis, await import(join(GEN, m)));
         }
