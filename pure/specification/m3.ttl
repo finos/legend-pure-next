@@ -1399,6 +1399,72 @@
 
 
 
+# In-place update analysis: what a function does with its arguments, one property per contract of the profile inPlaceUpdate, each naming parameters.
+# A native declares them as tagged values of the same names and the compiler copies each claim here; for a function written in Pure the compiler
+# proves them from its body. A call reads these properties and nothing else, whichever kind of function it calls.
+# The parameters whose argument the function does not keep: nothing of it comes out of a call, neither returned nor stored.
+:PackageableFunction_doesNotKeep a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "doesNotKeep" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
+# The parameters whose argument is not kept, though the result may be, or may contain, its elements.
+:PackageableFunction_resultMayHoldElementsOf a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "resultMayHoldElementsOf" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
+# The parameters whose argument is not kept, though the result may hold its field values.
+:PackageableFunction_resultMayHoldFieldsOf a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "resultMayHoldFieldsOf" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
+# The parameters whose argument is not kept, though a lambda argument is called with its elements.
+:PackageableFunction_callsLambdaWithElementsOf a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "callsLambdaWithElementsOf" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
+# The function-typed parameters run at most once, before the call returns, and not kept: exclusive alternatives.
+:PackageableFunction_callsLambdaAtMostOnce a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "callsLambdaAtMostOnce" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
+# The function-typed parameters run any number of times, before the call returns, and not kept.
+:PackageableFunction_callsLambdaRepeatedly a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "callsLambdaRepeatedly" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
+# The function-typed parameters run at most once whose result the call returns as it is: one of them yielded the result.
+:PackageableFunction_passesThroughResultOfLambda a :Property ;
+    :stereotypes :ProtocolInfo_inferred ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "passesThroughResultOfLambda" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :PackageableFunction ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "K" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroMany ] ;
+    :owner :PackageableFunction ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroMany .
+
 :PackageableFunction_returnGenericType a :Property ;
     :stereotypes :ProtocolInfo_maybePointer ;
     :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "returnGenericType" ] ;

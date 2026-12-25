@@ -773,6 +773,25 @@ public final class CompiledGraphPrinter
         {
             indent(sb, depth).append("resultElementsUpdatableInPlace\n");
         }
+        if (f instanceof platform.pure.metamodel.function.PackageableFunction pf)
+        {
+            printContract("doesNotKeep", pf._doesNotKeep(), depth, sb);
+            printContract("resultMayHoldElementsOf", pf._resultMayHoldElementsOf(), depth, sb);
+            printContract("resultMayHoldFieldsOf", pf._resultMayHoldFieldsOf(), depth, sb);
+            printContract("callsLambdaWithElementsOf", pf._callsLambdaWithElementsOf(), depth, sb);
+            printContract("callsLambdaAtMostOnce", pf._callsLambdaAtMostOnce(), depth, sb);
+            printContract("callsLambdaRepeatedly", pf._callsLambdaRepeatedly(), depth, sb);
+            printContract("passesThroughResultOfLambda", pf._passesThroughResultOfLambda(), depth, sb);
+        }
+    }
+
+    /** One contract of the in-place update analysis on a function: its name and the parameters it names. */
+    private static void printContract(String name, org.eclipse.collections.api.list.MutableList<String> parameters, int depth, StringBuilder sb)
+    {
+        if (parameters != null && parameters.notEmpty())
+        {
+            indent(sb, depth).append(name).append(' ').append(parameters.makeString(", ")).append('\n');
+        }
     }
 
     private static void printHolder(GenericTypeAndMultiplicityHolder holder, int depth, StringBuilder sb)

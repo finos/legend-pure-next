@@ -28,6 +28,7 @@ Class test::copy::zeroMany::Node
 
 ###CompiledGraph
 function test::copy::zeroMany::testCopyOfCollection_Node_1__Any_MANY_(node:test::copy::zeroMany::Node[1]):@Any@[*]  ~UserDefinedFunction<{test::copy::zeroMany::Node[1]->@Any@[*]}>
+  doesNotKeep node
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::copy::zeroMany::Node##[*]#  ~@FunctionInvocation@  @20:3-20:49
     typeParam T -> #test::copy::zeroMany::Node#
     mulParam m -> #[*]#

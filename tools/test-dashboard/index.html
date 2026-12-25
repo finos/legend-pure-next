@@ -106,6 +106,9 @@ nav.tabs input[type="search"] { min-width: 0; width: min(280px, 100%); padding: 
 h3.section { font: 700 12px/1 var(--display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
 .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; }
 /* Each board section is centered: its title, its grid (margin auto still scrolls when wider than the page) and its legend. */
+/* The board has two parts, as CI has two kinds of job per platform: the specification, then the modules. */
+.board > h2.part { text-align: center; font: 700 26px/1.1 var(--display); font-stretch: 90%; margin: 0 0 -32px; }
+.board > h2.part small { display: block; font: 400 14px/1.4 var(--body, inherit); color: var(--muted); margin-top: 6px; }
 .board > section > h3.section { text-align: center; font-size: 19px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
 .board table.grid { margin-inline: auto; }
 .board .legend { justify-content: center; text-align: center; }
@@ -191,6 +194,14 @@ th.tech { text-align: left; vertical-align: bottom; padding: 0 2px 8px; border-b
    so they keep nowrap. */
 table.grid th.tech[colspan="1"] .technote { white-space: normal; }
 table.grid tbody th { font: 700 14px/1.2 var(--display); font-stretch: 90%; white-space: nowrap; padding-right: 10px; vertical-align: middle; }
+/* A group of rows (an extension): its name on a row of its own, its rows indented under it. The row keeps a cell per
+   column so the platform bracket runs through it. */
+table.grid tbody tr.rowgroup th { font-size: 16px; color: var(--accent); padding-top: 18px; padding-bottom: 4px; }
+table.grid tbody tr.rowgroup:first-child th { padding-top: 0; }
+table.grid tbody tr.grouped th { padding-left: 16px; }
+/* A row at the root of a grid that has groups: named as a group is. */
+table.grid tbody tr.rootrow th { font-size: 16px; color: var(--accent); }
+table.grid tbody tr.rootrow th small { color: var(--muted); }
 table.grid tbody th small { display: block; font: 400 12px/1.3 var(--body); color: var(--muted); }
 .cell { width: var(--cellw); height: 64px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); position: relative; overflow: hidden; display: grid; place-items: center; cursor: pointer; padding: 0; }
 /* A run's cell: a transparent button covers it (click-through to the matrix, tooltip, focus); the text lets clicks
@@ -552,35 +563,67 @@ function colHead(run) {
 const SPECS = [
   ["grammar", "Grammar", "grammar corpus, protocol.json"],
   ["compiler", "Compiler", "compiled graph fixtures"],
+  ["compiler-unit", "Compiler unit tests", "<<test.Test>> of the Pure compiler"],
   ["functions", "Runtime functions", "<<test.Test>>"],
   ["pct", "PCT", "<<PCT.test>>"],
   ["pdb", "PDB", "archives against the Java goldens"],
   ["pdb-format", "PDB format", "<<test.Test>> schema, reader, writer, inflate"]
 ];
-for (const r of ALL) if (r.kind === "spec" && !SPECS.some(([g]) => g === r.group)) SPECS.push([r.group, r.group, ""]);
-// Pure code checked on each host: ordinary Pure libraries (and module suites), not platform specifications.
+// A report filed as <owner>/<suite> belongs to something built on the platform, not to the platform specification
+// itself: an extension, the legacy bridge, or a module whose suites are specification suites (grammar, compiler, PCT).
+// Each gets its own grid (rows: [group, label, note, kind]); a module's rows sit with the modules.
+const SUITE_LABEL = { grammar: ["grammar", "grammar corpus"], compiler: ["compiler", "compiled graph fixtures"], pdb: ["PDB", "archives against the goldens"],
+  "read-back": ["read back", "archives read back and compiled against"], printer: ["compiled printer", "compiler corpus"],
+  unit: ["tests", "<<test.Test>> suite"], pct: ["PCT", "<<PCT.test>>"], loader: ["loader", "<<test.Test>> suite"] };
+const OWNERS = {
+  extensions: { diagram: "Diagram", tds: "TDS" },
+  legacy: { legacy: "Legacy bridge" },
+  modules: { relation: "Relation functions module" }
+};
+// grouped: the rows of an owner sit under its name (rows: [group, label, note, kind, owner name, label under it]).
+const ownedRows = (owners, grouped = false) => Object.entries(owners).flatMap(([owner, name]) =>
+  [...new Set(ALL.filter(r => r.kind === "spec" && r.group.startsWith(owner + "/")).map(r => r.group))]
+    .sort((a, b) => Object.keys(SUITE_LABEL).indexOf(a.split("/")[1]) - Object.keys(SUITE_LABEL).indexOf(b.split("/")[1]))
+    .map(g => { const [label, note] = SUITE_LABEL[g.split("/")[1]] ?? [g.split("/")[1], ""]; return [g, `${name}: ${label}`, note, "spec", ...(grouped ? [name, label[0].toUpperCase() + label.slice(1)] : [])]; }));
+const EXTENSIONS = ownedRows(OWNERS.extensions, true);
+const LEGACY = ownedRows(OWNERS.legacy);
+const MODULE_SPECS = ownedRows(OWNERS.modules);
+const OWNED = [...EXTENSIONS, ...LEGACY, ...MODULE_SPECS];
+for (const r of ALL) if (r.kind === "spec" && ![...SPECS, ...OWNED].some(([g]) => g === r.group)) SPECS.push([r.group, r.group, ""]);
+// The printers of the specification (pure/specification): Pure libraries, checked on each host against its corpora.
+// Their reports are of kind "pure" (rows: [group, label, note, kind]); they are rows of the conformance grid.
 const PURE_CODE = [
-  ["printer-compiled", "Compiled printer", "compiler corpus"],
-  ["printer-protocol", "Protocol printer", "grammar corpus"]
+  ["printer-protocol", "Protocol printer", "grammar corpus printed back", "pure"],
+  ["printer-compiled", "Compiled printer", "compiler corpus printed back", "pure"]
 ];
-// Each module's <<test.Test>> suite, reported as Pure code (kind "pure") and shown in its own board section.
+// Each module's <<test.Test>> suite, reported as Pure code (kind "pure"). The Modules grid follows the tree of
+// pure/modules: a folder is a heading and its modules sit under it, named as their directory is
+// (rows: [group, label, note, kind, folder, name under it]; a module at the root has no folder).
 const MODULES = [
-  ["language-java", "Java language module", "<<test.Test>> suite"],
-  ["language-javascript", "JavaScript language module", "<<test.Test>> suite"],
-  ["translation-shared", "Translation shared module", "<<test.Test>> suite"],
-  ["translation-java", "Java translation module", "translator <<test.Test>> suite"],
-  ["translation-java-functions", "Java translation extension", "runtime functions, extension loaded"],
-  ["translation-javascript", "JavaScript translation module", "translator <<test.Test>> suite"],
-  // Modules that declare no suite: 0/0 on each host (tools/bazel/hosts.bzl _suite_tests), shown rather than missing.
-  ["protocol", "Protocol module", "no suite"],
-  ["analysis-diagram", "Diagram analysis module", "no suite"],
-  ["translation-truffle", "Truffle translation module", "no suite"]
+  ["analysis-diagram", "Diagram analysis module", "no suite", "pure", "analysis", "diagram"],
+  ["language-java", "Java language module", "<<test.Test>> suite", "pure", "language", "java"],
+  ["language-javascript", "JavaScript language module", "<<test.Test>> suite", "pure", "language", "javascript"],
+  ["protocol", "Protocol module", "no suite", "pure", undefined, "protocol"],
+  ["translation-java", "Java translation module", "translator <<test.Test>> suite", "pure", "translation", "java"],
+  ["translation-java-functions", "Java translation extension", "runtime functions, extension loaded", "pure", "translation", "java: runtime functions"],
+  ["translation-javascript", "JavaScript translation module", "translator <<test.Test>> suite", "pure", "translation", "javascript"],
+  ["translation-shared", "Translation shared module", "<<test.Test>> suite", "pure", "translation", "shared"],
+  // Modules that declare no suite report 0/0 on each host (tools/bazel/hosts.bzl _suite_tests), shown rather than missing.
+  ["translation-truffle", "Truffle translation module", "no suite", "pure", "translation", "truffle"]
 ];
-for (const r of ALL) if (r.kind === "pure" && ![...PURE_CODE, ...MODULES].some(([g]) => g === r.group)) PURE_CODE.push([r.group, r.group, ""]);
+// Where a module with specification suites sits in that tree.
+const MODULE_FOLDER = { relation: "functions" };
+// A Pure report the lists above do not name is a module's.
+for (const r of ALL) if (r.kind === "pure" && ![...PURE_CODE, ...MODULES].some(([g]) => g === r.group)) MODULES.push([r.group, r.group, "", "pure", undefined, r.group]);
+const MODULE_TREE = [...MODULES, ...MODULE_SPECS.map(([g, label, note, kind]) => [g, label, note, kind, MODULE_FOLDER[g.split("/")[0]], `${g.split("/")[0]}: ${(SUITE_LABEL[g.split("/")[1]] ?? [g.split("/")[1]])[0]}`])]
+  .map((row, n) => ({ row, n, key: row[4] ?? row[5] }))
+  .sort((a, b) => a.key.localeCompare(b.key) || a.n - b.n)
+  .map(({ row }) => row);
 // Pure code runs on the plain Pure hosts and through the Java translation; the other columns are specification variants
 // or reference implementations.
 const PURE_HOST_ONLY = "Pure code runs on the plain Pure hosts and through the Java translation; this column is a specification variant";
-const appliesTo = (kind, run, group) => kind === "spec" ? applies(run, group) : /^pure@[^+]+$/.test(run) || run.startsWith("java-translation@");
+// A column limited to some specifications (the JUnit view runs PCT only) runs no Pure library either.
+const appliesTo = (kind, run, group) => kind === "spec" ? applies(run, group) : (/^pure@[^+]+$/.test(run) && !SCOPE.get(run)?.applies) || run.startsWith("java-translation@");
 const whyNot = (kind, run) => kind === "spec" ? SCOPE.get(run).why : PURE_HOST_ONLY;
 state.spec = (SPECS.find(([g]) => ALL.some(r => r.kind === "spec" && r.group === g)) ?? SPECS[0])[0];
 
@@ -616,22 +659,35 @@ function board() {
   // The hosts modules are tested on, plus the Java translation, where they should be tested too
   // (its cells show "no report" until modules run there).
   const moduleTechs = TECHS
-    .map(t => ({ ...t, columns: t.columns.filter(([c]) => c.startsWith("java-translation@") || ALL.some(r => r.kind === "pure" && r.run === c && MODULES.some(([g]) => g === r.group))) }))
+    .map(t => ({ ...t, columns: t.columns.filter(([c]) => c.startsWith("java-translation@") || ALL.some(r => r.kind === "pure" && r.run === c && MODULES.some(([g]) => g === r.group))
+                                                           || MODULE_SPECS.some(([g]) => ALL.some(r => r.kind === "spec" && r.group === g && r.run === c))) }))
     .filter(t => t.columns.length);
   const grid = (kind, rows, techs = gridTechs(kind)) => h("table", { class: "grid" },
     h("thead", {}, headTech(techs), headCols(techs)),
-    h("tbody", {}, rows.map(([g, label, note]) => h("tr", {},
-      h("th", { scope: "row" }, label, h("small", {}, note)),
-      techs.flatMap((t, i) => [i ? h("td", { class: "gap" }) : null, ...t.columns.map(([c]) => cellFor(kind, g, label, c))])))));
+    h("tbody", {}, rows.flatMap(([g, label, note, rowKind = kind, group, short], n) => [
+      group && group !== rows[n - 1]?.[4] ? h("tr", { class: "rowgroup" },
+        h("th", { scope: "rowgroup" }, group),
+        techs.flatMap((t, i) => [i ? h("td", { class: "gap" }) : null, ...t.columns.map(([c]) => h("td", PLATFORM_RUNS.has(c) ? { class: "platform" } : {}))])) : null,
+      h("tr", group ? { class: "grouped" } : rows.some(r => r[4]) ? { class: "rootrow" } : {},
+        h("th", { scope: "row" }, short ?? label, h("small", {}, note)),
+        techs.flatMap((t, i) => [i ? h("td", { class: "gap" }) : null, ...t.columns.map(([c]) => cellFor(rowKind, g, label, c))]))])));
+  // The columns some of these rows report on: an extension or the legacy bridge runs on the platforms only.
+  const techsOf = rows => TECHS
+    .map(t => ({ ...t, columns: t.columns.filter(([c]) => rows.some(([g, , , k]) => ALL.some(r => r.kind === k && r.group === g && r.run === c))) }))
+    .filter(t => t.columns.length);
+  const section = (title, rows, techs, ...more) => rows.length ? h("section", {}, h("h3", { class: "section" }, title), h("div", { class: "scroll" }, grid("spec", rows, techs)), ...more) : null;
   const legend = h("div", { class: "legend" },
     h("span", {}, h("i", { style: "background:var(--surface);box-shadow:inset 0 -3px 0 var(--pass)" }), "all passing"),
     h("span", {}, h("i", { style: "background:var(--fail-soft);border-color:var(--fail)" }), "failing, bar shows the pass share"),
     h("span", {}, h("i", { style: "background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 4px);border-style:dashed" }), "no report"),
     h("span", {}, h("i", { style: "background:none;border-style:dotted" }), "not applicable"));
   return [h("div", { class: "board" },
-    h("section", {}, h("h3", { class: "section" }, "Conformance by technology"), h("div", { class: "scroll" }, grid("spec", SPECS)), legend),
-    h("section", {}, h("h3", { class: "section" }, "Pure code on each host"), h("div", { class: "scroll" }, grid("pure", PURE_CODE))),
-    h("section", {}, h("h3", { class: "section" }, "Modules on each host"), h("div", { class: "scroll" }, grid("pure", MODULES, moduleTechs))))];
+    h("h2", { class: "part" }, "Specification", h("small", {}, "the platform itself, and what ships with it: what the Specification jobs run")),
+    h("section", {}, h("h3", { class: "section" }, "Conformance by technology"), h("div", { class: "scroll" }, grid("spec", [...SPECS, ...PURE_CODE])), legend),
+    section("Extensions", EXTENSIONS, techsOf(EXTENSIONS)),
+    section("Legacy bridge", LEGACY, techsOf(LEGACY)),
+    h("h2", { class: "part" }, "Modules", h("small", {}, "the modules of pure/modules on each platform: what the module jobs run")),
+    h("section", {}, h("h3", { class: "section" }, "Modules on each host"), h("div", { class: "scroll" }, grid("pure", MODULE_TREE, moduleTechs))))];
 }
 
 function specMatrix() {
@@ -646,7 +702,7 @@ function specMatrix() {
   for (const id of ids) { const g = groupOf(id); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(id); }
   const fixture = ["compiler", "grammar", "printer-compiled", "printer-protocol"].includes(state.spec);
   const controls = h("div", { class: "controls" },
-    h("div", { class: "seg", role: "group", "aria-label": "Specification" }, [["spec", SPECS], ["pure", [...PURE_CODE, ...MODULES]]].flatMap(([kind, rows]) => rows.map(([g, label]) => h("button", { "aria-pressed": String(state.kind === kind && state.spec === g), onclick: () => { state.kind = kind; state.spec = g; state.highlight = null; state.open.clear(); state.closed.clear(); render(); } }, label)))),
+    h("div", { class: "seg", role: "group", "aria-label": "Specification" }, [["spec", [...SPECS, ...OWNED]], ["pure", [...PURE_CODE, ...MODULES]]].flatMap(([kind, rows]) => rows.map(([g, label]) => h("button", { "aria-pressed": String(state.kind === kind && state.spec === g), onclick: () => { state.kind = kind; state.spec = g; state.highlight = null; state.open.clear(); state.closed.clear(); render(); } }, label)))),
     h("label", { class: "toggle", for: "onlydiff" }, h("input", { id: "onlydiff", type: "checkbox", checked: state.onlyDiff || null, onchange: e => { state.onlyDiff = e.target.checked; render(); } }), "Only where implementations disagree"),
     h("span", { class: "toggle num" }, `${fmtN(ids.length)} ${fixture ? "fixtures" : "tests"} in ${fmtN(groups.size)} groups`));
   if (!runs.length) return [controls, h("div", { class: "allgood" }, "No reports for this specification yet.")];
@@ -818,8 +874,8 @@ function buildTime(records = []) {
 // Execution time per run: each history snapshot records every report's duration under its path.
 // A change counts once it is over 10% and over 200 ms, so short runs' jitter stays grey.
 function timing(history) {
-  const GROUP_LABEL = Object.fromEntries([...SPECS, ...PURE_CODE, ...MODULES].map(([id, label]) => [id, label]));
-  const ORDER = Object.fromEntries([...SPECS, ...PURE_CODE, ...MODULES].map(([id], i) => [id, i]));
+  const GROUP_LABEL = Object.fromEntries([...SPECS, ...OWNED, ...PURE_CODE, ...MODULES].map(([id, label]) => [id, label]));
+  const ORDER = Object.fromEntries([...SPECS, ...OWNED, ...PURE_CODE, ...MODULES].map(([id], i) => [id, i]));
   const row = r => {
     const path = r.file.replace(/\.json$/, "");
     const series = history.map(s => s.runs?.[path]?.durationMs).filter(v => v != null);

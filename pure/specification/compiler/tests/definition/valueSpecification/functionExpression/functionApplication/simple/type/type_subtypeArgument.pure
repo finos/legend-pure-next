@@ -13,6 +13,7 @@ function test::use(): Any[*]
 
 ###CompiledGraph
 function test::process_Any_1__String_1_(x:@Any@[1]):@String@[1]  ~UserDefinedFunction<{@Any@[1]->@String@[1]}>
+  doesNotKeep x
   AtomicValue  'processed' :@String@[1]  ~@AtomicValue@  @6:3-6:13
 
 function test::use__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>

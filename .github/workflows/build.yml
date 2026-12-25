@@ -19,19 +19,19 @@
 #   └── bootstrap                       the bootstrap, its PDBs, the field-ID registry checks
 #       ├── bootstrap-self-host         the bootstrap tests, specification suites and self-host (tagged manual):
 #       │                               [pdb-golden | compiler | printer-compiled | self-host | rest], interpreted
-#       ├── printer-compiled            compiler-pure printed back, on Truffle
-#       ├── pdb-golden                  compiler-pure PDB goldens, on Truffle
-#       ├── printer-protocol            the protocol printer corpus, on Truffle
 #       ├── truffle-native              the native image: [specifications | self-host (Truffle JIT and native image)]
-#       └── truffle                     Truffle: its build, JUnit tests, the compiler corpus, the usage example
-#           ├── truffle-specifications  every other suite on Truffle
-#           └── translations            the Java and JavaScript hosts, the Truffle translator: [java | javascript | truffle]
-#               ├── modules-truffle     the suites of pure/modules on Truffle, one job per module
-#               ├── modules-java        the same on the Java platform, which compile and run Java as they go
-#               └── modules-javascript  the same on JavaScript
+#       └── truffle                     Truffle: its build, JUnit tests, the usage example
+#           ├── specification-truffle       the specification suites on Truffle, and the gallery of its translator
+#           │   └── modules-truffle         the suites of pure/modules on Truffle, one job per module
+#           ├── java                        the Java platform: its build by translation, JUnit tests, the usage example
+#           │   └── specification-java          the same suites on the Java platform, and its gallery
+#           │       └── modules-java            the suites of pure/modules there, which compile and run Java as they go
+#           └── javascript                  the JavaScript platform: its build, its Node tests
+#               └── specification-javascript    the same suites on JavaScript, its gallery and the browser IDE
+#                   └── modules-javascript      the suites of pure/modules there
 #   publish-gallery → all-green
 #
-# Jobs hand their work on through the Bazel disk cache (.bazelrc config ci): bootstrap and truffle save
+# Jobs hand their work on through the Bazel disk cache (.bazelrc config ci): bootstrap, truffle, java and javascript save
 # theirs, the jobs that need them restore it, main saves the one every run starts from, and all-green deletes the run's
 # own once it passes. The downloads are one repository cache, shared by every job and run (.github/actions/bazel). The manual tiers (tags
 # bootstrap, selfhost) are not in //..., so not in a local `bazel test //...`, but CI runs them on every run, in
@@ -191,101 +191,8 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  printer-compiled:
-    name: Compiled printer corpus (Truffle)
-    needs: bootstrap
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v6
-
-      - name: Set up Bazel
-        uses: ./.github/actions/bazel
-        with:
-          restore-from: bootstrap
-
-      - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:printer-compiled //...
-
-      - name: Collect dashboard reports
-        if: always()
-        run: |
-          mkdir -p test-results
-          node tools/bazel/collect-reports.mjs
-          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
-
-      - name: Upload dashboard reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: dashboard-reports-printer-compiled
-          path: test-results/
-          if-no-files-found: ignore
-
-  pdb-golden:
-    name: PDB goldens (Truffle)
-    needs: bootstrap
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v6
-
-      - name: Set up Bazel
-        uses: ./.github/actions/bazel
-        with:
-          restore-from: bootstrap
-
-      - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:pdb-golden //...
-
-      - name: Collect dashboard reports
-        if: always()
-        run: |
-          mkdir -p test-results
-          node tools/bazel/collect-reports.mjs
-          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
-
-      - name: Upload dashboard reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: dashboard-reports-pdb-golden
-          path: test-results/
-          if-no-files-found: ignore
-
-  printer-protocol:
-    name: Protocol printer corpus (Truffle)
-    needs: bootstrap
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v6
-
-      - name: Set up Bazel
-        uses: ./.github/actions/bazel
-        with:
-          restore-from: bootstrap
-
-      - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:printer-protocol //...
-
-      - name: Collect dashboard reports
-        if: always()
-        run: |
-          mkdir -p test-results
-          node tools/bazel/collect-reports.mjs
-          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
-
-      - name: Upload dashboard reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: dashboard-reports-printer-protocol
-          path: test-results/
-          if-no-files-found: ignore
-
   truffle:
-    name: Truffle (build + JUnit + compiler corpus)
+    name: Truffle (build + JUnit)
     needs: bootstrap
     runs-on: ubuntu-24.04
     steps:
@@ -374,8 +281,8 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  truffle-specifications:
-    name: Truffle specifications
+  specification-truffle:
+    name: Specification on Truffle
     needs: truffle
     runs-on: ubuntu-24.04
     steps:
@@ -388,7 +295,21 @@ jobs:
           restore-from: truffle
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:truffle-specifications //...
+        run: bazel test --build_tests_only --test_tag_filters=job:specification/truffle //...
+
+      # Truffle's translator has no suite of its own here (its module suites are in modules-truffle): its gallery is built.
+      - name: Build the gallery
+        run: |
+          set -euo pipefail
+          bazel build //platforms/truffle:gallery
+          mkdir -p gallery
+          cp "$(bazel info bazel-bin)/platforms/truffle/truffle-translation-gallery.html" gallery/
+
+      - name: Upload the gallery
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-truffle
+          path: gallery/truffle-translation-gallery.html
 
       - name: Collect dashboard reports
         if: always()
@@ -401,27 +322,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dashboard-reports-truffle-specifications
+          name: dashboard-reports-specification-truffle
           path: test-results/
           if-no-files-found: ignore
 
-  translations:
-    name: Translations (${{ matrix.target }})
+  # The Java platform, as the truffle job is to Truffle: built once by translation, its JUnit tests and usage example run,
+  # and its outputs saved for its specification and its modules.
+  java:
+    name: Java (build + JUnit)
     needs: truffle
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: java
-            gallery: //platforms/java:gallery
-            gallery_file: java-platform-gallery.html
-          - target: javascript
-            gallery: //platforms/javascript:gallery
-            gallery_file: javascript-translation-gallery.html
-          - target: truffle
-            gallery: //platforms/truffle:gallery
-            gallery_file: truffle-translation-gallery.html
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -431,29 +341,154 @@ jobs:
         with:
           restore-from: truffle
 
-      # Truffle's translator has no test of its own here: its module suites are in modules-truffle, and this entry builds its gallery.
+      - name: Build the Java CLI
+        run: bazel build //platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:pure-java
+
       - name: Test
-        if: matrix.target != 'truffle'
-        run: bazel test --build_tests_only --test_tag_filters=job:translations/${{ matrix.target }} //...
+        run: bazel test --build_tests_only --test_tag_filters=job:java //...
 
-      - name: Build the gallery
-        if: matrix.gallery
+      - name: Collect dashboard reports
+        if: always()
         run: |
-          set -euo pipefail
-          bazel build ${{ matrix.gallery }}
-          mkdir -p gallery
-          cp "$(bazel info bazel-bin)/platforms/${{ matrix.target }}/${{ matrix.gallery_file }}" gallery/
+          mkdir -p test-results
+          node tools/bazel/collect-reports.mjs
+          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
 
-      - name: Upload the gallery
-        if: matrix.gallery
+      - name: Upload dashboard reports
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gallery-${{ matrix.target }}
-          path: gallery/${{ matrix.gallery_file }}
+          name: dashboard-reports-java
+          path: test-results/
+          if-no-files-found: ignore
+
+      - name: Save the Bazel disk cache for the jobs that need this one
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bazel-disk
+          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-java
+
+  # The JavaScript platform, likewise: its CLI built once, its Node tests (the browser IDE among them) run, its outputs saved.
+  javascript:
+    name: JavaScript (build + Node tests)
+    needs: truffle
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: truffle
+
+      - name: Build the JavaScript CLI
+        run: bazel build //platforms/javascript:pure-js
+
+      - name: Test
+        run: bazel test --build_tests_only --test_tag_filters=job:javascript //...
+
+      - name: Collect dashboard reports
+        if: always()
+        run: |
+          mkdir -p test-results
+          node tools/bazel/collect-reports.mjs
+          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
+
+      - name: Upload dashboard reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-reports-javascript
+          path: test-results/
+          if-no-files-found: ignore
+
+      - name: Save the Bazel disk cache for the jobs that need this one
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bazel-disk
+          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-javascript
+
+  # The specification on a platform built by translating Pure (the Java and JavaScript hosts): building it is what
+  # exercises its translator, and its gallery shows the code generated. One job per platform, not a matrix: the
+  # modules of a platform start when its specification passes, without waiting for the other platforms.
+  specification-java:
+    name: Specification on Java
+    needs: java
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: java
+
+      - name: Test
+        run: bazel test --build_tests_only --test_tag_filters=job:specification/java //...
+
+      - name: Build the gallery
+        run: |
+          set -euo pipefail
+          bazel build //platforms/java:gallery
+          mkdir -p gallery
+          cp "$(bazel info bazel-bin)/platforms/java/java-platform-gallery.html" gallery/
+
+      - name: Upload the gallery
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-java
+          path: gallery/java-platform-gallery.html
+
+      - name: Collect dashboard reports
+        if: always()
+        run: |
+          mkdir -p test-results
+          node tools/bazel/collect-reports.mjs
+          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
+
+      - name: Upload dashboard reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-reports-specification-java
+          path: test-results/
+          if-no-files-found: ignore
+
+  specification-javascript:
+    name: Specification on JavaScript
+    needs: javascript
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: javascript
+
+      - name: Test
+        run: bazel test --build_tests_only --test_tag_filters=job:specification/javascript //...
+
+      - name: Build the gallery
+        run: |
+          set -euo pipefail
+          bazel build //platforms/javascript:gallery
+          mkdir -p gallery
+          cp "$(bazel info bazel-bin)/platforms/javascript/javascript-translation-gallery.html" gallery/
+
+      - name: Upload the gallery
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-javascript
+          path: gallery/javascript-translation-gallery.html
 
       # The browser IDE, at its repository layout (publish-gallery copies the tree as it is).
       - name: Build the browser IDE
-        if: matrix.target == 'javascript'
         run: |
           set -euo pipefail
           bazel build //platforms/javascript:ide_site
@@ -461,7 +496,6 @@ jobs:
           du -sh ide-site
 
       - name: Upload the browser IDE
-        if: matrix.target == 'javascript'
         uses: actions/upload-artifact@v7
         with:
           name: ide-site
@@ -478,13 +512,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dashboard-reports-translations-${{ matrix.target }}
+          name: dashboard-reports-specification-javascript
           path: test-results/
           if-no-files-found: ignore
 
   modules-truffle:
-    name: Modules on Truffle (${{ matrix.module }})
-    needs: translations
+    name: "${{ matrix.module }} on Truffle"
+    needs: specification-truffle
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -526,8 +560,8 @@ jobs:
           if-no-files-found: ignore
 
   modules-java:
-    name: Modules on Java (${{ matrix.module }})
-    needs: translations
+    name: "${{ matrix.module }} on Java"
+    needs: specification-java
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -548,7 +582,7 @@ jobs:
       - name: Set up Bazel
         uses: ./.github/actions/bazel
         with:
-          restore-from: truffle
+          restore-from: java
 
       - name: Test
         run: bazel test --build_tests_only --test_tag_filters=job:modules-java/${{ matrix.module }} //...
@@ -569,8 +603,8 @@ jobs:
           if-no-files-found: ignore
 
   modules-javascript:
-    name: Modules on JavaScript (${{ matrix.module }})
-    needs: translations
+    name: "${{ matrix.module }} on JavaScript"
+    needs: specification-javascript
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -590,7 +624,7 @@ jobs:
       - name: Set up Bazel
         uses: ./.github/actions/bazel
         with:
-          restore-from: truffle
+          restore-from: javascript
 
       - name: Test
         run: bazel test --build_tests_only --test_tag_filters=job:modules-javascript/${{ matrix.module }} //...
@@ -615,13 +649,13 @@ jobs:
     needs:
       - bootstrap
       - bootstrap-self-host
-      - printer-compiled
-      - pdb-golden
-      - printer-protocol
       - truffle
       - truffle-native
-      - truffle-specifications
-      - translations
+      - java
+      - javascript
+      - specification-truffle
+      - specification-java
+      - specification-javascript
       - modules-truffle
       - modules-java
       - modules-javascript
@@ -711,7 +745,7 @@ jobs:
             cp -R ide-site/. _site/
             links+=$'\n'"    <li><a href=\"platforms/javascript/src/interfaces/web/index.html\">Pure IDE &mdash; compile and run Pure in the browser</a></li>"
           else
-            echo "::warning::ide-site is missing (did the javascript translation job fail?), so the IDE is not published"
+            echo "::warning::ide-site is missing (did the Specification on JavaScript job fail?), so the IDE is not published"
           fi
           publish gallery-java/java-platform-gallery.html                java.html       'Pure &rarr; Java translation gallery'
           publish gallery-javascript/javascript-translation-gallery.html javascript.html 'Pure &rarr; JavaScript translation gallery'
@@ -752,13 +786,13 @@ jobs:
     needs:
       - bootstrap
       - bootstrap-self-host
-      - printer-compiled
-      - pdb-golden
-      - printer-protocol
       - truffle
       - truffle-native
-      - truffle-specifications
-      - translations
+      - java
+      - javascript
+      - specification-truffle
+      - specification-java
+      - specification-javascript
       - modules-truffle
       - modules-java
       - modules-javascript

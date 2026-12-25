@@ -161,6 +161,7 @@ function test::updatableInPlace::countAll__Counter_1_():test::updatableInPlace::
         FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @43:69-43:77
           AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @43:69-43:77
           AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @43:77-43:77
+
 ###ReverseIndex
 platform::pure::functions::collection::add_T_MANY__T_1__T_$1_MANY$_:
   test::updatableInPlace::addItsSize__Integer_MANY_

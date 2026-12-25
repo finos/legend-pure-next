@@ -48,7 +48,7 @@ Class platform::pure::compiler::updatableInPlace::Callee
     parameters : VariableExpression[*];
     freshResult : Boolean[1];
     singularResult : Boolean[1];
-    onlyReads : String[*];
+    doesNotKeep : String[*];
     keepsOnlyContentsOf : String[*];
     invokesOnce : String[*];
     invokesRepeatedly : String[*];
@@ -60,7 +60,10 @@ Class platform::pure::compiler::updatableInPlace::Callee
     userResultOfMultiplicityParameter : Boolean[0..1];
     userResultElementsUpdatableInPlace : Boolean[0..1];
     resultMayHoldElementsOf : String[*];
+    resultMayHoldFieldsOf : String[*];
     callsLambdaWithElementsOf : String[*];
+    // The lambdas run at most once whose result the call returns as it is (if, match, eval).
+    passesThroughResultOfLambda : String[*];
 }
 
 Class platform::pure::compiler::updatableInPlace::Binding
@@ -81,6 +84,8 @@ Class platform::pure::compiler::updatableInPlace::Use
     binding : Integer[1];
     position : String[1];
     released : Boolean[1];
+    // The lambda the use is written in.
+    within : Integer[1];
 }
 
 Class platform::pure::compiler::updatableInPlace::LambdaScope
@@ -98,6 +103,8 @@ Class platform::pure::compiler::updatableInPlace::Arg
     value : ValueSpecification[1];
     lambda : LambdaFunction<Any>[0..1];
     kind : String[0..1];
+    // A lambda whose result the call returns as it is.
+    result : Boolean[0..1];
 }
 
 Class platform::pure::compiler::updatableInPlace::State
@@ -176,6 +183,14 @@ Class platform::pure::compiler::updatableInPlace::Summary
     resultUpdatableInPlace : Boolean[1];
     resultUpdatableInPlaceIfParameter : String[0..1];
     resultElementsUpdatableInPlace : Boolean[0..1];
+    // What a function written in Pure does with its arguments: the properties of PackageableFunction of these names.
+    doesNotKeep : String[*];
+    resultMayHoldElementsOf : String[*];
+    resultMayHoldFieldsOf : String[*];
+    callsLambdaWithElementsOf : String[*];
+    callsLambdaAtMostOnce : String[*];
+    callsLambdaRepeatedly : String[*];
+    passesThroughResultOfLambda : String[*];
 }
 
 // What is known when deciding which lists hold elements nothing else references.
@@ -206,22 +221,44 @@ function platform::pure::compiler::annotateUpdatableInPlace(context:CompilerCont
     // User functions first, callees before callers, so a call reads its callee's summary (from the element map, where
     // the callee already analysed is); within a recursive group none is known yet, so calls between its members are
     // treated as unknown, whatever the order.
+    // A native's claims first, from what its author declared to where a call reads them (the properties of
+    // PackageableFunction named as the tags): the one place a call looks, whether the function is native or written in Pure.
+    let withNatives = $elements->filter(e | $e->instanceOf(NativeFunction))->cast(@NativeFunction<Any>)->fold({nf, ctx | $ctx->withDeclaredContracts($nf)}, $context);
     let functions = $elements->filter(e | $e->instanceOf(UserDefinedFunction));
     let paths = $functions->map(f | $f->elementToPath());
-    let afterFunctions = recursiveGroups($paths, $context.referencedBy)->fold({group, ctx0 |
+    let afterFunctions = recursiveGroups($paths, $withNatives.referencedBy)->fold({group, ctx0 |
         $group.values->fold({path, ctx |
             let el = $ctx.elementMap->get($path)->toOne();
             let annotated = $el->annotateElement($ctx, $group.values);
             if($annotated->is($el), | $ctx, | ^$ctx(elementMap = $ctx.elementMap->put($path, $annotated)));
         }, $ctx0);
-    }, $context);
-    $elements->filter(e | !$e->instanceOf(UserDefinedFunction))->fold({el, ctx |
+    }, $withNatives);
+    $elements->filter(e | !$e->instanceOf(UserDefinedFunction) && !$e->instanceOf(NativeFunction))->fold({el, ctx |
         let annotated = $el->annotateElement($ctx, []);
         if($annotated->is($el),
             | $ctx,
             | ^$ctx(elementMap = $ctx.elementMap->put($el->elementToPath(), $annotated))
         );
     }, $afterFunctions);
+}
+
+// The context once a native holds, as its properties named as the tags of the profile inPlaceUpdate, the parameters each
+// tag names, in the order it declares them. A native claiming nothing is left as it is.
+function platform::pure::compiler::updatableInPlace::withDeclaredContracts(context:CompilerContext[1], nf:NativeFunction<Any>[1]):CompilerContext[1]
+{
+    let tags = $nf->inPlaceUpdateTags();
+    let names = $nf.parameters->cast(@VariableExpression)->map(p | $p.name->toOne());
+    let declared = {tag:String[1] | $names->filter(n | $tags->exists(t | ($t.first == $tag) && ($t.second == $n)))};
+    if($tags->isEmpty(),
+        | $context,
+        | ^$context(elementMap = $context.elementMap->put($nf->elementToPath(), ^$nf(
+              doesNotKeep = $declared->eval('doesNotKeep'),
+              resultMayHoldElementsOf = $declared->eval('resultMayHoldElementsOf'),
+              resultMayHoldFieldsOf = $declared->eval('resultMayHoldFieldsOf'),
+              callsLambdaWithElementsOf = $declared->eval('callsLambdaWithElementsOf'),
+              callsLambdaAtMostOnce = $declared->eval('callsLambdaAtMostOnce'),
+              callsLambdaRepeatedly = $declared->eval('callsLambdaRepeatedly'),
+              passesThroughResultOfLambda = $declared->eval('passesThroughResultOfLambda')))));
 }
 
 // The strongly connected groups of `functions` under "references" (`referencedBy`: a function to the elements
@@ -381,9 +418,10 @@ function platform::pure::compiler::updatableInPlace::analyzeRoot(root:FunctionDe
     let elements = $st->decideElements($live, $decision, $lambdaSummaries);
     let rootResult = $root.expressionSequence->cast(@ValueSpecification);
     let rootElements = $root->instanceOf(UserDefinedFunction) && $rootResult->isNotEmpty() && $rootResult->last()->toOne()->elementsUpdatableInPlace('r/' + ($rootResult->size() - 1)->toString(), $elements);
-    let summaries = $lambdaSummaries->put('r', if($rootElements, | ^$rootSummary(resultElementsUpdatableInPlace = true), | $rootSummary));
+    let rootReads = $rootSummary->withContracts($root, $elements);
+    let summaries = $lambdaSummaries->put('r', if($rootElements, | ^$rootReads(resultElementsUpdatableInPlace = true), | $rootReads));
     let elementMarks = $elements->elementMarks();
-    let interesting = $summaries->keyValues()->filter(kv | $kv.second.resultUpdatableInPlace || $kv.second.resultUpdatableInPlaceIfParameter->isNotEmpty() || ($kv.second.resultElementsUpdatableInPlace == true));
+    let interesting = $summaries->keyValues()->filter(kv | $kv.second.resultUpdatableInPlace || $kv.second.resultUpdatableInPlaceIfParameter->isNotEmpty() || ($kv.second.resultElementsUpdatableInPlace == true) || $kv.second->hasContracts());
     let keys = $decision.updatableInPlace->keys()->concatenate($decision.updatableInPlaceIf->keys())->concatenate($interesting->map(kv | $kv.first))->concatenate($elementMarks);
     if($keys->isEmpty(),
         | $root,
@@ -471,7 +509,7 @@ function platform::pure::compiler::updatableInPlace::use(st:State[1], ve:Variabl
           // A use from inside a lambda the variable was not bound in is a capture; one through a lambda that escapes
           // means the value may be read at any later time, so no use of it is ever updatable in place.
           let st1 = $st->captureChain($lambdaId, $b.home, $bid);
-          let u = ^Use(path = $path, binding = $bid, position = $position, released = $released);
+          let u = ^Use(path = $path, binding = $bid, position = $position, released = $released, within = $lambdaId);
           let existing = $st1.usesOf->get($bid);
           ^$st1(uses = $st1.uses->put($path, $u),
                 usesOf = $st1.usesOf->put($bid, ^List<String>(values = if($existing->isEmpty(), | [], | $existing->toOne().values)->concatenate($path))));
@@ -536,14 +574,15 @@ function platform::pure::compiler::updatableInPlace::walkCall(fe:FunctionExpress
         let argPath = $path + '/' + $i->toString();
         let parameter = if($i < $callee.parameters->size(), | $callee.parameters->at($i), | []);
         let kind = $callee->lambdaKind($parameter);
+        let result = $callee->yields($parameter);
         let lambdaOf = {v:ValueSpecification[1] | if($v->instanceOf(AtomicValue) && $v->cast(@AtomicValue).value->isNotEmpty() && $v->cast(@AtomicValue).value->toOne()->instanceOf(LambdaFunction),
                                                      | $v->cast(@AtomicValue).value->toOne()->cast(@LambdaFunction<Any>), | [])};
         let direct = $lambdaOf->eval($arg);
         if($direct->isNotEmpty(),
-            | // A branch of an exclusive-alternatives native (if, match) in a position where its result moves (a let,
+            | // A branch whose result the call returns as it is (if, match) in a position where its result moves (a let,
               // a return) hands that result straight on.
-              let st = $direct->toOne()->walkLambda($argPath, ^Walk(state = $acc.state, scope = $w.scope), $lambdaId, $kind, if($kind == 'ONCE', | $branchResult, | 'OTHER'));
-              ^CallAcc(state = $st, args = $acc.args->concatenate(^Arg(path = $argPath, value = $arg, lambda = $direct, kind = $kind)));,
+              let st = $direct->toOne()->walkLambda($argPath, ^Walk(state = $acc.state, scope = $w.scope), $lambdaId, $kind, if($result, | $branchResult, | 'OTHER'));
+              ^CallAcc(state = $st, args = $acc.args->concatenate(^Arg(path = $argPath, value = $arg, lambda = $direct, kind = $kind, result = $result)));,
             | if($arg->instanceOf(Collection) && $arg->cast(@Collection).values->exists(v | $lambdaOf->eval($v->cast(@ValueSpecification))->isNotEmpty()),
                   | // match's arms: a literal collection of lambdas handed to the native as one parameter.
                     let vals = $arg->cast(@Collection).values->cast(@ValueSpecification);
@@ -552,8 +591,8 @@ function platform::pure::compiler::updatableInPlace::walkCall(fe:FunctionExpress
                         let vPath = $argPath + '/' + $k->toString();
                         let l = $lambdaOf->eval($v);
                         if($l->isNotEmpty(),
-                            | let st = $l->toOne()->walkLambda($vPath, ^Walk(state = $acc2.state, scope = $w.scope), $lambdaId, $kind, if($kind == 'ONCE', | $branchResult, | 'OTHER'));
-                              ^CallAcc(state = $st, args = $acc2.args->concatenate(^Arg(path = $vPath, value = $v, lambda = $l, kind = $kind)));,
+                            | let st = $l->toOne()->walkLambda($vPath, ^Walk(state = $acc2.state, scope = $w.scope), $lambdaId, $kind, if($result, | $branchResult, | 'OTHER'));
+                              ^CallAcc(state = $st, args = $acc2.args->concatenate(^Arg(path = $vPath, value = $v, lambda = $l, kind = $kind, result = $result)));,
                             | let wv = $v->walk($vPath, ^Walk(state = $acc2.state, scope = $w.scope), $lambdaId, 'OTHER', false);
                               ^CallAcc(state = $wv.state, args = $acc2.args->concatenate(^Arg(path = $vPath, value = $v)));
                         );
@@ -844,7 +883,7 @@ function platform::pure::compiler::updatableInPlace::updatability(vs:ValueSpecif
                             | [],
                             | // if / match: updatable in place when every branch ends in a value updatable in place.
                               let branches = $args->toOne().values->filter(a | $a.lambda->isNotEmpty());
-                              if($branches->isEmpty() || $branches->exists(a | $a.kind != 'ONCE'),
+                              if($branches->isEmpty() || $branches->exists(a | !($a.result == true)),
                                   | [],
                                   | let updatabilities = $branches->map(a | $a->branchUpdatability($st, $live, $d));
                                     if($updatabilities->size() != $branches->size(),
@@ -888,6 +927,142 @@ function platform::pure::compiler::updatableInPlace::freshWhenToMany(result:Valu
                     || (($callee->toOne().userResultUpdatableInPlace == true) && ($callee->toOne().userResultOfMultiplicityParameter == true)));,
         a:ValueSpecification[1] | false
     ]);
+}
+
+// What a function written in Pure does with its arguments (the properties of PackageableFunction named as the tags of the
+// profile inPlaceUpdate), proved from its body: what a native declares, a call reads the same way. Mirrors Java's
+// summarizeContracts.
+//
+// A parameter whose value could be changed in place (a collection, a class instance) is NOT KEPT when no lambda that
+// escapes captures it (such a lambda only reads it, yet holds on to it) and every use of it is the receiver of a property
+// read, or an argument its callee does not keep. Then nothing of it comes out (doesNotKeep), or only what those callees
+// let out: its elements (resultMayHoldElementsOf), its field values (resultMayHoldFieldsOf), or its elements handed to
+// the lambda the caller gave (callsLambdaWithElementsOf). Any other use keeps it, or may: returned, moved into a let, put
+// in a collection, given to a callee that says nothing.
+//
+// A function-typed parameter is RUN BEFORE THE CALL RETURNS AND NOT KEPT (callsLambdaRepeatedly) when no lambda that
+// escapes captures it and every use of it is an argument its callee runs that way. It is run AT MOST ONCE
+// (callsLambdaAtMostOnce) when, besides, it is used once at most, by a callee that runs it at most once, and not from
+// inside a lambda that may run again. THE CALL RETURNS WHAT IT RETURNED (passesThroughResultOfLambda) when, besides, that one
+// use hands it to the call the body ends with, whose callee returns its lambda's result.
+function platform::pure::compiler::updatableInPlace::withContracts(s:Summary[1], root:FunctionDefinition<Any>[1], e:Elements[1]):Summary[1]
+{
+    let st = $e.st;
+    let all = if($root->instanceOf(UserDefinedFunction), | $st.order->map(id | $st.bindings->get($id)->toOne())->filter(b | $b.parameter && ($b.home == 0)), | []);
+    let functions = $all->filter(b | $b->functionTyped());
+    // the caller's lambda, when there is one only: which lambda an element is handed to is then not in doubt
+    let lambda = if($functions->size() == 1, | $functions->at(0), | []);
+    let candidates = $all->filter(b | !($st.poisoned->get($b.id) == true));
+    let run = $candidates->filter(b | $b->functionTyped() && $st->usesOfBinding($b.id)->forAll(u | $u->lambdaKindAt($st) != 'ESCAPING'));
+    let once = $run->filter(b | $st->usedAtMostOnce($b))->map(b | $b.name);
+    let resultPath = 'r/' + ($root.expressionSequence->size() - 1)->toString();
+    let returned = $run->filter(b | $once->contains($b.name) && $st->usesOfBinding($b.id)->exists(u | $u->yieldsTheResult($resultPath, $st)))->map(b | $b.name);
+    let outs = $candidates->filter(b | !$b->functionTyped() && annotatable($b.genericType, $b.multiplicity))
+        ->map(b | pair($b.name, ^List<String>(values = $st->usesOfBinding($b.id)->map(u | $u->comesOut($lambda, $e))->removeDuplicates())));
+    let notKept = $outs->filter(o | !$o.second.values->contains('KEPT'));
+    ^$s(doesNotKeep = $notKept->filter(o | $o.second.values->isEmpty())->map(o | $o.first),
+        resultMayHoldElementsOf = $notKept->filter(o | $o.second.values->contains('ELEMENTS'))->map(o | $o.first),
+        resultMayHoldFieldsOf = $notKept->filter(o | $o.second.values->contains('FIELDS'))->map(o | $o.first),
+        callsLambdaWithElementsOf = $notKept->filter(o | $o.second.values->contains('TO_LAMBDA'))->map(o | $o.first),
+        callsLambdaAtMostOnce = $once,
+        callsLambdaRepeatedly = $run->map(b | $b.name)->filter(n | !$once->contains($n)),
+        passesThroughResultOfLambda = $returned);
+}
+
+// The use hands a function value to the call the body ends with, which returns what that function returned.
+function platform::pure::compiler::updatableInPlace::yieldsTheResult(u:Use[1], resultPath:String[1], st:State[1]):Boolean[1]
+{
+    let at = $u->passedAs($st);
+    ($u.path->split('/')->init()->joinStrings('/') == $resultPath) && $at->isNotEmpty()
+        && $at->toOne().callee.invokesOnce->contains($at->toOne().name) && $at->toOne().callee.passesThroughResultOfLambda->contains($at->toOne().name);
+}
+
+function platform::pure::compiler::updatableInPlace::hasContracts(s:Summary[1]):Boolean[1]
+{
+    $s.doesNotKeep->isNotEmpty() || $s.resultMayHoldElementsOf->isNotEmpty() || $s.resultMayHoldFieldsOf->isNotEmpty()
+        || $s.callsLambdaWithElementsOf->isNotEmpty() || $s.callsLambdaAtMostOnce->isNotEmpty() || $s.callsLambdaRepeatedly->isNotEmpty() || $s.passesThroughResultOfLambda->isNotEmpty();
+}
+
+function platform::pure::compiler::updatableInPlace::functionTyped(b:Binding[1]):Boolean[1]
+{
+    let type = if($b.genericType->isEmpty(), | [], | $b.genericType->toOne()->rawType());
+    $type->isNotEmpty() && $type->toOne()->isFunctionType();
+}
+
+// The call a use is an argument of, and the name of the parameter it is passed as.
+Class platform::pure::compiler::updatableInPlace::PassedAs
+{
+    callee : Callee[1];
+    args : Arg[*];
+    name : String[1];
+}
+
+function platform::pure::compiler::updatableInPlace::passedAs(u:Use[1], st:State[1]):PassedAs[0..1]
+{
+    let callPath = $u.path->split('/')->init()->joinStrings('/');
+    let callee = $st.calleeAt->get($callPath);
+    let values = $st.calls->get($callPath)->map(args | $args.values);
+    let index = range(0, $values->size())->filter(i | $values->at($i).path == $u.path)->head();
+    let parameter = $callee->map(c | $index->map(i | $c->calleeParameterAt($i)))->head();
+    if(($u.position != 'ARGUMENT') || $parameter->isEmpty(), | [], | ^PassedAs(callee = $callee->toOne(), args = $values, name = $parameter->toOne().name->toOne()));
+}
+
+// How the callee a function value is handed to at this use runs it: ESCAPING when it does not say, or when the use is
+// not an argument.
+function platform::pure::compiler::updatableInPlace::lambdaKindAt(u:Use[1], st:State[1]):String[1]
+{
+    let at = $u->passedAs($st);
+    if($at->isEmpty(), | 'ESCAPING',
+    | if($at->toOne().callee.invokesOnce->contains($at->toOne().name), | 'ONCE',
+    | if($at->toOne().callee.invokesRepeatedly->contains($at->toOne().name), | 'REPEATED', | 'ESCAPING')));
+}
+
+// The function value, known to be run before the call returns, is used once at most, by a callee that runs it at most
+// once, and not from inside a lambda that may run again.
+function platform::pure::compiler::updatableInPlace::usedAtMostOnce(st:State[1], b:Binding[1]):Boolean[1]
+{
+    let uses = $st->usesOfBinding($b.id);
+    ($uses->size() <= 1) && $uses->forAll(u | ($u->lambdaKindAt($st) == 'ONCE') && $st->evaluatedAtMostOnce($u.within));
+}
+
+function platform::pure::compiler::updatableInPlace::evaluatedAtMostOnce(st:State[1], lambdaId:Integer[1]):Boolean[1]
+{
+    let l = $st.lambdas->get($lambdaId)->toOne();
+    if(($l.kind != 'ROOT') && ($l.kind != 'ONCE'), | false,
+    | if($l.parent->isEmpty(), | true, | $st->evaluatedAtMostOnce($l.parent->toOne())));
+}
+
+// What of the variable comes out of the call at this use, the variable itself not being kept: nothing, or its contents
+// (ELEMENTS: the result may hold its elements; FIELDS: its field values; TO_LAMBDA: its elements are handed to the
+// caller's lambda, and leave no other way); KEPT when the use keeps it, or may.
+function platform::pure::compiler::updatableInPlace::comesOut(u:Use[1], lambda:Binding[0..1], e:Elements[1]):String[*]
+{
+    let at = $u->passedAs($e.st);
+    if($u.position == 'READ', | [],
+    | if($at->isEmpty(), | 'KEPT',
+    | if($at->toOne().callee.doesNotKeep->contains($at->toOne().name), | [],
+    // a contents claim releases the variable itself under the conditions of releases, which the walk applied
+    | if(!$u.released, | 'KEPT', | $at->toOne()->contentsOut($lambda, $e)))));
+}
+
+function platform::pure::compiler::updatableInPlace::contentsOut(at:PassedAs[1], lambda:Binding[0..1], e:Elements[1]):String[*]
+{
+    let fields = if($at.callee.resultMayHoldFieldsOf->contains($at.name), | 'FIELDS', | []);
+    let elements = if($at.callee.resultMayHoldElementsOf->contains($at.name), | 'ELEMENTS', | []);
+    let toLambda = if(!$at.callee.callsLambdaWithElementsOf->contains($at.name), | [],
+        // the lambda is written here: an element leaves through it only if it lets it out, into its result
+        | if($at.args->inlineLambdaArg()->isNotEmpty(), | if($at.args->lambdaOnlyReadsElement($e), | [], | 'ELEMENTS'),
+        // the lambda is a value: the caller's own when it is this function's one function-typed parameter
+        | if($lambda->isNotEmpty() && $at->givenAsLambda($lambda->toOne(), $e.st), | 'TO_LAMBDA', | 'ELEMENTS')));
+    $fields->concatenate($elements)->concatenate($toLambda);
+}
+
+// The lambda the call is given is that parameter, by its variable.
+function platform::pure::compiler::updatableInPlace::givenAsLambda(at:PassedAs[1], parameter:Binding[1], st:State[1]):Boolean[1]
+{
+    let index = range(0, $at.args->size())->filter(i | $at.callee->lambdaKind($at.callee->calleeParameterAt($i)) != 'ESCAPING')->head();
+    let u = $index->map(i | $st.uses->get($at.args->at($i).path));
+    $u->isNotEmpty() && ($u->toOne().binding == $parameter.id);
 }
 
 // The function or lambda's result summary.
@@ -987,7 +1162,7 @@ function platform::pure::compiler::updatableInPlace::letsElementOut(u:Use[1], e:
                       let parameter = if($index->isEmpty(), | [], | $callee->toOne()->calleeParameterAt($index->toOne()));
                       if($parameter->isEmpty(),
                           | true,
-                          | if($callee->toOne().onlyReads->contains($parameter->toOne().name->toOne()),
+                          | if($callee->toOne().doesNotKeep->contains($parameter->toOne().name->toOne()),
                                 | false,
                                 | !$callee->toOne()->givesUpElements($parameter) || !$values->lambdaOnlyReadsElement($e)));
                 );
@@ -1029,7 +1204,7 @@ function platform::pure::compiler::updatableInPlace::elementsUpdatableInPlace(vs
                             | if(!$callee->toOne().freshResult,
                                   | // if / match: every branch ends in such a list.
                                     let branches = $args->toOne().values->filter(a | $a.lambda->isNotEmpty());
-                                    $branches->isNotEmpty() && $branches->forAll(a | ($a.kind == 'ONCE') && $a->branchElementsUpdatableInPlace($e));,
+                                    $branches->isNotEmpty() && $branches->forAll(a | ($a.result == true) && $a->branchElementsUpdatableInPlace($e));,
                                   | $args->toOne().values->nativeElementsUpdatableInPlace($callee->toOne(), $e)))));,
         other:ValueSpecification[1] | false
     ]);
@@ -1092,7 +1267,18 @@ function platform::pure::compiler::updatableInPlace::setSummary(f:FunctionDefini
     let base = if($s.resultUpdatableInPlace,
         | $f->setResultUpdatableInPlace(),
         | if($s.resultUpdatableInPlaceIfParameter->isEmpty(), | $f, | $f->setResultUpdatableInPlaceIfParameter($s.resultUpdatableInPlaceIfParameter->toOne())));
-    if($s.resultElementsUpdatableInPlace == true, | $base->setResultElementsUpdatableInPlace(), | $base);
+    let withElements = if($s.resultElementsUpdatableInPlace == true, | $base->setResultElementsUpdatableInPlace(), | $base);
+    if($s->hasContracts(), | $withElements->setContracts($s), | $withElements);
+}
+
+function platform::pure::compiler::updatableInPlace::setContracts(f:FunctionDefinition<Any>[1], s:Summary[1]):FunctionDefinition<Any>[1]
+{
+    $f->match([
+        udf:UserDefinedFunction<Any>[1] | ^$udf(doesNotKeep = $s.doesNotKeep, resultMayHoldElementsOf = $s.resultMayHoldElementsOf, resultMayHoldFieldsOf = $s.resultMayHoldFieldsOf,
+                                                callsLambdaWithElementsOf = $s.callsLambdaWithElementsOf, callsLambdaAtMostOnce = $s.callsLambdaAtMostOnce, callsLambdaRepeatedly = $s.callsLambdaRepeatedly,
+                                                passesThroughResultOfLambda = $s.passesThroughResultOfLambda),
+        other:FunctionDefinition<Any>[1] | $other
+    ]);
 }
 
 function platform::pure::compiler::updatableInPlace::setResultElementsUpdatableInPlace(f:FunctionDefinition<Any>[1]):FunctionDefinition<Any>[1]
@@ -1175,6 +1361,13 @@ function platform::pure::compiler::updatableInPlace::unknownCallee():Callee[1]
     ^Callee(freshResult = false, singularResult = false, propertyRead = false)
 }
 
+// The call returns, as it is, what the lambda given as this parameter returned: one it runs at most once and says so of.
+// Running a lambda at most once is not enough: the callee may keep what it yields, or return something else.
+function platform::pure::compiler::updatableInPlace::yields(callee:Callee[1], parameter:VariableExpression[0..1]):Boolean[1]
+{
+    $parameter->isNotEmpty() && ($callee->lambdaKind($parameter) == 'ONCE') && $callee.passesThroughResultOfLambda->contains($parameter->toOne().name->toOne());
+}
+
 function platform::pure::compiler::updatableInPlace::lambdaKind(callee:Callee[1], parameter:VariableExpression[0..1]):String[1]
 {
     let name = if($parameter->isEmpty(), | [], | $parameter->toOne().name);
@@ -1188,7 +1381,7 @@ function platform::pure::compiler::updatableInPlace::lambdaKind(callee:Callee[1]
 function platform::pure::compiler::updatableInPlace::releases(callee:Callee[1], index:Integer[1], parameter:VariableExpression[0..1], variableMultiplicity:Multiplicity[0..1]):Boolean[1]
 {
     if($callee.propertyRead, | $index == 0,
-    | if($parameter->isNotEmpty() && $callee.onlyReads->contains($parameter->toOne().name->toOne()), | true,
+    | if($parameter->isNotEmpty() && $callee.doesNotKeep->contains($parameter->toOne().name->toOne()), | true,
       | $parameter->isNotEmpty() && $callee.keepsOnlyContentsOf->contains($parameter->toOne().name->toOne())
           && (($parameter->toOne().multiplicity->isNotEmpty() && singular($parameter->toOne().multiplicity->toOne()))
               || ($variableMultiplicity->isNotEmpty() && toMany($variableMultiplicity->toOne())))));
@@ -1212,7 +1405,9 @@ function platform::pure::compiler::updatableInPlace::lookupCallee(st:State[1], f
                             if($cached->isNotEmpty(),
                                 | ^CalleeResult(state = $st, callee = $cached->toOne()),
                                 | // Only natives are trusted: a user function's body is analysed, never taken on faith.
-                                  let element = if($f->instanceOf(TempCompilerPointer), | $st.context->resolveElement($path->toOne()), | $f->cast(@PackageableElement));
+                                  // as the context holds it: a native of this compilation was given its claims there
+                                  let resolved = $st.context->resolveElement($path->toOne());
+                                  let element = if($resolved->isEmpty() && !$f->instanceOf(TempCompilerPointer), | $f->cast(@PackageableElement), | $resolved);
                                   let callee = if($element->isNotEmpty() && $element->toOne()->instanceOf(NativeFunction) && !$element->toOne()->instanceOf(TempCompilerPointer),
                                       | $element->toOne()->cast(@NativeFunction<Any>)->readCallee(),
                                       | unknownCallee());
@@ -1237,7 +1432,8 @@ function platform::pure::compiler::updatableInPlace::userCallee(st:State[1], pat
           let parameters = $fn->functionParameters();
           let p = $fn.resultUpdatableInPlaceIfParameter;
           let index = if($p->isEmpty(), | [], | range($parameters->size())->filter(i | $parameters->at($i).name == $p->toOne())->head());
-          ^Callee(parameters = $parameters, freshResult = false, singularResult = false, propertyRead = false,
+          let read = $fn->contracts($parameters, false, false);
+          ^$read(
                   userResultUpdatableInPlace = $fn.resultUpdatableInPlace == true, userResultParameter = $index, userResultElementsUpdatableInPlace = $fn.resultElementsUpdatableInPlace == true,
                   userResultOfMultiplicityParameter = !($fn.returnMultiplicity->isNotEmpty() && $fn.returnMultiplicity->toOne()->instanceOf(ConcreteMultiplicity)));
     );
@@ -1252,17 +1448,25 @@ function platform::pure::compiler::updatableInPlace::functionPath(f:Function<Any
 function platform::pure::compiler::updatableInPlace::readCallee(nf:NativeFunction<Any>[1]):Callee[1]
 {
     let stereotypes = $nf->inPlaceUpdateStereotypes();
-    let tags = $nf->inPlaceUpdateTags();
+    $nf->contracts($nf.parameters->cast(@VariableExpression), $stereotypes->contains('NewInstanceResult') || $stereotypes->contains('NewCollectionResult'), singular($nf.returnMultiplicity));
+}
+
+// What a function does with its arguments, read off its properties: declared by a native and copied there, proved for a
+// function written in Pure.
+function platform::pure::compiler::updatableInPlace::contracts(f:PackageableFunction<Any>[1], parameters:VariableExpression[*], freshResult:Boolean[1], singularResult:Boolean[1]):Callee[1]
+{
     ^Callee(
-        parameters = $nf.parameters->cast(@VariableExpression),
-        freshResult = $stereotypes->contains('NewInstanceResult') || $stereotypes->contains('NewCollectionResult'),
-        singularResult = singular($nf.returnMultiplicity),
-        onlyReads = $tags->filter(t | $t.first == 'onlyReads')->map(t | $t.second),
-        keepsOnlyContentsOf = $tags->filter(t | $t.first->isContentsTag())->map(t | $t.second),
-        invokesOnce = $tags->filter(t | $t.first == 'callsLambdaAtMostOnce')->map(t | $t.second),
-        invokesRepeatedly = $tags->filter(t | $t.first == 'callsLambdaRepeatedly')->map(t | $t.second),
-        resultMayHoldElementsOf = $tags->filter(t | $t.first == 'resultMayHoldElementsOf')->map(t | $t.second),
-        callsLambdaWithElementsOf = $tags->filter(t | $t.first == 'callsLambdaWithElementsOf')->map(t | $t.second),
+        parameters = $parameters,
+        freshResult = $freshResult,
+        singularResult = $singularResult,
+        doesNotKeep = $f.doesNotKeep,
+        keepsOnlyContentsOf = $f.resultMayHoldElementsOf->concatenate($f.resultMayHoldFieldsOf)->concatenate($f.callsLambdaWithElementsOf),
+        invokesOnce = $f.callsLambdaAtMostOnce,
+        invokesRepeatedly = $f.callsLambdaRepeatedly,
+        resultMayHoldElementsOf = $f.resultMayHoldElementsOf,
+        resultMayHoldFieldsOf = $f.resultMayHoldFieldsOf,
+        callsLambdaWithElementsOf = $f.callsLambdaWithElementsOf,
+        passesThroughResultOfLambda = $f.passesThroughResultOfLambda,
         propertyRead = false
     );
 }
@@ -1368,10 +1572,10 @@ function platform::pure::compiler::validateInPlaceUpdateAnnotations(context:Comp
                     let instanceError = if($stereotypes->contains('NewInstanceResult') && !(singular($nf.returnMultiplicity) && canBeMutable($nf.returnGenericType, $nf.returnMultiplicity)),
                         | 'NewInstanceResult on \'' + $path + '\': its result is not a single class instance' + $si,
                         | []->cast(@String));
-                    // Only read contradicts any claim that something of the argument comes out.
-                    let contradictionErrors = $tags->filter(t | $t.first == 'onlyReads')->map(t | $t.second)->removeDuplicates()->map(name |
+                    // Not kept contradicts any claim that something of the argument comes out.
+                    let contradictionErrors = $tags->filter(t | $t.first == 'doesNotKeep')->map(t | $t.second)->removeDuplicates()->map(name |
                         $tags->filter(o | $o.first->isContentsTag() && ($o.second == $name))->map(o | $o.first)->removeDuplicates()->sort()->map(other |
-                            'Updatability tag \'onlyReads\' on \'' + $path + '\' names \'' + $name + '\', which \'' + $other + '\' says comes out of the call' + $si));
+                            'Updatability tag \'doesNotKeep\' on \'' + $path + '\' names \'' + $name + '\', which \'' + $other + '\' says comes out of the call' + $si));
                     let parameters = $nf.parameters->cast(@VariableExpression);
                     let tagErrors = $tags->map(t | $t.first)->removeDuplicates()->sort()->map(tagName |
                         $tags->filter(t | $t.first == $tagName)->map(t | $t.second)->removeDuplicates()
@@ -1394,7 +1598,7 @@ function platform::pure::compiler::updatableInPlace::inPlaceUpdateTagError(tagNa
     let parameter = $parameters->filter(p | $p.name == $name)->head();
     if($parameter->isEmpty(),
         | 'Updatability tag \'' + $tagName + '\' on \'' + $path + '\' names \'' + $name + '\', which is not one of its parameters' + $si,
-        | if(['callsLambdaRepeatedly', 'callsLambdaAtMostOnce']->contains($tagName) && !$parameter->toOne()->isFunctionTyped(),
+        | if(['callsLambdaRepeatedly', 'callsLambdaAtMostOnce', 'passesThroughResultOfLambda']->contains($tagName) && !$parameter->toOne()->isFunctionTyped(),
               | 'Updatability tag \'' + $tagName + '\' on \'' + $path + '\' names \'' + $name + '\', which is not a function parameter' + $si,
               | []->cast(@String)));
 }

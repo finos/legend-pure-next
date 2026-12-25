@@ -273,7 +273,7 @@ _NODE_TESTS = {
     args = [report or "javascript/%s/none.json" % name, "$(rootpath :%s_script)" % name] + (["--report", "{report}"] if report else []),
     data = [":%s_script" % name] + (["//tools/bazel:chrome"] if name == "ide" else []),
     env = {"CHROME_PATH": "$(rootpath //tools/bazel:chrome)"} if name == "ide" else {},
-    tags = tags + ["kind:js", "job:translations/javascript"],
+    tags = tags + ["kind:js", "job:javascript"],
 ) for name, (_, report, tags) in _NODE_TESTS.items()]
 
 # The Monaco editor the web IDE loads from build/vs: the min/vs directory of its package.
@@ -308,7 +308,7 @@ target_genrule(
             --function "platform::extensions::language::javascript::translation::gallery::renderGallery_String_1__String_1_" \\
             --args platform::pure::functions > $@
     """ % " ".join(["--pdb $(rootpath %s)" % pdb for pdb in _GALLERY_PDBS]),
-    tags = ["job:translations"],
+    tags = ["job:specification"],
     tools = [":pure-js"],
     visibility = ["//visibility:public"],
 )
@@ -339,7 +339,7 @@ copy_to_directory(
         "shared/*-tests.pdb",
     ],
     root_paths = [],
-    tags = ["job:translations"],
+    tags = ["job:specification"],
 )
 
 # The browser IDE, served locally: bazel run //platforms/javascript:serve [-- <port>].

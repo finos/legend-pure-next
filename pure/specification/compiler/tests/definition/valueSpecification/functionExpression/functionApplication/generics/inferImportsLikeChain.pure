@@ -110,6 +110,7 @@ class test::factory::TestClass extends Any  ~Class<test::factory::TestClass>  @4
   property annotations :test::factory::TestType[*]  ~Property<test::factory::TestClass, test::factory::TestType|*>
 
 function test::factory::qualifiedName_TestType_1__String_1_(t:test::factory::TestType[1]):@String@[1]  ~UserDefinedFunction<{test::factory::TestType[1]->@String@[1]}>
+  doesNotKeep t
   FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @59:5-59:25
     FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @59:5-59:15
       DotApplication test::factory::TestType.pkg :#String##[1]#  ~@DotApplication@  @59:5-59:8
@@ -120,6 +121,7 @@ function test::factory::qualifiedName_TestType_1__String_1_(t:test::factory::Tes
 
 function test::factory::collectAnnotationTypes_TestClass_1__TestType_MANY_(c:test::factory::TestClass[1]):test::factory::TestType[*]  ~UserDefinedFunction<{test::factory::TestClass[1]->test::factory::TestType[*]}>
   resultUpdatableInPlace
+  doesNotKeep c
   ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:17-64:131
     typeParam T -> #test::factory::TestType#
     ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:17-64:131
@@ -155,6 +157,7 @@ function test::factory::collectAnnotationTypes_TestClass_1__TestType_MANY_(c:tes
 
 function test::factory::collectStructuralTypes_TestClass_1__TestType_MANY_(c:test::factory::TestClass[1]):test::factory::TestType[*]  ~UserDefinedFunction<{test::factory::TestClass[1]->test::factory::TestType[*]}>
   resultUpdatableInPlace
+  doesNotKeep c
   ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
     typeParam T -> #test::factory::TestType#
     ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
@@ -219,6 +222,7 @@ function test::factory::collectStructuralTypes_TestClass_1__TestType_MANY_(c:tes
 
 function test::factory::inferImportsLike_TestClass_1__String_MANY_(c:test::factory::TestClass[1]):@String@[*]  ~UserDefinedFunction<{test::factory::TestClass[1]->@String@[*]}>
   resultUpdatableInPlace
+  doesNotKeep c
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::factory::TestType##[*]#  ~@FunctionInvocation@  @74:3-74:51
     typeParam T -> #test::factory::TestType#
     mulParam m -> #[*]#

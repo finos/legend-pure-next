@@ -340,15 +340,8 @@ def _runs_javascript_free(owner):
     those of the JavaScript translator, which run the JavaScript they translate."""
     return "javascript-translation" not in _closure([owner])
 
-# The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'), as the jobs ran
-# them before Bazel. A manual suite has none: tools/bazel/check-job-coverage.sh checks every other test has one.
-_TRUFFLE_JOBS = {
-    "compiler/compiler": "truffle",
-    "compiler/printer-compiled": "printer-compiled",
-    "compiler/pdb": "pdb-golden",
-    "core/printer-protocol": "printer-protocol",
-}
-
+# The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'). A manual suite has
+# none: tools/bazel/check-job-coverage.sh checks every other test has one.
 _MODULES_DIR = "pure/modules/"
 
 def job_of(host, variant, owner, suite):
@@ -358,9 +351,8 @@ def job_of(host, variant, owner, suite):
     # A module under pure/modules: its own job in the matrix of its platform (modules-<platform>/<module>).
     if host in ["truffle", "java", "javascript"] and MODULES[owner]["dir"].startswith(_MODULES_DIR):
         return "modules-%s/%s" % (host, MODULES[owner]["dir"][len(_MODULES_DIR):].strip("/").replace("/", "-"))
-    if host == "truffle":
-        return _TRUFFLE_JOBS.get("%s/%s" % (owner, suite), "truffle-specifications")
-    return "translations/" + host
+    # Every other suite is the specification on its platform (job specification-<platform>).
+    return "specification/" + host
 
 # What a runner tests, which names its test ('test_<kind>') and tags it ('kind:<kind>'), so that a kind runs on every host:
 # bazel test --test_tag_filters=kind:pct //...
@@ -545,6 +537,9 @@ _CHECKED = [module for module in sorted(MODULES.keys()) if module != "core"]
 
 _TRUFFLE_BUILT = [module for module in _CHECKED if module not in _BOOTSTRAP_BUILT]
 
+# The checked modules of the specification itself.
+_SPECIFICATION = [module for module in _CHECKED if MODULES[module]["dir"].startswith("pure/specification/")]
+
 def _pdb_files(module):
     """The PDBs a module compiles to: {file: the label of the one built by the build}."""
     mode = MODULES[module]["testsMode"]
@@ -624,13 +619,14 @@ _CHAINS = {
         "compiler": {"tool": "bootstrap", "prelude": False},
         "compiles": [module for module in _TRUFFLE_BUILT if module not in _NOT_JAVA_COMPILED],
     },
-    # The compiler written in Pure, run by the bootstrap.
+    # The compiler written in Pure, run by the bootstrap: interpreted, so on the specification only. A module, an
+    # extension or the legacy layer is compiled again and compared on every platform, by the same compiler.
     "bootstrap/test/pure": {
         "host": "bootstrap",
         "variants": ["selfhost"],
         "compiler": {"tool": "bootstrap", "command": "compile-via-pure", "parser_mappings": False, "tags": ["bootstrap"]},
-        "compiles": _CHECKED,
-        "checks": _CHECKED,
+        "compiles": _SPECIFICATION,
+        "checks": _SPECIFICATION,
     },
     "platforms/truffle/test/jit": {
         "host": "truffle",

@@ -32,13 +32,23 @@ import platform::pure::functions::binary::*;
 
 Class platform::pure::pdb::fbb::Builder
 {
-   // Buffer, built back-to-front: its first byte is the FRONT (newest byte). The final FlatBuffer is exactly its
-   // bytes (root uoffset lands at index 0 after finish).
+   // The buffer, built back-to-front, in three parts, front to back: `fresh` (what the last few prepends added),
+   // `recent`, and `bytes` (the bulk). Its first byte is the FRONT (newest byte); the final FlatBuffer is exactly
+   // the three in that order (root uoffset lands at index 0 after finish).
    //
    // `prepend` is the choke point every scalar, offset, pad byte, vtable and string goes through, so a buffer that
    // is ONE Binary makes a write quadratic on a host whose binaryConcat copies — that exhausted a 30GB heap on an
-   // 8.4MB compiler.pdb. See Buffer.
-   buffer      : platform::pure::pdb::fbb::Buffer[1];
+   // 8.4MB compiler.pdb. A prepend extends `fresh`, which is small; `fresh` goes in front of `recent` when it
+   // reaches freshLimit, and `recent` in front of `bytes` when it reaches recentLimit (spilled). So the bulk is
+   // copied once per recentLimit bytes written and not once per value, on any host: where binaryConcat copies
+   // (Java, JavaScript) an archive of n bytes costs n * n / recentLimit byte copies instead of n * n / 8, and where
+   // it claims reserve in place (Truffle PrependByteSequence) a prepend stays O(added bytes).
+   //
+   // The three parts are the builder's own fields, not an object it holds: a write then copies the builder alone,
+   // where it copied the builder and that object.
+   fresh       : Binary[1];
+   recent      : Binary[1];
+   bytes       : Binary[1];
    // Bytes prepended so far, so the write cursor never has to measure the
    // buffer. `offset` is read at least once per field written.
    written     : Integer[1];
@@ -75,19 +85,6 @@ Class platform::pure::pdb::fbb::BuilderAndOffset
    offset  : Integer[1];
 }
 
-// The buffer in three parts, front to back: `fresh` (what the last few prepends added), `recent`, and `bytes`
-// (the bulk). A prepend extends `fresh`, which is small; `fresh` goes in front of `recent` when it reaches
-// freshLimit, and `recent` in front of `bytes` when it reaches recentLimit. So the bulk is copied once per
-// recentLimit bytes written and not once per value, on any host: where binaryConcat copies (Java, JavaScript) an
-// archive of n bytes costs n * n / recentLimit byte copies instead of n * n / 8, and where it claims reserve in
-// place (Truffle PrependByteSequence) a prepend stays O(added bytes).
-Class platform::pure::pdb::fbb::Buffer
-{
-   fresh  : Binary[1];
-   recent : Binary[1];
-   bytes  : Binary[1];
-}
-
 function platform::pure::pdb::fbb::freshLimit():Integer[1]
 {
    512;
@@ -98,34 +95,31 @@ function platform::pure::pdb::fbb::recentLimit():Integer[1]
    131072;
 }
 
-// `buffer` with `newBytes` in front.
-function platform::pure::pdb::fbb::prepended(buffer:platform::pure::pdb::fbb::Buffer[1], newBytes:Binary[1]):platform::pure::pdb::fbb::Buffer[1]
+// `b` once its fresh part is full: it joins `recent`, which joins the bulk when full in turn.
+function platform::pure::pdb::fbb::spilled(b:platform::pure::pdb::fbb::Builder[1]):platform::pure::pdb::fbb::Builder[1]
 {
-   let fresh = [$newBytes, $buffer.fresh]->binaryConcat();
-   if($fresh->binarySize() < platform::pure::pdb::fbb::freshLimit(),
-      | ^$buffer(fresh = $fresh),
-      | $buffer->platform::pure::pdb::fbb::withFreshSpilled($fresh));
+   let recent = [$b.fresh, $b.recent]->binaryConcat();
+   if($recent->binarySize() < platform::pure::pdb::fbb::recentLimit(),
+      | ^$b(fresh = 0x, recent = $recent),
+      | ^$b(fresh = 0x, recent = 0x, bytes = [$recent, $b.bytes]->binaryConcat()));
 }
 
-// `buffer` once its fresh part, now `fresh`, is full: it joins `recent`, which joins the bulk when full in turn.
-function platform::pure::pdb::fbb::withFreshSpilled(buffer:platform::pure::pdb::fbb::Buffer[1], fresh:Binary[1]):platform::pure::pdb::fbb::Buffer[1]
+// `b`, just written to, with its fresh part spilled when full.
+function platform::pure::pdb::fbb::spilledWhenFull(b:platform::pure::pdb::fbb::Builder[1]):platform::pure::pdb::fbb::Builder[1]
 {
-   let recent = [$fresh, $buffer.recent]->binaryConcat();
-   if($recent->binarySize() < platform::pure::pdb::fbb::recentLimit(),
-      | ^platform::pure::pdb::fbb::Buffer(fresh = 0x, recent = $recent, bytes = $buffer.bytes),
-      | ^platform::pure::pdb::fbb::Buffer(fresh = 0x, recent = 0x, bytes = [$recent, $buffer.bytes]->binaryConcat()));
+   if($b.fresh->binarySize() < platform::pure::pdb::fbb::freshLimit(), |$b, |$b->platform::pure::pdb::fbb::spilled());
 }
 
 function platform::pure::pdb::fbb::newBuilder():platform::pure::pdb::fbb::Builder[1]
 {
-   ^platform::pure::pdb::fbb::Builder(buffer = ^platform::pure::pdb::fbb::Buffer(fresh = 0x, recent = 0x, bytes = 0x), written = 0, minalign = 1, vtable = [], objectStart = 0, strings = newMap([]->cast(@Pair<String, Integer>)), vtables = []);
+   ^platform::pure::pdb::fbb::Builder(fresh = 0x, recent = 0x, bytes = 0x, written = 0, minalign = 1, vtable = [], objectStart = 0, strings = newMap([]->cast(@Pair<String, Integer>)), vtables = []);
 }
 
 // Prepend raw bytes to the FRONT (== the mutable builder's decreasing `space`).
 // `newBytes` are given in final memory order (front-most first).
 function platform::pure::pdb::fbb::prepend(b:platform::pure::pdb::fbb::Builder[1], newBytes:Binary[1]):platform::pure::pdb::fbb::Builder[1]
 {
-   ^$b(buffer = $b.buffer->platform::pure::pdb::fbb::prepended($newBytes), written = $b.written + $newBytes->binarySize());
+   ^$b(fresh = [$newBytes, $b.fresh]->binaryConcat(), written = $b.written + $newBytes->binarySize())->platform::pure::pdb::fbb::spilledWhenFull();
 }
 
 function platform::pure::pdb::fbb::pad(b:platform::pure::pdb::fbb::Builder[1], n:Integer[1]):platform::pure::pdb::fbb::Builder[1]
@@ -149,9 +143,9 @@ function platform::pure::pdb::fbb::prep(b:platform::pure::pdb::fbb::Builder[1], 
 function platform::pure::pdb::fbb::prependAligned(b:platform::pure::pdb::fbb::Builder[1], size:Integer[1], bytes:Binary[1]):platform::pure::pdb::fbb::Builder[1]
 {
    let padded = $b->platform::pure::pdb::fbb::alignedBytes($size, $bytes);
-   ^$b(buffer = $b.buffer->platform::pure::pdb::fbb::prepended($padded),
+   ^$b(fresh = [$padded, $b.fresh]->binaryConcat(),
        written = $b.written + $padded->binarySize(),
-       minalign = if($size > $b.minalign, |$size, |$b.minalign));
+       minalign = if($size > $b.minalign, |$size, |$b.minalign))->platform::pure::pdb::fbb::spilledWhenFull();
 }
 
 // prependAligned and the vtable entry recording the new position as the field's slot, as ONE builder copy. Copying the builder is most of the cost of a write, and fields are most of the writes.
@@ -159,10 +153,10 @@ function platform::pure::pdb::fbb::prependField(b:platform::pure::pdb::fbb::Buil
 {
    let padded = $b->platform::pure::pdb::fbb::alignedBytes($size, $bytes);
    let written = $b.written + $padded->binarySize();
-   ^$b(buffer = $b.buffer->platform::pure::pdb::fbb::prepended($padded),
+   ^$b(fresh = [$padded, $b.fresh]->binaryConcat(),
        written = $written,
        minalign = if($size > $b.minalign, |$size, |$b.minalign),
-       vtable = platform::pure::pdb::fbb::setAt($b.vtable, $voff, $written));
+       vtable = platform::pure::pdb::fbb::setAt($b.vtable, $voff, $written))->platform::pure::pdb::fbb::spilledWhenFull();
 }
 
 // `bytes` followed by the padding that puts a `size`-aligned value on a `size` boundary once prepended.
@@ -329,5 +323,5 @@ function platform::pure::pdb::fbb::endObject(b:platform::pure::pdb::fbb::Builder
 
 function platform::pure::pdb::fbb::result(b:platform::pure::pdb::fbb::Builder[1]):Binary[1]
 {
-   [$b.buffer.fresh, $b.buffer.recent, $b.buffer.bytes]->binaryConcat();
+   [$b.fresh, $b.recent, $b.bytes]->binaryConcat();
 }

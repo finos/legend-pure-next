@@ -19,7 +19,8 @@ native function
     <<PCT.function>>
     {
         doc.doc='',
-        inPlaceUpdate.callsLambdaAtMostOnce='valid,invalid'
+        inPlaceUpdate.callsLambdaAtMostOnce='valid,invalid',
+        inPlaceUpdate.passesThroughResultOfLambda='valid,invalid'
     }
     platform::pure::functions::lang::if<T|m>(test:Boolean[1], valid:Function<{->T[m]}>[1], invalid:Function<{->T[m]}>[1]):T[m];
 

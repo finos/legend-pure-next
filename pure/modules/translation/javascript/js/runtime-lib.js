@@ -1512,9 +1512,20 @@ function __classTest(Cls, test) {
   Object.defineProperty(Cls, Symbol.hasInstance, { value: test });
 }
 function __isA(v, path) {
-  if (v !== null && typeof v === "object" && v.__purePath === void 0) {
+  if (v !== null && typeof v === "object") {
+    if (v.__purePath !== void 0) {
+      if (path === "platform::pure::metamodel::type::Any") return true;
+      if (__metadataInstanceOf(v.__purePath, path)) return true;
+      // A dynamically compiled element carries a __purePath the boot registry
+      // does not know; fall back to the classifier it carries itself.
+      const cgt = v.classifierGenericType && v.classifierGenericType.type;
+      const cgtPath = cgt && (cgt.__purePath !== void 0 ? cgt.__purePath : cgt.path);
+      return typeof cgtPath === "string" && __metadataSubtypeOf(cgtPath, path);
+    }
     const is = v.constructor?.__pureIs;
-    if (is !== void 0) return is.has(path);
+    // An own classifierGenericType overrides what the class says (a generic
+    // value may carry a more specific classifier than its JS constructor).
+    if (is !== void 0 && !Object.prototype.hasOwnProperty.call(v, "classifierGenericType")) return is.has(path);
   }
   return __matchType(v, path, 1, 1);
 }
@@ -1691,7 +1702,9 @@ function __pvForEach(v, f) {
 const __pmObjectIds = new WeakMap();
 let __pmNextObjectId = 1;
 function __pmStringHash(s) {
-  return Array.prototype.reduce.call(s, (h, c, i) => (Math.imul(h, 31) + s.charCodeAt(i)) | 0, 0);
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  return h;
 }
 function __pmHash(k) {
   switch (typeof k) {

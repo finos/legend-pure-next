@@ -71,7 +71,7 @@ java_library(
 # The tests run from the repository root: the root of their runfiles.
 junit5_test(
     name = "junit",
-    tags = ["job:translations/java"],
+    tags = ["job:java"],
     srcs = glob(["src/test/java/**/*.java"]),
     data = [
         "//platforms/java:runtime_data",

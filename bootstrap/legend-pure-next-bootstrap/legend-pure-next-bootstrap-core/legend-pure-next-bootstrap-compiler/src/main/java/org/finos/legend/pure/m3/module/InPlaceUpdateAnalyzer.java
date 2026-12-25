@@ -90,6 +90,23 @@ public final class InPlaceUpdateAnalyzer
                                 Map<String, ? extends java.util.Collection<String>> referencedBy)
     {
         Natives natives = new Natives(resolveElement);
+        // A native's claims, from what its author declared to where a call reads them (the properties of
+        // PackageableFunction named as the tags): the one place a call looks, whether the function is native or
+        // written in Pure.
+        for (PackageableElement element : elements)
+        {
+            if (element instanceof NativeFunction nf)
+            {
+                Map<String, Set<String>> tags = inPlaceUpdateTags(nf);
+                declared(nf, tags, "doesNotKeep", nf::_doesNotKeep);
+                declared(nf, tags, "resultMayHoldElementsOf", nf::_resultMayHoldElementsOf);
+                declared(nf, tags, "resultMayHoldFieldsOf", nf::_resultMayHoldFieldsOf);
+                declared(nf, tags, "callsLambdaWithElementsOf", nf::_callsLambdaWithElementsOf);
+                declared(nf, tags, "callsLambdaAtMostOnce", nf::_callsLambdaAtMostOnce);
+                declared(nf, tags, "callsLambdaRepeatedly", nf::_callsLambdaRepeatedly);
+                declared(nf, tags, "passesThroughResultOfLambda", nf::_passesThroughResultOfLambda);
+            }
+        }
         // User functions first, callees before callers, so a call reads its callee's summary; within a recursive
         // group none is known yet, so calls between its members are treated as unknown, whatever the order.
         Map<String, UserDefinedFunction> functions = new java.util.TreeMap<>();
@@ -129,6 +146,17 @@ public final class InPlaceUpdateAnalyzer
             {
                 pt._constraints().forEach(c -> analyzeConstraint(c, natives));
             }
+        }
+    }
+
+    /** The parameters a native names under {@code tag}, in the order it declares them, set as its property of that name. */
+    private static void declared(NativeFunction nf, Map<String, Set<String>> tags, String tag, java.util.function.Consumer<org.eclipse.collections.api.list.MutableList<String>> set)
+    {
+        Set<String> names = tags.getOrDefault(tag, Set.of());
+        org.eclipse.collections.api.list.MutableList<String> ordered = org.eclipse.collections.impl.factory.Lists.mutable.withAll(nf._parameters()).collect(VariableExpression::_name).select(names::contains);
+        if (ordered.notEmpty())
+        {
+            set.accept(ordered);
         }
     }
 
@@ -354,12 +382,15 @@ public final class InPlaceUpdateAnalyzer
         final Binding binding;
         final Position position;
         final boolean released;
+        /** The lambda the use is written in. */
+        final LambdaScope within;
         boolean last;
         boolean updatableInPlace;
         Binding updatableInPlaceIf;
 
-        Use(VariableExpression expression, Binding binding, Position position, boolean released)
+        Use(VariableExpression expression, Binding binding, Position position, boolean released, LambdaScope within)
         {
+            this.within = within;
             this.expression = expression;
             this.binding = binding;
             this.position = position;
@@ -367,8 +398,8 @@ public final class InPlaceUpdateAnalyzer
         }
     }
 
-    /** One argument of a call, as the analysis sees it. */
-    record Argument(ValueSpecification value, LambdaFunction lambda, LambdaKind kind)
+    /** One argument of a call, as the analysis sees it; {@code result}: a lambda whose result the call returns as it is. */
+    record Argument(ValueSpecification value, LambdaFunction lambda, LambdaKind kind, boolean result)
     {
     }
 
@@ -454,6 +485,7 @@ public final class InPlaceUpdateAnalyzer
                 summarize(e.getKey());
             }
             summarize(root);
+            summarizeContracts(root, rootScope);
             decideElements(root);
             // A lambda's open variables are captures, not uses, but the compiler records them with the very objects
             // of the uses: give each lambda its own unmarked copy of a use marked updatable in place.
@@ -548,7 +580,7 @@ public final class InPlaceUpdateAnalyzer
                     b.poisoned = true;
                 }
             }
-            Use u = new Use(ve, b, position, released);
+            Use u = new Use(ve, b, position, released, scope.lambda);
             b.uses.add(u);
             uses.put(ve, u);
         }
@@ -594,10 +626,10 @@ public final class InPlaceUpdateAnalyzer
                 LambdaKind kind = callee.lambdaKind(parameter);
                 if (arg instanceof AtomicValue av && av._value() instanceof LambdaFunction lambda)
                 {
-                    classified.add(new Argument(arg, lambda, kind));
-                    // A branch of an exclusive-alternatives native (if, match) in a position where its result moves
-                    // (a let, a return) hands that result straight on.
-                    Position branchResult = kind == LambdaKind.ONCE && (position == Position.MOVE || position == Position.RETURN) ? position : Position.OTHER;
+                    classified.add(new Argument(arg, lambda, kind, callee.yields(parameter)));
+                    // A branch whose result the call returns as it is (if, match) in a position where its result
+                    // moves (a let, a return) hands that result straight on.
+                    Position branchResult = callee.yields(parameter) && (position == Position.MOVE || position == Position.RETURN) ? position : Position.OTHER;
                     walkLambda(lambda, scope, kind, branchResult);
                 }
                 else if (arg instanceof Collection col && col._values().anySatisfy(v -> v instanceof AtomicValue a && a._value() instanceof LambdaFunction))
@@ -607,20 +639,20 @@ public final class InPlaceUpdateAnalyzer
                     {
                         if (v instanceof AtomicValue a && a._value() instanceof LambdaFunction lambda)
                         {
-                            classified.add(new Argument(v, lambda, kind));
-                            Position branchResult = kind == LambdaKind.ONCE && (position == Position.MOVE || position == Position.RETURN) ? position : Position.OTHER;
+                            classified.add(new Argument(v, lambda, kind, callee.yields(parameter)));
+                            Position branchResult = callee.yields(parameter) && (position == Position.MOVE || position == Position.RETURN) ? position : Position.OTHER;
                             walkLambda(lambda, scope, kind, branchResult);
                         }
                         else
                         {
-                            classified.add(new Argument(v, null, null));
+                            classified.add(new Argument(v, null, null, false));
                             walk(v, scope, Position.OTHER, false);
                         }
                     }
                 }
                 else
                 {
-                    classified.add(new Argument(arg, null, null));
+                    classified.add(new Argument(arg, null, null, false));
                     if (read && i == 0)
                     {
                         if (arg instanceof VariableExpression ve)
@@ -987,7 +1019,7 @@ public final class InPlaceUpdateAnalyzer
                 {
                     if (a.lambda() != null)
                     {
-                        if (a.kind() != LambdaKind.ONCE)
+                        if (!a.result())
                         {
                             return Updatability.NEVER;
                         }
@@ -1086,7 +1118,7 @@ public final class InPlaceUpdateAnalyzer
             {
                 return true;
             }
-            if (callee.onlyReads.contains(parameter._name()))
+            if (callee.doesNotKeep.contains(parameter._name()))
             {
                 return false;
             }
@@ -1142,7 +1174,7 @@ public final class InPlaceUpdateAnalyzer
             {
                 // if / match: every branch ends in such a list.
                 List<Argument> branches = args.stream().filter(a -> a.lambda() != null).toList();
-                return !branches.isEmpty() && branches.stream().allMatch(a -> a.kind() == LambdaKind.ONCE && last(a.lambda()) != null && elementsUpdatableInPlace(last(a.lambda())));
+                return !branches.isEmpty() && branches.stream().allMatch(a -> a.result() && last(a.lambda()) != null && elementsUpdatableInPlace(last(a.lambda())));
             }
             LambdaFunction lambda = inlineLambda(fe);
             boolean source = false;
@@ -1184,6 +1216,257 @@ public final class InPlaceUpdateAnalyzer
                 }
             }
             return source;
+        }
+
+        /** What of an argument may come out of a call, when the argument itself does not. */
+        enum Out
+        {
+            /** The result may be, or may contain, its elements. */
+            ELEMENTS,
+            /** The result may hold its field values. */
+            FIELDS,
+            /** Its elements are handed to the caller's lambda, and leave no other way. */
+            TO_LAMBDA
+        }
+
+        /**
+         * What a function written in Pure does with its arguments (the properties of PackageableFunction named as the
+         * tags of the profile inPlaceUpdate), proved from its body: what a native declares, a call reads the same way.
+         * <p>
+         * A parameter whose value could be changed in place (a collection, a class instance) is NOT KEPT when no
+         * lambda that escapes captures it (such a lambda only reads it, yet holds on to it) and every use of it is the
+         * receiver of a property read, or an argument its callee does not keep. Then nothing of it comes out
+         * (doesNotKeep), or only what those callees let out: its elements (resultMayHoldElementsOf), its field
+         * values (resultMayHoldFieldsOf), or its elements handed to the lambda the caller gave
+         * (callsLambdaWithElementsOf). Any other use keeps it, or may: returned, moved into a let, put in a
+         * collection, given to a callee that says nothing.
+         * <p>
+         * A function-typed parameter is RUN BEFORE THE CALL RETURNS AND NOT KEPT (callsLambdaRepeatedly) when no lambda
+         * that escapes captures it and every use of it is an argument its callee runs that way. It is run AT MOST ONCE
+         * (callsLambdaAtMostOnce) when, besides, it is used once at most, by a callee that runs it at most once, and
+         * not from inside a lambda that may run again. THE CALL RETURNS WHAT IT RETURNED (passesThroughResultOfLambda) when,
+         * besides, that one use hands it to the call the body ends with, whose callee returns its lambda's result.
+         */
+        private void summarizeContracts(FunctionDefinition root, LambdaScope rootScope)
+        {
+            if (!(root instanceof UserDefinedFunction fn))
+            {
+                return;
+            }
+            List<Binding> lambdas = rootScope.parameters.stream().filter(Body::functionTyped).toList();
+            // the caller's lambda, when there is one only: which lambda an element is handed to is then not in doubt
+            Binding lambda = lambdas.size() == 1 ? lambdas.get(0) : null;
+            org.eclipse.collections.api.list.MutableList<String> doesNotKeep = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            org.eclipse.collections.api.list.MutableList<String> elements = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            org.eclipse.collections.api.list.MutableList<String> fields = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            org.eclipse.collections.api.list.MutableList<String> toLambda = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            org.eclipse.collections.api.list.MutableList<String> repeatedly = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            org.eclipse.collections.api.list.MutableList<String> atMostOnce = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            org.eclipse.collections.api.list.MutableList<String> returned = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+            ValueSpecification result = last(root);
+            for (Binding p : rootScope.parameters)
+            {
+                if (p.poisoned)
+                {
+                    continue;
+                }
+                if (functionTyped(p))
+                {
+                    if (p.uses.stream().allMatch(this::runBeforeTheCallReturns))
+                    {
+                        boolean once = p.uses.size() <= 1 && p.uses.stream().allMatch(this::runAtMostOnce);
+                        (once ? atMostOnce : repeatedly).add(p.name);
+                        if (once && p.uses.size() == 1 && yieldsTheResult(p.uses.get(0), result))
+                        {
+                            returned.add(p.name);
+                        }
+                    }
+                    continue;
+                }
+                if (!annotatable(p.genericType, p.multiplicity))
+                {
+                    continue;
+                }
+                java.util.EnumSet<Out> out = java.util.EnumSet.noneOf(Out.class);
+                boolean kept = false;
+                for (Use u : p.uses)
+                {
+                    java.util.EnumSet<Out> o = comesOut(u, lambda);
+                    if (o == null)
+                    {
+                        kept = true;
+                        break;
+                    }
+                    out.addAll(o);
+                }
+                if (kept)
+                {
+                    continue;
+                }
+                if (out.isEmpty())
+                {
+                    doesNotKeep.add(p.name);
+                }
+                if (out.contains(Out.ELEMENTS))
+                {
+                    elements.add(p.name);
+                }
+                if (out.contains(Out.FIELDS))
+                {
+                    fields.add(p.name);
+                }
+                if (out.contains(Out.TO_LAMBDA))
+                {
+                    toLambda.add(p.name);
+                }
+            }
+            if (doesNotKeep.notEmpty())
+            {
+                fn._doesNotKeep(doesNotKeep);
+            }
+            if (elements.notEmpty())
+            {
+                fn._resultMayHoldElementsOf(elements);
+            }
+            if (fields.notEmpty())
+            {
+                fn._resultMayHoldFieldsOf(fields);
+            }
+            if (toLambda.notEmpty())
+            {
+                fn._callsLambdaWithElementsOf(toLambda);
+            }
+            if (atMostOnce.notEmpty())
+            {
+                fn._callsLambdaAtMostOnce(atMostOnce);
+            }
+            if (repeatedly.notEmpty())
+            {
+                fn._callsLambdaRepeatedly(repeatedly);
+            }
+            if (returned.notEmpty())
+            {
+                fn._passesThroughResultOfLambda(returned);
+            }
+        }
+
+        private static boolean functionTyped(Binding b)
+        {
+            Type type = b.genericType == null ? null : _GenericType.type(b.genericType);
+            return type != null && isFunctionType(type);
+        }
+
+        /**
+         * What of the variable comes out of the call at this use, the variable itself not being kept: nothing (empty),
+         * or its contents; null when the use keeps it, or may.
+         */
+        private java.util.EnumSet<Out> comesOut(Use u, Binding lambda)
+        {
+            java.util.EnumSet<Out> out = java.util.EnumSet.noneOf(Out.class);
+            if (u.position == Position.READ)
+            {
+                return out;
+            }
+            ArgumentOf at = argumentOf.get(u.expression);
+            if (u.position != Position.ARGUMENT || at == null)
+            {
+                return null;
+            }
+            Callee callee = natives.of(at.call()._func());
+            VariableExpression parameter = callee.parameter(at.index());
+            if (parameter == null)
+            {
+                return null;
+            }
+            String name = parameter._name();
+            if (callee.doesNotKeep.contains(name))
+            {
+                return out;
+            }
+            // a contents claim releases the variable itself under the conditions of Callee.releases, which the walk applied
+            if (!u.released)
+            {
+                return null;
+            }
+            if (callee.resultMayHoldFieldsOf.contains(name))
+            {
+                out.add(Out.FIELDS);
+            }
+            if (callee.resultMayHoldElementsOf.contains(name))
+            {
+                out.add(Out.ELEMENTS);
+            }
+            if (callee.callsLambdaWithElementsOf.contains(name))
+            {
+                if (inlineLambda(at.call()) != null)
+                {
+                    // the lambda is written here: an element leaves through it only if it lets it out, into its result
+                    if (!lambdaOnlyReadsElement(at.call()))
+                    {
+                        out.add(Out.ELEMENTS);
+                    }
+                }
+                else
+                {
+                    // the lambda is a value: the caller's own when it is this function's one function-typed parameter
+                    out.add(lambda != null && givenAsLambda(at.call(), lambda) ? Out.TO_LAMBDA : Out.ELEMENTS);
+                }
+            }
+            return out;
+        }
+
+        /** The lambda a call is given is that parameter, by its variable. */
+        private boolean givenAsLambda(FunctionExpression call, Binding parameter)
+        {
+            Callee callee = natives.of(call._func());
+            List<? extends ValueSpecification> args = call._parametersValues();
+            for (int i = 0; i < args.size(); i++)
+            {
+                if (callee.lambdaKind(callee.parameter(i)) != LambdaKind.ESCAPING)
+                {
+                    return args.get(i) instanceof VariableExpression ve && uses.get(ve) != null && uses.get(ve).binding == parameter;
+                }
+            }
+            return false;
+        }
+
+        /** The use, known to hand a function value to a callee that runs it, is evaluated once at most and its callee runs it once at most. */
+        private boolean runAtMostOnce(Use u)
+        {
+            for (LambdaScope l = u.within; l != null; l = l.parent)
+            {
+                if (l.kind != LambdaKind.ROOT && l.kind != LambdaKind.ONCE)
+                {
+                    return false;
+                }
+            }
+            ArgumentOf at = argumentOf.get(u.expression);
+            Callee callee = natives.of(at.call()._func());
+            return callee.lambdaKind(callee.parameter(at.index())) == LambdaKind.ONCE;
+        }
+
+        /** The use hands a function value to the call the body ends with, which returns what that function returned. */
+        private boolean yieldsTheResult(Use u, ValueSpecification result)
+        {
+            ArgumentOf at = argumentOf.get(u.expression);
+            if (at == null || at.call() != result)
+            {
+                return false;
+            }
+            Callee callee = natives.of(at.call()._func());
+            return callee.yields(callee.parameter(at.index()));
+        }
+
+        /** The use hands a function value to a callee that runs it before returning and does not keep it. */
+        private boolean runBeforeTheCallReturns(Use u)
+        {
+            ArgumentOf at = argumentOf.get(u.expression);
+            if (u.position != Position.ARGUMENT || at == null)
+            {
+                return false;
+            }
+            Callee callee = natives.of(at.call()._func());
+            return callee.lambdaKind(callee.parameter(at.index())) != LambdaKind.ESCAPING;
         }
 
         /** The function or lambda's result summary. */
@@ -1280,11 +1563,14 @@ public final class InPlaceUpdateAnalyzer
     {
         static final Callee UNKNOWN = new Callee(List.of(), false, false, Set.of(), Set.of(), Set.of(), Set.of(), false);
 
+        /** The lambdas run at most once whose result the call returns as it is (if, match, eval). */
+        Set<String> passesThroughResultOfLambda = Set.of();
         /** A user function's own summary: its result is updatable in place, or is when the argument at this index is. */
         boolean userResultUpdatableInPlace;
         int userResultParameter = -1;
         boolean userResultElementsUpdatableInPlace;
         Set<String> resultMayHoldElementsOf = Set.of();
+        Set<String> resultMayHoldFieldsOf = Set.of();
         Set<String> callsLambdaWithElementsOf = Set.of();
         /** The user function's result has multiplicity [m]: what m is depends on the call. */
         boolean userResultOfMultiplicityParameter;
@@ -1292,19 +1578,19 @@ public final class InPlaceUpdateAnalyzer
         final List<VariableExpression> parameters;
         final boolean freshResult;
         final boolean singularResult;
-        final Set<String> onlyReads;
+        final Set<String> doesNotKeep;
         final Set<String> keepsOnlyContentsOf;
         final Set<String> invokesOnce;
         final Set<String> invokesRepeatedly;
         final boolean propertyRead;
 
-        Callee(List<VariableExpression> parameters, boolean freshResult, boolean singularResult, Set<String> onlyReads,
+        Callee(List<VariableExpression> parameters, boolean freshResult, boolean singularResult, Set<String> doesNotKeep,
                Set<String> keepsOnlyContentsOf, Set<String> invokesOnce, Set<String> invokesRepeatedly, boolean propertyRead)
         {
             this.parameters = parameters;
             this.freshResult = freshResult;
             this.singularResult = singularResult;
-            this.onlyReads = onlyReads;
+            this.doesNotKeep = doesNotKeep;
             this.keepsOnlyContentsOf = keepsOnlyContentsOf;
             this.invokesOnce = invokesOnce;
             this.invokesRepeatedly = invokesRepeatedly;
@@ -1320,6 +1606,16 @@ public final class InPlaceUpdateAnalyzer
         VariableExpression parameter(int index)
         {
             return index < parameters.size() ? parameters.get(index) : null;
+        }
+
+        /**
+         * The call returns, as it is, what the lambda given as this parameter returned: one it runs at most once and
+         * says so of. Running a lambda at most once is not enough: the callee may keep what it yields, or return
+         * something else.
+         */
+        boolean yields(VariableExpression parameter)
+        {
+            return parameter != null && lambdaKind(parameter) == LambdaKind.ONCE && passesThroughResultOfLambda.contains(parameter._name());
         }
 
         LambdaKind lambdaKind(VariableExpression parameter)
@@ -1352,7 +1648,7 @@ public final class InPlaceUpdateAnalyzer
             {
                 return false;
             }
-            return onlyReads.contains(name) || (keepsOnlyContentsOf.contains(name)
+            return doesNotKeep.contains(name) || (keepsOnlyContentsOf.contains(name)
                     && (singular(parameter._multiplicity()) || toMany(variableMultiplicity)));
         }
     }
@@ -1403,7 +1699,7 @@ public final class InPlaceUpdateAnalyzer
             {
                 return Callee.UNKNOWN;
             }
-            Callee callee = new Callee(List.copyOf(fn._parameters()), false, false, Set.of(), Set.of(), Set.of(), Set.of(), false);
+            Callee callee = contracts(fn, false, false);
             callee.userResultUpdatableInPlace = Boolean.TRUE.equals(fn._resultUpdatableInPlace());
             callee.userResultOfMultiplicityParameter = !(fn._returnMultiplicity() instanceof ConcreteMultiplicity);
             callee.userResultElementsUpdatableInPlace = Boolean.TRUE.equals(fn._resultElementsUpdatableInPlace());
@@ -1433,33 +1729,38 @@ public final class InPlaceUpdateAnalyzer
                 return Callee.UNKNOWN;
             }
             Set<String> stereotypes = inPlaceUpdateStereotypes(nf);
-            Map<String, Set<String>> tags = inPlaceUpdateTags(nf);
-            Callee callee = new Callee(List.copyOf(nf._parameters()),
-                    stereotypes.contains("NewInstanceResult") || stereotypes.contains("NewCollectionResult"),
-                    singular(nf._returnMultiplicity()),
-                    tags.getOrDefault("onlyReads", Set.of()),
-                    keepsOnlyContentsOf(tags),
-                    tags.getOrDefault("callsLambdaAtMostOnce", Set.of()),
-                    tags.getOrDefault("callsLambdaRepeatedly", Set.of()),
-                    false);
-            callee.resultMayHoldElementsOf = tags.getOrDefault("resultMayHoldElementsOf", Set.of());
-            callee.callsLambdaWithElementsOf = tags.getOrDefault("callsLambdaWithElementsOf", Set.of());
+            return contracts(nf, stereotypes.contains("NewInstanceResult") || stereotypes.contains("NewCollectionResult"), singular(nf._returnMultiplicity()));
+        }
+
+        /**
+         * What a function does with its arguments, read off its properties: declared by a native and copied there,
+         * proved for a function written in Pure.
+         */
+        private static Callee contracts(PackageableFunction function, boolean freshResult, boolean singularResult)
+        {
+            Set<String> elements = names(function._resultMayHoldElementsOf());
+            Set<String> fields = names(function._resultMayHoldFieldsOf());
+            Set<String> toLambda = names(function._callsLambdaWithElementsOf());
+            Set<String> contents = new LinkedHashSet<>(elements);
+            contents.addAll(fields);
+            contents.addAll(toLambda);
+            Callee callee = new Callee(List.copyOf(function._parameters()), freshResult, singularResult, names(function._doesNotKeep()), contents,
+                    names(function._callsLambdaAtMostOnce()), names(function._callsLambdaRepeatedly()), false);
+            callee.resultMayHoldElementsOf = elements;
+            callee.resultMayHoldFieldsOf = fields;
+            callee.callsLambdaWithElementsOf = toLambda;
+            callee.passesThroughResultOfLambda = names(function._passesThroughResultOfLambda());
             return callee;
+        }
+
+        private static Set<String> names(org.eclipse.collections.api.list.MutableList<String> parameters)
+        {
+            return parameters == null ? Set.of() : Set.copyOf(parameters);
         }
     }
 
     /** The claims that the argument itself is not kept, though its contents may come out of the call. */
     static final Set<String> CONTENTS_TAGS = Set.of("resultMayHoldElementsOf", "resultMayHoldFieldsOf", "callsLambdaWithElementsOf");
-
-    private static Set<String> keepsOnlyContentsOf(Map<String, Set<String>> tags)
-    {
-        Set<String> names = new LinkedHashSet<>();
-        for (String tag : CONTENTS_TAGS)
-        {
-            names.addAll(tags.getOrDefault(tag, Set.of()));
-        }
-        return names;
-    }
 
     /** The values of {@code element}'s updatability stereotypes. */
     static Set<String> inPlaceUpdateStereotypes(Object element)

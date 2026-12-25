@@ -779,6 +779,7 @@ function test::updatableInPlace::filterLambdaCopies__Item_MANY_():test::updatabl
 function test::updatableInPlace::aParameter_Item_MANY__Item_MANY_(xs:test::updatableInPlace::Item[*]):test::updatableInPlace::Item[*]  ~UserDefinedFunction<{test::updatableInPlace::Item[*]->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
+  resultMayHoldElementsOf xs
   ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @108:6-108:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#

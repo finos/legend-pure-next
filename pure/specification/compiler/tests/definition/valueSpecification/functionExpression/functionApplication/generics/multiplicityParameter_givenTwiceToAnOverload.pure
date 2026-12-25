@@ -41,12 +41,15 @@ function test::overloadedTwice<Z|y>(f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1
 class test::LType extends Any  ~Class<test::LType>  @20:1-22:1
 
 function test::check_Any_1__LType_1__Boolean_1_(instance:@Any@[1], type:test::LType[1]):@Boolean@[1]  ~UserDefinedFunction<{@Any@[1], test::LType[1]->@Boolean@[1]}>
+  doesNotKeep instance, type
   AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @26:3-26:6
 
 function test::check_Any_1__String_1__Boolean_1_(instance:@Any@[1], type:@String@[1]):@Boolean@[1]  ~UserDefinedFunction<{@Any@[1], @String@[1]->@Boolean@[1]}>
+  doesNotKeep instance
   AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @31:3-31:6
 
 function test::overloadedTwice_Function_1__Boolean_1_(f:Function<{Function<{->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<{Function<{->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->@Boolean@[1]}>
+  callsLambdaRepeatedly f
   FunctionInvocation test::check_Any_1__LType_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @36:3-36:31
     ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @36:11-36:20
       typeParam T -> #Function<#{->#Integer##[*]#}#>#

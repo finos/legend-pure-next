@@ -29,7 +29,7 @@ Profile platform::pure::profiles::functionType
 //                            returns the lambda's value. It may be read-only (a view, an immutable empty singleton):
 //                            never an argument, a cached value, or anything another reference could see change. Its
 //                            elements are not claimed new.
-//   onlyReads='p,q'                  nothing of the named arguments comes out of the call: neither returned nor stored.
+//   doesNotKeep='p,q'                  nothing of the named arguments comes out of the call: neither returned nor stored.
 //   resultMayHoldElementsOf='p'      the argument is not kept, but the result may be, or may contain, its elements
 //                                    (at, head, filter, tail).
 //   resultMayHoldFieldsOf='p'        the object is not kept, but the result may hold its field values (copy).
@@ -41,8 +41,12 @@ Profile platform::pure::profiles::functionType
 //                                    alternatives.
 //   callsLambdaRepeatedly='f'        each named lambda (or function argument) runs any number of times, before the
 //                                    call returns, and is not kept after it.
+//   passesThroughResultOfLambda='f,g'      the call returns, as it is, what the one named lambda it ran returned (if, match,
+//                                    eval): a value built in a branch is the result's. Each is named by
+//                                    callsLambdaAtMostOnce as well. Not for a native that also keeps that value
+//                                    (getIfAbsentPutWithKey: the map holds it).
 Profile platform::pure::profiles::inPlaceUpdate
 {
     stereotypes : [NewInstanceResult, NewCollectionResult];
-    tags : [onlyReads, resultMayHoldElementsOf, resultMayHoldFieldsOf, callsLambdaWithElementsOf, callsLambdaAtMostOnce, callsLambdaRepeatedly];
+    tags : [doesNotKeep, resultMayHoldElementsOf, resultMayHoldFieldsOf, callsLambdaWithElementsOf, callsLambdaAtMostOnce, callsLambdaRepeatedly, passesThroughResultOfLambda];
 }

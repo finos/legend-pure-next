@@ -43,7 +43,7 @@ target_genrule(
             --args "platform::pure::functions" 2> /dev/null | grep -v '^\\[graal-tripwire\\]' | awk '/<!DOCTYPE/{p=1} p' > $@
         test -s $@
     """ % (_TRUFFLE_CLI, " ".join(["--pdb $(execpath %s)" % pdb for pdb in _GALLERY_PDBS])),
-    tags = ["job:translations"],
+    tags = ["job:specification"],
     tools = [_TRUFFLE_CLI],
     visibility = ["//visibility:public"],
 )

@@ -80,6 +80,8 @@ function test::agg_FunctionDefinition_1__FunctionDefinition_1__AggregateValue_1_
 
 function test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_(set:T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[*], functions:Function<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[1]->@Any@[*]}>[*], aggValues:test::AggregateValue<T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, V~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, U~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_>[*], ids:@String@[*]):test::TabularDataSet[1]  ~UserDefinedFunction<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[*], Function<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[1]->@Any@[*]}>[*], test::AggregateValue<T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, V~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, U~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_>[*], @String@[*]->test::TabularDataSet[1]}>
   resultUpdatableInPlace
+  doesNotKeep set, aggValues, ids
+  callsLambdaAtMostOnce functions
   FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#test::TabularDataSet##[1]#  ~@FunctionInvocation@  @45:3-45:19
     typeParam T -> test::TabularDataSet
     TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::TabularDataSet|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::TabularDataSet|1>  @45:3-45:19

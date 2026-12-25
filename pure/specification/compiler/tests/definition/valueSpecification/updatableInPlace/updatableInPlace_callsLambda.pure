@@ -1,0 +1,635 @@
+// A function written in Pure that runs a lambda it is given before returning, and does not keep it
+// (callsLambdaAtMostOnce when it is sure to run it once at most, callsLambdaRepeatedly otherwise), and that hands the elements of a list to that lambda (callsLambdaWithElementsOf). The
+// compiler proves it from the body, as a native declares it with the tags of the same names. What such a lambda
+// captures is then not kept either. That it runs a lambda once at most does not make a call's result that lambda's:
+// only a function that returns it as it is has that (passesThroughResultOfLambda).
+###Pure
+import test::updatableInPlace::*;
+
+Class test::updatableInPlace::Counter
+{
+  count: Integer[1];
+}
+
+// Hands it to a native that runs it before returning: runs f, with the elements of xs.
+function test::updatableInPlace::each(xs: Integer[*], f: Function<{Integer[1]->Integer[1]}>[1]): Integer[*]
+{
+  $xs->map($f)
+}
+
+// Evaluates it: runs f, once at most, and returns what it returned.
+function test::updatableInPlace::run(f: Function<{->Integer[1]}>[1]): Integer[1]
+{
+  $f->eval()
+}
+
+// Twice: runs f, repeatedly.
+function test::updatableInPlace::runTwice(f: Function<{->Integer[1]}>[1]): Integer[1]
+{
+  $f->run() + $f->run()
+}
+
+// Evaluates it inside a lambda run before returning: runs f.
+function test::updatableInPlace::applied(xs: Integer[*], f: Function<{Integer[1]->Integer[1]}>[1]): Integer[*]
+{
+  $xs->map(x|$f->eval($x))
+}
+
+// Returns it: kept.
+function test::updatableInPlace::asIs(f: Function<{->Integer[1]}>[1]): Function<{->Integer[1]}>[1]
+{
+  $f
+}
+
+// Captured by a lambda that is returned: kept.
+function test::updatableInPlace::deferred(f: Function<{->Integer[1]}>[1]): Function<{->Integer[1]}>[1]
+{
+  |$f->eval()
+}
+
+// Two lambdas: which one an element is handed to is not said, so the result may hold elements of xs.
+function test::updatableInPlace::both(xs: Counter[*], f: Function<{Counter[1]->Counter[1]}>[1], g: Function<{Counter[1]->Counter[1]}>[1]): Counter[*]
+{
+  $xs->map($f)->map($g)
+}
+
+// One lambda, handed the elements of xs: they leave through it only.
+function test::updatableInPlace::through(xs: Counter[*], f: Function<{Counter[1]->Integer[1]}>[1]): Integer[*]
+{
+  $xs->map($f)
+}
+
+// The caller: c is captured by a lambda given to each, which runs it and lets it go. Does not keep c.
+function test::updatableInPlace::scaled(c: Counter[1], ns: Integer[*]): Integer[*]
+{
+  $ns->each(n|$n * $c.count)
+}
+
+// The same with a function that keeps the lambda: c is kept with it.
+function test::updatableInPlace::scaledLater(c: Counter[1]): Function<{->Integer[1]}>[1]
+{
+  asIs(|$c.count)
+}
+
+// The caller: c is captured by a lambda given to run, then copied. The copy can reuse c when the caller owned it.
+function test::updatableInPlace::bumped(c: Counter[1]): Counter[1]
+{
+  let n = run(|$c.count + 1);
+  ^$c(count = $n);
+}
+
+// The same through a function that keeps the lambda: the copy cannot reuse c.
+function test::updatableInPlace::bumpedLater(c: Counter[1]): Counter[1]
+{
+  let f = asIs(|$c.count + 1);
+  ^$c(count = $f->eval());
+}
+
+// Through a function written in Pure that does: the same.
+function test::updatableInPlace::runVia(f: Function<{->Integer[1]}>[1]): Integer[1]
+{
+  $f->run()
+}
+
+// In one branch of an if: once at most. The result is f's or the other branch's: not said to be f's.
+function test::updatableInPlace::runIf(b: Boolean[1], f: Function<{->Integer[1]}>[1]): Integer[1]
+{
+  if($b, |$f->eval(), |0)
+}
+
+// In both branches of an if: two uses, so not claimed to run once at most, though it does.
+function test::updatableInPlace::runEither(b: Boolean[1], f: Function<{->Integer[1]}>[1]): Integer[1]
+{
+  if($b, |$f->eval(), |$f->eval() + 1)
+}
+
+// Never used: run once at most.
+function test::updatableInPlace::ignored(f: Function<{->Integer[1]}>[1]): Integer[1]
+{
+  0
+}
+
+// Runs it once at most, and keeps what it yields.
+Class test::updatableInPlace::Kept
+{
+  values: Integer[*];
+}
+
+function test::updatableInPlace::runAndKeep(f: Function<{->Integer[*]}>[1]): Kept[1]
+{
+  ^Kept(values = $f->eval())
+}
+
+// Runs it once at most, and yields something else.
+function test::updatableInPlace::runAndIgnore(f: Function<{->Integer[*]}>[1], xs: Integer[*]): Integer[*]
+{
+  let r = $f->eval();
+  $xs;
+}
+
+// The caller: that a function written in Pure runs the lambda once at most does not make its result the lambda's.
+// ys goes through runAndIgnore, which hands it back: zs is ys, and cannot be grown in place while ys is used after.
+function test::updatableInPlace::notTheLambdasResult(): Integer[*]
+{
+  let ys = [1, 2]->map(x|$x);
+  let zs = runAndIgnore(|[3, 4], $ys);
+  let ws = $zs->add(5);
+  $ys->add(6);
+}
+
+// The caller: what the lambda yields is handed to runAndKeep, which keeps it: ys cannot be grown in place after.
+function test::updatableInPlace::keptByTheCallee(): Integer[*]
+{
+  let ys = [1, 2]->map(x|$x);
+  let k = runAndKeep(|$ys);
+  $ys->add(6);
+}
+
+// The same with the native eval, which yields what the lambda yields: zs is the lambda's list, grown in place.
+function test::updatableInPlace::theLambdasResult(): Integer[*]
+{
+  let zs = eval(|[3, 4]->map(x|$x));
+  $zs->add(5);
+}
+
+// Returns what its lambda returned, a list.
+function test::updatableInPlace::runList(f: Function<{->Integer[*]}>[1]): Integer[*]
+{
+  $f->eval()
+}
+
+// The caller: runList returns what its lambda returned, so a list built in the lambda is the result's: grown in place.
+function test::updatableInPlace::chosen(): Integer[*]
+{
+  let xs = runList(|[1, 2]->map(x|$x));
+  $xs->add(3);
+}
+
+// A native that runs its lambda once at most and keeps what it returned (the map does): not the call's own.
+function test::updatableInPlace::keptByTheMap(m: Map<String, Kept>[1]): Kept[0..1]
+{
+  $m->getIfAbsentPutWithKey('a', k|^Kept(values = [1, 2]))
+}
+
+###CompiledGraph
+class test::updatableInPlace::Counter extends Any  ~Class<test::updatableInPlace::Counter>  @9:1-12:1
+  property count :@Integer@[1]  ~Property<test::updatableInPlace::Counter, @Integer@|1>
+
+function test::updatableInPlace::each_Integer_MANY__Function_1__Integer_MANY_(xs:@Integer@[*], f:Function<{@Integer@[1]->@Integer@[1]}>[1]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*], Function<{@Integer@[1]->@Integer@[1]}>[1]->@Integer@[*]}>
+  resultUpdatableInPlace
+  callsLambdaWithElementsOf xs
+  callsLambdaRepeatedly f
+  ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @17:6-17:14
+    typeParam T -> #Integer#
+    typeParam V -> @Integer@
+    mulParam m -> #[*]#
+    Variable xs :#Integer##[*]#  ~@VariableExpression@  @17:3-17:5  updatableInPlaceIf xs
+    Variable f :#Function<{@Integer@[1]->@Integer@[1]}>##[1]#  ~@VariableExpression@  @17:12-17:13
+
+function test::updatableInPlace::run_Function_1__Integer_1_(f:Function<{->@Integer@[1]}>[1]):@Integer@[1]  ~UserDefinedFunction<{Function<{->@Integer@[1]}>[1]->@Integer@[1]}>
+  callsLambdaAtMostOnce f
+  passesThroughResultOfLambda f
+  ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @23:5-23:12
+    typeParam V -> @Integer@
+    mulParam m -> [1]
+    Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @23:3-23:4
+
+function test::updatableInPlace::runTwice_Function_1__Integer_1_(f:Function<{->@Integer@[1]}>[1]):@Integer@[1]  ~UserDefinedFunction<{Function<{->@Integer@[1]}>[1]->@Integer@[1]}>
+  callsLambdaRepeatedly f
+  FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @29:5-29:23
+    ArrowInvocation test::updatableInPlace::run_Function_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @29:5-29:11
+      Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @29:3-29:4
+    ArrowInvocation test::updatableInPlace::run_Function_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @29:17-29:23
+      Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @29:15-29:16
+
+function test::updatableInPlace::applied_Integer_MANY__Function_1__Integer_MANY_(xs:@Integer@[*], f:Function<{@Integer@[1]->@Integer@[1]}>[1]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*], Function<{@Integer@[1]->@Integer@[1]}>[1]->@Integer@[*]}>
+  resultUpdatableInPlace
+  resultMayHoldElementsOf xs
+  callsLambdaRepeatedly f
+  ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @35:6-35:26
+    typeParam T -> #Integer#
+    typeParam V -> #Integer#
+    mulParam m -> #[*]#
+    Variable xs :#Integer##[*]#  ~@VariableExpression@  @35:3-35:5  updatableInPlaceIf xs
+    Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @35:12-35:25
+      openVar f :#Function<{@Integer@[1]->@Integer@[1]}>##[1]#
+      ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @35:16-35:25
+        typeParam T -> #Integer#
+        typeParam V -> @Integer@
+        mulParam m -> [1]
+        mulParam n -> #[1]#
+        Variable f :#Function<{@Integer@[1]->@Integer@[1]}>##[1]#  ~@VariableExpression@  @35:14-35:15
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @35:23-35:24
+
+function test::updatableInPlace::asIs_Function_1__Function_1_(f:Function<{->@Integer@[1]}>[1]):Function<{->@Integer@[1]}>[1]  ~UserDefinedFunction<{Function<{->@Integer@[1]}>[1]->Function<{->@Integer@[1]}>[1]}>
+  Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @41:3-41:4
+
+function test::updatableInPlace::deferred_Function_1__Function_1_(f:Function<{->@Integer@[1]}>[1]):Function<{->@Integer@[1]}>[1]  ~UserDefinedFunction<{Function<{->@Integer@[1]}>[1]->Function<{->@Integer@[1]}>[1]}>
+  Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @47:3-47:13
+    openVar f :#Function<{->@Integer@[1]}>##[1]#
+    ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @47:6-47:13
+      typeParam V -> @Integer@
+      mulParam m -> [1]
+      Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @47:4-47:5
+
+function test::updatableInPlace::both_Counter_MANY__Function_1__Function_1__Counter_MANY_(xs:test::updatableInPlace::Counter[*], f:Function<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>[1], g:Function<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>[1]):test::updatableInPlace::Counter[*]  ~UserDefinedFunction<{test::updatableInPlace::Counter[*], Function<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>[1], Function<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>[1]->test::updatableInPlace::Counter[*]}>
+  resultUpdatableInPlace
+  resultMayHoldElementsOf xs
+  callsLambdaRepeatedly f, g
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Counter##[*]#  ~@ArrowInvocation@  @53:6-53:23
+    typeParam T -> #test::updatableInPlace::Counter#
+    typeParam V -> test::updatableInPlace::Counter
+    mulParam m -> #[*]#
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Counter##[*]#  ~@ArrowInvocation@  @53:6-53:23
+      typeParam T -> #test::updatableInPlace::Counter#
+      typeParam V -> test::updatableInPlace::Counter
+      mulParam m -> #[*]#
+      Variable xs :#test::updatableInPlace::Counter##[*]#  ~@VariableExpression@  @53:3-53:5  updatableInPlaceIf xs
+      Variable f :#Function<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>##[1]#  ~@VariableExpression@  @53:12-53:13
+    Variable g :#Function<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>##[1]#  ~@VariableExpression@  @53:21-53:22
+
+function test::updatableInPlace::through_Counter_MANY__Function_1__Integer_MANY_(xs:test::updatableInPlace::Counter[*], f:Function<{test::updatableInPlace::Counter[1]->@Integer@[1]}>[1]):@Integer@[*]  ~UserDefinedFunction<{test::updatableInPlace::Counter[*], Function<{test::updatableInPlace::Counter[1]->@Integer@[1]}>[1]->@Integer@[*]}>
+  resultUpdatableInPlace
+  callsLambdaWithElementsOf xs
+  callsLambdaRepeatedly f
+  ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @59:6-59:14
+    typeParam T -> #test::updatableInPlace::Counter#
+    typeParam V -> @Integer@
+    mulParam m -> #[*]#
+    Variable xs :#test::updatableInPlace::Counter##[*]#  ~@VariableExpression@  @59:3-59:5  updatableInPlaceIf xs
+    Variable f :#Function<{test::updatableInPlace::Counter[1]->@Integer@[1]}>##[1]#  ~@VariableExpression@  @59:12-59:13
+
+function test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_(c:test::updatableInPlace::Counter[1], ns:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1], @Integer@[*]->@Integer@[*]}>
+  resultUpdatableInPlace
+  doesNotKeep c
+  resultMayHoldElementsOf ns
+  ArrowInvocation test::updatableInPlace::each_Integer_MANY__Function_1__Integer_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @65:6-65:28
+    Variable ns :#Integer##[*]#  ~@VariableExpression@  @65:3-65:5  updatableInPlaceIf ns
+    Lambda(n:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @65:13-65:27
+      openVar c :#test::updatableInPlace::Counter##[1]#
+      FunctionInvocation times_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @65:15-65:27
+        Variable n :#Integer##[1]#  ~@VariableExpression@  @65:15-65:16
+        DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @65:22-65:27
+          Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @65:20-65:21
+
+function test::updatableInPlace::scaledLater_Counter_1__Function_1_(c:test::updatableInPlace::Counter[1]):Function<{->@Integer@[1]}>[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->Function<{->@Integer@[1]}>[1]}>
+  FunctionInvocation test::updatableInPlace::asIs_Function_1__Function_1_ :#Function<{->@Integer@[1]}>##[1]#  ~@FunctionInvocation@  @71:3-71:17
+    Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @71:8-71:16
+      openVar c :#test::updatableInPlace::Counter##[1]#
+      DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @71:11-71:16
+        Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @71:9-71:10
+
+function test::updatableInPlace::bumped_Counter_1__Counter_1_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>
+  resultUpdatableInPlace
+  resultMayHoldFieldsOf c
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @77:3-77:28
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    AtomicValue  'n' :@String@[1]  ~@AtomicValue@  @77:7-77:7
+    FunctionInvocation test::updatableInPlace::run_Function_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @77:11-77:28
+      Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @77:15-77:27
+        openVar c :#test::updatableInPlace::Counter##[1]#
+        FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @77:18-77:27
+          DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @77:18-77:23
+            Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @77:16-77:17
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @77:27-77:27
+  FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @78:3-78:17
+    typeParam T -> #test::updatableInPlace::Counter#
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @78:4-78:5  updatableInPlaceIf c
+    Collection :#KeyExpression#[1]  ~@Collection@  @78:3-78:17
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @78:7-78:16
+        AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @78:7-78:16
+        Variable n :#Integer##[1]#  ~@VariableExpression@  @78:15-78:16
+
+function test::updatableInPlace::bumpedLater_Counter_1__Counter_1_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Function<{->@Integer@[1]}>##[1]#  ~@FunctionInvocation@  @84:3-84:29
+    typeParam T -> #Function<{->@Integer@[1]}>#
+    mulParam m -> #[1]#
+    AtomicValue  'f' :@String@[1]  ~@AtomicValue@  @84:7-84:7
+    FunctionInvocation test::updatableInPlace::asIs_Function_1__Function_1_ :#Function<{->@Integer@[1]}>##[1]#  ~@FunctionInvocation@  @84:11-84:29
+      Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @84:16-84:28
+        openVar c :#test::updatableInPlace::Counter##[1]#
+        FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @84:19-84:28
+          DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @84:19-84:24
+            Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @84:17-84:18
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @84:28-84:28
+  FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @85:3-85:25
+    typeParam T -> #test::updatableInPlace::Counter#
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @85:4-85:5
+    Collection :#KeyExpression#[1]  ~@Collection@  @85:3-85:25
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @85:7-85:24
+        AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @85:7-85:24
+        ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @85:17-85:24
+          typeParam V -> @Integer@
+          mulParam m -> [1]
+          Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @85:15-85:16
+
+function test::updatableInPlace::runVia_Function_1__Integer_1_(f:Function<{->@Integer@[1]}>[1]):@Integer@[1]  ~UserDefinedFunction<{Function<{->@Integer@[1]}>[1]->@Integer@[1]}>
+  callsLambdaAtMostOnce f
+  passesThroughResultOfLambda f
+  ArrowInvocation test::updatableInPlace::run_Function_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @91:5-91:11
+    Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @91:3-91:4
+
+function test::updatableInPlace::runIf_Boolean_1__Function_1__Integer_1_(b:@Boolean@[1], f:Function<{->@Integer@[1]}>[1]):@Integer@[1]  ~UserDefinedFunction<{@Boolean@[1], Function<{->@Integer@[1]}>[1]->@Integer@[1]}>
+  callsLambdaAtMostOnce f
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @97:3-97:25
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    Variable b :#Boolean##[1]#  ~@VariableExpression@  @97:6-97:7
+    Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @97:10-97:20
+      openVar f :#Function<{->@Integer@[1]}>##[1]#
+      ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @97:13-97:20
+        typeParam V -> @Integer@
+        mulParam m -> [1]
+        Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @97:11-97:12
+    Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @97:23-97:24
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @97:24-97:24
+
+function test::updatableInPlace::runEither_Boolean_1__Function_1__Integer_1_(b:@Boolean@[1], f:Function<{->@Integer@[1]}>[1]):@Integer@[1]  ~UserDefinedFunction<{@Boolean@[1], Function<{->@Integer@[1]}>[1]->@Integer@[1]}>
+  callsLambdaRepeatedly f
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @103:3-103:38
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    Variable b :#Boolean##[1]#  ~@VariableExpression@  @103:6-103:7
+    Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @103:10-103:20
+      openVar f :#Function<{->@Integer@[1]}>##[1]#
+      ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @103:13-103:20
+        typeParam V -> @Integer@
+        mulParam m -> [1]
+        Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @103:11-103:12
+    Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @103:23-103:37
+      openVar f :#Function<{->@Integer@[1]}>##[1]#
+      FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @103:26-103:37
+        ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @103:26-103:33
+          typeParam V -> @Integer@
+          mulParam m -> [1]
+          Variable f :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @103:24-103:25
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @103:37-103:37
+
+function test::updatableInPlace::ignored_Function_1__Integer_1_(f:Function<{->@Integer@[1]}>[1]):@Integer@[1]  ~UserDefinedFunction<{Function<{->@Integer@[1]}>[1]->@Integer@[1]}>
+  callsLambdaAtMostOnce f
+  AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @109:3-109:3
+
+class test::updatableInPlace::Kept extends Any  ~Class<test::updatableInPlace::Kept>  @113:1-116:1
+  property values :@Integer@[*]  ~Property<test::updatableInPlace::Kept, @Integer@|*>
+
+function test::updatableInPlace::runAndKeep_Function_1__Kept_1_(f:Function<{->@Integer@[*]}>[1]):test::updatableInPlace::Kept[1]  ~UserDefinedFunction<{Function<{->@Integer@[*]}>[1]->test::updatableInPlace::Kept[1]}>
+  resultUpdatableInPlace
+  callsLambdaAtMostOnce f
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Kept##[1]#  ~@FunctionInvocation@  @120:3-120:28
+    typeParam T -> test::updatableInPlace::Kept
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Kept|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Kept|1>  @120:3-120:28
+    Collection :#KeyExpression#[1]  ~@Collection@  @120:3-120:28
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @120:9-120:27
+        AtomicValue  'values' :@String@[1]  ~@AtomicValue@  @120:9-120:27
+        ArrowInvocation eval_Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @120:20-120:27
+          typeParam V -> @Integer@
+          mulParam m -> [*]
+          Variable f :#Function<{->@Integer@[*]}>##[1]#  ~@VariableExpression@  @120:18-120:19
+
+function test::updatableInPlace::runAndIgnore_Function_1__Integer_MANY__Integer_MANY_(f:Function<{->@Integer@[*]}>[1], xs:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{Function<{->@Integer@[*]}>[1], @Integer@[*]->@Integer@[*]}>
+  resultUpdatableInPlaceIf xs
+  callsLambdaAtMostOnce f
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[*]#  ~@FunctionInvocation@  @126:3-126:20
+    typeParam T -> #Integer#
+    mulParam m -> #[*]#
+    AtomicValue  'r' :@String@[1]  ~@AtomicValue@  @126:7-126:7
+    ArrowInvocation eval_Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @126:13-126:20
+      typeParam V -> @Integer@
+      mulParam m -> [*]
+      Variable f :#Function<{->@Integer@[*]}>##[1]#  ~@VariableExpression@  @126:11-126:12
+  Variable xs :#Integer##[*]#  ~@VariableExpression@  @127:3-127:5
+
+function test::updatableInPlace::notTheLambdasResult__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @134:3-134:28
+    typeParam T -> #Integer#
+    mulParam m -> #[2]#
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @134:7-134:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @134:18-134:28
+      typeParam T -> #Integer#
+      typeParam V -> #Integer#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @134:12-134:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @134:13-134:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @134:16-134:16
+      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @134:24-134:27
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @134:26-134:27
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[*]#  ~@FunctionInvocation@  @135:3-135:37
+    typeParam T -> #Integer#
+    mulParam m -> #[*]#
+    AtomicValue  'zs' :@String@[1]  ~@AtomicValue@  @135:7-135:8
+    FunctionInvocation test::updatableInPlace::runAndIgnore_Function_1__Integer_MANY__Integer_MANY_ :#Integer##[*]#  ~@FunctionInvocation@  @135:12-135:37
+      Lambda :#LambdaFunction<#{->#Integer#[2]}#>#[1]  ~@AtomicValue@  @135:25-135:31
+        resultUpdatableInPlace
+        Collection :#Integer#[2]  ~@Collection@  @135:26-135:31
+          AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @135:27-135:27
+          AtomicValue  4 :@Integer@[1]  ~@AtomicValue@  @135:30-135:30
+      Variable ys :#Integer##[2]#  ~@VariableExpression@  @135:34-135:36
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1..*]#  ~@FunctionInvocation@  @136:3-136:22
+    typeParam T -> #Integer#
+    mulParam m -> #[1..*]#
+    AtomicValue  'ws' :@String@[1]  ~@AtomicValue@  @136:7-136:8
+    ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @136:15-136:22
+      typeParam T -> #Integer#
+      Variable zs :#Integer##[*]#  ~@VariableExpression@  @136:12-136:14
+      AtomicValue  5 :@Integer@[1]  ~@AtomicValue@  @136:21-136:21
+  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @137:6-137:13
+    typeParam T -> #Integer#
+    Variable ys :#Integer##[2]#  ~@VariableExpression@  @137:3-137:5
+    AtomicValue  6 :@Integer@[1]  ~@AtomicValue@  @137:12-137:12
+
+function test::updatableInPlace::keptByTheCallee__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @143:3-143:28
+    typeParam T -> #Integer#
+    mulParam m -> #[2]#
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @143:7-143:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @143:18-143:28
+      typeParam T -> #Integer#
+      typeParam V -> #Integer#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @143:12-143:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @143:13-143:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @143:16-143:16
+      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @143:24-143:27
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @143:26-143:27
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Kept##[1]#  ~@FunctionInvocation@  @144:3-144:26
+    typeParam T -> #test::updatableInPlace::Kept#
+    mulParam m -> #[1]#
+    AtomicValue  'k' :@String@[1]  ~@AtomicValue@  @144:7-144:7
+    FunctionInvocation test::updatableInPlace::runAndKeep_Function_1__Kept_1_ :#test::updatableInPlace::Kept##[1]#  ~@FunctionInvocation@  @144:11-144:26
+      Lambda :#LambdaFunction<#{->#Integer##[2]#}#>#[1]  ~@AtomicValue@  @144:22-144:25
+        openVar ys :#Integer##[2]#
+        Variable ys :#Integer##[2]#  ~@VariableExpression@  @144:23-144:25
+  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @145:6-145:13
+    typeParam T -> #Integer#
+    Variable ys :#Integer##[2]#  ~@VariableExpression@  @145:3-145:5
+    AtomicValue  6 :@Integer@[1]  ~@AtomicValue@  @145:12-145:12
+
+function test::updatableInPlace::theLambdasResult__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @151:3-151:35
+    typeParam T -> #Integer#
+    mulParam m -> #[2]#
+    AtomicValue  'zs' :@String@[1]  ~@AtomicValue@  @151:7-151:8
+    FunctionInvocation eval_Function_1__V_m_ :#Integer##[2]#  ~@FunctionInvocation@  @151:12-151:35
+      typeParam V -> #Integer#
+      mulParam m -> #[2]#
+      Lambda :#LambdaFunction<#{->#Integer##[2]#}#>#[1]  ~@AtomicValue@  @151:17-151:34
+        resultUpdatableInPlace
+        ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @151:24-151:34
+          typeParam T -> #Integer#
+          typeParam V -> #Integer#
+          mulParam m -> [2]
+          Collection :#Integer#[2]  ~@Collection@  @151:18-151:23
+            AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @151:19-151:19
+            AtomicValue  4 :@Integer@[1]  ~@AtomicValue@  @151:22-151:22
+          Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @151:30-151:33
+            Variable x :#Integer##[1]#  ~@VariableExpression@  @151:32-151:33
+  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @152:6-152:13
+    typeParam T -> #Integer#
+    Variable zs :#Integer##[2]#  ~@VariableExpression@  @152:3-152:5  updatableInPlace
+    AtomicValue  5 :@Integer@[1]  ~@AtomicValue@  @152:12-152:12
+
+function test::updatableInPlace::runList_Function_1__Integer_MANY_(f:Function<{->@Integer@[*]}>[1]):@Integer@[*]  ~UserDefinedFunction<{Function<{->@Integer@[*]}>[1]->@Integer@[*]}>
+  callsLambdaAtMostOnce f
+  passesThroughResultOfLambda f
+  ArrowInvocation eval_Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @158:5-158:12
+    typeParam V -> @Integer@
+    mulParam m -> [*]
+    Variable f :#Function<{->@Integer@[*]}>##[1]#  ~@VariableExpression@  @158:3-158:4
+
+function test::updatableInPlace::chosen__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[*]#  ~@FunctionInvocation@  @164:3-164:38
+    typeParam T -> #Integer#
+    mulParam m -> #[*]#
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @164:7-164:8
+    FunctionInvocation test::updatableInPlace::runList_Function_1__Integer_MANY_ :#Integer##[*]#  ~@FunctionInvocation@  @164:12-164:38
+      Lambda :#LambdaFunction<#{->#Integer##[2]#}#>#[1]  ~@AtomicValue@  @164:20-164:37
+        resultUpdatableInPlace
+        ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @164:27-164:37
+          typeParam T -> #Integer#
+          typeParam V -> #Integer#
+          mulParam m -> [2]
+          Collection :#Integer#[2]  ~@Collection@  @164:21-164:26
+            AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @164:22-164:22
+            AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @164:25-164:25
+          Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @164:33-164:36
+            Variable x :#Integer##[1]#  ~@VariableExpression@  @164:35-164:36
+  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @165:6-165:13
+    typeParam T -> #Integer#
+    Variable xs :#Integer##[*]#  ~@VariableExpression@  @165:3-165:5  updatableInPlace
+    AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @165:12-165:12
+
+function test::updatableInPlace::keptByTheMap_Map_1__Kept_$0_1$_(m:Map<@String@, test::updatableInPlace::Kept>[1]):test::updatableInPlace::Kept[0..1]  ~UserDefinedFunction<{Map<@String@, test::updatableInPlace::Kept>[1]->test::updatableInPlace::Kept[0..1]}>
+  resultMayHoldElementsOf m
+  ArrowInvocation getIfAbsentPutWithKey_Map_1__U_1__Function_1__V_$0_1$_ :#test::updatableInPlace::Kept##[0..1]#  ~@ArrowInvocation@  @171:5-171:58
+    typeParam U -> #String#
+    typeParam V -> #test::updatableInPlace::Kept#
+    Variable m :#Map<@String@, test::updatableInPlace::Kept>##[1]#  ~@VariableExpression@  @171:3-171:4  updatableInPlaceIf m
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @171:29-171:31
+    Lambda(k:#String##[1]#) :#LambdaFunction<#{#String##[1]#->#test::updatableInPlace::Kept##[1]#}#>#[1]  ~@AtomicValue@  @171:34-171:57
+      resultUpdatableInPlace
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Kept##[1]#  ~@FunctionInvocation@  @171:36-171:57
+        typeParam T -> test::updatableInPlace::Kept
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Kept|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Kept|1>  @171:36-171:57
+        Collection :#KeyExpression#[1]  ~@Collection@  @171:36-171:57
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @171:42-171:56
+            AtomicValue  'values' :@String@[1]  ~@AtomicValue@  @171:42-171:56
+            Collection :#Integer#[2]  ~@Collection@  @171:51-171:56
+              AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @171:52-171:52
+              AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @171:55-171:55
+
+###ReverseIndex
+platform::pure::functions::collection::Map:
+  test::updatableInPlace::keptByTheMap_Map_1__Kept_$0_1$_
+platform::pure::functions::collection::add_T_MANY__T_1__T_$1_MANY$_:
+  test::updatableInPlace::chosen__Integer_MANY_
+  test::updatableInPlace::keptByTheCallee__Integer_MANY_
+  test::updatableInPlace::notTheLambdasResult__Integer_MANY_
+  test::updatableInPlace::theLambdasResult__Integer_MANY_
+platform::pure::functions::collection::getIfAbsentPutWithKey_Map_1__U_1__Function_1__V_$0_1$_:
+  test::updatableInPlace::keptByTheMap_Map_1__Kept_$0_1$_
+platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+  test::updatableInPlace::applied_Integer_MANY__Function_1__Integer_MANY_
+  test::updatableInPlace::both_Counter_MANY__Function_1__Function_1__Counter_MANY_
+  test::updatableInPlace::chosen__Integer_MANY_
+  test::updatableInPlace::each_Integer_MANY__Function_1__Integer_MANY_
+  test::updatableInPlace::keptByTheCallee__Integer_MANY_
+  test::updatableInPlace::notTheLambdasResult__Integer_MANY_
+  test::updatableInPlace::theLambdasResult__Integer_MANY_
+  test::updatableInPlace::through_Counter_MANY__Function_1__Integer_MANY_
+platform::pure::functions::lang::copy_T_1__KeyExpression_MANY__T_1_:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::updatableInPlace::applied_Integer_MANY__Function_1__Integer_MANY_
+platform::pure::functions::lang::eval_Function_1__V_m_:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::deferred_Function_1__Function_1_
+  test::updatableInPlace::runAndIgnore_Function_1__Integer_MANY__Integer_MANY_
+  test::updatableInPlace::runAndKeep_Function_1__Kept_1_
+  test::updatableInPlace::runEither_Boolean_1__Function_1__Integer_1_
+  test::updatableInPlace::runIf_Boolean_1__Function_1__Integer_1_
+  test::updatableInPlace::runList_Function_1__Integer_MANY_
+  test::updatableInPlace::run_Function_1__Integer_1_
+  test::updatableInPlace::theLambdasResult__Integer_MANY_
+platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_:
+  test::updatableInPlace::runEither_Boolean_1__Function_1__Integer_1_
+  test::updatableInPlace::runIf_Boolean_1__Function_1__Integer_1_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+  test::updatableInPlace::keptByTheMap_Map_1__Kept_$0_1$_
+  test::updatableInPlace::runAndKeep_Function_1__Kept_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+  test::updatableInPlace::chosen__Integer_MANY_
+  test::updatableInPlace::keptByTheCallee__Integer_MANY_
+  test::updatableInPlace::notTheLambdasResult__Integer_MANY_
+  test::updatableInPlace::runAndIgnore_Function_1__Integer_MANY__Integer_MANY_
+  test::updatableInPlace::theLambdasResult__Integer_MANY_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  test::updatableInPlace::keptByTheMap_Map_1__Kept_$0_1$_
+  test::updatableInPlace::runAndKeep_Function_1__Kept_1_
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+  test::updatableInPlace::runEither_Boolean_1__Function_1__Integer_1_
+  test::updatableInPlace::runTwice_Function_1__Integer_1_
+platform::pure::functions::math::times_Integer_1__Integer_1__Integer_1_:
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+test::updatableInPlace::Counter:
+  test::updatableInPlace::both_Counter_MANY__Function_1__Function_1__Counter_MANY_
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+  test::updatableInPlace::scaledLater_Counter_1__Function_1_
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+  test::updatableInPlace::through_Counter_MANY__Function_1__Integer_MANY_
+test::updatableInPlace::Counter.count:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+  test::updatableInPlace::scaledLater_Counter_1__Function_1_
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+test::updatableInPlace::Kept:
+  test::updatableInPlace::keptByTheMap_Map_1__Kept_$0_1$_
+  test::updatableInPlace::runAndKeep_Function_1__Kept_1_
+test::updatableInPlace::asIs_Function_1__Function_1_:
+  test::updatableInPlace::bumpedLater_Counter_1__Counter_1_
+  test::updatableInPlace::scaledLater_Counter_1__Function_1_
+test::updatableInPlace::each_Integer_MANY__Function_1__Integer_MANY_:
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+test::updatableInPlace::runAndIgnore_Function_1__Integer_MANY__Integer_MANY_:
+  test::updatableInPlace::notTheLambdasResult__Integer_MANY_
+test::updatableInPlace::runAndKeep_Function_1__Kept_1_:
+  test::updatableInPlace::keptByTheCallee__Integer_MANY_
+test::updatableInPlace::runList_Function_1__Integer_MANY_:
+  test::updatableInPlace::chosen__Integer_MANY_
+test::updatableInPlace::run_Function_1__Integer_1_:
+  test::updatableInPlace::bumped_Counter_1__Counter_1_
+  test::updatableInPlace::runTwice_Function_1__Integer_1_
+  test::updatableInPlace::runVia_Function_1__Integer_1_

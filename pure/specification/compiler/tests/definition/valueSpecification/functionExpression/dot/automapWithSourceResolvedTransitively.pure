@@ -38,9 +38,11 @@ class test::TPR_Person extends Any  ~Class<test::TPR_Person>  @18:1-22:1
   property lastName :@String@[1]  ~Property<test::TPR_Person, @String@|1>
 
 function test::myCheck_Any_MANY__Any_MANY__Boolean_1_(expected:@Any@[*], actual:@Any@[*]):@Boolean@[1]  ~UserDefinedFunction<{@Any@[*], @Any@[*]->@Boolean@[1]}>
+  doesNotKeep expected, actual
   AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @26:3-26:6
 
 function test::testTypeParamResolution_Function_1__Boolean_1_(f:Function<{Function<{->Z~test::testTypeParamResolution_Function_1__Boolean_1_[y~test::testTypeParamResolution_Function_1__Boolean_1_]}>[1]->Z~test::testTypeParamResolution_Function_1__Boolean_1_[y~test::testTypeParamResolution_Function_1__Boolean_1_]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<{Function<{->Z~test::testTypeParamResolution_Function_1__Boolean_1_[y~test::testTypeParamResolution_Function_1__Boolean_1_]}>[1]->Z~test::testTypeParamResolution_Function_1__Boolean_1_[y~test::testTypeParamResolution_Function_1__Boolean_1_]}>[1]->@Boolean@[1]}>
+  callsLambdaAtMostOnce f
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::TPR_Person##[0..1]#  ~@FunctionInvocation@  @31:3-31:75
     typeParam T -> #test::TPR_Person#
     mulParam m -> #[0..1]#

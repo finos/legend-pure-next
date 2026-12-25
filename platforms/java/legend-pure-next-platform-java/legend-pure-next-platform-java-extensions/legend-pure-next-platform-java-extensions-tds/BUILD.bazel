@@ -51,7 +51,7 @@ java_library(
 
 junit5_test(
     name = "junit",
-    tags = ["job:translations/java"],
+    tags = ["job:java"],
     srcs = glob(["src/test/java/**/*.java"]),
     data = [
         "//platforms/java:runtime_data",

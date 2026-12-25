@@ -35,6 +35,7 @@ class test::TPR_Person extends Any  ~Class<test::TPR_Person>  @21:1-25:1
   property lastName :@String@[1]  ~Property<test::TPR_Person, @String@|1>
 
 function test::testTypeParamResolution_Function_1__Any_MANY_(f:Function<{Function<{->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<{Function<{->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->@Any@[*]}>
+  callsLambdaAtMostOnce f
   DotApplication test::TPR_Person.lastName :#String##[1]#  ~@DotApplication@  @29:58-29:66
     ArrowInvocation eval_Function_1__T_n__V_m_ :#test::TPR_Person##[1]#  ~@ArrowInvocation@  @29:5-29:57
       typeParam T -> #Function<#{->#test::TPR_Person##[*]#}#>#

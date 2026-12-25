@@ -240,6 +240,90 @@ public abstract class FunctionIndexEntry implements PackageableFunction
     }
 
     @Override
+    public MutableList<String> _doesNotKeep()
+    {
+        return resolve()._doesNotKeep();
+    }
+
+    @Override
+    public PackageableFunction _doesNotKeep(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
+    public MutableList<String> _resultMayHoldElementsOf()
+    {
+        return resolve()._resultMayHoldElementsOf();
+    }
+
+    @Override
+    public PackageableFunction _resultMayHoldElementsOf(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
+    public MutableList<String> _resultMayHoldFieldsOf()
+    {
+        return resolve()._resultMayHoldFieldsOf();
+    }
+
+    @Override
+    public PackageableFunction _resultMayHoldFieldsOf(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
+    public MutableList<String> _callsLambdaWithElementsOf()
+    {
+        return resolve()._callsLambdaWithElementsOf();
+    }
+
+    @Override
+    public PackageableFunction _callsLambdaWithElementsOf(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
+    public MutableList<String> _callsLambdaAtMostOnce()
+    {
+        return resolve()._callsLambdaAtMostOnce();
+    }
+
+    @Override
+    public PackageableFunction _callsLambdaAtMostOnce(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
+    public MutableList<String> _callsLambdaRepeatedly()
+    {
+        return resolve()._callsLambdaRepeatedly();
+    }
+
+    @Override
+    public PackageableFunction _callsLambdaRepeatedly(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
+    public MutableList<String> _passesThroughResultOfLambda()
+    {
+        return resolve()._passesThroughResultOfLambda();
+    }
+
+    @Override
+    public PackageableFunction _passesThroughResultOfLambda(MutableList<String> value)
+    {
+        throw new UnsupportedOperationException("FunctionIndexEntry is read-only");
+    }
+
+    @Override
     public MutableList<Constraint> _preConstraints()
     {
         return resolve()._preConstraints();

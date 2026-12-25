@@ -144,14 +144,22 @@ function platform::extensions::language::javascript::translation::pdb::emitEleme
                       ->cast(@platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>);
    let imported  = $module->map(m | $functions->importedBy($m, $modules));
    let names     = $functions->concatenate($imported.function)->platform::extensions::language::javascript::translation::localNames();
-   let imports   = $imported.module->removeDuplicates()->map(from |
+   // A CLASS IS A GLOBAL BY ITS OWN DECLARATION (translateClassDecl), and a module names the ones it gives and the
+   // ones it tests all the same: it exports each of its own, and imports those another module gives that its
+   // functions test a value against (`s instanceof Circle`). So a file missing is known when the module loads,
+   // not when a match reaches the arm naming the class.
+   let ownClasses = $classes->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
+   let tested    = $module->map(m | $functions->classesTestedBy($ownClasses, $m, $modules));
+   let imports   = $imported.module->concatenate($tested.module)->removeDuplicates()->map(from |
                       jsImport($module->toOne().file->specifierOf($from.file),
-                               $imported->filter(i | $i.module == $from)->map(i | jsImported(jsUdfName($i.function), $i.function->nameIn($names)))));
-   let parts     = $ordered->map(e | $e->translateElement($names));
+                               $imported->filter(i | $i.module == $from)->map(i | jsImported(jsUdfName($i.function), $i.function->nameIn($names)))
+                                  ->concatenate($tested->filter(t | $t.module == $from)->map(t | jsImported($t.class->jsClassName(), $t.class->jsClassName())))));
+   let parts     = $ordered->map(e | $e->translateElement($names) + $e->givenByTheModule($module->isNotEmpty()));
    let published = range($ordered->size())
                       ->filter(i | $ordered->at($i)->instanceOf(platform::pure::metamodel::function::PackageableFunction) && $parts->at($i)->isWritten())
                       ->map(i | $ordered->at($i)->cast(@platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>))
-                      ->map(f | jsExported($f->nameIn($names), jsUdfName($f)));
+                      ->map(f | jsExported($f->nameIn($names), jsUdfName($f)))
+                      ->concatenate($module->map(m | $ownClasses->map(c | jsExported($c->jsClassName(), $c->jsClassName()))));
    let nonEmpty  = $parts->filter(p | $p != '');
    $header
       + if ($imports->isEmpty(), | '', | jsSourceFile('translated.js', $imports)->serialize() + '\n')
@@ -182,6 +190,12 @@ Class platform::extensions::language::javascript::translation::pdb::JsImported
    module   : JsModule[1];
 }
 
+Class platform::extensions::language::javascript::translation::pdb::JsImportedClass
+{
+   class  : platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1];
+   module : JsModule[1];
+}
+
 // One module of a layout, written `<file>|<package>|<half>` and the layout as those joined by `;`.
 function platform::extensions::language::javascript::translation::pdb::translateModuleToJs(file: String[1], layout: String[1]): String[1]
 {
@@ -205,8 +219,8 @@ function platform::extensions::language::javascript::translation::pdb::importedB
       ->map(f | $f->moduleOf($modules)->filter(m | $m != $module)->map(m | ^JsImported(function = $f, module = $m)));
 }
 
-// The module giving a function: the one holding the deepest package tree it is in, and its half of it.
-function platform::extensions::language::javascript::translation::pdb::moduleOf(f: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[1], modules: JsModule[*]): JsModule[0..1]
+// The module giving a function or a class: the one holding the deepest package tree it is in, and its half of it.
+function platform::extensions::language::javascript::translation::pdb::moduleOf(f: platform::pure::metamodel::PackageableElement[1], modules: JsModule[*]): JsModule[0..1]
 {
    let path    = $f->elementToPath();
    let holding = $modules->filter(m | $path->startsWith($m.package + '::'));
@@ -235,6 +249,58 @@ function platform::extensions::language::javascript::translation::pdb::functions
             ->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)->map(v | $v->functionsCalledIn()),
       other: platform::pure::metamodel::valuespecification::ValueSpecification[1] | []
    ]);
+}
+
+// The classes the functions of a module test a value against (classTestedBy) that another module gives, each with
+// the module giving it.
+function platform::extensions::language::javascript::translation::pdb::classesTestedBy(own: platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>[*], ownClasses: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*], module: JsModule[1], modules: JsModule[*]): JsImportedClass[*]
+{
+   let ownPaths = $ownClasses->map(c | $c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath());
+   $own->filter(f | $f->instanceOf(platform::pure::metamodel::function::UserDefinedFunction))->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)
+      ->map(f | $f.expressionSequence->classesTested())
+      ->removeDuplicates()
+      ->filter(c | !$ownPaths->contains($c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()))
+      ->map(c | $c->cast(@platform::pure::metamodel::PackageableElement)->moduleOf($modules)->filter(m | $m != $module)->map(m | ^JsImportedClass(class = $c, module = $m)));
+}
+
+function platform::extensions::language::javascript::translation::pdb::classesTested(exprs: platform::pure::metamodel::valuespecification::ValueSpecification[*]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*]
+{
+   $exprs->map(e | $e->classesTestedIn());
+}
+
+function platform::extensions::language::javascript::translation::pdb::classesTestedIn(vs: platform::pure::metamodel::valuespecification::ValueSpecification[1]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*]
+{
+   $vs->match([
+      fe: platform::pure::metamodel::valuespecification::FunctionExpression[1] |
+         $fe->classesTestedByTheArmsOf()->concatenate($fe.parametersValues->filter(a | $a->instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification))
+                                                       ->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)->map(a | $a->classesTestedIn())),
+      av: platform::pure::metamodel::valuespecification::AtomicValue[1] |
+         $av.value->filter(v | $v->instanceOf(platform::pure::metamodel::function::LambdaFunction))
+            ->map(l | $l->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>).expressionSequence->classesTested()),
+      col: platform::pure::metamodel::valuespecification::Collection[1] |
+         $col.values->filter(v | $v->instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification))
+            ->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)->map(v | $v->classesTestedIn()),
+      other: platform::pure::metamodel::valuespecification::ValueSpecification[1] | []
+   ]);
+}
+
+// What the arms of a match test, when the call is one whose arms are written in place.
+function platform::extensions::language::javascript::translation::pdb::classesTestedByTheArmsOf(fe: platform::pure::metamodel::valuespecification::FunctionExpression[1]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*]
+{
+   let args = $fe.parametersValues->filter(a | $a->instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification))->cast(@platform::pure::metamodel::valuespecification::ValueSpecification);
+   if ($fe->isMatchCall() && ($args->size() == 2),
+      | $args->armsWrittenInPlace()->map(a | $a->classTestedBy($args->at(0))),
+      | []->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>));
+}
+
+// What a module adds below a class of its own so that it can export it: the class by its name, read where its
+// declaration published it (a class is declared in a block, once however many times its file is loaded).
+function platform::extensions::language::javascript::translation::pdb::givenByTheModule(e: platform::pure::metamodel::PackageableElement[1], inAModule: Boolean[1]): String[1]
+{
+   if ($inAModule && $e->instanceOf(platform::pure::metamodel::type::Class),
+      | '\n' + jsSourceFile('translated.js', [jsConst($e->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->jsClassName(),
+                                                      jsAccess(jsId('globalThis'), $e->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->jsClassName()))])->serialize(),
+      | '');
 }
 
 // How a module names another in an import: the path from its own folder, `./x.js` or `../runtime/functions.js`.

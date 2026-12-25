@@ -59,6 +59,7 @@ function pack::pick_T_$0_1$__String_1_(v:T~pack::pick_T_$0_1$__String_1_[0..1]):
   AtomicValue  'zeroOne' :@String@[1]  ~@AtomicValue@  @28:3-28:11
 
 function pack::pick_T_MANY__String_1_(v:T~pack::pick_T_MANY__String_1_[*]):@String@[1]  ~UserDefinedFunction<{T~pack::pick_T_MANY__String_1_[*]->@String@[1]}>
+  doesNotKeep v
   AtomicValue  'many' :@String@[1]  ~@AtomicValue@  @33:3-33:8
 
 function pack::one_String_1__String_1_(s:@String@[1]):@String@[1]  ~UserDefinedFunction<{@String@[1]->@String@[1]}>
