@@ -156,7 +156,7 @@ _TRUFFLE_TEST_JVM_FLAGS = [
 
 junit5_test(
     name = "junit",
-    tags = ["job:truffle"],
+    tags = ["job:truffle-junit"],
     srcs = glob(["src/test/java/**/*.java"]),
     data = [
         "//:shared",

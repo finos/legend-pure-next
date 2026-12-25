@@ -43,7 +43,7 @@ java_binary(
 # working cannot go unnoticed.
 sh_test(
     name = "test_usage_example",
-    tags = ["job:truffle"],
+    tags = ["job:truffle-junit"],
     srcs = ["//tools/bazel:runs.sh"],
     args = ["$(rootpath :usage-example)"],
     data = [":usage-example"],

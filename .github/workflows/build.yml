@@ -17,12 +17,13 @@
 #
 #   guard
 #   └── bootstrap                       the bootstrap, its PDBs, the field-ID registry checks
-#       ├── bootstrap-self-host         the bootstrap tests, specification suites and self-host (tagged manual):
+#       ├── specification-bootstrap     the bootstrap tests, specification suites and self-host (tagged manual):
 #       │                               [pdb-golden | compiler | printer-compiled | self-host | rest], interpreted
 #       ├── truffle-native              the native image: [specifications | self-host (Truffle JIT and native image)]
-#       └── truffle                     Truffle: its build, JUnit tests, the usage example
-#           ├── specification-truffle       the specification suites on Truffle, and the gallery of its translator
-#           │   └── modules-truffle         the suites of pure/modules on Truffle, one job per module
+#       └── truffle                     Truffle: its build
+#           ├── truffle-junit               its JUnit tests, the usage example
+#           │   └── specification-truffle       the specification suites on Truffle, and the gallery of its translator
+#           │       └── modules-truffle         the suites of pure/modules on Truffle, one job per module
 #           ├── java                        the Java platform: its build by translation, JUnit tests, the usage example
 #           │   └── specification-java          the same suites on the Java platform, and its gallery
 #           │       └── modules-java            the suites of pure/modules there, which compile and run Java as they go
@@ -145,8 +146,8 @@ jobs:
           path: ~/.cache/bazel-disk
           key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-bootstrap
 
-  bootstrap-self-host:
-    name: "Bootstrap tier (${{ matrix.part }})"
+  specification-bootstrap:
+    name: "Specification on Bootstrap (${{ matrix.part }})"
     needs: bootstrap
     runs-on: ubuntu-24.04
     # Its suites are interpreted: the heaviest each on a runner of its own, the rest together.
@@ -187,12 +188,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dashboard-reports-bootstrap-self-host-${{ matrix.part }}
+          name: dashboard-reports-specification-bootstrap-${{ matrix.part }}
           path: test-results/
           if-no-files-found: ignore
 
   truffle:
-    name: Truffle (build + JUnit)
+    name: Truffle (build)
     needs: bootstrap
     runs-on: ubuntu-24.04
     steps:
@@ -207,9 +208,6 @@ jobs:
       - name: Build the Truffle CLI
         run: bazel build //platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle
 
-      - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:truffle //...
-
       # The cache the next run on any branch starts from.
       - name: Save the Bazel disk cache for later runs
         if: github.ref == 'refs/heads/main'
@@ -217,6 +215,31 @@ jobs:
         with:
           path: ~/.cache/bazel-disk
           key: bazel-disk-${{ runner.os }}-main-${{ github.run_id }}
+
+      - name: Save the Bazel disk cache for the jobs that need this one
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bazel-disk
+          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-truffle
+
+  # The tests of Truffle itself, as the java and javascript jobs run those of their platform: apart from the build, so
+  # that the platforms built with Truffle start when it is built.
+  truffle-junit:
+    name: Truffle (JUnit)
+    needs: truffle
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: truffle
+
+      - name: Test
+        run: bazel test --build_tests_only --test_tag_filters=job:truffle-junit //...
 
       - name: Collect dashboard reports
         if: always()
@@ -229,16 +252,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dashboard-reports-truffle
+          name: dashboard-reports-truffle-junit
           path: test-results/
           if-no-files-found: ignore
-
-      - name: Save the Bazel disk cache for the jobs that need this one
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-truffle
 
   truffle-native:
     name: Truffle native image (${{ matrix.suite }})
@@ -251,7 +267,7 @@ jobs:
           - suite: specifications
             command: bazel test --build_tests_only --test_tag_filters=job:truffle-native/specifications //...
           # The self-host checks of Truffle (JIT and native image): tagged manual, so not in //..., but run here on
-          # every run, in parallel with the other jobs. The bootstrap's runs in bootstrap-self-host.
+          # every run, in parallel with the other jobs. The bootstrap's runs in specification-bootstrap.
           - suite: self-host
             command: bazel test $(bazel query --noshow_progress 'attr(tags, "[\[ ]selfhost[,\]]", //...) - attr(tags, "[\[ ]bootstrap[,\]]", //...)')
     steps:
@@ -283,7 +299,7 @@ jobs:
 
   specification-truffle:
     name: Specification on Truffle
-    needs: truffle
+    needs: truffle-junit
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
@@ -647,15 +663,10 @@ jobs:
   publish-gallery:
     name: Publish galleries and test dashboard to GitHub Pages
     needs:
-      - bootstrap
-      - bootstrap-self-host
-      - truffle
+      # The ends of the pipeline only: every other job is upstream of one of them, so has finished by then (and the
+      # graph of the run stays readable). Not cancelled: it publishes when a suite failed too.
+      - specification-bootstrap
       - truffle-native
-      - java
-      - javascript
-      - specification-truffle
-      - specification-java
-      - specification-javascript
       - modules-truffle
       - modules-java
       - modules-javascript
@@ -776,23 +787,15 @@ jobs:
         uses: actions/deploy-pages@v4
 
   # Single aggregation job: branch protection only needs to require this one.
-  # Adding a new parallel job means listing it in `needs:` here — no changes
-  # to branch-protection settings. `if: always()` lets this run even if a
-  # dependency failed, so the explicit `contains(... 'failure' / 'cancelled')`
-  # check below produces a clean pass/fail (a plain skip would also block,
-  # but for the wrong reason).
+  # It needs the ends of the pipeline only, and reads the result of every job of the run from the API: a job
+  # upstream that failed leaves the ends skipped, which `needs.*.result` alone would not tell from a run the guard
+  # skipped. A new job needs listing here only when it is a new end. `if: always()` lets this run even if a
+  # dependency failed, for a clean pass/fail.
   all-green:
     name: All checks passed
     needs:
-      - bootstrap
-      - bootstrap-self-host
-      - truffle
+      - specification-bootstrap
       - truffle-native
-      - java
-      - javascript
-      - specification-truffle
-      - specification-java
-      - specification-javascript
       - modules-truffle
       - modules-java
       - modules-javascript
@@ -806,9 +809,17 @@ jobs:
       - name: Verify all dependencies succeeded
         env:
           HAS_FAILURE: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
-          if [[ "$HAS_FAILURE" == "true" ]]; then
-            echo "One or more required checks failed or were cancelled."
+          set -euo pipefail
+          failed=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | .name')
+          if [[ "$HAS_FAILURE" == "true" || -n "$failed" ]]; then
+            echo "One or more required checks failed or were cancelled:"
+            echo "$failed"
             exit 1
           fi
           echo "All required checks passed."
