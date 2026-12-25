@@ -64,7 +64,7 @@ function createRegistryState() {
     const nodeCache = new Map(); // insertion order = LRU order (refreshed on hit)
     const supersMemo = new Map();
     const classifierMemo = new Map();
-    const subMemo = new Map();
+    const ancestorsMemo = new Map(); // path -> Set of itself and every supertype path
     let typesCache = null;
     let fnEntries = null;
     const invalidationListeners = [];
@@ -85,14 +85,16 @@ function createRegistryState() {
         // Type). Resetting them here made every compile inside an adapter call
         // (the gallery recompiles each captured lambda) re-decode the whole
         // function index — profiled as 45 s of a 189 s gallery render.
-        // subMemo is keyed "sub<:sup"; only entries naming this path can change.
-        for (const k of [...subMemo.keys()]) if (k.includes(path)) subMemo.delete(k);
+        // Ancestor sets depend on this path: its own closure and any closure
+        // that reaches it (as a supertype) can have changed.
+        ancestorsMemo.delete(path);
+        for (const [p, set] of ancestorsMemo) if (set.has(path)) ancestorsMemo.delete(p);
         globalThis.__forgetMetadataReads?.(path);
         for (const l of invalidationListeners) l(path);
     }
 
     function invalidate() {
-        nodeCache.clear(); supersMemo.clear(); classifierMemo.clear(); subMemo.clear();
+        nodeCache.clear(); supersMemo.clear(); classifierMemo.clear(); ancestorsMemo.clear();
         typesCache = null; fnEntries = null;
         globalThis.__forgetMetadataReads?.();
         for (const l of invalidationListeners) l(undefined);
@@ -189,17 +191,28 @@ function createRegistryState() {
         return out;
     }
 
+    // The transitive closure of `path` and its supertypes, computed once per
+    // path. Type checks are hot, and walking the graph per (sub, sup) pair with
+    // a freshly concatenated "sub<:sup" key allocated and hashed a string on
+    // every call; a single Set.has over this closure is allocation-free.
+    function ancestorsOf(path) {
+        let set = ancestorsMemo.get(path);
+        if (set !== undefined) return set;
+        set = new Set();
+        const pending = [path];
+        while (pending.length > 0) {
+            const p = pending.pop();
+            if (set.has(p)) continue;
+            set.add(p);
+            for (const s of directSupers(p)) pending.push(s);
+        }
+        ancestorsMemo.set(path, set);
+        return set;
+    }
+
     function subtypeOf(sub, sup) {
         if (sub === sup) return true;
-        const key = sub + "<:" + sup;
-        if (subMemo.has(key)) return subMemo.get(key);
-        subMemo.set(key, false); // cycle guard
-        let res = false;
-        for (const s of directSupers(sub)) {
-            if (s === sup || subtypeOf(s, sup)) { res = true; break; }
-        }
-        subMemo.set(key, res);
-        return res;
+        return ancestorsOf(sub).has(sup);
     }
 
     const UDPGT = "platform::pure::metamodel::type::generics::UserDefinedPackageableGenericType";

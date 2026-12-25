@@ -85,13 +85,16 @@ never overwrites a report another producer wrote.
 
 ## What the page does with them
 
-- **Board** has three grids with the same technology columns: platform conformance (`spec` runs), Pure code on each host
-  (the printer libraries: `pure` runs, which apply to the plain Pure hosts and the Java translation) and Modules on each host (each
-  module's `pure` report, with the host columns some module reports on, plus the Java translation, where modules should be tested too). It groups runs by technology (Bootstrap, Java,
+- **Board** has two parts, as CI has two kinds of job per platform, and every grid has the same technology columns.
+  **Specification**: platform conformance (`spec` runs filed as `spec/<specification>/`, and the specification's
+  printers, which report as `pure` runs), then what is built on the platform and runs with it: the extensions and the legacy
+  bridge (`spec` runs filed as `spec/<owner>/<suite>/`, one grid each, with the columns that report on them).
+  **Modules**: each module of `pure/modules` on each host (its `pure` report, or its specification suites when it has
+  some: `spec/relation/<suite>/`). The grid follows the tree of `pure/modules`: a folder is a heading, its modules sit under it. Which owner is an extension, the legacy bridge or a module is `OWNERS` in
+  `index.html`; an owner it does not list shows in the conformance grid. Runs are grouped by technology (Bootstrap, Java,
   Truffle, JavaScript). The column list lives in `TECHS` in `index.html`; a run it doesn't list still gets a column, under
   the technology its host implies.
-  A column can list the specifications it applies to (a self-hosted compiler run only runs the compiler
-  corpus, a translation adapter only PCT); the grid shows the rest as "n/a" unless a report exists anyway.
+  A column can list the specifications it applies to (a translation adapter runs only PCT); the grid shows the rest as "n/a" unless a report exists anyway.
   Each cell shows the result, passed over run, and how long the run took.
 - **Failures** are grouped by cause: the first line of the error message with element paths,
   resource locations, quoted values and numbers blanked out.

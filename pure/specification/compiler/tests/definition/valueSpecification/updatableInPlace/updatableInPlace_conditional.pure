@@ -35,6 +35,7 @@ function test::updatableInPlace::escapes(p: Integer[*]): Function<{->Integer[*]}
 
 ###CompiledGraph
 function test::updatableInPlace::keepLarge_Integer_MANY__Integer_MANY__Integer_MANY_(values:@Integer@[*], start:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*], @Integer@[*]->@Integer@[*]}>
+  resultMayHoldElementsOf values
   ArrowInvocation fold_T_MANY__Function_1__V_MANY__V_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @11:10-11:67
     typeParam T -> #Integer#
     typeParam V -> #Integer#
@@ -92,6 +93,7 @@ function test::updatableInPlace::kept_Integer_MANY__Integer_MANY_(p:@Integer@[*]
 
 function test::updatableInPlace::captured_Integer_MANY__Integer_MANY_(p:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*]->@Integer@[*]}>
   resultUpdatableInPlace
+  resultMayHoldElementsOf p
   ArrowInvocation map_T_MANY__Function_1__V_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @28:9-28:28
     typeParam T -> #Integer#
     typeParam V -> #Integer#

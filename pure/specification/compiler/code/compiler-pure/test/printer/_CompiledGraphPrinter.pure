@@ -495,7 +495,17 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::updata
     let updatableInPlace = if($f.resultUpdatableInPlace == true, | [$indent + 'resultUpdatableInPlace'], | []->cast(@String));
     let ifParameter = if($f.resultUpdatableInPlaceIfParameter->isEmpty(), | []->cast(@String), | [$indent + 'resultUpdatableInPlaceIf ' + $f.resultUpdatableInPlaceIfParameter->toOne()]);
     let elements = if($f.resultElementsUpdatableInPlace == true, | [$indent + 'resultElementsUpdatableInPlace'], | []->cast(@String));
-    $updatableInPlace->concatenate($ifParameter)->concatenate($elements);
+    let pf = $f->filter(x | $x->instanceOf(PackageableFunction))->cast(@PackageableFunction<Any>);
+    // One line per contract of the in-place update analysis on a function: its name and the parameters it names.
+    let contract = {name:String[1], parameters:String[*] | if($parameters->isEmpty(), | []->cast(@String), | [$indent + $name + ' ' + $parameters->joinStrings(', ')])};
+    let contracts = $contract->eval('doesNotKeep', $pf.doesNotKeep)
+        ->concatenate($contract->eval('resultMayHoldElementsOf', $pf.resultMayHoldElementsOf))
+        ->concatenate($contract->eval('resultMayHoldFieldsOf', $pf.resultMayHoldFieldsOf))
+        ->concatenate($contract->eval('callsLambdaWithElementsOf', $pf.callsLambdaWithElementsOf))
+        ->concatenate($contract->eval('callsLambdaAtMostOnce', $pf.callsLambdaAtMostOnce))
+        ->concatenate($contract->eval('callsLambdaRepeatedly', $pf.callsLambdaRepeatedly))
+        ->concatenate($contract->eval('passesThroughResultOfLambda', $pf.passesThroughResultOfLambda));
+    $updatableInPlace->concatenate($ifParameter)->concatenate($elements)->concatenate($contracts);
 }
 
 function <<test.TestDependency>> platform::pure::compiler::test::printer::printHolder(gmh:GenericTypeAndMultiplicityHolder[1], indent:String[1]):String[1]

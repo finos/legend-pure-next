@@ -109,16 +109,6 @@ def _package(chain, module):
     """The package of a module on a chain: its directory below 'pure/', below the chain."""
     return "//%s/%s" % (chain, MODULES[module]["dir"].removeprefix("pure/"))
 
-def _self_compiled(chain):
-    """The PDBs of the compiler as a chain compiles it, for a self-host variant: {module: label}."""
-    return {
-        "pdb": _package(chain, "pdb") + ":pdb.pdb",
-        "pdb_writer": _package(chain, "pdb_writer") + ":pdb_writer.pdb",
-        "compiler": _package(chain, "compiler") + ":compiler.pdb",
-        "compiler-tests": _package(chain, "compiler") + ":compiler-tests.pdb",
-        "island_pdb_writer": _package(chain, "island_pdb_writer") + ":island_pdb_writer-with-tests.pdb",
-    }
-
 def _normalize(path):
     """A path with its '.' and '..' segments resolved."""
     parts = []
@@ -197,27 +187,8 @@ HOSTS = {
                 # language model, nor those of the JavaScript translator.
                 "runs": lambda owner, test: _runs_javascript_free(owner) and "java" not in _closure([owner]),
             },
-            # The compiler corpus on compiler-pure as Truffle itself compiles it (self-host): on demand.
-            "selfhost": {
-                "report": "pure@cli-truffle+selfhost",
-                "suffix": "_selfhost",
-                "command": ["execute"],
-                "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
-                "pdbs": _self_compiled("platforms/truffle/test/jit"),
-                "tags": ["manual", "selfhost"],
-                "runs": lambda owner, test: owner == "compiler" and test["runner"] == "compiler",
-            },
-            # The compiler corpus on compiler-pure as the native image compiles it (self-host): on demand.
-            "native_selfhost": {
-                "tool": "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle-native",
-                "report": "pure@cli-truffle-native+selfhost",
-                "suffix": "_selfhost",
-                "command": ["execute"],
-                "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
-                "pdbs": _self_compiled("platforms/truffle/test/native"),
-                "tags": ["manual", "selfhost"],
-                "runs": lambda owner, test: owner == "compiler" and test["runner"] == "compiler",
-            },
+            # No host runs the compiler corpus on compiler-pure as it compiles it itself: that PDB is compared with the
+            # reference, element for element (test_pdb_check), and the corpus runs on the reference.
             # The owner compiled from its sources in memory, on top of core.pdb, in place of its PDBs.
             "in_memory": {
                 "report": "pure@cli-truffle+inMemory",
@@ -247,16 +218,6 @@ HOSTS = {
                 "tags": ["manual", "bootstrap"],
                 # And the legacy layer, which passes only on the bootstrap.
                 "runs": lambda owner, test: owner in ["core", "pdb", "pdb_writer", "compiler", "legacy", "legacy_loader"],
-            },
-            # The compiler corpus on compiler-pure as the compiler written in Pure, run by the bootstrap, compiles it.
-            "selfhost": {
-                "report": "pure@cli-bootstrap+selfhost",
-                "suffix": "_selfhost",
-                "command": ["execute"],
-                "prelude": ["core", "core-tests", "compiler"],
-                "pdbs": _self_compiled("bootstrap/test/pure"),
-                "tags": ["manual", "selfhost", "bootstrap"],
-                "runs": lambda owner, test: owner == "compiler" and test["runner"] == "compiler",
             },
         },
     },
@@ -340,27 +301,50 @@ def _runs_javascript_free(owner):
     those of the JavaScript translator, which run the JavaScript they translate."""
     return "javascript-translation" not in _closure([owner])
 
-# The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'), as the jobs ran
-# them before Bazel. A manual suite has none: tools/bazel/check-job-coverage.sh checks every other test has one.
-_TRUFFLE_JOBS = {
-    "compiler/compiler": "truffle",
-    "compiler/printer-compiled": "printer-compiled",
-    "compiler/pdb": "pdb-golden",
-    "core/printer-protocol": "printer-protocol",
-}
-
+# The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'). A manual suite has
+# none: tools/bazel/check-job-coverage.sh checks every other test has one.
 _MODULES_DIR = "pure/modules/"
 
 def job_of(host, variant, owner, suite):
-    """The CI job that runs a suite of 'owner' on a variant of 'host'."""
-    if host == "truffle" and variant == "native":
-        return "truffle-native/specifications"
-    # A module under pure/modules: its own job in the matrix of its platform (modules-<platform>/<module>).
-    if host in ["truffle", "java", "javascript"] and MODULES[owner]["dir"].startswith(_MODULES_DIR):
-        return "modules-%s/%s" % (host, MODULES[owner]["dir"][len(_MODULES_DIR):].strip("/").replace("/", "-"))
-    if host == "truffle":
-        return _TRUFFLE_JOBS.get("%s/%s" % (owner, suite), "truffle-specifications")
-    return "translations/" + host
+    """The CI job that runs a suite of 'owner' on a variant of 'host': 'modules-<platform>/<module>' for a module under
+    pure/modules, a part of the matrix 'specification-<platform>' for every other. The native image is a platform."""
+    platform = "truffle-native" if host == "truffle" and variant.startswith("native") else host
+    if platform != "bootstrap" and MODULES[owner]["dir"].startswith(_MODULES_DIR):
+        return "modules-%s/%s" % (platform, MODULES[owner]["dir"][len(_MODULES_DIR):].strip("/").replace("/", "-"))
+    # What the platform compiles again, against the reference.
+    if variant in ["self_host", "native_self_host"]:
+        return "specification/%s/%s" % (platform, SELF_HOST_PART)
+    return "specification/%s/%s" % (platform, _part(owner, suite))
+
+SELF_HOST_PART = "self-host"
+
+# The parts of the specification, the same on every platform (the matrix of each specification-<platform> job, and
+# the rows of the dashboard): {suite: part}. What is built on the specification (an extension, the legacy layer) is
+# one part.
+_PARTS = {
+    "grammar": "grammar",
+    "compiler": "compiler",
+    "compiler-unit": "compiler",
+    "functions": "functions",
+    "pct": "functions",
+    "pdb": "pdb",
+    "pdb-format": "pdb",
+    "printer-protocol": "printers",
+    "printer-compiled": "printers",
+}
+
+def _part(owner, suite):
+    if not MODULES[owner]["dir"].startswith("pure/specification"):
+        return "extensions"
+    if suite not in _PARTS:
+        fail("the suite '%s' of '%s' is in no part of the specification: add it to _PARTS" % (suite, owner))
+    return _PARTS[suite]
+
+def _job_tags(host, variant_name, variant, owner, suite):
+    """The 'job:' tag of a suite. A manual suite has one on the bootstrap only, whose job selects its tests by a query."""
+    if "manual" in variant.get("tags", []) and host != "bootstrap":
+        return []
+    return ["job:" + job_of(host, variant_name, owner, suite)]
 
 # What a runner tests, which names its test ('test_<kind>') and tags it ('kind:<kind>'), so that a kind runs on every host:
 # bazel test --test_tag_filters=kind:pct //...
@@ -416,7 +400,7 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
         size = "large",
         timeout = variant.get("timeout"),
         tags = ["host:" + host_name, "kind:" + _KINDS[test["runner"]]] + variant.get("tags", []) + (["pending"] if reason else []) +
-               ([] if "manual" in variant.get("tags", []) else ["job:" + job_of(host_name, variant_name, owner, test["suite"])]),
+               _job_tags(host_name, variant_name, variant, owner, test["suite"]),
         visibility = ["//visibility:public"],
     )
 
@@ -451,7 +435,7 @@ def _suite_tests(chain, owner):
             # Where the module's unit suite would report (the dashboard reads modules there).
             args = ["%s/unit/%s.json" % (MODULES[owner]["reportDir"], variant["report"])],
             tags = ["host:" + host, "kind:none"] + variant.get("tags", []) +
-                   ([] if "manual" in variant.get("tags", []) else ["job:" + job_of(host, default, owner, "unit")]),
+                   _job_tags(host, default, variant, owner, "unit"),
             visibility = ["//visibility:public"],
         )
 
@@ -606,7 +590,9 @@ def _pdb_checks(prefix, chain, module):
         srcs = ["//tools/bazel:pdb-diff.sh"],
         args = ["$(rootpath %s)" % _HOST_CLI, "$(rootpath %s)" % _pdb("core")] + ["$(rootpath %s)" % pdb for pdb in pairs],
         data = [_HOST_CLI, _pdb("core")] + pairs,
-        tags = ["manual", "selfhost", "kind:pdb_check"] + chain["compiler"].get("tags", []),
+        # The self-host of its platform: the part of its specification matrix (of its own matrix, for the native image).
+        tags = ["manual", "selfhost", "kind:pdb_check"] + chain["compiler"].get("tags", []) +
+               ["job:" + job_of(chain["host"], "native_self_host" if "native" in chain["variants"] else "self_host", module, "pdb-check")],
         visibility = ["//visibility:public"],
     )
 
@@ -624,17 +610,11 @@ _CHAINS = {
         "compiler": {"tool": "bootstrap", "prelude": False},
         "compiles": [module for module in _TRUFFLE_BUILT if module not in _NOT_JAVA_COMPILED],
     },
-    # The compiler written in Pure, run by the bootstrap.
-    "bootstrap/test/pure": {
-        "host": "bootstrap",
-        "variants": ["selfhost"],
-        "compiler": {"tool": "bootstrap", "command": "compile-via-pure", "parser_mappings": False, "tags": ["bootstrap"]},
-        "compiles": _CHECKED,
-        "checks": _CHECKED,
-    },
+    # The bootstrap does not compile a module again with the compiler written in Pure (its 'compile-via-pure'): every
+    # platform does, by the same compiler, and the interpreter takes half an hour over the compiler alone.
     "platforms/truffle/test/jit": {
         "host": "truffle",
-        "variants": ["jit", "selfhost", "in_memory"],
+        "variants": ["jit", "in_memory"],
         "compiler": {"tool": "truffle"},
         # The build compiles every other with the JIT. What is compared with that build is compiled again: the JIT against itself.
         "compiles": _BOOTSTRAP_BUILT + sorted(_NOT_JAVA_COMPILED.keys()),
@@ -642,7 +622,7 @@ _CHAINS = {
     },
     "platforms/truffle/test/native": {
         "host": "truffle",
-        "variants": ["native", "native_selfhost"],
+        "variants": ["native"],
         "compiler": {"tool": "truffle-native"},
         "compiles": _CHECKED,
         "checks": _CHECKED,

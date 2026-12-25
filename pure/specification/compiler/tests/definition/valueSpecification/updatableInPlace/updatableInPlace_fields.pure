@@ -144,6 +144,7 @@ function test::updatableInPlace::storeFresh__Bag_1_():test::updatableInPlace::Ba
 
 function test::updatableInPlace::readTwice_Bag_1__Bag_1_(b:test::updatableInPlace::Bag[1]):test::updatableInPlace::Bag[1]  ~UserDefinedFunction<{test::updatableInPlace::Bag[1]->test::updatableInPlace::Bag[1]}>
   resultUpdatableInPlace
+  resultMayHoldFieldsOf b
   FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Bag##[1]#  ~@FunctionInvocation@  @32:3-32:57
     typeParam T -> #test::updatableInPlace::Bag#
     Variable b :#test::updatableInPlace::Bag##[1]#  ~@VariableExpression@  @32:4-32:5  updatableInPlaceIf b
@@ -436,6 +437,7 @@ function test::updatableInPlace::singleValued__Bag_1_():test::updatableInPlace::
           DotApplication test::updatableInPlace::Bag.label :#String##[1]#  ~@DotApplication@  @72:17-72:22
             Variable b :#test::updatableInPlace::Bag##[1]#  ~@VariableExpression@  @72:15-72:16
           AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @72:26-72:28
+
 ###ReverseIndex
 platform::pure::functions::collection::add_T_MANY__T_1__T_$1_MANY$_:
   test::updatableInPlace::collect__Bag_1_

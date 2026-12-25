@@ -69,19 +69,19 @@ public final class InPlaceUpdateAnnotationValidator
                 errors.add(new CompilationError("NewInstanceResult on '" + path + "': its result is not a single class instance", nf._sourceInformation()));
             }
             // Only read contradicts any claim that something of the argument comes out.
-            for (String name : tags.getOrDefault("onlyReads", Set.of()))
+            for (String name : tags.getOrDefault("doesNotKeep", Set.of()))
             {
                 for (Map.Entry<String, Set<String>> other : tags.entrySet())
                 {
                     if (InPlaceUpdateAnalyzer.CONTENTS_TAGS.contains(other.getKey()) && other.getValue().contains(name))
                     {
-                        errors.add(new CompilationError("Updatability tag 'onlyReads' on '" + path + "' names '" + name + "', which '" + other.getKey() + "' says comes out of the call", nf._sourceInformation()));
+                        errors.add(new CompilationError("Updatability tag 'doesNotKeep' on '" + path + "' names '" + name + "', which '" + other.getKey() + "' says comes out of the call", nf._sourceInformation()));
                     }
                 }
             }
             for (Map.Entry<String, Set<String>> tag : tags.entrySet())
             {
-                boolean lambdas = "callsLambdaRepeatedly".equals(tag.getKey()) || "callsLambdaAtMostOnce".equals(tag.getKey());
+                boolean lambdas = "callsLambdaRepeatedly".equals(tag.getKey()) || "callsLambdaAtMostOnce".equals(tag.getKey()) || "passesThroughResultOfLambda".equals(tag.getKey());
                 for (String name : tag.getValue())
                 {
                     VariableExpression parameter = nf._parameters().detect(p -> name.equals(p._name()));

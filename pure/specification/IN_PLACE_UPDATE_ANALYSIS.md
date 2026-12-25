@@ -18,6 +18,7 @@ It runs after pass 3, on the resolved graph, in both compilers: `InPlaceUpdateAn
 | `FunctionDefinition.resultUpdatableInPlaceIfParameter : String[0..1]` | The function's result is updatable in place whenever this parameter was passed updatableInPlace: it hands the parameter back, or moves it into a branch whose other branches are fresh (lets `fold` thread its accumulator). |
 | `VariableExpression.updatableInPlaceIfParameter : String[0..1]` | This use holds the only reference to its value provided the caller passed that parameter of the enclosing function or lambda updatable in place. |
 | `FunctionExpression.updatableInPlace : Boolean[0..1]`, `FunctionExpression.updatableInPlaceIfParameter : String[0..1]` | The same, for the value an expression computes: a key value of a construction or copy that is fresh (a store the object may keep as its own), or a read of a field's collection holding the only reference to it (see Fields). |
+| `PackageableFunction.doesNotKeep`, `.resultMayHoldElementsOf`, `.resultMayHoldFieldsOf`, `.callsLambdaWithElementsOf`, `.callsLambdaAtMostOnce`, `.callsLambdaRepeatedly`, `.passesThroughResultOfLambda : String[*]` | What the function does with its arguments, one property per contract of the profile `inPlaceUpdate` (Native contracts, below), each naming parameters. A native declares them as tagged values of the same names and the compiler copies each claim here; for a function written in Pure the compiler proves them from its body (Contracts of a function written in Pure, below). A call reads these properties and nothing else, whichever kind of function it calls. |
 
 **Absent means shared.** All of these are written only when set. A reader that does not know them, or a platform
 that ignores them, sees "shared" and copies — which is always correct. The annotation is permission, never
@@ -34,17 +35,18 @@ lambda argument may run at any time, no result is fresh. Each annotation only ad
 |---|---|
 | `<<inPlaceUpdate.NewInstanceResult>>` | The single-valued result is a newly allocated instance referenced by nothing else (`new`, `copy`). |
 | `<<inPlaceUpdate.NewCollectionResult>>` | The to-many result is a new collection referenced by nothing else (`map`, `filter`, `add`), trusted only where the call yields a to-many value: `map` over a single element returns the lambda's value. It may be read-only (a view, an immutable empty singleton), since an in-place operation copies those first; it is never an argument, a cached value, or anything another reference could see change. Its elements are not claimed new. |
-| `{inPlaceUpdate.onlyReads='p,q'}` | Nothing of the named arguments comes out of the call: neither returned nor stored. |
+| `{inPlaceUpdate.doesNotKeep='p,q'}` | The native does not keep the named arguments: nothing of them comes out of the call, neither returned nor stored (nor captured by something that is). |
 | `{inPlaceUpdate.resultMayHoldElementsOf='p'}` | The argument is not kept, but the result may be, or may contain, its elements (`at`, `head`, `filter`, `tail`). |
 | `{inPlaceUpdate.callsLambdaWithElementsOf='p'}` | The argument is not kept, but the native calls a lambda argument with its elements (`map`, `fold`). |
 | `{inPlaceUpdate.resultMayHoldFieldsOf='p'}` | The object is not kept, but its field values may be held by the result (`copy`). A use is released by these claims only when the parameter is single-valued or the variable is to-many: a single value lifted into a to-many parameter *is* an element. |
 | `{inPlaceUpdate.callsLambdaAtMostOnce='f,g'}` | Each named lambda runs at most once, before the call returns, and is not kept; the named lambdas are mutually exclusive alternatives (`if`, `match`). |
 | `{inPlaceUpdate.callsLambdaRepeatedly='f'}` | Each named lambda runs any number of times, before the call returns, and is not kept (`map`, `filter`, `fold`, `firstNonEmpty`). |
+| `{inPlaceUpdate.passesThroughResultOfLambda='f,g'}` | The call returns, as it is, what the one named lambda it ran returned, and keeps it nowhere (`if`, `match`, `eval`, `map` over a single value): a value built in a branch is the result's. Each is named by `callsLambdaAtMostOnce` as well, which alone does not say it: `getIfAbsentPutWithKey` runs its lambda at most once and the map keeps what it returned. |
 
 The compiler checks what it can (`InPlaceUpdateAnnotationValidator` / `validateInPlaceUpdateAnnotations`): annotations are
 trusted on native functions only — on a user function they are a compile error, its body being analysed instead; a
-tag must name parameters of its function, and the lambda tags only function-typed ones; `NewInstanceResult` needs a single
-class instance (or a type parameter) and `NewCollectionResult` a result that is not single-valued; `onlyReads` on a
+tag must name parameters of its function, and the lambda tags (`callsLambda…`, `passesThroughResultOfLambda`) only function-typed ones; `NewInstanceResult` needs a single
+class instance (or a type parameter) and `NewCollectionResult` a result that is not single-valued; `doesNotKeep` on a
 parameter contradicts any other claim on it that something of the argument comes out.
 
 Adding a native to an annotation is a claim about every platform's implementation. Audit them first: Truffle's
@@ -59,7 +61,37 @@ groups before their callers'. A call to a user function reads the callee's summa
 (`resultUpdatableInPlace`), or is as updatable in place as the argument for `resultUpdatableInPlaceIfParameter` — except within the group being
 analysed, whose summaries are not known yet: such a call gives a shared value. The groups, and so the result, do not
 depend on the order functions are visited in. A summary on a result of multiplicity `[m]` speaks for its collection, so a call reads it only when its `m` makes it to-many: `sort` of one object is that object. A callee from a dependency carries its summary in its PDB. Its
-arguments still leak: a summary says what a function returns, not what it keeps.
+arguments leak, except the ones its contracts say it does not keep.
+
+**Contracts of a function written in Pure.** Whatever a native can declare about its parameters, the compiler proves
+for a function written in Pure, and a call relies on it the same way.
+
+- *Not kept.* A parameter whose value could be changed in place (a collection, a class instance) is not kept when no
+  lambda that escapes captures it (such a lambda only reads it, yet holds on to it) and every use of it is the receiver
+  of a property read, or an argument its callee does not keep. Returned, moved into a `let`, put in a collection, given
+  to a callee that says nothing: each keeps it, or may. A single value given where the callee takes a list whose
+  elements may come out is an element of that list: kept.
+- *What comes out of it.* When every such callee keeps nothing at all, the parameter is listed under `doesNotKeep`.
+  Otherwise it is listed under what those callees let out: `resultMayHoldElementsOf` (`$xs->last()`, `$xs->take(2)`),
+  `resultMayHoldFieldsOf` (`^$c(count = 1)`), `callsLambdaWithElementsOf` (`$xs->map($f)`, `f` being the function's one
+  function-typed parameter). Elements handed to a lambda written in the body leave only if that lambda lets them out:
+  `$xs->map(x|$x.n)` keeps nothing, `$xs->map(x|$x)` may hold elements. Handed to a lambda value that is not the
+  function's one function-typed parameter, they are assumed to reach the result.
+- *Lambdas run.* A function-typed parameter is run before the call returns, and not kept, when no lambda that escapes
+  captures it and every use of it is an argument its callee runs that way (`$f->eval()`, `$xs->map($f)`, a function
+  written in Pure proved to). It is listed under `callsLambdaAtMostOnce` when, besides, it is used once at most, by a
+  callee that runs it at most once, and not from inside a lambda that may run again; under `callsLambdaRepeatedly`
+  otherwise. A lambda given to such a parameter does not hold on to what it captures: `$ns->each(n|$n * $c.count)`
+  does not keep `c`.
+- *The result is the lambda's.* A parameter run at most once is listed under `passesThroughResultOfLambda` when its one use
+  hands it to the call the body ends with, and that call returns its lambda's result: `run(f) = $f->eval()`. Running
+  a lambda at most once does not say it: the function may return something else, or keep what the lambda returned
+  (`^Kept(values = $f->eval())`). Without it a call's result is what the function's summary says, nothing more, and
+  what the lambda returns is treated as kept.
+
+A member of the recursive group being analysed has no contracts yet, so it keeps what it is given and its lambdas
+escape. Passing a variable as a parameter not kept releases it exactly as passing it to a native declaring the same
+does: `let n = $c->plus(1); ^$c(count = $n)` can reuse `c` when `plus` only reads it.
 
 **Bindings.** Parameters and `let`s. Each binding is updatable in place one of three ways — *fresh* (nothing else references
 its value), *updatable in place if parameter p* (nothing else does, provided the caller passed p updatable in place), or *shared* — and
@@ -103,7 +135,7 @@ A list qualifies when it is at its last use and came from: `map` whose lambda is
 element from a qualifying list; a literal of fresh values; a `resultMayHoldElementsOf` native over qualifying lists,
 any other instance it is given (`add`'s value) being fresh; a user function's summary; an `if` whose branches all
 qualify. A use before the last one that may let an element out (`at`, `filter`, storing the list, a lambda not proved
-only to read its element) loses it for good; `onlyReads` uses and property reads do not.
+only to read its element) loses it for good; `doesNotKeep` uses and property reads do not.
 
 `callsLambdaWithElementsOf` alone (`map`, `fold`) hands each element over once and gives it up, so the lambda may take
 it over. Next to `resultMayHoldElementsOf` (`filter`, `sort`) the native keeps the element: the lambda only reads it.

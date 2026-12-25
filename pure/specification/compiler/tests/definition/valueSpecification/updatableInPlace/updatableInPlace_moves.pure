@@ -53,6 +53,7 @@ function test::updatableInPlace::move__Integer_MANY_():@Integer@[*]  ~UserDefine
 
 function test::updatableInPlace::parameter_Integer_MANY__Integer_MANY_(xs:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*]->@Integer@[*]}>
   resultUpdatableInPlace
+  resultMayHoldElementsOf xs
   ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @15:6-15:13
     typeParam T -> #Integer#
     Variable xs :#Integer##[*]#  ~@VariableExpression@  @15:3-15:5  updatableInPlaceIf xs
@@ -99,4 +100,3 @@ platform::pure::functions::collection::map_T_m__Function_1__V_m_:
   test::updatableInPlace::move__Integer_MANY_
 platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
   test::updatableInPlace::move__Integer_MANY_
-

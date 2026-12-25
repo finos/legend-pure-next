@@ -28,6 +28,7 @@ Class test::copy::zeroToOne::Node
 
 ###CompiledGraph
 function test::copy::zeroToOne::testCopyOfOptional_Node_1__Any_MANY_(node:test::copy::zeroToOne::Node[1]):@Any@[*]  ~UserDefinedFunction<{test::copy::zeroToOne::Node[1]->@Any@[*]}>
+  doesNotKeep node
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::copy::zeroToOne::Node##[0..1]#  ~@FunctionInvocation@  @20:3-20:42
     typeParam T -> #test::copy::zeroToOne::Node#
     mulParam m -> #[0..1]#

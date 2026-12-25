@@ -33,9 +33,12 @@ class Person extends Any  ~Class<Person>  @16:1-19:1
   property age :@Integer@[1]  ~Property<Person, @Integer@|1>
 
 function tt_T_MANY__Function_MANY__Any_MANY_(a:T~tt_T_MANY__Function_MANY__Any_MANY_[*], e:Function<{T~tt_T_MANY__Function_MANY__Any_MANY_[1]->@Integer@[1]}>[*]):@Any@[*]  ~UserDefinedFunction<{T~tt_T_MANY__Function_MANY__Any_MANY_[*], Function<{T~tt_T_MANY__Function_MANY__Any_MANY_[1]->@Integer@[1]}>[*]->@Any@[*]}>
+  doesNotKeep a
+  callsLambdaAtMostOnce e
   AtomicValue  'aa' :@String@[1]  ~@AtomicValue@  @23:3-23:6
 
 function a_FunctionExpression_1__Any_MANY_(k:@FunctionExpression@[1]):@Any@[*]  ~UserDefinedFunction<{@FunctionExpression@[1]->@Any@[*]}>
+  doesNotKeep k
   FunctionInvocation tt_T_MANY__Function_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @28:3-28:37
     typeParam T -> #Integer#
     Collection :#Integer#[3]  ~@Collection@  @28:6-28:14

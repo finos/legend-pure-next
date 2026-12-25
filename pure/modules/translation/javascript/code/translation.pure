@@ -3245,15 +3245,35 @@ function platform::extensions::language::javascript::translation::castResolvedEx
       | $t->castConcreteExpr($src));
 }
 
-// instanceOf(v, type) -> runtime helper that walks the metamodel
-// classifier hierarchy embedded in the runtime preamble. Knows about
-// JS primitives (typeof checks) and, for instances, the classifier the value
-// itself carries (`__purePath` or `classifierGenericType`).
+// The path of a literal type reference the translator emitted as `__pureResolve('pkg::Type')`.
+// Empty when the type is a runtime value and has to be inspected by `__instanceOf`.
+function platform::extensions::language::javascript::translation::literalResolvedPath(js: Expression[1]): String[0..1]
+{
+   $js->match([
+      c: platform::extensions::language::javascript::metamodel::CallExpression[1] |
+         if ($c.expression->instanceOf(platform::extensions::language::javascript::metamodel::Identifier)
+             && ($c.expression->cast(@platform::extensions::language::javascript::metamodel::Identifier).text == '__pureResolve')
+             && ($c.arguments->size() == 1)
+             && $c.arguments->at(0)->instanceOf(platform::extensions::language::javascript::metamodel::StringLiteral),
+            | $c.arguments->at(0)->cast(@platform::extensions::language::javascript::metamodel::StringLiteral).text,
+            | []->cast(@String)),
+      e: Expression[1] | []->cast(@String)
+   ]);
+}
+
+// instanceOf(v, type): a literal type (`$x->instanceOf(UserDefinedFunction)`, the
+// common case) becomes a direct `__isA(v, 'path')` test, which uses the generated
+// class's static `__pureIs` ancestor Set in one lookup. Only a runtime type value
+// (`$x->instanceOf($t)`) falls back to `__instanceOf`, which inspects the Type.
 function platform::extensions::language::javascript::translation::instanceOfCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
    assert($args->size() == 2, | 'instanceOfCoder expects 2 args');
-   jsCall(jsId('__instanceOf'), [translateExpression($args->at(0), $conv),
-                                  translateExpression($args->at(1), $conv)]);
+   let value = translateExpression($args->at(0), $conv);
+   let type  = translateExpression($args->at(1), $conv);
+   let literalPath = $type->literalResolvedPath();
+   if ($literalPath->isNotEmpty(),
+      | jsCall(jsId('__isA'), [$value, jsStrLit($literalPath->toOne())]),
+      | jsCall(jsId('__instanceOf'), [$value, $type]));
 }
 
 function platform::extensions::language::javascript::translation::genericTypeCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -3590,6 +3610,17 @@ function platform::extensions::language::javascript::translation::matchStatement
            ->concatenate(jsThrow(jsCall(jsId('__matchFailure'), [jsId($name)]))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
 }
 
+// The class an arm tests what is matched against with `instanceof`, when it does: one value against a class that
+// is not Any and whose values are not JS functions. A module imports it when another gives it (classesTestedBy).
+function platform::extensions::language::javascript::translation::classTestedBy(arm: LambdaFunction<Any>[1], matched: ValueSpecification[1]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[0..1]
+{
+   let param = $arm.parameters->at(0);
+   let type  = $param.genericType->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
+   $type->filter(c | $matched.multiplicity->isExactlyOneMult() && $param.multiplicity->isExactlyOneMult()
+                        && ($c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath() != 'platform::pure::metamodel::type::Any')
+                        && !$c->isFunctionValuedClass())->head();
+}
+
 // One arm: `if (<the value is of the arm's type>) { const <parameter> = <the value>; <the arm's body, returning> }`.
 function platform::extensions::language::javascript::translation::matchArmStatement(conv: Convention[1], arm: LambdaFunction<Any>[1], matched: ValueSpecification[1], name: String[1]): platform::extensions::language::javascript::metamodel::IfStatement[1]
 {
@@ -3604,7 +3635,7 @@ function platform::extensions::language::javascript::translation::matchArmStatem
    // `s instanceof Circle`, as written by hand. A translated class answers it as Pure does (classTest): for an
    // instance of a subclass too, and for a value that is of the class without being built by it (an element read
    // from a pdb). A class whose values are JS functions has no such answer to give.
-   let tested   = $ofAClass && !$type->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->isFunctionValuedClass();
+   let tested   = $arm->classTestedBy($matched)->isNotEmpty();
    let test     = if ([pair(| $tested,   | jsBinary(jsId($name), 'instanceof', jsId(safeJsName($typePath->split('::')->joinStrings('$'))))),
                        pair(| $ofAClass, | jsCall(jsId('__isA'), [jsId($name), jsStrLit($typePath)]))],
                       | jsCall(jsId('__matchType'), [jsId($name), jsStrLit($typePath), jsNumLit($mult.lowerBound.value->toOne()->toString()),

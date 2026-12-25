@@ -1,0 +1,395 @@
+// A function written in Pure that does not keep a parameter: the compiler proves it from the body (doesNotKeep on the
+// function), and a caller passing a variable there still holds the only reference to its value. A native declares the
+// same with the inPlaceUpdate.doesNotKeep tag.
+###Pure
+Class test::updatableInPlace::Counter
+{
+  count: Integer[1];
+  items: Integer[*];
+}
+
+// Reads a field: does not keep c. The Integer is not listed, nothing could be changed in place there.
+function test::updatableInPlace::plus(c: test::updatableInPlace::Counter[1], n: Integer[1]): Integer[1]
+{
+  $c.count + $n
+}
+
+// Passes it to a native that does not keep it: does not keep xs.
+function test::updatableInPlace::none(xs: Integer[*]): Boolean[1]
+{
+  $xs->isEmpty()
+}
+
+// Passes it to a function written in Pure that does not keep it: does not keep c, through plus.
+function test::updatableInPlace::plusOne(c: test::updatableInPlace::Counter[1]): Integer[1]
+{
+  $c->test::updatableInPlace::plus(1)
+}
+
+// Returns it: the argument comes out.
+function test::updatableInPlace::same(c: test::updatableInPlace::Counter[1]): test::updatableInPlace::Counter[1]
+{
+  $c
+}
+
+// Moves it into a let, puts it in a collection, hands an element back: each lets it out.
+function test::updatableInPlace::moved(c: test::updatableInPlace::Counter[1]): Integer[1]
+{
+  let d = $c;
+  $d.count;
+}
+
+function test::updatableInPlace::listed(c: test::updatableInPlace::Counter[1]): test::updatableInPlace::Counter[*]
+{
+  [$c, $c]
+}
+
+function test::updatableInPlace::first(xs: test::updatableInPlace::Counter[*]): test::updatableInPlace::Counter[1]
+{
+  $xs->at(0)
+}
+
+// Captured by a lambda that is kept: the lambda only reads it, yet holds on to it.
+function test::updatableInPlace::later(c: test::updatableInPlace::Counter[1]): Function<{->Integer[1]}>[1]
+{
+  |$c.count
+}
+
+// Captured by a lambda run before the call returns, which only reads it: does not keep c.
+function test::updatableInPlace::scaled(c: test::updatableInPlace::Counter[1], ns: Integer[*]): Integer[*]
+{
+  $ns->map(n|$n * $c.count)
+}
+
+// Passes it to a function that keeps it: kept.
+function test::updatableInPlace::throughSame(c: test::updatableInPlace::Counter[1]): Integer[1]
+{
+  $c->test::updatableInPlace::same().count
+}
+
+// Calls itself: its own summary is not known while it is analysed, so the argument may be kept.
+function test::updatableInPlace::down(c: test::updatableInPlace::Counter[1], n: Integer[1]): Integer[1]
+{
+  if($n <= 0, |$c.count, |$c->test::updatableInPlace::down($n - 1))
+}
+
+// The caller: c is read by plus, then copied. The copy holds the only reference when the caller of bump did.
+function test::updatableInPlace::bump(c: test::updatableInPlace::Counter[1]): test::updatableInPlace::Counter[1]
+{
+  let next = $c->test::updatableInPlace::plus(1);
+  ^$c(count = $next);
+}
+
+// The same with a function that keeps its argument: the copy cannot reuse c.
+function test::updatableInPlace::bumpKept(c: test::updatableInPlace::Counter[1]): test::updatableInPlace::Counter[1]
+{
+  let kept = $c->test::updatableInPlace::same();
+  ^$c(count = $kept.count + 1);
+}
+
+// Folds over it with a lambda written here that only reads each element: nothing of xs comes out.
+function test::updatableInPlace::counts(xs: test::updatableInPlace::Counter[*]): Integer[*]
+{
+  $xs->map(x|$x.count)
+}
+
+// Asks a native that does not keep it, with a lambda that only reads: does not keep xs.
+function test::updatableInPlace::anyAbove(xs: test::updatableInPlace::Counter[*], n: Integer[1]): Boolean[1]
+{
+  $xs->exists(x|$x.count > $n)
+}
+
+// A lambda leaves the function other ways than being returned as it is: held by a let (in a list), stored in an object. Each
+// holds on to c.
+Class test::updatableInPlace::Thunk
+{
+  run: Function<{->Integer[1]}>[1];
+}
+
+function test::updatableInPlace::heldByALet(c: test::updatableInPlace::Counter[1]): Function<{->Integer[1]}>[1]
+{
+  let fs = [|$c.count, |0];
+  $fs->at(0);
+}
+
+function test::updatableInPlace::storedInAnObject(c: test::updatableInPlace::Counter[1]): test::updatableInPlace::Thunk[1]
+{
+  ^test::updatableInPlace::Thunk(run = |$c.count)
+}
+
+// Never used: not kept either.
+function test::updatableInPlace::unused(c: test::updatableInPlace::Counter[1]): Integer[1]
+{
+  1
+}
+
+###CompiledGraph
+class test::updatableInPlace::Counter extends Any  ~Class<test::updatableInPlace::Counter>  @5:1-9:1
+  property count :@Integer@[1]  ~Property<test::updatableInPlace::Counter, @Integer@|1>
+  property items :@Integer@[*]  ~Property<test::updatableInPlace::Counter, @Integer@|*>
+
+function test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_(c:test::updatableInPlace::Counter[1], n:@Integer@[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1], @Integer@[1]->@Integer@[1]}>
+  doesNotKeep c
+  FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @14:5-14:15
+    DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @14:5-14:10
+      Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @14:3-14:4
+    Variable n :#Integer##[1]#  ~@VariableExpression@  @14:14-14:15
+
+function test::updatableInPlace::none_Integer_MANY__Boolean_1_(xs:@Integer@[*]):@Boolean@[1]  ~UserDefinedFunction<{@Integer@[*]->@Boolean@[1]}>
+  doesNotKeep xs
+  ArrowInvocation isEmpty_Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @20:6-20:16
+    Variable xs :#Integer##[*]#  ~@VariableExpression@  @20:3-20:5  updatableInPlaceIf xs
+
+function test::updatableInPlace::plusOne_Counter_1__Integer_1_(c:test::updatableInPlace::Counter[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->@Integer@[1]}>
+  doesNotKeep c
+  ArrowInvocation test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @26:5-26:37
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @26:3-26:4  updatableInPlaceIf c
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @26:36-26:36
+
+function test::updatableInPlace::same_Counter_1__Counter_1_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>
+  resultUpdatableInPlaceIf c
+  Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @32:3-32:4
+
+function test::updatableInPlace::moved_Counter_1__Integer_1_(c:test::updatableInPlace::Counter[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->@Integer@[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @38:3-38:12
+    typeParam T -> #test::updatableInPlace::Counter#
+    mulParam m -> #[1]#
+    AtomicValue  'd' :@String@[1]  ~@AtomicValue@  @38:7-38:7
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @38:11-38:12  updatableInPlaceIf c
+  DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @39:5-39:10
+    Variable d :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @39:3-39:4
+
+function test::updatableInPlace::listed_Counter_1__Counter_MANY_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Counter[*]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[*]}>
+  resultUpdatableInPlace
+  Collection :#test::updatableInPlace::Counter#[2]  ~@Collection@  @44:3-44:10
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @44:4-44:5
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @44:8-44:9
+
+function test::updatableInPlace::first_Counter_MANY__Counter_1_(xs:test::updatableInPlace::Counter[*]):test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[*]->test::updatableInPlace::Counter[1]}>
+  resultMayHoldElementsOf xs
+  ArrowInvocation at_T_MANY__Integer_1__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@ArrowInvocation@  @49:6-49:12
+    typeParam T -> #test::updatableInPlace::Counter#
+    Variable xs :#test::updatableInPlace::Counter##[*]#  ~@VariableExpression@  @49:3-49:5  updatableInPlaceIf xs
+    AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @49:11-49:11
+
+function test::updatableInPlace::later_Counter_1__Function_1_(c:test::updatableInPlace::Counter[1]):Function<{->@Integer@[1]}>[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->Function<{->@Integer@[1]}>[1]}>
+  Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @55:3-55:11
+    openVar c :#test::updatableInPlace::Counter##[1]#
+    DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @55:6-55:11
+      Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @55:4-55:5
+
+function test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_(c:test::updatableInPlace::Counter[1], ns:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1], @Integer@[*]->@Integer@[*]}>
+  resultUpdatableInPlace
+  doesNotKeep c
+  resultMayHoldElementsOf ns
+  ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @61:6-61:27
+    typeParam T -> #Integer#
+    typeParam V -> #Integer#
+    mulParam m -> #[*]#
+    Variable ns :#Integer##[*]#  ~@VariableExpression@  @61:3-61:5  updatableInPlaceIf ns
+    Lambda(n:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @61:12-61:26
+      openVar c :#test::updatableInPlace::Counter##[1]#
+      FunctionInvocation times_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @61:14-61:26
+        Variable n :#Integer##[1]#  ~@VariableExpression@  @61:14-61:15
+        DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @61:21-61:26
+          Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @61:19-61:20
+
+function test::updatableInPlace::throughSame_Counter_1__Integer_1_(c:test::updatableInPlace::Counter[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->@Integer@[1]}>
+  DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @67:37-67:42
+    ArrowInvocation test::updatableInPlace::same_Counter_1__Counter_1_ :#test::updatableInPlace::Counter##[1]#  ~@ArrowInvocation@  @67:5-67:36
+      Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @67:3-67:4  updatableInPlaceIf c
+
+function test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_(c:test::updatableInPlace::Counter[1], n:@Integer@[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1], @Integer@[1]->@Integer@[1]}>
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @73:3-73:67
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    FunctionInvocation lessThanEqual_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @73:6-73:12
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @73:6-73:7
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @73:12-73:12
+    Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @73:15-73:23
+      openVar c :#test::updatableInPlace::Counter##[1]#
+      DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @73:18-73:23
+        Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @73:16-73:17
+    Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @73:26-73:66
+      openVar c :#test::updatableInPlace::Counter##[1]#
+      openVar n :#Integer##[1]#
+      ArrowInvocation test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @73:29-73:66
+        Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @73:27-73:28  updatableInPlaceIf c
+        FunctionInvocation minus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @73:60-73:65
+          Variable n :#Integer##[1]#  ~@VariableExpression@  @73:60-73:61
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @73:65-73:65
+
+function test::updatableInPlace::bump_Counter_1__Counter_1_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>
+  resultUpdatableInPlace
+  resultMayHoldFieldsOf c
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @79:3-79:48
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    AtomicValue  'next' :@String@[1]  ~@AtomicValue@  @79:7-79:10
+    ArrowInvocation test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @79:16-79:48
+      Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @79:14-79:15
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @79:47-79:47
+  FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @80:3-80:20
+    typeParam T -> #test::updatableInPlace::Counter#
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @80:4-80:5  updatableInPlaceIf c
+    Collection :#KeyExpression#[1]  ~@Collection@  @80:3-80:20
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @80:7-80:19
+        AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @80:7-80:19
+        Variable next :#Integer##[1]#  ~@VariableExpression@  @80:15-80:19
+
+function test::updatableInPlace::bumpKept_Counter_1__Counter_1_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Counter[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @86:3-86:47
+    typeParam T -> #test::updatableInPlace::Counter#
+    mulParam m -> #[1]#
+    AtomicValue  'kept' :@String@[1]  ~@AtomicValue@  @86:7-86:10
+    ArrowInvocation test::updatableInPlace::same_Counter_1__Counter_1_ :#test::updatableInPlace::Counter##[1]#  ~@ArrowInvocation@  @86:16-86:47
+      Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @86:14-86:15
+  FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @87:3-87:30
+    typeParam T -> #test::updatableInPlace::Counter#
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @87:4-87:5
+    Collection :#KeyExpression#[1]  ~@Collection@  @87:3-87:30
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @87:7-87:29
+        AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @87:7-87:29
+        FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @87:20-87:29
+          DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @87:20-87:25
+            Variable kept :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @87:15-87:19
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @87:29-87:29
+
+function test::updatableInPlace::counts_Counter_MANY__Integer_MANY_(xs:test::updatableInPlace::Counter[*]):@Integer@[*]  ~UserDefinedFunction<{test::updatableInPlace::Counter[*]->@Integer@[*]}>
+  resultUpdatableInPlace
+  doesNotKeep xs
+  ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @93:6-93:22
+    typeParam T -> #test::updatableInPlace::Counter#
+    typeParam V -> #Integer#
+    mulParam m -> #[*]#
+    Variable xs :#test::updatableInPlace::Counter##[*]#  ~@VariableExpression@  @93:3-93:5  updatableInPlaceIf xs
+    Lambda(x:#test::updatableInPlace::Counter##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Counter##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @93:12-93:21
+      DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @93:16-93:21
+        Variable x :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @93:14-93:15
+
+function test::updatableInPlace::anyAbove_Counter_MANY__Integer_1__Boolean_1_(xs:test::updatableInPlace::Counter[*], n:@Integer@[1]):@Boolean@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[*], @Integer@[1]->@Boolean@[1]}>
+  doesNotKeep xs
+  ArrowInvocation exists_T_MANY__Function_1__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @99:6-99:30
+    typeParam T -> #test::updatableInPlace::Counter#
+    Variable xs :#test::updatableInPlace::Counter##[*]#  ~@VariableExpression@  @99:3-99:5  updatableInPlaceIf xs
+    Lambda(x:#test::updatableInPlace::Counter##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Counter##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @99:15-99:29
+      openVar n :#Integer##[1]#
+      FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @99:19-99:29
+        DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @99:19-99:24
+          Variable x :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @99:17-99:18
+        Variable n :#Integer##[1]#  ~@VariableExpression@  @99:28-99:29
+
+class test::updatableInPlace::Thunk extends Any  ~Class<test::updatableInPlace::Thunk>  @104:1-107:1
+  property run :Function<{->@Integer@[1]}>[1]  ~Property<test::updatableInPlace::Thunk, Function<{->@Integer@[1]}>|1>
+
+function test::updatableInPlace::heldByALet_Counter_1__Function_1_(c:test::updatableInPlace::Counter[1]):Function<{->@Integer@[1]}>[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->Function<{->@Integer@[1]}>[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{->#Integer##[1]#}#>##[2]#  ~@FunctionInvocation@  @111:3-111:26
+    typeParam T -> #LambdaFunction<#{->#Integer##[1]#}#>#
+    mulParam m -> [2]
+    AtomicValue  'fs' :@String@[1]  ~@AtomicValue@  @111:7-111:8
+    Collection :#LambdaFunction<#{->#Integer##[1]#}#>#[2]  ~@Collection@  @111:12-111:26
+      Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @111:13-111:21
+        openVar c :#test::updatableInPlace::Counter##[1]#
+        DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @111:16-111:21
+          Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @111:14-111:15
+      Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @111:24-111:25
+        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @111:25-111:25
+  ArrowInvocation at_T_MANY__Integer_1__T_1_ :#LambdaFunction<#{->#Integer##[1]#}#>##[1]#  ~@ArrowInvocation@  @112:6-112:12
+    typeParam T -> #LambdaFunction<#{->#Integer##[1]#}#>#
+    Variable fs :#LambdaFunction<#{->#Integer##[1]#}#>##[2]#  ~@VariableExpression@  @112:3-112:5  updatableInPlace
+    AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @112:11-112:11
+
+function test::updatableInPlace::storedInAnObject_Counter_1__Thunk_1_(c:test::updatableInPlace::Counter[1]):test::updatableInPlace::Thunk[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->test::updatableInPlace::Thunk[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Thunk##[1]#  ~@FunctionInvocation@  @117:3-117:49
+    typeParam T -> test::updatableInPlace::Thunk
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Thunk|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Thunk|1>  @117:3-117:49
+    Collection :#KeyExpression#[1]  ~@Collection@  @117:3-117:49
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @117:34-117:48
+        AtomicValue  'run' :@String@[1]  ~@AtomicValue@  @117:34-117:48
+        Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @117:40-117:48
+          openVar c :#test::updatableInPlace::Counter##[1]#
+          DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @117:43-117:48
+            Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @117:41-117:42
+
+function test::updatableInPlace::unused_Counter_1__Integer_1_(c:test::updatableInPlace::Counter[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Counter[1]->@Integer@[1]}>
+  doesNotKeep c
+  AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @123:3-123:3
+
+###ReverseIndex
+platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_:
+  test::updatableInPlace::anyAbove_Counter_MANY__Integer_1__Boolean_1_
+platform::pure::functions::boolean::lessThanEqual_Number_1__Number_1__Boolean_1_:
+  test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_
+platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_:
+  test::updatableInPlace::first_Counter_MANY__Counter_1_
+  test::updatableInPlace::heldByALet_Counter_1__Function_1_
+platform::pure::functions::collection::exists_T_MANY__Function_1__Boolean_1_:
+  test::updatableInPlace::anyAbove_Counter_MANY__Integer_1__Boolean_1_
+platform::pure::functions::collection::isEmpty_Any_MANY__Boolean_1_:
+  test::updatableInPlace::none_Integer_MANY__Boolean_1_
+platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+  test::updatableInPlace::counts_Counter_MANY__Integer_MANY_
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+platform::pure::functions::lang::copy_T_1__KeyExpression_MANY__T_1_:
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::bump_Counter_1__Counter_1_
+platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_:
+  test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::bump_Counter_1__Counter_1_
+  test::updatableInPlace::storedInAnObject_Counter_1__Thunk_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::bump_Counter_1__Counter_1_
+  test::updatableInPlace::heldByALet_Counter_1__Function_1_
+  test::updatableInPlace::moved_Counter_1__Integer_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  test::updatableInPlace::storedInAnObject_Counter_1__Thunk_1_
+platform::pure::functions::math::minus_Integer_1__Integer_1__Integer_1_:
+  test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_
+platform::pure::functions::math::times_Integer_1__Integer_1__Integer_1_:
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+test::updatableInPlace::Counter:
+  test::updatableInPlace::anyAbove_Counter_MANY__Integer_1__Boolean_1_
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::bump_Counter_1__Counter_1_
+  test::updatableInPlace::counts_Counter_MANY__Integer_MANY_
+  test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_
+  test::updatableInPlace::first_Counter_MANY__Counter_1_
+  test::updatableInPlace::heldByALet_Counter_1__Function_1_
+  test::updatableInPlace::later_Counter_1__Function_1_
+  test::updatableInPlace::listed_Counter_1__Counter_MANY_
+  test::updatableInPlace::moved_Counter_1__Integer_1_
+  test::updatableInPlace::plusOne_Counter_1__Integer_1_
+  test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_
+  test::updatableInPlace::same_Counter_1__Counter_1_
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+  test::updatableInPlace::storedInAnObject_Counter_1__Thunk_1_
+  test::updatableInPlace::throughSame_Counter_1__Integer_1_
+  test::updatableInPlace::unused_Counter_1__Integer_1_
+test::updatableInPlace::Counter.count:
+  test::updatableInPlace::anyAbove_Counter_MANY__Integer_1__Boolean_1_
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::counts_Counter_MANY__Integer_MANY_
+  test::updatableInPlace::down_Counter_1__Integer_1__Integer_1_
+  test::updatableInPlace::heldByALet_Counter_1__Function_1_
+  test::updatableInPlace::later_Counter_1__Function_1_
+  test::updatableInPlace::moved_Counter_1__Integer_1_
+  test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_
+  test::updatableInPlace::scaled_Counter_1__Integer_MANY__Integer_MANY_
+  test::updatableInPlace::storedInAnObject_Counter_1__Thunk_1_
+  test::updatableInPlace::throughSame_Counter_1__Integer_1_
+test::updatableInPlace::Thunk:
+  test::updatableInPlace::storedInAnObject_Counter_1__Thunk_1_
+test::updatableInPlace::plus_Counter_1__Integer_1__Integer_1_:
+  test::updatableInPlace::bump_Counter_1__Counter_1_
+  test::updatableInPlace::plusOne_Counter_1__Integer_1_
+test::updatableInPlace::same_Counter_1__Counter_1_:
+  test::updatableInPlace::bumpKept_Counter_1__Counter_1_
+  test::updatableInPlace::throughSame_Counter_1__Integer_1_

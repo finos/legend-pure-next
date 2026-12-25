@@ -36,6 +36,7 @@ class test::updatableInPlace::Basket extends Any  ~Class<test::updatableInPlace:
         AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @9:20-9:20
 
 function test::updatableInPlace::count_Basket_1__Integer_1_(b:test::updatableInPlace::Basket[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Basket[1]->@Integer@[1]}>
+  doesNotKeep b
   ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @17:11-17:18
     DotApplication test::updatableInPlace::Basket.items :#Integer##[*]#  ~@DotApplication@  @17:5-17:10
       Variable b :#test::updatableInPlace::Basket##[1]#  ~@VariableExpression@  @17:3-17:4
@@ -51,6 +52,7 @@ function test::updatableInPlace::grow_Integer_MANY__Integer_MANY_(xs:@Integer@[*
             AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @22:12-22:12
         AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @22:25-22:25
   resultUpdatableInPlace
+  resultMayHoldElementsOf xs
   ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @25:6-25:13
     typeParam T -> #Integer#
     Variable xs :#Integer##[*]#  ~@VariableExpression@  @25:3-25:5  updatableInPlaceIf xs

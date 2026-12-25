@@ -30,7 +30,7 @@ native function
 
 native function <<PCT.function, inPlaceUpdate.NewCollectionResult>> {inPlaceUpdate.callsLambdaRepeatedly='func', inPlaceUpdate.callsLambdaWithElementsOf='value'} platform::pure::functions::collection::map<T,V>(value:T[*], func:Function<{T[1]->V[*]}>[1]):V[*];
 
-native function <<PCT.function>> {inPlaceUpdate.callsLambdaAtMostOnce='func', inPlaceUpdate.callsLambdaWithElementsOf='value'} platform::pure::functions::collection::map<T,V>(value:T[0..1], func:Function<{T[1]->V[0..1]}>[1]):V[0..1];
+native function <<PCT.function>> {inPlaceUpdate.callsLambdaAtMostOnce='func', inPlaceUpdate.passesThroughResultOfLambda='func', inPlaceUpdate.callsLambdaWithElementsOf='value'} platform::pure::functions::collection::map<T,V>(value:T[0..1], func:Function<{T[1]->V[0..1]}>[1]):V[0..1];
 //--------------------------------------
 
 function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]

@@ -110,4 +110,3 @@ test::updatableInPlace::Holder:
   test::updatableInPlace::storedInInstance__Integer_MANY_
 test::updatableInPlace::keep_Integer_MANY__Integer_MANY_:
   test::updatableInPlace::passedToUserFunction__Integer_MANY_
-

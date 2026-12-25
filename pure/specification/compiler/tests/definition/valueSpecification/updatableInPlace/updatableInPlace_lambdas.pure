@@ -158,4 +158,3 @@ platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpr
   test::updatableInPlace::leakInsideMap__Integer_MANY_
 test::updatableInPlace::Box:
   test::updatableInPlace::leakInsideMap__Integer_MANY_
-

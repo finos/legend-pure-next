@@ -20,7 +20,7 @@ native function
     <<PCT.function, PCT.platformOnly>>
     {
         doc.doc='Identity. Single values: the same instance (primitives and enumeration values: the same value). Collections: every empty collection is the same; a collection of one value is that value; collections of several values are the same only when they are the same collection — passing a value along keeps it (a variable, a branch, a function returning its parameter, a cast, toOneMany, a fold over nothing returning its accumulator, a property read returning what was stored or copied, or the default computed for an unset property on its first read and kept; [e] is e), memoize returns its cached value, and anything else producing a collection gives a new one, even when it has nothing to do: every evaluation of a literal, every function call.'
-    , inPlaceUpdate.onlyReads='left,right'}
+    , inPlaceUpdate.doesNotKeep='left,right'}
     platform::pure::functions::boolean::is(left:Any[*], right:Any[*]):Boolean[1];
 
 function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
