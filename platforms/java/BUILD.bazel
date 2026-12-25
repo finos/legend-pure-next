@@ -137,7 +137,7 @@ target_genrule(
         " ".join(["$(rootpaths %s)" % label for label in _GALLERY_DATA]),
         _JAVA_CLI,
     ),
-    tags = ["job:specification"],
+    tags = ["job:java"],
     tools = [_JAVA_CLI],
     visibility = ["//visibility:public"],
 )

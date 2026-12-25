@@ -308,7 +308,7 @@ target_genrule(
             --function "platform::extensions::language::javascript::translation::gallery::renderGallery_String_1__String_1_" \\
             --args platform::pure::functions > $@
     """ % " ".join(["--pdb $(rootpath %s)" % pdb for pdb in _GALLERY_PDBS]),
-    tags = ["job:specification"],
+    tags = ["job:javascript"],
     tools = [":pure-js"],
     visibility = ["//visibility:public"],
 )
@@ -339,7 +339,7 @@ copy_to_directory(
         "shared/*-tests.pdb",
     ],
     root_paths = [],
-    tags = ["job:specification"],
+    tags = ["job:javascript"],
 )
 
 # The browser IDE, served locally: bazel run //platforms/javascript:serve [-- <port>].

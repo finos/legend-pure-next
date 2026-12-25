@@ -20,7 +20,7 @@ below is relative to `platforms/truffle/legend-pure-next-platform-truffle/`.
 | Tests | Tier |
 |---|---|
 | its JUnit tests (`…-pure:test_junit`), the usage example (`…-usage-example:test_usage_example`) | required, CI job `truffle` |
-| every owner's suites on the JIT (`//platforms/truffle/test/jit/<module directory below pure/>:test_<kind>`) | required, CI jobs `truffle`, `specification-truffle` and others (`tools/bazel/hosts.bzl`: `job_of`) |
+| every owner's suites on the JIT (`//platforms/truffle/test/jit/<module directory below pure/>:test_<kind>`) | required, CI jobs `specification-truffle` (one part of its matrix per group of suites) and `modules-truffle` (`tools/bazel/hosts.bzl`: `job_of`) |
 | the same on the native image (`//platforms/truffle/test/native/…`) | required, CI job `truffle-native` |
 | every checked module compiled by Truffle, JIT and native, against the bootstrap compile, or the Truffle build where the Java compiler cannot compile the module (`…:test_pdb_check`, and the corpus on them: `…:test_compiler_selfhost`) | `selfhost` (manual; CI job `truffle-native`) |
 

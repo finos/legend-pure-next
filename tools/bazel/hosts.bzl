@@ -351,8 +351,41 @@ def job_of(host, variant, owner, suite):
     # A module under pure/modules: its own job in the matrix of its platform (modules-<platform>/<module>).
     if host in ["truffle", "java", "javascript"] and MODULES[owner]["dir"].startswith(_MODULES_DIR):
         return "modules-%s/%s" % (host, MODULES[owner]["dir"][len(_MODULES_DIR):].strip("/").replace("/", "-"))
-    # Every other suite is the specification on its platform (job specification-<platform>).
-    return "specification/" + host
+    # The compiler written in Pure, compiled by itself, on the bootstrap.
+    if host == "bootstrap" and variant == "selfhost":
+        return "specification/bootstrap/" + SELF_HOST_PART
+    # Every other suite is the specification on its platform: a part of the matrix specification-<platform>.
+    return "specification/%s/%s" % (host, _part(owner, suite))
+
+SELF_HOST_PART = "self-host"
+
+# The parts of the specification, the same on every platform (the matrix of each specification-<platform> job, and
+# the rows of the dashboard): {suite: part}. What is built on the specification (an extension, the legacy layer) is
+# one part.
+_PARTS = {
+    "grammar": "grammar",
+    "compiler": "compiler",
+    "compiler-unit": "compiler",
+    "functions": "functions",
+    "pct": "functions",
+    "pdb": "pdb",
+    "pdb-format": "pdb",
+    "printer-protocol": "printers",
+    "printer-compiled": "printers",
+}
+
+def _part(owner, suite):
+    if not MODULES[owner]["dir"].startswith("pure/specification"):
+        return "extensions"
+    if suite not in _PARTS:
+        fail("the suite '%s' of '%s' is in no part of the specification: add it to _PARTS" % (suite, owner))
+    return _PARTS[suite]
+
+def _job_tags(host, variant_name, variant, owner, suite):
+    """The 'job:' tag of a suite. A manual suite has one on the bootstrap only, whose job selects its tests by a query."""
+    if "manual" in variant.get("tags", []) and host != "bootstrap":
+        return []
+    return ["job:" + job_of(host, variant_name, owner, suite)]
 
 # What a runner tests, which names its test ('test_<kind>') and tags it ('kind:<kind>'), so that a kind runs on every host:
 # bazel test --test_tag_filters=kind:pct //...
@@ -408,7 +441,7 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
         size = "large",
         timeout = variant.get("timeout"),
         tags = ["host:" + host_name, "kind:" + _KINDS[test["runner"]]] + variant.get("tags", []) + (["pending"] if reason else []) +
-               ([] if "manual" in variant.get("tags", []) else ["job:" + job_of(host_name, variant_name, owner, test["suite"])]),
+               _job_tags(host_name, variant_name, variant, owner, test["suite"]),
         visibility = ["//visibility:public"],
     )
 
@@ -443,7 +476,7 @@ def _suite_tests(chain, owner):
             # Where the module's unit suite would report (the dashboard reads modules there).
             args = ["%s/unit/%s.json" % (MODULES[owner]["reportDir"], variant["report"])],
             tags = ["host:" + host, "kind:none"] + variant.get("tags", []) +
-                   ([] if "manual" in variant.get("tags", []) else ["job:" + job_of(host, default, owner, "unit")]),
+                   _job_tags(host, default, variant, owner, "unit"),
             visibility = ["//visibility:public"],
         )
 
@@ -601,7 +634,7 @@ def _pdb_checks(prefix, chain, module):
         srcs = ["//tools/bazel:pdb-diff.sh"],
         args = ["$(rootpath %s)" % _HOST_CLI, "$(rootpath %s)" % _pdb("core")] + ["$(rootpath %s)" % pdb for pdb in pairs],
         data = [_HOST_CLI, _pdb("core")] + pairs,
-        tags = ["manual", "selfhost", "kind:pdb_check"] + chain["compiler"].get("tags", []),
+        tags = ["manual", "selfhost", "kind:pdb_check"] + chain["compiler"].get("tags", []) + chain["compiler"].get("check_tags", []),
         visibility = ["//visibility:public"],
     )
 
@@ -624,7 +657,7 @@ _CHAINS = {
     "bootstrap/test/pure": {
         "host": "bootstrap",
         "variants": ["selfhost"],
-        "compiler": {"tool": "bootstrap", "command": "compile-via-pure", "parser_mappings": False, "tags": ["bootstrap"]},
+        "compiler": {"tool": "bootstrap", "command": "compile-via-pure", "parser_mappings": False, "tags": ["bootstrap"], "check_tags": ["job:specification/bootstrap/" + SELF_HOST_PART]},
         "compiles": _SPECIFICATION,
         "checks": _SPECIFICATION,
     },

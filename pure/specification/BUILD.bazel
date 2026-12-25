@@ -392,10 +392,12 @@ copy_to_bin(
     tags = [
         "bootstrap",
         "manual",
+        "job:specification/bootstrap/" + part,
     ],
-) for name, extra_pdbs, tests_pdbs, function, args in [
+) for name, part, extra_pdbs, tests_pdbs, function, args in [
     (
         "test_m3_fbs_written_in_pure_matches_bootstrap",
+        "pdb",
         [],
         [],
         "platform::pure::pdb::fbsgen::printFbsParity_String_1__String_1__Boolean_1_",
@@ -403,6 +405,7 @@ copy_to_bin(
     ),
     (
         "test_metamodel_is_valid",
+        "compiler",
         ["--pdb", "$(rootpath %s)" % _CORE_TESTS_PDB],
         ["--pdb", "$(rootpath :compiler-tests.pdb)"],
         "platform::pure::compiler::metamodel::validation::printMetamodelValidation_String_1__Boolean_1_",
