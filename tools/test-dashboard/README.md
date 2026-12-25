@@ -94,8 +94,7 @@ never overwrites a report another producer wrote.
   `index.html`; an owner it does not list shows in the conformance grid. Runs are grouped by technology (Bootstrap, Java,
   Truffle, JavaScript). The column list lives in `TECHS` in `index.html`; a run it doesn't list still gets a column, under
   the technology its host implies.
-  A column can list the specifications it applies to (a self-hosted compiler run only runs the compiler
-  corpus, a translation adapter only PCT); the grid shows the rest as "n/a" unless a report exists anyway.
+  A column can list the specifications it applies to (a translation adapter runs only PCT); the grid shows the rest as "n/a" unless a report exists anyway.
   Each cell shows the result, passed over run, and how long the run took.
 - **Failures** are grouped by cause: the first line of the error message with element paths,
   resource locations, quoted values and numbers blanked out.

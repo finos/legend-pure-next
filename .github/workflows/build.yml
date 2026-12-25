@@ -19,11 +19,14 @@
 #   └── bootstrap                       the bootstrap, its PDBs, the field-ID registry checks
 #       ├── specification-bootstrap     the specification on the bootstrap interpreter (tagged manual), in parts:
 #       │                               [grammar | compiler | functions | pdb | printers | extensions | self-host]
-#       ├── truffle-native              the native image: [specifications | self-host (Truffle JIT and native image)]
+#       │                               (self-host: what the compiler written in Pure compiles, against the reference)
 #       └── truffle                     Truffle: its build
 #           ├── truffle-junit               its JUnit tests, the usage example, the gallery of its translator
-#           │   └── specification-truffle       the specification on Truffle, in the same parts but self-host
+#           │   └── specification-truffle       the specification on Truffle, in the same parts
 #           │       └── modules-truffle         the suites of pure/modules on Truffle, one job per module
+#           ├── truffle-native              the native image: its build
+#           │   └── specification-truffle-native   the specification on the native image, in the same parts
+#           │       └── modules-truffle-native     the suites of pure/modules there
 #           ├── java                        the Java platform: its build by translation, JUnit tests, the usage example, its gallery
 #           │   └── specification-java          the specification on the Java platform, in the same parts
 #           │       └── modules-java            the suites of pure/modules there, which compile and run Java as they go
@@ -32,7 +35,7 @@
 #                   └── modules-javascript      the suites of pure/modules there
 #   publish-gallery → all-green
 #
-# Jobs hand their work on through the Bazel disk cache (.bazelrc config ci): bootstrap, truffle, java and javascript save
+# Jobs hand their work on through the Bazel disk cache (.bazelrc config ci): bootstrap, truffle, truffle-native, java and javascript save
 # theirs, the jobs that need them restore it, main saves the one every run starts from, and all-green deletes the run's
 # own once it passes. The downloads are one repository cache, shared by every job and run (.github/actions/bazel). The manual tiers (tags
 # bootstrap, selfhost) are not in //..., so not in a local `bazel test //...`, but CI runs them on every run, in
@@ -147,7 +150,7 @@ jobs:
           key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-bootstrap
 
   specification-bootstrap:
-    name: "Specification on Bootstrap (${{ matrix.part }})"
+    name: "${{ matrix.part }} on Bootstrap"
     needs: bootstrap
     runs-on: ubuntu-24.04
     # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), and the compiler
@@ -260,20 +263,12 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
+  # The native image, a platform as Java and JavaScript are: built once from Truffle, and its outputs saved for its
+  # specification and its modules.
   truffle-native:
-    name: Truffle native image (${{ matrix.suite }})
-    needs: bootstrap
+    name: Truffle native (build)
+    needs: truffle
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - suite: specifications
-            command: bazel test --build_tests_only --test_tag_filters=job:truffle-native/specifications //...
-          # The self-host checks of Truffle (JIT and native image): tagged manual, so not in //..., but run here on
-          # every run, in parallel with the other jobs. The bootstrap's runs in specification-bootstrap.
-          - suite: self-host
-            command: bazel test $(bazel query --noshow_progress 'attr(tags, "[\[ ]selfhost[,\]]", //...) - attr(tags, "[\[ ]bootstrap[,\]]", //...)')
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -281,10 +276,40 @@ jobs:
       - name: Set up Bazel
         uses: ./.github/actions/bazel
         with:
-          restore-from: bootstrap
+          restore-from: truffle
+
+      - name: Build the native image
+        run: bazel build //platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle-native
+
+      - name: Save the Bazel disk cache for the jobs that need this one
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bazel-disk
+          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-truffle-native
+
+  specification-truffle-native:
+    name: "${{ matrix.part }} on Truffle native"
+    needs: truffle-native
+    runs-on: ubuntu-24.04
+    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), and its self-host:
+    # every module compiled again by the platform, against the reference. That one is tagged manual (not in //...),
+    # so the tests of a part are selected by a query.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: truffle-native
 
       - name: Test
-        run: ${{ matrix.command }}
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:specification/truffle-native/${{ matrix.part }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -297,19 +322,21 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dashboard-reports-truffle-native-${{ matrix.suite }}
+          name: dashboard-reports-specification-truffle-native-${{ matrix.part }}
           path: test-results/
           if-no-files-found: ignore
 
   specification-truffle:
-    name: "Specification on Truffle (${{ matrix.part }})"
+    name: "${{ matrix.part }} on Truffle"
     needs: truffle-junit
     runs-on: ubuntu-24.04
-    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS).
+    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), and its self-host:
+    # every module compiled again by the platform, against the reference. That one is tagged manual (not in //...),
+    # so the tests of a part are selected by a query.
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions]
+        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -320,7 +347,7 @@ jobs:
           restore-from: truffle
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:specification/truffle/${{ matrix.part }} //...
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:specification/truffle/${{ matrix.part }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -466,14 +493,16 @@ jobs:
   # not one over the platforms: the modules of a platform start when its specification passes, without waiting for
   # the others.
   specification-java:
-    name: "Specification on Java (${{ matrix.part }})"
+    name: "${{ matrix.part }} on Java"
     needs: java
     runs-on: ubuntu-24.04
-    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS).
+    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), and its self-host:
+    # every module compiled again by the platform, against the reference. That one is tagged manual (not in //...),
+    # so the tests of a part are selected by a query.
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions]
+        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -484,7 +513,7 @@ jobs:
           restore-from: java
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:specification/java/${{ matrix.part }} //...
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:specification/java/${{ matrix.part }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -502,14 +531,16 @@ jobs:
           if-no-files-found: ignore
 
   specification-javascript:
-    name: "Specification on JavaScript (${{ matrix.part }})"
+    name: "${{ matrix.part }} on JavaScript"
     needs: javascript
     runs-on: ubuntu-24.04
-    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS).
+    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), and its self-host:
+    # every module compiled again by the platform, against the reference. That one is tagged manual (not in //...),
+    # so the tests of a part are selected by a query.
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions]
+        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -520,7 +551,7 @@ jobs:
           restore-from: javascript
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:specification/javascript/${{ matrix.part }} //...
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:specification/javascript/${{ matrix.part }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -544,6 +575,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Every module on every platform: one a platform cannot run (the JavaScript translator needs JavaScript, the
+        # Java ones a Java compiler) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
           - module: functions-relation
@@ -551,6 +584,7 @@ jobs:
           - module: language-javascript
           - module: protocol
           - module: translation-java
+          - module: translation-javascript
           - module: translation-shared
           - module: translation-truffle
     steps:
@@ -563,7 +597,8 @@ jobs:
           restore-from: truffle
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:modules-truffle/${{ matrix.module }} //...
+        # With the module compiled again by the platform, against the reference: tagged manual, so selected by a query.
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:modules-truffle/${{ matrix.module }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -580,13 +615,15 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  modules-java:
-    name: "${{ matrix.module }} on Java"
-    needs: specification-java
+  modules-truffle-native:
+    name: "${{ matrix.module }} on Truffle native"
+    needs: specification-truffle-native
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
+        # Every module on every platform: one a platform cannot run (a native image has no Java compiler, and runs no
+        # JavaScript) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
           - module: functions-relation
@@ -594,6 +631,54 @@ jobs:
           - module: language-javascript
           - module: protocol
           - module: translation-java
+          - module: translation-javascript
+          - module: translation-shared
+          - module: translation-truffle
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: truffle-native
+
+      - name: Test
+        # With the module compiled again by the platform, against the reference: tagged manual, so selected by a query.
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:modules-truffle-native/${{ matrix.module }}[,\]]", //...)')
+
+      - name: Collect dashboard reports
+        if: always()
+        run: |
+          mkdir -p test-results
+          node tools/bazel/collect-reports.mjs
+          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
+
+      - name: Upload dashboard reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-reports-modules-truffle-native-${{ matrix.module }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  modules-java:
+    name: "${{ matrix.module }} on Java"
+    needs: specification-java
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every module on every platform: one a platform cannot run (the JavaScript translator needs JavaScript, the
+        # Java ones a Java compiler) is still compiled again by it, against the reference.
+        include:
+          - module: analysis-diagram
+          - module: functions-relation
+          - module: language-java
+          - module: language-javascript
+          - module: protocol
+          - module: translation-java
+          - module: translation-javascript
           - module: translation-shared
           - module: translation-truffle
     steps:
@@ -606,7 +691,8 @@ jobs:
           restore-from: java
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:modules-java/${{ matrix.module }} //...
+        # With the module compiled again by the platform, against the reference: tagged manual, so selected by a query.
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:modules-java/${{ matrix.module }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -630,11 +716,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Every module on every platform: one a platform cannot run (the JavaScript translator needs JavaScript, the
+        # Java ones a Java compiler) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
           - module: functions-relation
+          - module: language-java
           - module: language-javascript
           - module: protocol
+          - module: translation-java
           - module: translation-javascript
           - module: translation-shared
           - module: translation-truffle
@@ -648,7 +738,8 @@ jobs:
           restore-from: javascript
 
       - name: Test
-        run: bazel test --build_tests_only --test_tag_filters=job:modules-javascript/${{ matrix.module }} //...
+        # With the module compiled again by the platform, against the reference: tagged manual, so selected by a query.
+        run: bazel test $(bazel query --noshow_progress 'attr(tags, "job:modules-javascript/${{ matrix.module }}[,\]]", //...)')
 
       - name: Collect dashboard reports
         if: always()
@@ -671,8 +762,8 @@ jobs:
       # The ends of the pipeline only: every other job is upstream of one of them, so has finished by then (and the
       # graph of the run stays readable). Not cancelled: it publishes when a suite failed too.
       - specification-bootstrap
-      - truffle-native
       - modules-truffle
+      - modules-truffle-native
       - modules-java
       - modules-javascript
     if: ${{ !cancelled() && github.repository == 'finos/legend-pure-next' && github.ref == 'refs/heads/main' }}
@@ -800,8 +891,8 @@ jobs:
     name: All checks passed
     needs:
       - specification-bootstrap
-      - truffle-native
       - modules-truffle
+      - modules-truffle-native
       - modules-java
       - modules-javascript
       - publish-gallery
