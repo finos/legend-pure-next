@@ -937,7 +937,8 @@ jobs:
               gh cache list --limit 100 --key "bazel-disk-$OS-main-" --json key --jq ".[].key | select(. != \"bazel-disk-$OS-main-$RUN\")"
             fi
           }
+          # A cache already gone is no failure: deleting the key '…-truffle' took '…-truffle-native' with it.
           stale | while read -r key; do
             echo "deleting the cache '$key'"
-            gh cache delete "$key"
+            gh cache delete "$key" || echo "the cache '$key' is already gone"
           done
