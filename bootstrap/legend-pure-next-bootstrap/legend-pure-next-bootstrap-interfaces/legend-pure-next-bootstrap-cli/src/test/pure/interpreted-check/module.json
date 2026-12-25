@@ -1,0 +1,5 @@
+{
+  "name": "interpreted-check",
+  "packagePattern": "my::.*",
+  "dependencies": ["core"]
+}

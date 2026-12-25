@@ -27,6 +27,20 @@ pure_module(
     sources = ["code"],
 )
 
+# What the loader places legacy sources among, and what stages them (//pure/legacy/platform generates the legacy
+# platform from them): the bridge, the natives and adapters committed, and the staging tools.
+filegroup(
+    name = "loader_inputs",
+    srcs = glob([
+        "code/**/*.pure",
+        "natives/**",
+        "tools/load.mjs",
+        "tools/preprocess.mjs",
+        "tools/m3-mapping.json",
+    ]),
+    visibility = ["//pure/legacy:__subpackages__"],
+)
+
 # The tests of its tools: the grammar preprocessor.
 js_test(
     name = "test_tools",
@@ -35,7 +49,9 @@ js_test(
     tags = ["job:bootstrap"],
 )
 
-_CLI_BOOTSTRAP = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap"
+# The loader on the Java platform, translated ahead; what that platform reads below its root comes with it.
+_CLI_LOADER = "//platforms/java:pure-java-loader"
+_JAVA_DATA = "//platforms/java:runtime_data"
 _CLI_TRUFFLE = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle"
 _TDS_PDB = "//pure/extensions/pure/tds:build/tds.pdb"
 _LEGACY_PDB = ":build/legacy.pdb"
@@ -45,7 +61,7 @@ _RUNNER = "//pure/legacy/tools/legacy-pure-runner"
 # What the commands of tools/legacy.sh read, as tool names: the PDBs of 'shared', which they find beside core.pdb.
 _SHARED_PDBS = ["//:shared/%s.pdb" % name for name in ["core", "core-tests", "parser-mappings", "pdb", "pdb_writer", "compiler"]]
 _TOOLS = {
-    "bootstrap": _CLI_BOOTSTRAP,
+    "loader": _CLI_LOADER,
     "truffle": _CLI_TRUFFLE,
     "tds_pdb": _TDS_PDB,
     "legacy_pdb": _LEGACY_PDB,
@@ -56,11 +72,11 @@ _TOOLS = {
 # {command: the tools it runs or reads, and whether it reads 'shared'}.
 _COMMANDS = {
     "legend_sources_fetch": ([], False),
-    "bridge_generate": (["bootstrap", "loader_pdb"], True),
-    "legend_modules_load": (["bootstrap", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
+    "bridge_generate": (["loader", "loader_pdb"], True),
+    "legend_modules_load": (["loader", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
     "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb"], True),
-    "legacy_pure_expected_update": (["bootstrap", "loader_pdb"], True),
-    "test_legacy_pure_on_next": (["bootstrap", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
+    "legacy_pure_expected_update": (["loader", "loader_pdb"], True),
+    "test_legacy_pure_on_next": (["loader", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
     "test_legacy_pure_on_legend_pure": (["runner"], False),
 }
 
@@ -68,6 +84,6 @@ _COMMANDS = {
     name = command,
     srcs = ["tools/legacy.sh"],
     args = [command] + ["%s=$(rootpath %s)" % (tool, _TOOLS[tool]) for tool in tools] + (["shared_core=$(rootpath //:shared/core.pdb)"] if shared else []),
-    data = [_TOOLS[tool] for tool in tools] + (_SHARED_PDBS if shared else []),
+    data = [_TOOLS[tool] for tool in tools] + (_SHARED_PDBS if shared else []) + ([_JAVA_DATA] if "loader" in tools else []),
     tags = ["manual"],
 ) for command, (tools, shared) in _COMMANDS.items()]

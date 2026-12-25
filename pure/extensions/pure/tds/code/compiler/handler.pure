@@ -271,8 +271,7 @@ function platform::extensions::pure::tds::compiler::columnsHeader(spec: platform
 }
 
 // What the parser says is wrong, without where (the error is placed at the header): the text after the
-// host's `line <l>:<c>` and its optional ` - ` (`Parse error in <source> at line 20:5 - extraneous input…` on
-// the JVM hosts, `Parse error:\n  line 2:5 extraneous input…` on JavaScript).
+// parser's `line <l>:<c> - ` (`Parse error in <source> at line 20:5 - extraneous input ':'`, the same on every host).
 function platform::extensions::pure::tds::compiler::parserReason(message: String[1]): String[1]
 {
    let at = $message->lastIndexOf('line ');

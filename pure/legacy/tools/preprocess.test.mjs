@@ -66,7 +66,7 @@ test("''' inside a string or a comment is left as it is", () =>
 
 test('only ###Pure sections are rewritten', () =>
 {
-   const other = "###Mapping\nMapping a::M\n(\n  '''not a doc'''\n)\n";
+   const other = "###Diagram\nDiagram a::D\n(\n  '''not a doc'''\n)\n";
    assert.equal(preprocess("'''D'''\nfunction a::f(): String[1]\n{\n  'x'\n}\n" + other),
       `function {${DOC} = 'D'} a::f(): String[1]\n{\n  'x'\n}\n` + other);
 });
@@ -76,6 +76,27 @@ test('a documentation literal in a file with CRLF line endings reads as with LF'
    assert.equal(
       preprocess("'''\r\nFirst.\r\n\r\nSecond.\r\n'''\r\nfunction a::f(): String[1]\r\n{\r\n  'x'\r\n}\r\n"),
       `function {${DOC} = 'First.\\n\\nSecond.'} a::f(): String[1]\r\n{\r\n  'x'\r\n}\r\n`);
+});
+
+test('a ###Mapping section, which next has no language for, is set aside with a note, the ###Pure ones around it kept', () =>
+{
+   const pure = "function a::f(): String[1]\n{\n  'x'\n}\n";
+   assert.equal(preprocess(pure + "###Mapping\nMapping a::M\n(\n  a::C: Pure { name: 'x' }\n)\n###Pure\n" + pure),
+      pure + '###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n###Pure\n' + pure);
+});
+
+test('a negated comparison is given the parentheses legacy means', () =>
+{
+   const f = (body) => `function a::f(p: a::P[1]): Boolean[1]\n{\n  ${body}\n}\n`;
+   assert.equal(preprocess(f("!$p.package.name == 'Root' && $p.ok")), f("!($p.package.name == 'Root') && $p.ok"));
+   assert.equal(preprocess(f('! $p.rawType->toOne() != a::T')), f('!( $p.rawType->toOne() != a::T)'));
+   assert.equal(preprocess(f('if(!$p.size == $p.other + 1, |true, |false)')), f('if(!($p.size == $p.other + 1), |true, |false)'));
+});
+
+test('a negation that is not of a comparison, and !=, are left as they are', () =>
+{
+   const source = "function a::f(p: a::P[1]): Boolean[1]\n{\n  !$p.name->isEmpty() && !($p.a == $p.b) && $p.a != $p.b && !$p.ok\n}\n";
+   assert.equal(preprocess(source), source);
 });
 
 test('a measure, which next has no units for, is set aside with a note', () =>

@@ -13,7 +13,8 @@ package below is relative to `bootstrap/legend-pure-next-bootstrap/`.
 | `…-core/legend-pure-next-bootstrap-compiler:compiler` | the Java compiler |
 | `//pure/specification:core_compile`, `:parser_mappings_compile`, `:compiler_compile` | `core.pdb` and `core-tests.pdb`, `parser-mappings.pdb`, `compiler.pdb` and `compiler-tests.pdb`: built by these tools, beside their sources |
 | `…-core/legend-pure-next-bootstrap-execution:execution`, `…-runtime:runtime` | the tree-walking interpreter and its natives |
-| `…-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap` | the CLI: `compile`, `compile-via-pure`, `execute` |
+| `…-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap` | the builder: `compile` with the parser, compiler and PDB writer written in Java, `diff-pdb`, `inspect-pdb`; it runs no Pure |
+| `…-interfaces/legend-pure-next-bootstrap-cli:pure-interpreted` | Pure on the interpreter: `compile` with the parser, compiler and PDB writer written in Pure, and `execute` |
 | `…-interfaces/legend-pure-next-bootstrap-ide:pure-ide` | the IDE server |
 
 The PDB format and compiler-pure are compiled from these in `//pure/specification`: `pdb_compile` (`pdb.pdb`), the
@@ -24,9 +25,9 @@ generated writer and archive writer (`pdb_writer_compile`), then `compiler_compi
 
 | Tests | Tier |
 |---|---|
-| the JUnit tests of each module (`…:tests`) | required (`bazel test //...`), CI job `bootstrap` |
+| the JUnit tests of each module (`…:tests`): what is written in Java, and the PCT on the interpreter (`TestPCT`) | required (`bazel test //...`), CI job `bootstrap` |
 | the field-ID registry checks (`//tools/bazel:test_fbs_ids_up_to_date__*`) | required, CI job `bootstrap` |
-| the specification suites on the interpreter (`//bootstrap/test/java/<module directory below pure/>:test_<kind>`: `core` and `compiler` suites, the legacy layer) | `bootstrap` (manual; CI job `specification-bootstrap`) |
+| the specification suites, which test what is written in Pure, with `pure-interpreted` (`//bootstrap/test/java/<module directory below pure/>:test_<kind>`: `core` and `compiler` suites, the legacy layer) | `bootstrap` (manual; CI job `specification-bootstrap`) |
 
 The manual tiers run with
 `bazel test $(bazel query 'attr(tags, "[\[ ]bootstrap[,\]]", //...)')`.

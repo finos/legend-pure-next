@@ -182,7 +182,48 @@ function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(
 }
 
 
+// The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
+// accept, a function taking [*] taking [1] too. Empty when they share none ([0] and [1]). One that is not
+// concrete has no bounds to compare: the widest then, as before.
+
+function platform::pure::compiler::helper::multiplicity::findSharedMultiplicity(multiplicities:Multiplicity[*]):Multiplicity[0..1]
+{
+    if([pair(| $multiplicities->isEmpty(), | []),
+        pair(| $multiplicities->size() == 1, | $multiplicities->at(0)),
+        pair(| !$multiplicities->forAll(m | $m->isConcreteMultiplicity()), | $multiplicities->findCommonMultiplicity())],
+       | let maxLower = $multiplicities->map(m | $m->multiplicityLowerBound())->sort()->reverse()->at(0);
+         let uppers = $multiplicities->map(m | $m->multiplicityUpperBound())->filter(u | $u != -1);
+         let minUpper = if($uppers->isEmpty(), | -1, | $uppers->sort()->at(0));
+         if([pair(| $minUpper == -1, | buildInferredAdHocMultiplicity($maxLower)),
+             pair(| $maxLower > $minUpper, | [])],
+            | buildInferredAdHocMultiplicity($maxLower, $minUpper));
+    )
+}
+
+
 // Tests
+
+function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testFindSharedMultiplicity():Boolean[1]
+{
+    // PureOne + ZeroMany -> [1]
+    let m1 = [PureOne, ZeroMany]->findSharedMultiplicity();
+    assertEquals(1, $m1->toOne()->multiplicityLowerBound());
+    assertEquals(1, $m1->toOne()->multiplicityUpperBound());
+
+    // ZeroOne + OneMany -> [1]
+    let m2 = [ZeroOne, OneMany]->findSharedMultiplicity();
+    assertEquals(1, $m2->toOne()->multiplicityLowerBound());
+    assertEquals(1, $m2->toOne()->multiplicityUpperBound());
+
+    // ZeroMany + OneMany -> [1..*]
+    let m3 = [ZeroMany, OneMany]->findSharedMultiplicity();
+    assertEquals(1, $m3->toOne()->multiplicityLowerBound());
+    assertEquals(-1, $m3->toOne()->multiplicityUpperBound());
+
+    // PureZero + PureOne share none
+    assert([PureZero, PureOne]->findSharedMultiplicity()->isEmpty());
+    assert([]->cast(@Multiplicity)->findSharedMultiplicity()->isEmpty());
+}
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testMultiplicityLowerBound():Boolean[1]
 {

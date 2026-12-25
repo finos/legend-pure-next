@@ -15,14 +15,7 @@
 
 package org.finos.legend.pure.cli;
 
-import org.finos.legend.pure.execution.InterpretedExecution;
-import platform.pure.metamodel.function.FunctionDefinition;
-import org.eclipse.collections.api.factory.Lists;
-import org.finos.legend.pure.runtime.PureRuntime;
 import org.finos.legend.pure.m3.SpecificationBinaryBuilder;
-import org.finos.legend.pure.m3.extensions.compiledgraph.CompiledGraphLanguageExtension;
-import org.finos.legend.pure.m3.extensions.compilerstats.CompilerStatsLanguageExtension;
-import org.finos.legend.pure.m3.extensions.testfile.TestFileLanguageExtension;
 import org.finos.legend.pure.m3.module.ModuleRegistry;
 import org.finos.legend.pure.m3.module.pdbModule.PdbModule;
 import org.finos.legend.pure.m3.pureLanguage.PureLanguageExtension;
@@ -32,6 +25,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * {@code pure-bootstrap}, the builder: the parser, compiler and PDB writer written in Java, which make the first PDBs,
+ * and the PDB tools. It runs no Pure: that is {@code pure-interpreted} ({@code PureInterpretedCLI}).
+ */
 public class PureCLI
 {
     public static void main(String[] args) throws Exception
@@ -49,8 +46,6 @@ public class PureCLI
         {
             case "compile-spec" -> compileSpec(rest);
             case "compile" -> compile(rest);
-            case "compile-via-pure" -> compileViaPure(rest);
-            case "execute" -> execute(rest);
             case "diff-pdb" -> diffPdb(rest);
             case "inspect-pdb" -> inspectPdb(rest);
             default ->
@@ -69,12 +64,10 @@ public class PureCLI
         System.err.println("Commands:");
         System.err.println("  compile-spec --m3-ttl <file> --output-dir <dir> [--tests <mode>] <sourceDir...>   Compile specification Pure sources into <dir>/core.pdb");
         System.err.println("  compile --base-pdb <file>... --source <dir> --output-dir <dir> [--tests <mode>]   Compile Pure sources against one or more base PDBs (Java compiler)");
-        System.err.println("  compile-via-pure --base-pdb <file>... --source <dir> --output-dir <dir> [--tests <mode>]   Compile Pure sources by running compiler-pure on the Java runtime");
         System.err.println();
         System.err.println("  All compile commands auto-discover module.json by walking up from the source dir.");
         System.err.println("  Output filename comes from the module manifest 'name' field.");
         System.err.println("  --tests {none|with|only|split} controls which elements end up in which PDB (default 'none' = lean).");
-        System.err.println("  execute --pdb <file>... --function <path> [--args <arg>...]   Execute a Pure function");
         System.err.println("  diff-pdb [--deep] <a.pdb> <b.pdb>                          Compare two PDB archives (path-set + per-element byte hash; --deep walks typed properties)");
         System.err.println("  inspect-pdb --pdb <file>... <elementPath>                  Load PDB(s) and dump the named element's slots (properties, propertiesFromAssociations, generalizations)");
     }
@@ -340,140 +333,5 @@ public class PureCLI
             basePaths.add(Path.of(b));
         }
         CompilerBinaryBuilder.compile(basePaths, sources, Path.of(outputDir), mode);
-    }
-
-    /**
-     * {@code compile-via-pure} — run the Pure-language compiler on the Java
-     * runtime to produce a PDB. Mirrors the Truffle CLI's {@code compile}
-     * subcommand structurally (multi-{@code --base-pdb}, {@code --source},
-     * {@code --output}) but runs through {@link PureRuntimeCompilerBinaryBuilder}.
-     */
-    private static void compileViaPure(String[] args) throws Exception
-    {
-        List<String> basePdbs = new ArrayList<>();
-        List<Path> sources = new ArrayList<>();
-        String outputDir = null;
-        org.finos.legend.pure.m3.module.TestElementFilter.Mode mode =
-                org.finos.legend.pure.m3.module.TestElementFilter.Mode.NONE;
-
-        for (int i = 0; i < args.length; i++)
-        {
-            switch (args[i])
-            {
-                case "--base-pdb" -> basePdbs.add(args[++i]);
-                case "--source" -> sources.add(Path.of(args[++i]));   // repeatable: code/ and generated/
-                case "--output-dir" -> outputDir = args[++i];
-                case "--tests" -> mode = org.finos.legend.pure.m3.module.TestElementFilter.Mode.parse(args[++i]);
-                default -> throw new IllegalArgumentException("Unknown option: " + args[i]);
-            }
-        }
-
-        if (basePdbs.isEmpty() || sources.isEmpty() || outputDir == null)
-        {
-            System.err.println("Usage: pure-bootstrap compile-via-pure --base-pdb <file>... --source <dir>... --output-dir <dir> [--tests {none|with|only|split}]");
-            System.err.println("  Pass at least core.pdb plus an existing compiler.pdb so the");
-            System.err.println("  Pure compile_PureFile_… function is on the resolver.");
-            System.err.println("  Output filename comes from the module manifest 'name' field.");
-            System.exit(1);
-        }
-
-        List<Path> basePaths = new ArrayList<>();
-        for (String b : basePdbs)
-        {
-            basePaths.add(Path.of(b));
-        }
-        PureRuntimeCompilerBinaryBuilder.compile(basePaths, sources, Path.of(outputDir), mode);
-    }
-
-    private static void execute(String[] args) throws Exception
-    {
-        List<String> pdbPaths = new ArrayList<>();
-        String function = null;
-        List<String> fnArgs = new ArrayList<>();
-
-        for (int i = 0; i < args.length; i++)
-        {
-            switch (args[i])
-            {
-                case "--pdb" -> pdbPaths.add(args[++i]);
-                case "--function" -> function = args[++i];
-                case "--args" ->
-                {
-                    while (i + 1 < args.length && !args[i + 1].startsWith("--"))
-                    {
-                        fnArgs.add(args[++i]);
-                    }
-                }
-                default -> throw new IllegalArgumentException("Unknown option: " + args[i]);
-            }
-        }
-
-        if (pdbPaths.isEmpty() || function == null)
-        {
-            System.err.println("Usage: pure-bootstrap execute --pdb <file>... --function <path> [--args <arg>...]");
-            System.exit(1);
-        }
-
-        // Register PDB modules — each one carries its identity in its embedded manifest —
-        // then check every declared dependency was loaded.
-        ModuleRegistry registry = new ModuleRegistry();
-        List<PdbModule> modules = new ArrayList<>();
-        for (String pdbPath : pdbPaths)
-        {
-            PdbModule module = PdbModule.open(Path.of(pdbPath));
-            registry.register(module);
-            modules.add(module);
-        }
-        registry.validate();
-
-
-        // Resolve function from last module
-        PdbModule lastModule = modules.get(modules.size() - 1);
-        // The registry is the resolver: every loaded PDB is in scope. Necessary for
-        // runtime test discovery — runTests walks `Package.children`, whose
-        // serialised PointerRefs point at test functions in companion PDBs
-        // that the lean PDB's manifest doesn't declare as a direct dep.
-
-        PureRuntime execution = PureRuntime.builder()
-                .withRegistry(registry)
-                .withLanguageExtensions(List.of(
-                        new CompiledGraphLanguageExtension(),
-                        new CompilerStatsLanguageExtension(),
-                        new TestFileLanguageExtension(),
-                        new org.finos.legend.pure.m3.extensions.reverseindex.ReverseIndexLanguageExtension()))
-                .withExecution(InterpretedExecution.builder()
-                        .withNativeExtensions(Lists.mutable.with(new CompilerNatives())))
-                .build();
-
-        FunctionDefinition fd = (FunctionDefinition) lastModule.getElement(function);
-        if (fd == null)
-        {
-            // Try searching all modules
-            for (PdbModule mod : modules)
-            {
-                fd = (FunctionDefinition) mod.getElement(function);
-                if (fd != null) break;
-            }
-        }
-        if (fd == null)
-        {
-            System.err.println("Function not found: " + function);
-            System.exit(1);
-        }
-
-        Object result;
-        if (fnArgs.isEmpty())
-        {
-            result = execution.execute(fd);
-        }
-        else
-        {
-            result = execution.execute(fd, fnArgs.toArray());
-        }
-
-        if (result != null)
-        {
-            System.out.println(result);
-        }
     }
 }

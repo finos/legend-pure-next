@@ -13,7 +13,10 @@ tools/test-dashboard/build.mjs --results <dir> --out <file>
 of a test it no longer has), which replaces its previous collection, then `build.mjs`. A test that ran with no
 report of its own (a PDB comparison, a registry check, a usage example) is a `checks` report of one case; the
 reports several tests write at one path are one report; a module with no suite reports
-0/0 on each host.
+0/0 on each host, and a suite a host cannot run reports why (`"notApplicable": "<reason>"`, no case): the board shows
+n/a, with the reason on hover. The report of a manual test, which `bazel test //...` leaves out, says so
+(`"manual": true`), and the page tags it. Every report names the tests that wrote it (`"targets"`): the `>_` of a box or of
+a row of Suites shows the `bazel test` command that runs them, and copies it on a click.
 
 On GitHub, every test job in `.github/workflows/build.yml` converts its JUnit XML and uploads its
 `test-results/` as a `dashboard-reports-*` artifact. `publish-gallery` merges them, renders the
@@ -33,7 +36,7 @@ built under `pure/modules/translation/*/build/` (when they exist); `--published`
 - `index.html` is the page: styles, markup and the script that draws the views.
 - `build.mjs` collects the reports, inlines them into the page and keeps `test-results/history.json`.
 - `merge-builds.mjs` merges `builds.json` files (see Build time below).
-- `surefire.mjs`, called by `build.mjs`, imports JUnit results from `<module>/target/surefire-reports/TEST-*.xml`,
+- `surefire.mjs`, called by `build.mjs`, imports JUnit results from `test-results/junit/<module>/TEST-*.xml`,
   where `tools/bazel/collect-reports.mjs` writes those of the Bazel JUnit tests (skip it with
   `--no-surefire`).
 
@@ -51,8 +54,8 @@ A test run writes one JSON file at `test-results/<kind>/<group>/<run>.json`:
 
 | Kind | Group | Run | Written by |
 |---|---|---|---|
-| `spec` | the specification: `grammar`, `compiler`, `functions`, `pct`, `pdb` (archives against the Java goldens), `pdb-format` (the PDB format's `<<test.Test>>` suite) | `<implementation>@<host>[+<source>]`, e.g. `pure@cli-truffle+inMemory`; the host names the CLI that runs it (`cli-bootstrap`, `cli-truffle`, `cli-truffle-native`, `cli-javascript`), and the Java reference is plain `java` | the Pure runners, through `writeSuiteReport` in `pure/specification/runtime/test/testReport.pure` |
-| `pure` | Pure code checked on each host: a library (`printer-compiled`, `printer-protocol`) or a module's `<<test.Test>>` suite (`language-java`, `language-javascript`, `translation-shared`, `translation-java`, `translation-java-functions` for the runtime functions with the Java extension loaded, `translation-javascript`) | `pure@<host>` | the printer corpus runners; each module's `runTests` with a report path |
+| `spec` | the specification: `grammar`, `compiler`, `functions`, `pct`, `pdb` (archives against the Java goldens), `pdb-format` (the PDB format's `<<test.Test>>` suite: schema, reader, inflate), `pdb-writer` (the PDB writer's) | `<implementation>@<host>[+<source>]`, e.g. `pure@cli-truffle+inMemory`; the host names the CLI that runs it (`cli-bootstrap`, `cli-truffle`, `cli-truffle-native`, `cli-javascript`), and the Java reference is plain `java` | the Pure runners, through `writeSuiteReport` in `pure/specification/runtime/test/testReport.pure` |
+| `pure` | Pure code checked on each host: a library (`printer-compiled`, `printer-protocol`) or a module's `<<test.Test>>` suite (`language-java`, `language-javascript`, `translation-shared`, `translation-java`, `translation-javascript`) | `pure@<host>` | the printer corpus runners; each module's `runTests` with a report path |
 | `java` | the module | the test class | JUnit |
 | `javascript` | the source area | the script | Node test scripts |
 
@@ -63,6 +66,9 @@ Optional report fields: `recordedAt` (ISO time the results were produced; defaul
 modification time), `source` (where the results came from) and `producer` (the tool that wrote the
 file).
 
+`bazel run //:dashboard` removes every report under `test-results/`, the JUnit XML in `test-results/junit/` included,
+before collecting, so nothing outlives the Bazel logs it came from. `history.json` and `builds.json` stay.
+
 ## JUnit results
 
 `surefire.mjs` writes one `java/<module>/<class>.json` per test class, and turns the classes that
@@ -70,8 +76,8 @@ run a specification corpus into specification runs:
 
 | JUnit class | Specification run |
 |---|---|
-| `PureToJsonRoundtripTest` | `spec/grammar/java` |
-| `PureParserMatchesJavaParserTest` (its `grammar:` cases) | `spec/grammar/pure@junit-bootstrap` |
+| `PureToJsonRoundtripTest` + `GrammarErrorTest` | `spec/grammar/java` |
+| `TestPCT` | `spec/pct/java` |
 | `CompilerCompiledGraphTest` + `CompilerErrorTest` | `spec/compiler/java` |
 | `CompilerCompiledGraphPdbRoundTripTest` | `spec/pdb/java` |
 

@@ -17,8 +17,8 @@
 //
 // The canonical source of truth for the M3 visitor mapping is now
 // pure/specification/grammar/mapping/mappings-pure/ (Pure code, compiled to
-// shared/parser-mappings.pdb, validated continuously by
-// PureParserMatchesJavaParserTest against the output of this file).
+// shared/parser-mappings.pdb). Both are checked against the protocol.json
+// corpus of pure/specification/grammar/tests.
 //
 // Until the Java / TS platforms can codegen the visitor from mappings.pure,
 // keep both in lockstep when changing the grammar — the validator will surface
@@ -102,9 +102,8 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
      * <p>Author-written type references are NOT qualified here — {@code buildEnumValue}'s enumPath and the
      * qualifiedName builders stay as the source spells them, and resolve through imports as they should.</p>
      *
-     * <p>Kept in step with mapping_value_spec.pure's {@code primitiveType}: PureParserMatchesJavaParserTest
-     * compares the two parsers slot-for-slot, and RegenerateProtocolJson re-mints the protocol.json corpus
-     * from this one.</p>
+     * <p>Kept in step with mapping_value_spec.pure's {@code primitiveType}: the protocol.json corpus, which
+     * RegenerateProtocolJson re-mints from this one, checks both.</p>
      */
     private static final String PRIMITIVES = "platform::pure::metamodel::type::primitives::";
 
@@ -113,22 +112,26 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     protected int lineOffset = 0;
 
     /** Parse Pure source and return the list of top-level packageable elements. */
-    public java.util.List<PackageableElement> parseElements(final String source, final int lineOffsetIn)
+    public java.util.List<PackageableElement> parseElements(final String source, final String sourceId, final int lineOffsetIn)
     {
         this.lineOffset = lineOffsetIn;
         org.finos.legend.pure.next.parser.m3.M3Lexer lexer = new org.finos.legend.pure.next.parser.m3.M3Lexer(org.antlr.v4.runtime.CharStreams.fromString(source));
         org.antlr.v4.runtime.CommonTokenStream tokens = new org.antlr.v4.runtime.CommonTokenStream(lexer);
         org.finos.legend.pure.next.parser.m3.M3Parser parser = new org.finos.legend.pure.next.parser.m3.M3Parser(tokens);
-        parser.removeErrorListeners();
-        parser.addErrorListener(new org.antlr.v4.runtime.BaseErrorListener()
+        // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
+        org.antlr.v4.runtime.BaseErrorListener errors = new org.antlr.v4.runtime.BaseErrorListener()
         {
             @Override
             public void syntaxError(org.antlr.v4.runtime.Recognizer<?, ?> recognizer, Object offendingSymbol,
                                     int line, int charPositionInLine, String msg, org.antlr.v4.runtime.RecognitionException e)
             {
-                throw new RuntimeException("Parse error in file " + source + " at line " + (line + lineOffsetIn) + ":" + charPositionInLine + " - " + msg);
+                throw new RuntimeException("Parse error in " + sourceId + " at line " + (line + lineOffsetIn) + ":" + charPositionInLine + " - " + msg.replaceAll("(?s) expecting .*", ""));
             }
-        });
+        };
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(errors);
+        parser.removeErrorListeners();
+        parser.addErrorListener(errors);
         visit(parser.definition());
         return elements;
     }
@@ -136,7 +139,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     /** parseElements with no line offset (lineOffset = 0). */
     public java.util.List<PackageableElement> parseElements(final String source)
     {
-        return parseElements(source, 0);
+        return parseElements(source, "<source>", 0);
     }
 
     /** Operator token between the i-th and (i-1)-th operand in a left-fold context. */
@@ -700,7 +703,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     // genericType / multiplicity / aggregation as [1]; fill all three with their
     // meaningful enum-value defaults (the enclosing Enumeration type, cardinality 1,
     // aggregation None). Kept in sync with mapping_enumeration.pure::buildEnumValue
-    // so the PureParserMatchesJavaParserTest can compare every slot strictly.
+    // so both match the protocol.json corpus.
     protected PropertyImpl buildEnumValue(final M3Parser.EnumValueContext ctx, final String enumPath)
     {
         PropertyImpl __result = new PropertyImpl()
@@ -1045,9 +1048,17 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
                 ._extraPointerValues(Lists.mutable.with(new PointerValueImpl()._value(kind)));
     }
 
+    // A qualified property's id: its name and its parameters as a function's id has them (get_String_1_), the
+    // return type aside — an override may narrow it and is still the same qualified property.
+    protected String qualifiedPropertyId(final M3Parser.QualifiedPropertyContext ctx)
+    {
+        MutableList<M3Parser.FunctionVariableExpressionContext> parameters = ListAdapter.adapt(ctx.qualifiedPropertyBody().functionVariableExpression());
+        return ctx.identifier().getText() + (parameters.isEmpty() ? "" : "_" + parameters.collect(this::buildParamSig).makeString("__")) + "_";
+    }
+
     protected QualifiedPropertyImpl buildQualifiedProperty(final M3Parser.QualifiedPropertyContext ctx)
     {
-        QualifiedPropertyImpl __result = new QualifiedPropertyImpl()._name(ctx.identifier().getText())._p_sourceInformation(buildSourceInfo(ctx))._parameters(ListAdapter.adapt(ctx.qualifiedPropertyBody().functionVariableExpression()).collect(this::buildFunctionVariableExpression))._expressionSequence(buildCodeBlock(ctx.qualifiedPropertyBody().codeBlock()))._genericType(buildGenericType(ctx.propertyReturnType().type()))._multiplicity(buildMultiplicity(ctx.propertyReturnType().multiplicity()));
+        QualifiedPropertyImpl __result = new QualifiedPropertyImpl()._name(ctx.identifier().getText())._id(qualifiedPropertyId(ctx))._p_sourceInformation(buildSourceInfo(ctx))._parameters(ListAdapter.adapt(ctx.qualifiedPropertyBody().functionVariableExpression()).collect(this::buildFunctionVariableExpression))._expressionSequence(buildCodeBlock(ctx.qualifiedPropertyBody().codeBlock()))._genericType(buildGenericType(ctx.propertyReturnType().type()))._multiplicity(buildMultiplicity(ctx.propertyReturnType().multiplicity()));
         if (ctx.stereotypes() != null) __result._stereotypes(ListAdapter.adapt(ctx.stereotypes().stereotype()).collect(this::buildStereotype));
         if (ctx.taggedValues() != null) __result._taggedValues(ListAdapter.adapt(ctx.taggedValues().taggedValue()).collect(this::buildTaggedValue));
         return __result;

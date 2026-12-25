@@ -132,7 +132,7 @@ function platform::pure::compiler::elements::compileAssociation(protocolAssoc:pl
               // Push the QP sub-element so its references attribute to
               // {@code Assoc.qpName} (mirrors Java AssociationHandler /
               // ClassHandler withCallerSubElement(qp._name())).
-              let result = $acc.context->withCallerSubElement($qp.name, {ctx | $qp->compileQualifiedProperty($ctx, $packagePath, $qpOwnerClass)});
+              let result = $acc.context->withCallerSubElement($qp.id->toOne(), {ctx | $qp->compileQualifiedProperty($ctx, $packagePath, $qpOwnerClass)});
               ^$acc(values += $result.value, context = $result.context);
           }, ^CompilerListResult<QualifiedProperty<Any>>(context = $ctx2));
           let ctx3 = $qpAccum.context;

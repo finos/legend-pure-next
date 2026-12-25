@@ -1,0 +1,14 @@
+###Pure
+function test::tst(a: Function<{String[0]->String[1]}>[1], b: Function<{String[1]->String[1]}>[1]): Any[*]
+{
+  [$a, $b]
+}
+
+###CompiledGraph
+function test::tst_Function_1__Function_1__Any_MANY_(a:Function<{@String@[0]->@String@[1]}>[1], b:Function<{@String@[1]->@String@[1]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<{@String@[0]->@String@[1]}>[1], Function<{@String@[1]->@String@[1]}>[1]->@Any@[*]}>
+  resultUpdatableInPlace
+  Collection :#Function<#{#String##[0..1]#->#String##[1]#}#>#[2]  ~@Collection@  @4:3-4:10
+    Variable a :#Function<{@String@[0]->@String@[1]}>##[1]#  ~@VariableExpression@  @4:4-4:5
+    Variable b :#Function<{@String@[1]->@String@[1]}>##[1]#  ~@VariableExpression@  @4:8-4:9
+
+###ReverseIndex

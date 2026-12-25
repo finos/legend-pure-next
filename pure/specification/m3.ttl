@@ -1633,6 +1633,16 @@
     ) .
 
 
+# What tells a qualified property from the others of its class: its name and its parameters, as a function's id
+# is built (get_String_1_), the return type aside, which an override may narrow.
+:QualifiedProperty_id a :Property ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "id" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Property ; :typeArguments ( [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :QualifiedProperty ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "T" ] ] ] ] :GenericType_platform_pure_metamodel_type_primitives_String ) ; :multiplicityArguments :ZeroOne ] ;
+    :owner :QualifiedProperty ;
+    :genericType :GenericType_platform_pure_metamodel_type_primitives_String ;
+    :multiplicity :ZeroOne .
+
+
 # --- Multiplicity ---
 
 :Multiplicity a :Class ;

@@ -203,11 +203,15 @@ export function marshal(sx, v, stack = []) {
             // `cls.propertiesFromAssociations` reading `.name`/`.owner`/
             // `.multiplicity`). Non-enumerable so the pointer's printed/
             // compared shape stays exactly the printer-matched trio above.
+            // A property is found by its name; a qualified property by its id (a class may hold several of
+            // one name), its name being the one it is declared with.
+            const qualified = kind === "QualifiedProperty";
             const resolved = () => {
-                const props = globalThis.__pureHost.metadataRead(ownerPath, "properties");
-                return (Array.isArray(props) ? props : [props]).find((p) => p && p.name === member);
+                const props = globalThis.__pureHost.metadataRead(ownerPath, qualified ? "qualifiedProperties" : "properties");
+                return (Array.isArray(props) ? props : [props]).find((p) => p && (qualified ? p.id : p.name) === member);
             };
-            Object.defineProperty(ptr, "name", { get: () => member });
+            Object.defineProperty(ptr, "name", { get: () => (qualified ? resolved()?.name ?? member : member) });
+            if (qualified) Object.defineProperty(ptr, "id", { get: () => member });
             Object.defineProperty(ptr, "owner", { get: () => globalThis.__pureResolve(ownerPath) });
             Object.defineProperty(ptr, "multiplicity", { get: () => resolved()?.multiplicity });
             Object.defineProperty(ptr, "genericType", { get: () => resolved()?.genericType });

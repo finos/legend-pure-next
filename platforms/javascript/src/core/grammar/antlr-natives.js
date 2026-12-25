@@ -45,18 +45,24 @@ const TerminalNode = antlr4.tree.TerminalNode;
 // Grammar registry — mirrors the Truffle-side GrammarExtension dispatch.
 // Each entry knows how to turn a source string into a top-level
 // ParserRuleContext for that grammar. Add new grammars here.
+// The JVM runtimes of ANTLR escape the whitespace of the text a lexer error quotes; this one does not.
+const escapeWhitespace = (msg) => msg.replaceAll("\n", "\\n").replaceAll("\r", "\\r").replaceAll("\t", "\\t");
+
 // Run a lexer+parser, collecting syntax errors via a listener that REPLACES the
 // default ConsoleErrorListener (which only logs to stderr and lets the parser
 // recover silently). If any syntax error fired, throw — so callers see parse
-// failures instead of getting a quietly-broken tree. The thrown error carries a
+// failures instead of getting a quietly-broken tree. The message is the first
+// error, worded as every host words it (it stops before ANTLR's expected tokens,
+// which its runtimes do not list alike); a section is parsed on its own, so
+// `lineOffset` puts its lines back in the file. The thrown error also carries a
 // structured `parseErrors: [{line, column, msg}]` (column 0-based, antlr4
 // convention) for editors that want to map errors back to source spans.
-function parseWith(LexerClass, ParserClass, rule, source) {
+function parseWith(LexerClass, ParserClass, rule, errorKind, source, sourceId, lineOffset) {
     const lexer = new LexerClass(new antlr4.CharStream(source));
     const parser = new ParserClass(new antlr4.CommonTokenStream(lexer));
     const parseErrors = [];
     const listener = {
-        syntaxError(_recognizer, _offendingSymbol, line, column, msg) { parseErrors.push({ line, column, msg }); },
+        syntaxError(_recognizer, _offendingSymbol, line, column, msg) { parseErrors.push({ line: line + lineOffset, column, msg: escapeWhitespace(msg) }); },
         reportAmbiguity() {},
         reportAttemptingFullContext() {},
         reportContextSensitivity() {},
@@ -68,9 +74,8 @@ function parseWith(LexerClass, ParserClass, rule, source) {
     const ctx = parser[rule]();
     rememberRuleNames(ctx, parser.ruleNames);
     if (parseErrors.length > 0) {
-        const err = new Error(
-            "Parse error:\n" + parseErrors.map((e) => `  line ${e.line}:${e.column} ${e.msg}`).join("\n"),
-        );
+        const [{ line, column, msg }] = parseErrors;
+        const err = new Error(`${errorKind} in ${sourceId} at line ${line}:${column} - ${msg.replace(/ expecting .*/s, "")}`);
         err.parseErrors = parseErrors;
         throw err;
     }
@@ -94,12 +99,12 @@ function parseWith(LexerClass, ParserClass, rule, source) {
 // sections before any language is reached — `###Diagram` passes through it too — so it belongs to the
 // host rather than to a language, and `language_pure.json` declares M3 and only M3.
 const GRAMMARS = {
-    "TopParser": (source) => parseWith(TopLexer, TopParser, "document", source),
+    "TopParser": (...source) => parseWith(TopLexer, TopParser, "document", "Top-level parse error", ...source),
     ...Object.fromEntries(LANGUAGES
         .filter((l) => l.grammar && GRAMMAR_CLASSES[l.grammar.parser])
         .map((l) => {
             const { lexer, parser } = GRAMMAR_CLASSES[l.grammar.parser];
-            return [l.grammar.parser, (source) => parseWith(lexer, parser, l.grammar.entryRule, source)];
+            return [l.grammar.parser, (...source) => parseWith(lexer, parser, l.grammar.entryRule, "Parse error", ...source)];
         })),
 };
 

@@ -380,6 +380,7 @@ function platform::extensions::language::java::translation::conventionsFor(baseP
          pair('platform::pure::functions::lang::copy_T_1__KeyExpression_MANY__T_1_', copyCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::lang::copy_T_1__T_1_', copyCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::collection::size_Any_MANY__Integer_1_', sizeCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::relation::size_Relation_1__Integer_1_', relationSizeCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::string::joinStrings_String_MANY__String_1__String_1__String_1__String_1_', joinStringsCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::collection::contains_Any_MANY__Any_1__Boolean_1_', containsCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::string::contains_String_1__String_1__Boolean_1_', containsCoder_FunctionExpression_1__Conventions_1__Code_1_),
@@ -2041,6 +2042,12 @@ function <<access.private>> platform::extensions::language::java::translation::s
    assert($fe.parametersValues->size() == 1, | 'sizeCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
    j_cast($coll->j_invoke('size', [], javaInt()), javaLong());
+}
+
+// `size(relation)`: its rows, counted by the relation runtime (PureRelations).
+function <<access.private>> platform::extensions::language::java::translation::relationSizeCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
+{
+   $conv->runtimeCall('PureRelations', 'size', [$conv->translateExpression($fe.parametersValues->at(0))], javaLong());
 }
 
 // `length(str)` — String.length() returns int; Pure's length returns

@@ -94,6 +94,7 @@ public final class QualifiedPropertyCompiler
 
         QualifiedPropertyImpl result = new QualifiedPropertyImpl()
                 ._name(grammarQP._name())
+                ._id(grammarQP._id())
                 ._genericType(genericType)
                 ._multiplicity(multiplicity)
                 ._parameters(parameters)
@@ -137,7 +138,7 @@ public final class QualifiedPropertyCompiler
         {
             // Push QP name onto the caller path so references resolved
             // inside the QP body attribute to {@code Owner.qpName}.
-            context.withCallerSubElement(qp._name(), () ->
+            context.withCallerSubElement(qp._id(), () ->
             {
                 FunctionDefinitionResolver.resolveAndValidate(qp, "qualified property", qp._name(), qp._genericType(), qp._multiplicity(), model, context);
                 return null;

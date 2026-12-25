@@ -84,7 +84,7 @@ public final class AssociationHandler
         // which is the second property's type (the class that "owns" the first property)
         GenericType qpOwner = compiled.size() == 2 ? compiled.get(1)._genericType() : null;
         MutableList<QualifiedProperty> compiledQPs = grammar._qualifiedProperties()
-                .collect(qp -> context.withCallerSubElement(qp._name(),
+                .collect(qp -> context.withCallerSubElement(qp._id(),
                         () -> QualifiedPropertyCompiler.compile(qp, qpOwner, imports, model, context)))
                 .select(Objects::nonNull);
         compiledQPs.forEach(qp -> ((platform.pure.metamodel.function.property.QualifiedPropertyImpl) qp)._owner(result));

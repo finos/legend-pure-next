@@ -136,7 +136,7 @@ public class PureLanguageExtension implements LanguageExtension
     /**
      * Build archive sections (function index) directly from a list of
      * function-index entries. Used by builders that don't go through a
-     * {@link SourceModule} (e.g. the compile-via-pure path).
+     * {@link SourceModule} (e.g. the pure-interpreted compile path).
      */
     public List<PDBArchiveSection> archiveSections(List<FunctionIndexEntry> entries)
     {

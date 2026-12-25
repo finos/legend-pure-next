@@ -45,7 +45,9 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
     // Compile explicit parameters
     let paramAccum = $qp.parameters->fold({p, acc |
         let pType = $p.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-        let pGtResult = $pType->compileGenericType($acc.context, $packagePath, [], 'parameter \'' + $p.name + '\'', $classCtx);
+        // The class's type parameters type its parameters as they do what it returns
+        // (class/qualifiedProperty/qualifiedProperty_typeParameterParameter).
+        let pGtResult = $pType->compileGenericType($acc.context, $packagePath, $owner.typeParameters->cast(@TypeParameter), 'parameter \'' + $p.name + '\'', $classCtx);
         let pMult = $p.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity();
         ^$acc(
             values += ^VariableExpression(
@@ -100,6 +102,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
 
     let compiledQP = ^$emptyQP(
         name = $qp.name,
+        id = $qp.id,
         genericType = $returnGenType,
         multiplicity = $returnMult,
         parameters = $allParams,
@@ -194,7 +197,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
                                               let resolvedSuper = $gCtx->resolveElement($superClass->platform::pure::functions::meta::elementToPath());
                                               let superQPs = if($resolvedSuper->isNotEmpty(),
                                                   | match($resolvedSuper->toOne(), [
-                                                        sc:Class<Any>[1] | $sc.qualifiedProperties->filter(sqp | $sqp.name == $qp.name && $sqp.parameters->size() == $qp.parameters->size()),
+                                                        sc:Class<Any>[1] | $sc.qualifiedProperties->filter(sqp | $sqp.id == $qp.id),
                                                         a:Any[1] | []
                                                     ]),
                                                   | []

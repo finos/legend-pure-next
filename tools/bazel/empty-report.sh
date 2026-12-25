@@ -13,13 +13,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# The report of a module that declares no suite: no case, so the dashboard shows the module, 0/0, rather than nothing
-# (tools/bazel/hosts.bzl _suite_tests).
+# The reports of suites with no case, so the dashboard shows why rather than a report missing (tools/bazel/hosts.bzl
+# _suite_tests): 0/0 for a module that declares no suite; not applicable for one this platform cannot run, the reason
+# in NOT_APPLICABLE (plain text: no quotes).
 #
-#   empty-report.sh <report path, relative to the test outputs>
+#   empty-report.sh <report path, relative to the test outputs>...
 
 set -euo pipefail
-report="${TEST_UNDECLARED_OUTPUTS_DIR:?run it with bazel test}/$1"
-mkdir -p "$(dirname "$report")"
-printf '{"schema":1,"producer":"bazel","suite":"unit","durationMs":0,"recordedAt":"%s","source":"%s","cases":[]}\n' \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${TEST_TARGET:-}" > "$report"
+for path in "$@"; do
+    report="${TEST_UNDECLARED_OUTPUTS_DIR:?run it with bazel test}/$path"
+    mkdir -p "$(dirname "$report")"
+    printf '{"schema":1,"producer":"bazel","suite":"%s","durationMs":0,"recordedAt":"%s","source":"%s",%s"cases":[]}\n' \
+        "$(basename "$(dirname "$path")")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${TEST_TARGET:-}" \
+        "${NOT_APPLICABLE:+\"notApplicable\":\"$NOT_APPLICABLE\",}" > "$report"
+done

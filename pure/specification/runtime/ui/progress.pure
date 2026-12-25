@@ -134,7 +134,7 @@ function platform::pure::ui::progress::finishProgress():Boolean[1]
 // Three-line ANSI progress display: phase header / bar / current item.
 // Mirrors the Java native compiler's live status view (CompilerBinaryBuilder)
 // so the user sees the same UX whether they run `pure-bootstrap compile` or
-// `pure-bootstrap compile-via-pure` / `pure-truffle compile`.
+// `pure-interpreted compile` / `pure-truffle compile`.
 //
 // Invariant: after startProgress3 and after every tickProgress3, the cursor
 // sits at column 0 of the header line (line 1). finishProgress3 leaves the

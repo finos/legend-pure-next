@@ -76,7 +76,7 @@ test::Child:
   test::use__Any_MANY_
 test::GrandParent:
   test::Parent
-test::GrandParent.tag:
+test::GrandParent.tag_:
   test::use__Any_MANY_
 test::Parent:
   test::Child

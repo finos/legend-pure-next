@@ -176,6 +176,7 @@ function platform::extensions::language::javascript::translation::collectionCode
       pair('platform::pure::functions::lang::toOne_T_MANY__T_1_', toOneCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_', atCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::size_Any_MANY__Integer_1_', sizeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::relation::size_Relation_1__Integer_1_', relationSizeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::head_T_MANY__T_$0_1$_', headCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::last_T_MANY__T_$0_1$_', lastCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::tail_T_MANY__T_MANY_', tailCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -2353,6 +2354,12 @@ function platform::extensions::language::javascript::translation::sizeCoder(args
    if ($args->at(0)->isAnArrayForSure($conv),
       | jsCall(jsId('BigInt'), [jsLength(translateExpression($args->at(0), $conv))]),
       | jsCall(jsId('__size'), [translateExpression($args->at(0), $conv)]));
+}
+
+// `size(relation)`: its rows, counted by the relation runtime (runtime-lib.js, __relationSize).
+function platform::extensions::language::javascript::translation::relationSizeCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__relationSize'), [translateExpression($args->at(0), $conv)]);
 }
 
 function platform::extensions::language::javascript::translation::headCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -4942,7 +4949,9 @@ function platform::extensions::language::javascript::translation::qpWithArgsDisp
    // The owner can be absent (a QualifiedProperty of a class built at run
    // time); __qp then dispatches on the receiver's class alone.
    let ownerPath = $qp.owner->map(o | $o->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())->joinStrings('');
-   let qpName    = $fe.functionName;
+   // its id (name and parameters): a class may hold several qualified properties of one name. One built
+   // without an id is looked up by its name and arity.
+   let qpName    = if ($qp.id->isEmpty(), | $fe.functionName, | $qp.id->toOne());
    let argExprs  = $fe.parametersValues->map(p | $p->translateExpression($conv));
    // The arguments' updatability mask, bit i for argument i: the override that runs reads the bits of its own parameters.
    let mask      = $conv->updatableInPlaceMask(range(1, $fe.parametersValues->size())->map(i | pair($i, $fe.parametersValues->at($i)->cast(@ValueSpecification))));
@@ -4950,9 +4959,8 @@ function platform::extensions::language::javascript::translation::qpWithArgsDisp
    // subclass override wins (`$x.poly()` with $x:SuperClass holding a
    // SubClass1 returns 'sub1'). __qp walks from the receiver's class up its
    // generalizations to the first registered class declaring a QP with this
-   // NAME AND ARITY — Pure allows `res()` and `res(z)` side by side; the eval
-   // arrow's `.length` is `1 + extraArgs` (receiver + supplied args) — and
-   // falls back to the static owner.
+   // ID — Pure allows `res()`, `res(z)` and `res(z)` of another type side by
+   // side — and falls back to the static owner.
    if ($mask->isEmpty(),
       | jsCall(jsId('__qp'), [jsStrLit($ownerPath), jsStrLit($qpName)]->concatenate($argExprs)),
       | jsCall(jsId('__qpUpdatingInPlace'), [jsStrLit($ownerPath), jsStrLit($qpName), $mask->toOne()]->concatenate($argExprs)));
@@ -5393,8 +5401,9 @@ function platform::extensions::language::javascript::translation::translateQpEnt
                        | jsArrowExpr($qpParams, translateExpression($qpBody->toOne(), $bodyConv)),
                        | jsArrowBlock($qpParams,
                             jsBlock($tvBindings->concatenate($updatableInPlace.prologue)->concatenate($qpBody->buildJsFunctionBody($bodyConv).statements))));
-   jsObject([jsEntry('name', jsStrLit($qpName)),
-             jsEntry('eval', $qpArrow)]);
+   jsObject([jsEntry('name', jsStrLit($qpName))]
+      ->concatenate($q.id->map(id | jsEntry('id', jsStrLit($id))))
+      ->concatenate(jsEntry('eval', $qpArrow)));
 }
 
 // Emit `const <ShortName> = { VALUE: {name:'VALUE', classifierGenericType:

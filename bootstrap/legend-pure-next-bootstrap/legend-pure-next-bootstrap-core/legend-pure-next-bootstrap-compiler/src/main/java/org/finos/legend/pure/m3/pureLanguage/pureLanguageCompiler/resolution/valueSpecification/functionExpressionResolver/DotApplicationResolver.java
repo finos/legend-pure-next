@@ -325,7 +325,7 @@ public final class DotApplicationResolver
                 MutableList<QualifiedProperty> allQPs = _Class.findQualifiedProperties(cls, functionName);
                 ParametersBinding classBindings = _Class.buildBindingsFromGenericType(cls, receiver._genericType());
                 
-                MutableList<QualifiedProperty> matched = allQPs.select(qp -> 
+                MutableList<QualifiedProperty> accepting = allQPs.select(qp -> 
                 {
                     if (qp._parameters().size() != paramCount)
                     {
@@ -349,7 +349,25 @@ public final class DotApplicationResolver
                     }
                     return true;
                 });
-                
+                // Of the ones accepting the arguments, the most specific: each of its parameters is one the
+                // parameter of every other at that position accepts. None being so, all are kept.
+                MutableList<QualifiedProperty> narrowest = accepting.select(qp -> accepting.allSatisfy(other ->
+                {
+                    for (int i = 1; i < paramCount; i++)
+                    {
+                        GenericType otherGT = _GenericType.makeAsConcreteAsPossible(other._parameters().get(i)._genericType(), classBindings, model);
+                        GenericType qpGT = _GenericType.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, model);
+                        Multiplicity otherMul = _Multiplicity.makeAsConcreteAsPossible(other._parameters().get(i)._multiplicity(), classBindings);
+                        Multiplicity qpMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
+                        if (!_GenericType.isCompatible(otherGT, qpGT, model) || !_Multiplicity.subsumes(otherMul, qpMul))
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
+                }));
+                MutableList<QualifiedProperty> matched = narrowest.isEmpty() ? accepting : narrowest;
+
                 if (matched.size() == 1)
                 {
                     context.debug("  qualified property found: %s (arity %d)", matched.getFirst()._name(), paramCount);

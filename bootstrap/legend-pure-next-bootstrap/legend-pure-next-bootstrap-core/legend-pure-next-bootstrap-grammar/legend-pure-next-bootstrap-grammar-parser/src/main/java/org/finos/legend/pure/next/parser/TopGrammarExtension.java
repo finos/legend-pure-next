@@ -1,4 +1,5 @@
 // Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -35,9 +36,10 @@ public final class TopGrammarExtension implements GrammarExtension
     @Override
     public ParserRuleContext parse(String source, String sourceId, int lineOffset)
     {
-        TopParser parser = new TopParser(new CommonTokenStream(new TopLexer(CharStreams.fromString(source))));
-        parser.removeErrorListeners();
-        parser.addErrorListener(new BaseErrorListener()
+        TopLexer lexer = new TopLexer(CharStreams.fromString(source));
+        TopParser parser = new TopParser(new CommonTokenStream(lexer));
+        // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
+        BaseErrorListener errors = new BaseErrorListener()
         {
             @Override
             public void syntaxError(Recognizer<?, ?> r, Object offending,
@@ -45,9 +47,13 @@ public final class TopGrammarExtension implements GrammarExtension
                                     String msg, RecognitionException e)
             {
                 throw new RuntimeException("Top-level parse error in " + sourceId
-                        + " at line " + (line + lineOffset) + ":" + charPositionInLine + " - " + msg);
+                        + " at line " + (line + lineOffset) + ":" + charPositionInLine + " - " + msg.replaceAll("(?s) expecting .*", ""));
             }
-        });
+        };
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(errors);
+        parser.removeErrorListeners();
+        parser.addErrorListener(errors);
         return parser.document();
     }
 }

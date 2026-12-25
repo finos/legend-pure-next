@@ -39,5 +39,9 @@ java_binary(
     ],
     main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
     visibility = ["//visibility:public"],
-    runtime_deps = [":cli"],
+    # The modules translated ahead (//platforms/java:modules): found on the class path, or translated as they run.
+    runtime_deps = [
+        ":cli",
+        "//platforms/java:modules",
+    ],
 )

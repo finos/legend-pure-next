@@ -95,22 +95,12 @@ public class BootstrapModule implements Module
     }
 
     /**
-     * Load compiler.pdb from the classpath.
+     * Load compiler.pdb, and the PDBs it depends on beside core (pdb.pdb and pdb_writer.pdb), from the classpath: the
+     * dependencies first.
      */
-    public static Path locateCompilerPdb()
+    public static java.util.List<Path> locateCompilerPdbs()
     {
-        return extractFromClasspath("compiler.pdb");
-    }
-
-    /**
-     * Load parser-mappings.pdb from the classpath. Produced by the
-     * bootstrap-grammar-validation module's build into
-     * its own classes — any test module that depends on
-     * bootstrap-grammar-validation gets it on the classpath.
-     */
-    public static Path locateParserMappingsPdb()
-    {
-        return extractFromClasspath("parser-mappings.pdb");
+        return java.util.List.of(extractFromClasspath("pdb.pdb"), extractFromClasspath("pdb_writer.pdb"), extractFromClasspath("compiler.pdb"));
     }
 
     private static Path extractFromClasspath(String resourceName)

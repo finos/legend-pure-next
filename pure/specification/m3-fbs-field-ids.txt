@@ -351,6 +351,7 @@ QualifiedPropertyDef.multiplicity=13
 QualifiedPropertyDef.result_updatable_in_place_if_parameter=14
 QualifiedPropertyDef.result_updatable_in_place=15
 QualifiedPropertyDef.result_elements_updatable_in_place=16
+QualifiedPropertyDef.id=17
 
 RelationDef.classifier_generic_type=1
 RelationDef.source_information=2

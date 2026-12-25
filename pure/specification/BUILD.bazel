@@ -82,7 +82,10 @@ filegroup(
 # before them: the compiler calls it statically. What is generated from the compiler is the writer of the test island
 # values, island_pdb_writer-with-tests.pdb. The generated sources are outputs here, never written to the source tree.
 
+# The builder (the compiler written in Java) compiles what follows; the interpreted CLI runs the generators.
 _CLI = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap"
+
+_INTERPRETED = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-interpreted"
 
 _CORE_PDB = ":core.pdb"
 
@@ -160,7 +163,7 @@ _LICENSE_HEADER = " ".join(["printf '%s\\n'"] + ["'%s'" % line for line in [
     "// limitations under the License.",
 ]])
 
-# Runs 'pure-bootstrap execute' over core and the compiler, from a directory holding shared/specification/m3.fbs: the
+# Runs 'pure-interpreted execute' over core and the compiler, from a directory holding shared/specification/m3.fbs: the
 # generator reads it there, relative to its working directory. Its standard output goes to $$OUT.
 _EXECUTE_ON_COMPILER = """
     set -e
@@ -176,7 +179,7 @@ _EXECUTE_ON_COMPILER = """
             --pdb $$R/$(execpath :pdb.pdb) --pdb $$R/$(execpath :pdb_writer.pdb) --pdb $$R/$(execpath :compiler.pdb) --pdb $$R/$(execpath :compiler-tests.pdb) "$$@") > $$OUT 2> $$W/stderr \\
             || {{ cat $$W/stderr >&2; exit 1; }}
     }}
-""".format(m3_fbs = _M3_FBS, cli = _CLI, core = _CORE_PDB, core_tests = _CORE_TESTS_PDB)
+""".format(m3_fbs = _M3_FBS, cli = _INTERPRETED, core = _CORE_PDB, core_tests = _CORE_TESTS_PDB)
 
 # The same over core and the PDB format alone: the writer of m3 is generated before the compiler exists.
 _EXECUTE_ON_PDB = """
@@ -190,7 +193,7 @@ _EXECUTE_ON_PDB = """
         (cd $$W && $$R/$(execpath {cli}) execute --pdb $$R/$(execpath {core}) --pdb $$R/$(execpath :pdb.pdb) "$$@") > $$OUT 2> $$W/stderr \\
             || {{ cat $$W/stderr >&2; exit 1; }}
     }}
-""".format(m3_fbs = _M3_FBS, cli = _CLI, core = _CORE_PDB)
+""".format(m3_fbs = _M3_FBS, cli = _INTERPRETED, core = _CORE_PDB)
 
 _COMPILER_INPUTS = [
     _CORE_PDB,
@@ -261,7 +264,7 @@ target_genrule(
         test -s $$W/body || { echo "printGeneratedWriter produced no output between its markers" >&2; exit 1; }
         { %s; cat $$W/body; } > $@
     """ % _LICENSE_HEADER,
-    tools = [_CLI],
+    tools = [_INTERPRETED],
     visibility = ["//visibility:public"],
 )
 
@@ -282,7 +285,7 @@ target_genrule(
         awk '/^===IDS-BEGIN===$$/{f=1;next} /^===IDS-END===$$/{f=0} f' $$OUT > $(execpath compiler/generated/islandTest-fbs-field-ids.txt)
         test -s $(execpath compiler/generated/islandTest.fbs) || { echo "printFbs produced nothing for the test island values" >&2; exit 1; }
     """,
-    tools = [_CLI],
+    tools = [_INTERPRETED],
     visibility = ["//visibility:public"],
 )
 
@@ -297,7 +300,7 @@ target_genrule(
         { %s; awk '/^===GENWRITER-BEGIN===$$/{f=1;next} /^===GENWRITER-END===$$/{f=0} f' $$OUT; } > $@
         grep -q '_pdbValueBlob' $@ || { echo "printExtensionWriter produced no value writers for the test island values" >&2; exit 1; }
     """ % _LICENSE_HEADER,
-    tools = [_CLI],
+    tools = [_INTERPRETED],
     visibility = ["//visibility:public"],
 )
 
@@ -362,7 +365,7 @@ copy_to_bin(
     name = name,
     srcs = ["//tools/bazel:runs.sh"],
     args = [
-        "$(rootpath %s)" % _CLI,
+        "$(rootpath %s)" % _INTERPRETED,
         "execute",
         "--pdb",
         "$(rootpath %s)" % _CORE_PDB,
@@ -379,7 +382,7 @@ copy_to_bin(
         "--args",
     ] + args,
     data = [
-        _CLI,
+        _INTERPRETED,
         _CORE_PDB,
         _CORE_TESTS_PDB,
         ":pdb.pdb",

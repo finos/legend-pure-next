@@ -53,8 +53,8 @@ test("collectReports copies the Pure reports and splits the JUnit ones below eac
     write(logs, "platforms/truffle/core_pct_jit/test.outputs/spec/pct/pure@cli-truffle.json", "{}");
     write(logs, "bootstrap/m/tests/test.outputs/junit/bootstrap/m/tests/TEST-junit-jupiter.xml", JUNIT);
     const result = collectReports(logs, repo);
-    assert.equal(readFileSync(join(repo, "test-results/spec/pct/pure@cli-truffle.json"), "utf8"), "{}");
-    assert.ok(existsSync(join(repo, "bootstrap/m/target/surefire-reports/TEST-org.x.ATest.xml")));
+    assert.deepEqual(JSON.parse(readFileSync(join(repo, "test-results/spec/pct/pure@cli-truffle.json"), "utf8")), { targets: ["//platforms/truffle:core_pct_jit"] });
+    assert.match(readFileSync(join(repo, "test-results/junit/bootstrap/m/TEST-org.x.ATest.xml"), "utf8"), /<testsuite targets="\/\/bootstrap\/m:tests" name="org.x.ATest"/);
     assert.deepEqual(result, { reports: 1, classes: 2, checks: 0 });
 });
 
@@ -130,6 +130,7 @@ test("the reports several tests write at one path are one report, with all their
     const merged = JSON.parse(readFileSync(join(repo, "test-results/spec/a/read-back/pure@cli-truffle.json"), "utf8"));
     assert.deepEqual(merged.cases.map((c) => c.id).sort(), ["x", "y"]);
     assert.equal(merged.durationMs, 10);
+    assert.deepEqual(merged.targets, ["//platforms/truffle:a_read_back_x", "//platforms/truffle:a_read_back_y"]);
 });
 
 test("given the live test targets, the logs of any other (a test since removed) are left out", () => {
@@ -159,4 +160,20 @@ test("a collection replaces the previous one: a report it no longer finds is rem
     assert.ok(!existsSync(join(repo, "test-results/checks/tools/bazel/check.json")));
     assert.ok(existsSync(join(repo, "test-results/pure/b/pure@cli-truffle.json")));
     assert.ok(existsSync(join(repo, "test-results/history.json")));
+});
+
+test("the reports of the manual tests say so, a merged one only when every test that wrote it is manual", () => {
+    const logs = mkdtempSync(join(tmpdir(), "testlogs-"));
+    const repo = mkdtempSync(join(tmpdir(), "repo-"));
+    const report = (path) => JSON.parse(readFileSync(join(repo, "test-results", path), "utf8"));
+    write(logs, "bootstrap/a/test_pct/test.outputs/spec/pct/pure@cli-bootstrap.json", "{\"cases\":[]}");
+    write(logs, "platforms/a/test_pct/test.outputs/spec/pct/pure@cli-truffle.json", "{\"cases\":[]}");
+    write(logs, "platforms/a/test_pdb_check/test.xml", testXml("platforms/a/test_pdb_check", 0, 1));
+    write(logs, "platforms/a/x/test.outputs/spec/a/unit/r.json", "{\"cases\":[]}");
+    write(logs, "platforms/a/y/test.outputs/spec/a/unit/r.json", "{\"cases\":[]}");
+    collectReports(logs, repo, undefined, new Set(["//bootstrap/a:test_pct", "//platforms/a:test_pdb_check", "//platforms/a:x"]));
+    assert.equal(report("spec/pct/pure@cli-bootstrap.json").manual, true);
+    assert.equal(report("spec/pct/pure@cli-truffle.json").manual, undefined);
+    assert.equal(report("checks/platforms/a/test_pdb_check.json").manual, true);
+    assert.equal(report("spec/a/unit/r.json").manual, undefined);
 });

@@ -91,9 +91,10 @@ _TRUFFLE_PRELUDE = [
 _PDB_GOLDENS = {
     # The test island values, on the bootstrap.
     "island": (
-        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap",
+        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-interpreted",
         [
             _BOOTSTRAP_COMPILER + ":core.pdb",
+            "//pure/specification:parser-mappings.pdb",
             _BOOTSTRAP_COMPILER + ":core-tests.pdb",
             "//pure/specification:pdb.pdb",
             "//pure/specification:pdb_writer.pdb",

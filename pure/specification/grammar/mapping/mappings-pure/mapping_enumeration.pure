@@ -51,7 +51,7 @@ function platform::pure::parser::mappings::enumDefinition(): Rule[1]
 // with their meaningful enum-value defaults (the enclosing Enumeration type,
 // cardinality 1, aggregation None). Reference Java parser does the same in
 // `PureLanguageProtocolBuilder.buildEnumValue` — kept in sync so the
-// PureParserMatchesJavaParserTest can compare every slot strictly without skips.
+// protocol.json corpus checks both without skips.
 function platform::pure::parser::mappings::buildEnumValue(ctx: AntlrContext[1], enumPath: String[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::function::property::Property[1]
 {
    ^platform::pure::protocol::grammar::function::property::Property(

@@ -99,7 +99,7 @@ function platform::pure::compiler::computeAllImports(file:platform::pure::protoc
 
 // Walk every `.pure` under `dir`, read and parse each, return the list of
 // parsed PureFiles. Companion to {@link compile} for self-host CLI
-// orchestrators (`pure-bootstrap compile-via-pure`, `pure-truffle compile`):
+// orchestrators (`pure-interpreted compile`, `pure-truffle compile`):
 // Java side calls `parseDir($dir)` then `compile($files, $debug)`.
 //
 // Parses silently (no progress display) — typically completes in under a

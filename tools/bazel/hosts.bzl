@@ -163,8 +163,19 @@ _HOST_CLI = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-i
 _TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle"
 
 # The hosts (Section 2.3). Each variant: its report name, the command, the PDBs it always loads, the suites it runs (a
-# capability: what it cannot run is derived here, with the reason, never listed per test), and what its test names add
-# ('suffix'), beside the others of its chain.
+# capability: what it cannot run is derived here, never listed per test), the reason it cannot run those of an owner
+# ('cannot': None when it can; the dashboard shows it), and what its test names add ('suffix'), beside the others of its
+# chain.
+def _needs_javascript(owner):
+    """Why a host that does not run JavaScript (its javascript::execute native is NOT_ON_THIS_PLATFORM) cannot run the
+    suites of 'owner': those of the JavaScript translator run the JavaScript they translate."""
+    return "these tests run the JavaScript they translate, which only the JavaScript platform does" if "javascript-translation" in _closure([owner]) else None
+
+def _needs_java(owner):
+    """Why a host with no Java compiler at run time (compileAndExecute) cannot run the suites of 'owner': those of the
+    Java language model and of its translator compile and run Java."""
+    return "these tests compile and run Java, and this platform has no Java compiler" if "java" in _closure([owner]) else None
+
 HOSTS = {
     "truffle": {
         "tool": _TRUFFLE_CLI,
@@ -175,7 +186,7 @@ HOSTS = {
                 "command": ["execute", "--strict-jit"],
                 # Truffle parses with the compiler written in Pure.
                 "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
-                "runs": lambda owner, test: _runs_javascript_free(owner),
+                "cannot": _needs_javascript,
             },
             # The native image: no JIT, so no strict JIT check.
             "native": {
@@ -183,9 +194,7 @@ HOSTS = {
                 "report": "pure@cli-truffle-native",
                 "command": ["execute"],
                 "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
-                # A native image has no Java compiler at run time (compileAndExecute): not the suites of the Java
-                # language model, nor those of the JavaScript translator.
-                "runs": lambda owner, test: _runs_javascript_free(owner) and "java" not in _closure([owner]),
+                "cannot": lambda owner: _needs_java(owner) or _needs_javascript(owner),
             },
             # No host runs the compiler corpus on compiler-pure as it compiles it itself: that PDB is compared with the
             # reference, element for element (test_pdb_check), and the corpus runs on the reference.
@@ -204,19 +213,21 @@ HOSTS = {
         # fails on them): the compiler corpus and its unit tests.
         "lenient_jit": ["compiler/compiler", "compiler/compiler-unit"],
     },
-    # The bootstrap: a host for the specification only (Section 1), and on demand (Section 3).
+    # The bootstrap: a host for the specification only (Section 1), and on demand (Section 3). What it tests is written
+    # in Pure (parser, compiler, PDB reader and writer), on the interpreter; the ones written in Java have JUnit tests.
     "bootstrap": {
-        "tool": "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap",
+        "tool": "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-interpreted",
         "default": "cli",
         "variants": {
             "cli": {
                 "report": "pure@cli-bootstrap",
                 "command": ["execute"],
-                "prelude": ["core", "core-tests", "compiler"],
+                "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
                 # Interpreted: its PDB goldens take over 15 minutes (Bazel's large timeout) on a CI runner.
                 "timeout": "eternal",
                 "tags": ["manual", "bootstrap"],
                 # And the legacy layer, which passes only on the bootstrap.
+                # The PCT too, with the parser written in Pure: TestPCT runs it from JUnit with the Java parser.
                 "runs": lambda owner, test: owner in ["core", "pdb", "pdb_writer", "compiler", "legacy", "legacy_loader"],
             },
         },
@@ -230,15 +241,14 @@ HOSTS = {
                 "report": "pure@cli-javascript",
                 "command": ["execute"],
                 "prelude": ["core", "core-tests", "compiler"],
-                # Its own modules: the JavaScript metamodel and the Pure -> JavaScript translator.
+                # Its own modules: the JavaScript metamodel and the Pure -> JavaScript translator. Not the tests of the
+                # translator: their package is below the metamodel's, whose suite would run them too.
                 "extra_pdbs": [
                     "//pure/modules/language/javascript:build/javascript.pdb",
                     "//pure/modules/translation/shared:build/translation-shared.pdb",
                     "//pure/modules/translation/javascript:build/javascript-translation.pdb",
-                    "//pure/modules/translation/javascript:build/javascript-translation-tests.pdb",
                 ],
-                # It cannot compile and run Java (compileAndExecute): not the suites of the Java language model.
-                "runs": lambda owner, test: "java" not in _closure([owner]),
+                "cannot": _needs_java,
             },
             # The PCT through the JavaScript translator: each test translated and run as JavaScript.
             "translated": {
@@ -271,10 +281,8 @@ HOSTS = {
                 "prelude": ["core-tests"],
                 # The PDBs it loads itself: the languages (language_*.json) and its own modules.
                 "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "java", "translation-shared", "java-translation"],
-                # The test companion of the translator the platform runs.
-                "extra_pdbs": ["//pure/modules/translation/java:build/java-translation-tests.pdb"],
                 "data": ["//platforms/java:runtime_data"],
-                "runs": lambda owner, test: _runs_javascript_free(owner),
+                "cannot": _needs_javascript,
             },
         },
     },
@@ -283,23 +291,15 @@ HOSTS = {
 # Known gaps (Section 2.5): {(host, variant, owner, suite): reason}. Each runs, and its test passes while the suite
 # fails; it fails once the suite passes, asking for its entry to be removed, so the list only shrinks.
 PENDING = {
-    ("java", "platform", "relation", "pct"): "the relation natives have no Java coder yet (spec Section 6: relation on Java and JavaScript): 'No coder for Pure function: size'",
-    ("javascript", "cli", "relation", "pct"): "the relation natives have no JavaScript coder yet (spec Section 6: relation on Java and JavaScript), so the PCT tests that call them are not translated: 'no translated function for ...::size::testSimpleSize_Function_1__Boolean_1_'",
-    ("javascript", "translated", "relation", "pct"): "the relation natives have no JavaScript coder yet (spec Section 6: relation on Java and JavaScript), so the PCT tests that call them are not translated: 'no translated function for ...::size::testSimpleSize_Function_1__Boolean_1_'",
     # The legacy layer, which passes only on the bootstrap.
     ("truffle", "jit", "legacy", "unit"): "3 of 35 bridge tests fail on Truffle: 'type parameter T could not be resolved at runtime' (natives::testEnumValuesOfAView), and a dynamic new from a view returns no value (testDynamicNewFromAViewOf*)",
     ("truffle", "native", "legacy", "unit"): "3 of 35 bridge tests fail on Truffle: 'type parameter T could not be resolved at runtime' (natives::testEnumValuesOfAView), and a dynamic new from a view returns no value (testDynamicNewFromAViewOf*)",
     ("truffle", "jit", "legacy_loader", "loader"): "29 of 57 loader tests fail on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
     ("truffle", "native", "legacy_loader", "loader"): "29 of 57 loader tests fail on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
-    ("java", "platform", "legacy", "unit"): "27 of 35 bridge tests fail on the Java platform: 'ClassImpl cannot be cast to Class', 'Cannot call PureLambdaValue.execute(FunctionDefinition)'",
-    ("javascript", "cli", "legacy", "unit"): "0 of 35 bridge tests run on the JavaScript platform: 'no translated function for meta::pure::bridge::tests::...' (the layer, package meta, is not translated)",
-    ("javascript", "cli", "legacy_loader", "loader"): "0 of 57 loader tests run on the JavaScript platform: 'no translated function for meta::pure::bridge::loader::tests::...' (package meta is not translated)",
+    ("java", "platform", "legacy", "unit"): "5 of 35 bridge tests fail on the Java platform: 'No coder for Pure function: platform::pure::functions::lang::keyExpr' (newWithValues, 2), a lambda and a FastList cast to a metamodel class, and one Java compilation",
+    ("javascript", "cli", "legacy", "unit"): "4 of 35 bridge tests fail on the JavaScript platform: 'match: no arm matched value' for one, and three assertions with no message",
+    ("javascript", "cli", "legacy_loader", "loader"): "31 of 57 loader tests fail on the JavaScript platform, as on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
 }
-
-def _runs_javascript_free(owner):
-    """A host that does not run JavaScript (its javascript::execute native is NOT_ON_THIS_PLATFORM): every suite but
-    those of the JavaScript translator, which run the JavaScript they translate."""
-    return "javascript-translation" not in _closure([owner])
 
 # The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'). A manual suite has
 # none: tools/bazel/check-job-coverage.sh checks every other test has one.
@@ -329,6 +329,7 @@ _PARTS = {
     "pct": "functions",
     "pdb": "pdb",
     "pdb-format": "pdb",
+    "pdb-writer": "pdb",
     "printer-protocol": "printers",
     "printer-compiled": "printers",
 }
@@ -359,7 +360,7 @@ _KINDS = {
 }
 
 # The suites of a kind a module has more than one of: what tells them apart.
-_QUALIFIERS = {"compiler-unit": "_compiler", "pdb-format": "_pdb_format"}
+_QUALIFIERS = {"compiler-unit": "_compiler", "pdb-format": "_pdb_format", "pdb-writer": "_pdb_writer"}
 
 def _test_name(test, variant):
     """A test of a suite: its kind, what tells it from the others of that kind in its module, the suffix of the variant."""
@@ -404,38 +405,50 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
         visibility = ["//visibility:public"],
     )
 
+def _cannot(variant, owner):
+    """Why a variant cannot run the suites of 'owner'; None when it can."""
+    return variant["cannot"](owner) if "cannot" in variant else None
+
+def _runs(variant, owner, test):
+    return variant["runs"](owner, test) if "runs" in variant else True
+
 def _suites(chain, owner):
     """The suites of 'owner' a chain runs: [(variant name, suite)]."""
-    description = HOSTS[chain["host"]]
+    variants = HOSTS[chain["host"]]["variants"]
     return [(variant_name, test)
             for variant_name in chain["variants"]
             for test in MODULES[owner]["tests"]
-            if description["variants"][variant_name]["runs"](owner, test)]
+            if not _cannot(variants[variant_name], owner) and _runs(variants[variant_name], owner, test)]
 
-def _reports_empty(chain, owner):
-    """Whether a chain reports 'owner' empty: it declares no suite, and the dashboard shows the module, 0/0, rather
-    than nothing."""
-    description = HOSTS[chain["host"]]
-    default = description["default"]
-    return default in chain["variants"] and not MODULES[owner]["tests"] and owner not in _GENERATED_MODULES and \
-        description["variants"][default]["runs"](owner, {"suite": "unit", "runner": "tests", "target": ""})
+def _empty_reports(chain, owner):
+    """The suites of 'owner' the platform of a chain (its first variant) reports with no case, so that the dashboard
+    shows why there is none rather than a report missing: every one when it cannot run them; the unit suite, 0/0, of
+    an owner that declares none."""
+    variant = HOSTS[chain["host"]]["variants"][chain["variants"][0]]
+    tests = MODULES[owner]["tests"]
+    if owner in _GENERATED_MODULES or (tests and not _cannot(variant, owner)):
+        return []
+    return [test["suite"] for test in tests or [{"suite": "unit", "runner": "tests", "target": ""}] if _runs(variant, owner, test)]
 
 def _suite_tests(chain, owner):
-    """One test per suite of 'owner' the chain runs: 'test_<kind><suffix>'; or 'test_none', with a report of no case."""
+    """One test per suite of 'owner' the chain runs: 'test_<kind><suffix>'; or 'test_none', with reports of no case."""
     host = chain["host"]
     description = HOSTS[host]
     for variant_name, test in _suites(chain, owner):
         _suite_test(host, description, variant_name, description["variants"][variant_name], owner, test)
-    if _reports_empty(chain, owner):
-        default = description["default"]
-        variant = description["variants"][default]
+    empty = _empty_reports(chain, owner)
+    if empty:
+        variant_name = chain["variants"][0]
+        variant = description["variants"][variant_name]
+        reason = _cannot(variant, owner) if MODULES[owner]["tests"] else None
         sh_test(
             name = "test_none",
             srcs = ["//tools/bazel:empty-report.sh"],
-            # Where the module's unit suite would report (the dashboard reads modules there).
-            args = ["%s/unit/%s.json" % (MODULES[owner]["reportDir"], variant["report"])],
+            # Where the suites would report.
+            args = ["%s/%s/%s.json" % (MODULES[owner]["reportDir"], suite, variant["report"]) for suite in empty],
+            env = {"NOT_APPLICABLE": reason} if reason else {},
             tags = ["host:" + host, "kind:none"] + variant.get("tags", []) +
-                   _job_tags(host, default, variant, owner, "unit"),
+                   _job_tags(host, variant_name, variant, owner, empty[0]),
             visibility = ["//visibility:public"],
         )
 
@@ -610,7 +623,7 @@ _CHAINS = {
         "compiler": {"tool": "bootstrap", "prelude": False},
         "compiles": [module for module in _TRUFFLE_BUILT if module not in _NOT_JAVA_COMPILED],
     },
-    # The bootstrap does not compile a module again with the compiler written in Pure (its 'compile-via-pure'): every
+    # The bootstrap does not compile a module again with the compiler written in Pure ('pure-interpreted compile'): every
     # platform does, by the same compiler, and the interpreter takes half an hour over the compiler alone.
     "platforms/truffle/test/jit": {
         "host": "truffle",
@@ -674,7 +687,7 @@ def _package_target(chain, module):
     if suites:
         variant_name, test = suites[0]
         return _test_name(test, HOSTS[chain["host"]]["variants"][variant_name])
-    return "test_none" if _reports_empty(chain, module) else None
+    return "test_none" if _empty_reports(chain, module) else None
 
 def module_packages(name):
     """A target of every package platform_module should be called in: a package is a checked-in file, which no macro

@@ -218,8 +218,21 @@ table.grid tbody th small { display: block; font: 400 12px/1.3 var(--body); colo
 .cell.fail .n { color: var(--fail); }
 .cell .n small { display: block; font: 500 10px/1.2 var(--display); color: var(--muted); margin-top: 3px; text-align: center; }
 .cell .n small.dur { margin-top: 1px; }
+/* A manual test: one badge wherever it shows. On a cell it is a tab in the corner, clear of the counts and the note. */
+.manual { display: inline-block; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font: 700 10px/1 var(--display); letter-spacing: 0.04em; white-space: nowrap; vertical-align: middle; }
+.cell .manual { position: absolute; top: 0; left: 0; padding: 3px 6px 3px 5px; border-radius: 0 0 6px 0; font-size: 9px; pointer-events: none; }
+.command { border: 0; background: none; padding: 3px 5px; font: 700 10px/1 var(--mono); color: var(--accent); cursor: copy; }
+.strip h1 .command { font-size: 15px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; }
+.cell .command { position: absolute; right: 0; bottom: 4px; opacity: 0; }
+.cell:hover .command, .cell .command:focus-visible { opacity: 1; }
+.cell .note { position: absolute; top: 0; right: 0; padding: 3px 4px 5px 6px; font-size: 13px; line-height: 1; color: var(--accent); cursor: default; }
+/* What a cell's note says, above its marker. On the body: the grid scrolls and would clip it. */
+.notetip { position: fixed; z-index: 10; max-width: 280px; padding: 9px 12px; border-radius: 7px; background: var(--ink); color: var(--ground); font: 400 14px/1.45 var(--body); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.notetip.mono { max-width: 520px; font: 500 12px/1.5 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
 /* Centre a run's text above the 4px result bar; a failing cell (failures, counts, duration, maybe a link) packs tighter. */
 .cell.run .n { margin-bottom: 4px; }
+/* Below its badge. */
+.cell.run:has(.manual) .n { margin: 10px 0 0; }
 .cell.fail .n small { margin-top: 1px; }
 .cell.fail .gallery-link { margin-top: 1px; }
 .gallery-link { display: block; margin-top: 3px; text-align: center; font: 600 10px/1.1 var(--display); font-stretch: 90%; color: var(--accent); text-decoration: none; pointer-events: auto; }
@@ -378,8 +391,9 @@ function toRun(report) {
   });
   const passed = cases.filter(c => c.status === "passed").length;
   const failed = cases.filter(c => c.status === "failed").length;
-  return { kind: parts[0], group: parts.slice(1, -1).join("/") || run, run, suite: report.suite, file: `${report.path}.json`, cases, passed, failed, skipped: cases.length - passed - failed, durationMs: report.durationMs, recordedAt: report.recordedAt };
+  return { kind: parts[0], group: parts.slice(1, -1).join("/") || run, run, suite: report.suite, file: `${report.path}.json`, cases, passed, failed, skipped: cases.length - passed - failed, durationMs: report.durationMs, recordedAt: report.recordedAt, manual: report.manual === true, targets: report.targets ?? [] };
 }
+const MANUAL = "Manual: bazel test //... leaves it out; it runs when named, and in CI";
 const ALL = DATA.reports.map(toRun);
 // A run recorded well before the newest report (say, a module that wasn't rebuilt) is flagged as older.
 const NEWEST = Math.max(0, ...ALL.map(r => Date.parse(r.recordedAt) || 0));
@@ -440,6 +454,7 @@ function header() {
   const meta = DATA.meta ?? {};
   if (meta.commit) $("#source").append("Branch ", h("b", {}, meta.branch ?? "detached"), " @ ", h("b", { class: "mono" }, meta.commit), meta.dirty ? " + working tree" : "");
   else $("#source").hidden = true;
+  $(".strip h1").append(copyButton("bazel run //:dashboard", "Click to copy. Regenerates this page from the last test results; to refresh those first: bazel test --keep_going //..."));
   if (meta.generatedAt) $("#generated").append("Built ", h("b", { class: "num" }, `${meta.generatedAt.slice(0, 16).replace("T", " ")} UTC`));
   else $("#generated").hidden = true;
   $("#runcount").append(h("b", { class: "num" }, fmtN(ALL.length)), ` ${ALL.length === 1 ? "report" : "reports"} ${DOT} `, h("b", { class: "num" }, fmtN(total)), " tests");
@@ -453,10 +468,9 @@ const PCT_ADAPTER = [["pct"], "a translation adapter runs PCT tests"];
 // columns: [run, label, applies, why]. `applies` lists the specifications a column can run (every one when absent);
 // the grid shows the others as not applicable, with `why` on hover.
 const TECHS = [
-  { id: "bootstrap", label: "Bootstrap", note: "Java & Java Interpreter", columns: [
-    ["java", "Bootstrap", ["grammar", "compiler", "pdb"], "the Java reference implements the parser, compiler and PDB writer; Pure tests and printers are Pure code"],
-    ["pure@cli-bootstrap", "Bootstrap"],
-    ["pure@junit-bootstrap", "Junit", ["pct"], "the same interpreter, running the PCT corpus in-process inside the bootstrap JUnit tests rather than through the CLI — the view the required tier runs"]
+  { id: "bootstrap", label: "Bootstrap", note: "Java, and Pure on the Java interpreter", columns: [
+    ["java", "Java", ["grammar", "compiler", "pct", "pdb"], "the Java reference implements the parser, compiler, PDB writer and interpreter; Pure tests and printers are Pure code"],
+    ["pure@cli-bootstrap", "Interpreted"]
   ] },
   { id: "java", label: "Java", note: "AOT", columns: [
     ["java@platform", "Platform"]
@@ -496,13 +510,19 @@ const PLATFORM_RUNS = new Set([
 const techOf = run => TECHS.find(t => t.columns.some(c => c[0] === run));
 // The technology that runs the code. A translation run is named after the CLI that drives it
 // (javascript-translation@cli-javascript) but belongs to its target language; JUnit classes go by module.
+const REPOSITORY = { label: "Repository", columns: [] };
 function techOfRun(r) {
+  // A check goes by the platform whose package it is in; one of none is the repository's.
+  if (r.kind === "checks") {
+    const [top, platform, , chain] = r.group.split("/");
+    return top === "bootstrap" ? TECH.bootstrap : top !== "platforms" ? REPOSITORY : chain === "native" ? TECH["truffle-native"] : TECH[platform] ?? REPOSITORY;
+  }
   const listed = techOf(r.run);
   if (listed) return listed;
   const [impl, rest = ""] = r.run.split("@");
   const host = rest.split("+")[0];
   if (r.kind === "javascript" || impl.startsWith("javascript") || host.replace(/^cli-/, "") === "javascript" || host === "node") return TECH.javascript;
-  if (impl.startsWith("java-translation") || (impl === "java" && host === "platform")) return TECH.java;
+  if (impl === "java" && host === "platform") return TECH.java;
   // Native before JIT: "truffle-native" also startsWith("truffle"), so testing the
   // JIT prefix first would swallow every native run into the JIT group.
   if (host.replace(/^cli-/, "").startsWith("truffle-native")) return TECH["truffle-native"];
@@ -513,14 +533,61 @@ function techOfRun(r) {
 for (const r of ALL) if ((r.kind === "spec" || r.kind === "pure") && !techOf(r.run)) techOfRun(r).columns.push([r.run, r.run.split("@")[0]]);
 const COLUMNS = TECHS.flatMap(t => t.columns.map(c => c[0]));
 const SCOPE = new Map(TECHS.flatMap(t => t.columns.map(([run, , applies, why]) => [run, { applies, why }])));
+// What to know when reading a box: "<row>/<run>" to the note its marker shows.
+const NOTES = {
+  "compiler/java": "4 fewer than the other columns: the valueSpecification/island fixtures. They compile to classes of the test package that only the Pure compiler can produce, so the JUnit tests leave them out.",
+  "pdb/java": "4 fewer than the other columns: the valueSpecification/island fixtures. Their archives are written by the Pure writer, so the JUnit tests leave them out.",
+  "functions/pure@cli-truffle+inMemory": "The same 143 tests as the Platform column beside it. There, the functions and their tests are loaded from PDBs compiled beforehand; here, the Pure compiler compiles them from their sources, in memory, before running them.",
+  "pct/pure@cli-truffle+inMemory": "The same 931 tests as the Platform column beside it. There, the functions and their tests are loaded from PDBs compiled beforehand; here, the Pure compiler compiles them from their sources, in memory, before running them.",
+  "pct/javascript-translation@cli-javascript": "The same 931 tests as the Platform column beside it. There, each test was translated to JavaScript when the platform was built; here, the code each test checks is translated to JavaScript during the run, then executed. It is slower because every test is translated and compiled first.",
+  "pct/java": "From TestPCT (JUnit): the PCT tests on the Java interpreter, which they verify. 2 more than the other columns: the rawType tests, which are outside the functions package the others run.",
+  "pct/pure@cli-bootstrap": "The same interpreter and the same Pure compiler as the Java column, but the parse function is the parser written in Pure here, and the Java parser there."
+};
+// The browser's own tooltip comes late, in small print, under the cursor: the note has a box of its own, above its
+// marker (below it when there is no room), kept inside the window.
+const NOTE_TIP = h("div", { class: "notetip", hidden: true });
+document.body.append(NOTE_TIP);
+const hideNote = () => { NOTE_TIP.hidden = true; };
+const showNote = ({ currentTarget }) => showTip(currentTarget, currentTarget.getAttribute("aria-label"));
+function showTip(currentTarget, text, mono = false) {
+  NOTE_TIP.textContent = text;
+  NOTE_TIP.classList.toggle("mono", mono);
+  NOTE_TIP.hidden = false;
+  const marker = currentTarget.getBoundingClientRect(), tip = NOTE_TIP.getBoundingClientRect();
+  const left = marker.left + marker.width / 2 - tip.width / 2;
+  NOTE_TIP.style.left = `${Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.width - 8))}px`;
+  NOTE_TIP.style.top = `${marker.top - tip.height - 6 >= 8 ? marker.top - tip.height - 6 : marker.bottom + 6}px`;
+}
+// The command that runs the tests of a report: shown on hover, copied on a click. A page on disk may have no clipboard API.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = h("textarea", { style: "position:fixed;opacity:0" });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    area.remove();
+    return copied;
+  }
+}
+const commandButton = run => run.targets.length ? copyButton(`bazel test ${run.targets.join(" ")}`, "Click to copy. Then bazel run //:dashboard refreshes this page.") : null;
+function copyButton(command, about) {
+  const show = e => showTip(e.currentTarget, `${command}\n\n${about}`, true);
+  return h("button", { class: "command", "aria-label": `Copy the command: ${command}`, onmouseenter: show, onfocus: show, onmouseleave: hideNote, onblur: hideNote,
+    onclick: async e => { const button = e.currentTarget; const copied = await copyText(command); showTip(button, copied ? `Copied\n${command}` : command, true); } }, ">_");
+}
+addEventListener("scroll", hideNote, { capture: true, passive: true });
+addEventListener("keydown", e => { if (e.key === "Escape") hideNote(); });
 const applies = (run, spec) => !SCOPE.get(run)?.applies || SCOPE.get(run).applies.includes(spec);
 // A host whose run-id token is too terse to read as a name of its own. Every column on such
-// a host shows the proper name, so `pure@cli-bootstrap` and `pure@junit-bootstrap`
-// both name the interpreter they run on.
+// a host shows the proper name, so `pure@cli-bootstrap` names the interpreter it runs on.
 const HOST_NAME = { bootstrap: "Java interpreter", platform: "Java AOT", truffle: "GraalVM JIT", "truffle-native": "GraalVM AOT", javascript: "JavaScript AOT" };
 // The same, for a CLI that reaches the second line: the translator adapter compiles each
 // test lambda as it runs, so it is the JIT counterpart of the platform's whole-package AOT.
-const CLI_NAME = { "javascript-translation": "JavaScript JIT" };
+const CLI_NAME = { "java": "JUnit", "javascript-translation": "JavaScript JIT" };
 // Which technology a column sits under, so a CLI that just repeats it can be dropped:
 // `java@platform` under the Java group says nothing with its `java`, while the same `java`
 // CLI under Bootstrap does (it is the reference's own JUnit suites, not the interpreter).
@@ -538,8 +605,8 @@ function colHead(run) {
   const short = shortOf(run);
   const token = (rest || "").split("+")[0].replace(/^cli-/, "");
   const host = HOST_NAME[token] || token;
-  // A segment that only repeats the label is dropped: `java` under the "Java" column,
-  // `platform` under the "platform" column. The label alone is then the whole header.
+  // A segment that only repeats the label is dropped: `platform` under the "platform" column. The label alone is then
+  // the whole header.
   const says = seg => seg && seg.toLowerCase() !== short.toLowerCase() ? seg : null;
   const cli = impl === "pure" || impl === GROUP_OF.get(run) ? null : says(CLI_NAME[impl] || impl);
   const site = says(host);
@@ -559,11 +626,12 @@ function colHead(run) {
 const SPECS = [
   ["grammar", "Grammar", "grammar corpus, protocol.json"],
   ["compiler", "Compiler", "compiled graph fixtures"],
-  ["compiler-unit", "Compiler unit tests", "<<test.Test>> of the Pure compiler"],
-  ["functions", "Runtime functions", "<<test.Test>>"],
   ["pct", "PCT", "<<PCT.test>>"],
   ["pdb", "PDB", "archives against the Java goldens"],
-  ["pdb-format", "PDB format", "<<test.Test>> schema, reader, writer, inflate"]
+  ["compiler-unit", "Compiler unit tests", "<<test.Test>> of the Pure compiler"],
+  ["functions", "Runtime functions", "<<test.Test>>"],
+  ["pdb-format", "PDB format", "<<test.Test>> schema, reader, inflate"],
+  ["pdb-writer", "PDB writer", "<<test.Test>> writer"]
 ];
 // A report filed as <owner>/<suite> belongs to something built on the platform, not to the platform specification
 // itself: an extension, the legacy bridge, or a module whose suites are specification suites (grammar, compiler, PCT).
@@ -592,6 +660,19 @@ const PURE_CODE = [
   ["printer-protocol", "Protocol printer", "grammar corpus printed back", "pure"],
   ["printer-compiled", "Compiled printer", "compiler corpus printed back", "pure"]
 ];
+// The rows of the conformance grid, by how they test: the output compared with the expected files, the PCT, the
+// <<test.Test>> suites. A specification in none of them comes last. {group: {row: its name under the group}}.
+const CONFORMANCE_GROUPS = {
+  "Comparison with expected files": { grammar: "Grammar", compiler: "Compiler", pdb: "PDB", "printer-protocol": "Protocol printer", "printer-compiled": "Compiled printer" },
+  "PCT": { pct: "Platform functions" },
+  "Unit tests": { "compiler-unit": "Compiler", functions: "Runtime functions", "pdb-format": "PDB format", "pdb-writer": "PDB writer" }
+};
+const CONFORMANCE_ROWS = [...SPECS, ...PURE_CODE];
+const GROUPED = Object.entries(CONFORMANCE_GROUPS).flatMap(([group, names]) => Object.entries(names).map(([id, short]) => {
+  const [g, label, note, kind] = CONFORMANCE_ROWS.find(([g]) => g === id);
+  return [g, label, note, kind, group, short];
+}));
+const CONFORMANCE = [...GROUPED, ...CONFORMANCE_ROWS.filter(([g]) => !GROUPED.some(([id]) => id === g))];
 // Each module's <<test.Test>> suite, reported as Pure code (kind "pure"). The Modules grid follows the tree of
 // pure/modules: a folder is a heading and its modules sit under it, named as their directory is
 // (rows: [group, label, note, kind, folder, name under it]; a module at the root has no folder).
@@ -601,10 +682,9 @@ const MODULES = [
   ["language-javascript", "JavaScript language module", "<<test.Test>> suite", "pure", "language", "javascript"],
   ["protocol", "Protocol module", "no suite", "pure", undefined, "protocol"],
   ["translation-java", "Java translation module", "translator <<test.Test>> suite", "pure", "translation", "java"],
-  ["translation-java-functions", "Java translation extension", "runtime functions, extension loaded", "pure", "translation", "java: runtime functions"],
   ["translation-javascript", "JavaScript translation module", "translator <<test.Test>> suite", "pure", "translation", "javascript"],
   ["translation-shared", "Translation shared module", "<<test.Test>> suite", "pure", "translation", "shared"],
-  // Modules that declare no suite report 0/0 on each host (tools/bazel/hosts.bzl _suite_tests), shown rather than missing.
+  // Modules that declare no suite report 0/0 on each host (tools/bazel/hosts.bzl _empty_reports), shown rather than missing.
   ["translation-truffle", "Truffle translation module", "no suite", "pure", "translation", "truffle"]
 ];
 // Where a module with specification suites sits in that tree.
@@ -615,11 +695,10 @@ const MODULE_TREE = [...MODULES, ...MODULE_SPECS.map(([g, label, note, kind]) =>
   .map((row, n) => ({ row, n, key: row[4] ?? row[5] }))
   .sort((a, b) => a.key.localeCompare(b.key) || a.n - b.n)
   .map(({ row }) => row);
-// Pure code runs on the plain Pure hosts and through the Java translation; the other columns are specification variants
-// or reference implementations.
-const PURE_HOST_ONLY = "Pure code runs on the plain Pure hosts and through the Java translation; this column is a specification variant";
-// A column limited to some specifications (the JUnit view runs PCT only) runs no Pure library either.
-const appliesTo = (kind, run, group) => kind === "spec" ? applies(run, group) : (/^pure@[^+]+$/.test(run) && !SCOPE.get(run)?.applies) || run.startsWith("java-translation@");
+// Pure code runs on the platforms; the other columns are specification variants or reference implementations.
+const PURE_HOST_ONLY = "Pure code runs on the platforms; this column is a specification variant";
+// A column limited to some specifications runs no Pure library either.
+const appliesTo = (kind, run, group) => kind === "spec" ? applies(run, group) : (/^pure@[^+]+$/.test(run) && !SCOPE.get(run)?.applies) || run === "java@platform";
 const whyNot = (kind, run) => kind === "spec" ? SCOPE.get(run).why : PURE_HOST_ONLY;
 state.spec = (SPECS.find(([g]) => ALL.some(r => r.kind === "spec" && r.group === g)) ?? SPECS[0])[0];
 
@@ -629,13 +708,18 @@ function board() {
   const cellFor = (kind, g, label, c) => {
     const run = ALL.find(r => r.kind === kind && r.group === g && r.run === c);
     const td = PLATFORM_RUNS.has(c) ? { class: "platform" } : {};
-    if (!run && !appliesTo(kind, c, g)) return h("td", td, h("div", { class: "cell na", title: `${label} doesn't apply to ${c}: ${whyNot(kind, c)}` }, h("span", { class: "n" }, "n/a")));
-    if (!run) return h("td", td, h("div", { class: "cell none", title: `No ${label} report for ${c}` }, h("span", { class: "n" }, "no report")));
+    const text = NOTES[`${g}/${c}`];
+    const note = text ? h("span", { class: "note", "aria-label": text, role: "note", tabindex: "0", onmouseenter: showNote, onfocus: showNote, onmouseleave: hideNote, onblur: hideNote }, "\u24d8") : null;
+    // Why a platform cannot run a suite, as its own report says (tools/bazel/hosts.bzl 'cannot').
+    const cannot = DATA.notApplicable?.[`${kind}/${g}/${c}`];
+    if (!run && cannot) return h("td", td, h("div", { class: "cell na", title: `${label} doesn't run on ${c}: ${cannot}` }, h("span", { class: "n" }, "n/a"), note));
+    if (!run && !appliesTo(kind, c, g)) return h("td", td, h("div", { class: "cell na", title: `${label} doesn't apply to ${c}: ${whyNot(kind, c)}` }, h("span", { class: "n" }, "n/a"), note));
+    if (!run) return h("td", td, h("div", { class: "cell none", title: `No ${label} report for ${c}` }, h("span", { class: "n" }, "no report"), note));
     const ran = run.cases.length - run.skipped;
     const ratio = ran ? run.passed / ran : 1;
     // A PCT run with a translation gallery links to it from inside its cell.
     const gallery = kind === "spec" && g === "pct" ? DATA.galleries?.[c] : null;
-    const title = `${label} on ${c}: ${run.passed} passed, ${run.failed} failed, ${run.skipped} skipped ${DOT} ${run.file} ${DOT} recorded ${fmtAt(run.recordedAt)}${isOlder(run) ? ", older than the newest report" : ""}`;
+    const title = `${label} on ${c}: ${run.passed} passed, ${run.failed} failed, ${run.skipped} skipped ${DOT} ${run.file} ${DOT} recorded ${fmtAt(run.recordedAt)}${isOlder(run) ? ", older than the newest report" : ""}${run.manual ? ` ${DOT} ${MANUAL}` : ""}`;
     const counts = `${fmtN(run.passed)}/${fmtN(ran)}`;
     return h("td", td, h("div", { class: `cell run${run.failed ? " fail" : ""}`, style: `--r:${(ratio * 100).toFixed(1)}%` },
       h("button", { class: "hit", title, "aria-label": title,
@@ -645,17 +729,19 @@ function board() {
         run.failed ? [`${fmtN(run.failed)} fail`, h("small", {}, counts)] : counts,
         h("small", { class: "dur" }, fmtMs(run.durationMs)),
         gallery ? h("a", { class: "gallery-link", href: gallery, title: `The ${c} gallery: each PCT test and what it becomes` }, "gallery \u2197") : null),
-      h("span", { class: "ratio" })));
+      h("span", { class: "ratio" }),
+      run.manual ? h("span", { class: "manual" }, "manual") : null,
+      commandButton(run),
+      note));
   };
   // The conformance grid keeps every column (n/a shows what a variant doesn't cover); the Pure code grid only has the
   // columns Pure code runs on, plus any column that has a report anyway.
   const gridTechs = kind => kind === "spec" ? TECHS : TECHS
     .map(t => ({ ...t, columns: t.columns.filter(([c]) => appliesTo(kind, c) || ALL.some(r => r.kind === kind && r.run === c)) }))
     .filter(t => t.columns.length);
-  // The hosts modules are tested on, plus the Java translation, where they should be tested too
-  // (its cells show "no report" until modules run there).
+  // The hosts modules are tested on.
   const moduleTechs = TECHS
-    .map(t => ({ ...t, columns: t.columns.filter(([c]) => c.startsWith("java-translation@") || ALL.some(r => r.kind === "pure" && r.run === c && MODULES.some(([g]) => g === r.group))
+    .map(t => ({ ...t, columns: t.columns.filter(([c]) => ALL.some(r => r.kind === "pure" && r.run === c && MODULES.some(([g]) => g === r.group))
                                                            || MODULE_SPECS.some(([g]) => ALL.some(r => r.kind === "spec" && r.group === g && r.run === c))) }))
     .filter(t => t.columns.length);
   const grid = (kind, rows, techs = gridTechs(kind)) => h("table", { class: "grid" },
@@ -676,10 +762,12 @@ function board() {
     h("span", {}, h("i", { style: "background:var(--surface);box-shadow:inset 0 -3px 0 var(--pass)" }), "all passing"),
     h("span", {}, h("i", { style: "background:var(--fail-soft);border-color:var(--fail)" }), "failing, bar shows the pass share"),
     h("span", {}, h("i", { style: "background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 4px);border-style:dashed" }), "no report"),
-    h("span", {}, h("i", { style: "background:none;border-style:dotted" }), "not applicable"));
+    h("span", {}, h("i", { style: "background:none;border-style:dotted" }), "not applicable"),
+    h("span", {}, h("b", { class: "manual" }, "manual"), "left out of bazel test //..., runs when named and in CI"),
+    h("span", {}, h("b", { class: "mono" }, ">_"), "on hover: the command that runs the box, click to copy"));
   return [h("div", { class: "board" },
     h("h2", { class: "part" }, "Specification", h("small", {}, "the platform itself, and what ships with it: what the Specification jobs run")),
-    h("section", {}, h("h3", { class: "section" }, "Conformance by technology"), h("div", { class: "scroll" }, grid("spec", [...SPECS, ...PURE_CODE])), legend),
+    h("section", {}, h("h3", { class: "section" }, "Conformance by technology"), h("div", { class: "scroll" }, grid("spec", CONFORMANCE)), legend),
     section("Extensions", EXTENSIONS, techsOf(EXTENSIONS)),
     section("Legacy bridge", LEGACY, techsOf(LEGACY)),
     h("h2", { class: "part" }, "Modules", h("small", {}, "the modules of pure/modules on each platform: what the module jobs run")),
@@ -728,19 +816,19 @@ function specMatrix() {
         runs.map(r => { const c = st[r.run]; const s = c ? c.status : "missing"; return h("td", { class: "st" + (firstOfGroup.has(r.run) ? " gl" : ""), title: `${r.run}: ${s}${c && c.error ? " \u2014 " + c.error.message : ""}` }, h("span", { class: "dot " + s, role: "img", "aria-label": s })); })));
     }
   }
-  return [controls, h("div", { class: "scroll" }, h("table", { class: "matrix" }, head, body)), rows >= 1500 ? h("div", { class: "more" }, "Showing the first 1,500 rows. Narrow with the filter.") : null];
+  return [controls, h("div", { class: "scroll" }, h("table", { class: "matrix" }, head, body)), rows >= 1500 ? h("div", { class: "more" }, "Showing the first 1,500 rows. Narrow with the filter.") : null].filter(Boolean);
 }
 
 function suites() {
-  const sections = [["spec", "Specification runs"], ["pure", `Pure code ${DOT} Pure libraries and modules on each host`], ["java", `Java tests ${DOT} JUnit per class`], ["javascript", `JavaScript tests ${DOT} Node scripts`]];
+  const sections = [["spec", "Specification runs"], ["pure", `Pure code ${DOT} Pure libraries and modules on each host`], ["java", `Java tests ${DOT} JUnit per class`], ["javascript", `JavaScript tests ${DOT} Node scripts`], ["checks", `Checks ${DOT} tests with no case of their own: PDB comparisons, registry checks`]];
   const max = Math.max(1, ...ALL.map(r => r.durationMs));
   return [h("div", { class: "suites" }, sections.map(([k, label]) => {
     const runs = ALL.filter(r => r.kind === k).sort((a, b) => TECHS.indexOf(techOfRun(a)) - TECHS.indexOf(techOfRun(b)) || a.group.localeCompare(b.group));
     return h("section", {}, h("h3", { class: "section" }, label), h("div", { class: "scroll" }, h("table", { class: "list" },
       h("thead", {}, h("tr", {}, h("th", {}, "Technology"), h("th", {}, k === "spec" ? "Specification" : k === "pure" ? "Pure code" : "Module"), h("th", {}, "Run"), h("th", {}, "Status"), h("th", { class: "r" }, "Passed"), h("th", { class: "r" }, "Failed"), h("th", { class: "r" }, "Skipped"), h("th", {}, "Duration"), h("th", {}, "Report"))),
       h("tbody", {}, runs.length ? null : h("tr", {}, h("td", { colspan: 9, class: "via" }, "No reports yet.")), runs.map(r => h("tr", {},
-        h("td", {}, h("span", { class: "techname", style: "font-size:13px" }, techOfRun(r).label)), h("td", {}, r.group), h("td", {}, runLabel(r.run)),
-        h("td", {}, h("span", { class: "pill " + (r.failed ? "bad" : "ok") }, r.failed ? "failing" : "passing"), isOlder(r) ? [" ", h("span", { class: "pill", title: `Recorded ${fmtAt(r.recordedAt)}` }, "older run")] : null),
+        h("td", {}, h("span", { class: "techname", style: "font-size:13px" }, techOfRun(r).label)), h("td", {}, r.group), h("td", {}, runLabel(r.run), commandButton(r)),
+        h("td", {}, h("span", { class: "pill " + (r.failed ? "bad" : "ok") }, r.failed ? "failing" : "passing"), isOlder(r) ? [" ", h("span", { class: "pill", title: `Recorded ${fmtAt(r.recordedAt)}` }, "older run")] : null, r.manual ? [" ", h("span", { class: "manual", title: MANUAL }, "manual")] : null),
         h("td", { class: "r num" }, fmtN(r.passed)), h("td", { class: "r num" }, r.failed ? fmtN(r.failed) : DASH), h("td", { class: "r num" }, r.skipped ? fmtN(r.skipped) : DASH),
         h("td", { class: "num" }, h("span", { class: "bar", style: `width:${Math.max(2, 90 * Math.sqrt(r.durationMs / max)).toFixed(0)}px` }), " ", fmtMs(r.durationMs)),
         h("td", { class: "via" }, h("span", { class: "mono" }, r.file), r.suite ? ` ${DOT} ${r.suite}` : "", r.recordedAt ? ` ${DOT} ${fmtAt(r.recordedAt)}` : "")))))));

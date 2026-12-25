@@ -1119,7 +1119,9 @@ public final class Metadata
                      java.util.Arrays.asList(owner.getClass().getMethods()).iterator(); methods.hasNext(); )
         {
             java.lang.reflect.Method method = methods.next();
-            if (method.getName().equals(name) && method.getParameterCount() == rest.size())
+            // of that name and arity, the one whose parameters take the arguments: a class may hold several
+            // qualified properties of one name
+            if (method.getName().equals(name) && method.getParameterCount() == rest.size() && takes(method, rest))
             {
                 try
                 {
@@ -1138,6 +1140,20 @@ public final class Metadata
         }
         throw new UnsupportedOperationException(
                 owner.getClass().getSimpleName() + " has no qualified property " + name + "/" + rest.size());
+    }
+
+    /** Whether each argument is a value of the method's parameter at its position. */
+    private static boolean takes(java.lang.reflect.Method method, List<Object> args)
+    {
+        Class<?>[] parameters = method.getParameterTypes();
+        // (an Interval to -1 would count down from 0, not be empty)
+        return parameters.length == 0 || org.eclipse.collections.impl.list.Interval.zeroTo(parameters.length - 1)
+                .allSatisfy(i -> args.get(i) == null ? !parameters[i].isPrimitive() : boxed(parameters[i]).isInstance(args.get(i)));
+    }
+
+    private static Class<?> boxed(Class<?> type)
+    {
+        return type == long.class ? Long.class : type == double.class ? Double.class : type == boolean.class ? Boolean.class : type;
     }
 
     private static boolean isProperty(PureObject function)

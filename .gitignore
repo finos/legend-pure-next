@@ -45,7 +45,6 @@ website/yarn-error.log*
 /docs/
 /bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli/legend-pure-next-bootstrap-cli.iml
 /bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-execution/legend-pure-next-bootstrap-execution.iml
-/bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-grammar/legend-pure-next-bootstrap-grammar-validation/legend-pure-next-bootstrap-grammar-validation.iml
 /bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-ide/legend-pure-next-bootstrap-ide.iml
 /platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli/legend-pure-next-platform-java-cli.iml
 /platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram/legend-pure-next-platform-java-extensions-diagram.iml

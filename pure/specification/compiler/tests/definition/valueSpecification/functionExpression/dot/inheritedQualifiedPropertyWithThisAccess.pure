@@ -70,12 +70,12 @@ platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
 platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
   test::use__Any_MANY_
 platform::pure::functions::string::plus_String_1__String_1__String_1_:
-  test::Base.greeting
+  test::Base.greeting_
 test::Base:
   test::Child
-test::Base.greeting:
+test::Base.greeting_:
   test::use__Any_MANY_
 test::Base.name:
-  test::Base.greeting
+  test::Base.greeting_
 test::Child:
   test::use__Any_MANY_

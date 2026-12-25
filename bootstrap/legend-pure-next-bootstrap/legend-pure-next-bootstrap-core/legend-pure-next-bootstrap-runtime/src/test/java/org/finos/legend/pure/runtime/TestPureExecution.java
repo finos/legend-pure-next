@@ -64,7 +64,7 @@ class TestPureExecution
 
         // Resolve through the tests module (it declares core as a dependency
         // in its manifest) so both pdbs are visible during execution.
-        // Executed as `pure-bootstrap execute` runs: the registry is the resolver, so a walk down `children`
+        // Executed as `pure-interpreted execute` runs: the registry is the resolver, so a walk down `children`
         // reaches what every loaded module contributes at each depth (a module-scoped view resolves a core
         // package's children within core alone, missing the tests' shadows).
         PureRuntime execution = PureRuntime.builder()

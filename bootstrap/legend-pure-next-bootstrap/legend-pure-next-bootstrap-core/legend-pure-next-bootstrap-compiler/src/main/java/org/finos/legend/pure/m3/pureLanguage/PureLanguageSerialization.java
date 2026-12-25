@@ -240,7 +240,7 @@ public class PureLanguageSerialization
     /**
      * Build archive sections directly from a function-index entry list.
      * Used by writers that don't have a {@link SourceModule} to lean on
-     * (e.g. the compile-via-pure path).
+     * (e.g. the pure-interpreted compile path).
      */
     public List<PDBArchiveSection> archiveSections(List<FunctionIndexEntry> entries)
     {

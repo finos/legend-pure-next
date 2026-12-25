@@ -32,6 +32,8 @@ for tool in "$@"; do
     declare "${tool%%=*}=$PWD/${tool#*=}"
 done
 shared="$(dirname "${shared_core:-.}")"
+# What the Java platform, which runs the loader, reads below its --root: the root of the runfiles.
+java_root="$(dirname "$shared")"
 
 legacy_root="$root/pure/legacy"
 test_results="$root/test-results"
@@ -50,7 +52,7 @@ legend_pure_modules="legend-pure-m2-dsl-tds-pure legend-pure-m3-precisePrimitive
 legend_engine_modules="legend-engine-pure-functions-json-pure legend-engine-pure-functions-unclassified-pure legend-engine-pure-functions-variant-pure legend-engine-pure-functions-relation-pure legend-engine-pure-functions-standard-pure legend-engine-pure-code-compiled-core"
 # The legacy modules to load: legend-pure's platform and legend-engine's, by the names their definition files give them
 # (with what they depend on).
-load_modules="legacy_platform core_functions_unclassified core_functions_variant core_functions_relation core_functions_standard platform_dsl_store platform_dsl_mapping platform_dsl_path platform_dsl_graph platform_dsl_diagram platform_store_relational"
+load_modules="legacy_platform core_functions_unclassified core_functions_variant core_functions_relation core_functions_standard platform_dsl_store platform_dsl_mapping platform_dsl_path platform_dsl_graph platform_dsl_diagram platform_store_relational core"
 loaded_out="$legacy_out/loaded"
 legacy_pure_modules="legacy_pure_reflection legacy_pure_functionValues"
 legacy_pure_out="$legacy_out/legacy_pure"
@@ -147,8 +149,7 @@ read_lines() {
 load_legacy_pure() {
     fetch
     node "$legacy_root/tools/load.mjs" "$legend_pure_dir/platform/pure" "$legacy_root/tests" "$legacy_pure_out" legacy_platform $legacy_pure_modules
-    quiet "$bootstrap" execute \
-        --pdb "$shared/core.pdb" \
+    quiet "$loader" execute --root "$java_root" \
         --pdb "$loader_pdb" \
         --function "meta::pure::bridge::loader::load_String_1__String_1_" \
         --args "$legacy_pure_out/plan.txt" > "$legacy_pure_out/loader.log"
@@ -170,8 +171,7 @@ case "$command" in
         header bridge-generate
         node "$legacy_root/tools/generate-m3.mjs" "$legend_pure_version" "$legend_pure_dir/platform/pure/grammar/m3.pure"
         node "$legacy_root/tools/load.mjs" "$legend_pure_dir/platform/pure" "$legend_engine_dir" "$loaded_out" legacy_platform
-        quiet "$bootstrap" execute \
-            --pdb "$shared/core.pdb" \
+        quiet "$loader" execute --root "$java_root" \
             --pdb "$loader_pdb" \
             --function "meta::pure::bridge::loader::generateStubs_String_1__String_1__String_1__String_1__String_1__String_1__String_1_" \
             --args "$loaded_out/plan.txt" legacy_platform "$legacy_root/natives/legacy_platform.pure" "$legacy_root/natives/legacy_platform.adapters.pure" "$legacy_root/natives/legacy_platform.nextAdapters.pure" "legend-pure $legend_pure_version platform"
@@ -184,19 +184,16 @@ case "$command" in
         fetch
         header legend-modules-load
         node "$legacy_root/tools/load.mjs" "$legend_pure_dir/platform/pure" "$legend_engine_dir" "$loaded_out" $load_modules
-        quiet "$bootstrap" execute \
-            --pdb "$shared/core.pdb" \
+        quiet "$loader" execute --root "$java_root" \
             --pdb "$loader_pdb" \
             --function "meta::pure::bridge::loader::load_String_1__String_1_" \
             --args "$loaded_out/plan.txt"
-        # A module with islands (#TDS … #) is compiled by compiler-pure on Truffle: they need next's TDS extension,
-        # whose handler is Pure (tds.pdb, on compiler.pdb). The others by the bootstrap compiler, much faster.
+        # Each is compiled by compiler-pure on Truffle, as the build compiles every module.
         # Each with its tests split out (<module>-tests.pdb), on next's and its dependencies' tests: test_legend_modules runs them.
         read_lines bases < <(base_pdbs with-tests)
         while read -r module _; do
-            if grep -rqE '#TDS' "$loaded_out/$module/code"; then compiler="$truffle"; else compiler="$bootstrap"; fi
-            echo "  compiling $module ($(basename "$compiler"))"
-            quiet "$compiler" compile "${bases[@]}" --source "$loaded_out/$module" --output-dir "$loaded_out" --tests split
+            echo "  compiling $module"
+            quiet "$truffle" compile "${bases[@]}" --source "$loaded_out/$module" --output-dir "$loaded_out" --tests split
             bases+=(--base-pdb "$loaded_out/$module.pdb" --base-pdb "$loaded_out/$module-tests.pdb")
         done < "$loaded_out/modules.txt"
         ;;
@@ -253,16 +250,16 @@ case "$command" in
         while read -r module _; do
             echo "  compiling $module"
             if [[ " $legacy_pure_modules " == *" $module "* ]]; then
-                if ! quiet "$bootstrap" compile "${bases[@]}" --source "$legacy_pure_out/$module" --output-dir "$legacy_pure_out" --tests with; then
+                if ! quiet "$truffle" compile "${bases[@]}" --source "$legacy_pure_out/$module" --output-dir "$legacy_pure_out" --tests with; then
                     failed=1; continue
                 fi
                 pdb="$legacy_pure_out/$module-with-tests.pdb"
-                quiet "$bootstrap" execute "${pdbs[@]}" --pdb "$pdb" \
+                quiet "$truffle" execute "${pdbs[@]}" --pdb "$pdb" \
                     --function "platform::pure::test::runTests_String_1__String_1__String_1_" \
                     --args "usecases" "$test_results/spec/legacy/legacy_pure/$module.json" || failed=1
                 pdbs+=(--pdb "$pdb"); bases+=(--base-pdb "$pdb")
             else
-                quiet "$bootstrap" compile "${bases[@]}" --source "$legacy_pure_out/$module" --output-dir "$legacy_pure_out" || exit 1
+                quiet "$truffle" compile "${bases[@]}" --source "$legacy_pure_out/$module" --output-dir "$legacy_pure_out" || exit 1
                 pdbs+=(--pdb "$legacy_pure_out/$module.pdb"); bases+=(--base-pdb "$legacy_pure_out/$module.pdb")
             fi
         done < "$legacy_pure_out/modules.txt"

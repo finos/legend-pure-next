@@ -6,9 +6,9 @@ and its Java codegen have been retired.
 
 Two consumers today:
 - **Bootstrap (`PureLanguageProtocolBuilder.java`)** — a hand-maintained
-  reference parser kept in lockstep with `mappings.pure`. Validated by
-  `PureParserMatchesJavaParserTest` on every test run. Will become a
-  generated artifact once the Java platform's Pure→Java codegen lands.
+  reference parser, written in Java, kept in lockstep with `mappings.pure`:
+  it parses these mappings themselves. Will become a generated artifact once
+  the Java platform's Pure→Java codegen lands.
 - **Truffle (`TrufflePureParser`)** — interprets `mappings.pure` directly at
   runtime via `parser-mappings.pdb`. Graal JITs the hot paths.
 
@@ -58,47 +58,29 @@ Compiles to `parser-mappings.pdb` (~120 elements, ~400 KB), which `//:shared` pu
 
 ## Validation
 
-The downstream `legend-pure-next-bootstrap-grammar-validation` module's
-`PureParserMatchesJavaParserTest` parses every `.pure` fixture of `pure/specification/grammar/tests`
-and `pure/specification/compiler/tests/definition` as a whole document (sections, imports,
-elements) with the Java reference parser (`TopLevelParser` + `PureLanguageParser`)
-AND with the Pure parser from `shared/parser-mappings.pdb` interpreted on the
-bootstrap runtime, and asserts the `PureFile` protocols match via `ProtocolPrinter`
-(a unified deep-printer that handles both typed protocol POJOs and `DynamicInstance`).
-
-Run the validator:
+Every fixture of `pure/specification/grammar/tests` has the `protocol.json` it
+parses to, or the `error.txt` it fails with. The Java reference parser is
+checked against them from JUnit (`PureToJsonRoundtripTest`, `GrammarErrorTest`),
+and the Pure parser on every host by the grammar suite, on the bootstrap with
+`pure-interpreted`:
 
 ```
-bazel test //bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-grammar/legend-pure-next-bootstrap-grammar-validation:tests
+bazel test //bootstrap/test/java/specification:test_grammar
 ```
-
-**316 of 316 fixtures green** (58 grammar + 258 compiler).
-
-## Open items (informational, not blocking)
-
-- **Aggregation source-parsing** (`(composite)`, `(shared)`): currently
-  always stubbed as `'None'`; the `ProtocolPrinter` skips this slot via
-  `SKIPPED_SLOTS`. Not blocking any fixture; reachable by extending
-  `mapping_property.pure` if aggregation needs to be validated.
-- **Multi-section handling**: the validator splits on `###Pure` markers and
-  feeds each section's body through both pipelines. Production's full
-  `TopLevelParser` does more (parserName dispatch, section sourceInfo);
-  the current splitter is sufficient for the `section` fixture's `###Pure`
-  sections.
 
 ## Editing workflow
 
 1. Edit any `mapping_*.pure` file.
 2. Run the validator (above): Bazel recompiles `parser-mappings.pdb` first.
-3. If a fixture diverges, the printer's deep diff highlights the slot
-   that mismatches — usually a missing dispatch, a slot name typo, or a
+3. If a fixture diverges, compare the JSON it parses to with its `protocol.json`
+   — usually a missing dispatch, a slot name typo, or a
    source-info offset.
 4. Commit the `mappings-pure/**.pure` sources: the PDB is a build output.
 
 ## Native bridge
 
-The ANTLR-side bridge lives in
-`bootstrap/.../legend-pure-next-bootstrap-grammar-validation/src/main/java/.../AntlrContextNativesExtension.java`.
+The ANTLR-side natives live in
+`bootstrap/.../legend-pure-next-bootstrap-execution/src/main/java/.../natives/meta/antlr/AntlrNatives.java`.
 It implements `NativesExtension` and registers ~13 natives (`getText`,
 `grammarRuleName`, `getTopLevelChildren`, `getChild[ren]`, `getTokenText[s]`,
 `hasChild`, `hasToken`, `getStart/StopLine/Column`, `getChildTextAt`) that

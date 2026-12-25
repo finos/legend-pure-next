@@ -1148,7 +1148,7 @@ function __leBytesToFloat(b) {
   return new DataView(b.buffer, b.byteOffset, 8).getFloat64(0, true);
 }
 // A class's translated qualified properties, read off the generated class itself (`static
-// qualifiedProperties`): `{ name, eval }` pairs, what `__qp` dispatches through. Empty when that
+// qualifiedProperties`): `{ name, id, eval }` entries, what `__qp` dispatches through. Empty when that
 // class is not loaded in this host, or declares none.
 //
 // This replaced a path-keyed side registry filled by `__registerClass` statements. That registry also
@@ -1162,21 +1162,22 @@ function __qpEvalsOf(path) {
 }
 // `<Class>.qualifiedProperties`: the class's QualifiedProperty elements from the pdb — owner,
 // parameters and the rest, as reflection reads them — each carrying its translated body as `eval`
-// (matched by name and arity, the receiver counted) so `$qp->eval(...)` runs it. Non-enumerable,
+// (matched by id, or by name and arity, the receiver counted, for one without an id) so `$qp->eval(...)` runs it. Non-enumerable,
 // so the element prints and compares as it is.
 function __qpsOf(path) {
   const evals = __qpEvalsOf(path);
   return __asArr(__pureResolve(path).qualifiedProperties).map((q) => {
     if (q === null || typeof q !== "object" || typeof q.eval === "function") return q;
-    const entry = evals.find((e) => __eq(e.name, q.name) && e.eval.length === __asArr(q.parameters).length);
+    const entry = evals.find((e) => (e.id !== void 0 && q.id != null ? e.id === q.id : __eq(e.name, q.name) && e.eval.length === __asArr(q.parameters).length));
     if (entry !== void 0) Object.defineProperty(q, "eval", { value: entry.eval, enumerable: false, configurable: true });
     return q;
   });
 }
 // Qualified-property call dispatched on the receiver's RUNTIME class: walk from
 // its class up the generalizations (breadth-first) to the first class
-// declaring `name` at this arity — the eval arrow's `.length` counts the
-// receiver plus supplied args — and fall back to the static owner.
+// declaring the qualified property — `name` is its id (name and parameters, a class holding
+// several of one name), or its name for one without an id, then matched at this arity: the eval
+// arrow's `.length` counts the receiver plus supplied args — and fall back to the static owner.
 // A qualified-property call telling the override that runs which arguments it passed updatable in place (bit i for argument i):
 // matched on the arguments alone, the mask passed after them (its parameter is defaulted, so not counted in .length).
 function __qpUpdatingInPlace(ownerPath, name, mask, recv, ...rest) {
@@ -1189,7 +1190,7 @@ function __qp(ownerPath, name, recv, ...args) {
   const rest = masked ? args.slice(0, -1) : args;
   const tail = masked ? [args[args.length - 1].bits] : [];
   const arity = rest.length + 1;
-  const declared = (qps) => __asArr(qps).find((q) => __eq(q.name, name) && q.eval.length === arity);
+  const declared = (qps) => __asArr(qps).find((q) => q.id === name || (__eq(q.name, name) && q.eval.length === arity));
   const pathOf = (t) => t && (t.__purePath !== void 0 ? t.__purePath : t.path);
   const cgt = recv !== null && typeof recv === "object" ? __pdo(recv).classifierGenericType : undefined;
   const queue = [pathOf(cgt && cgt.type)].filter((p) => typeof p === "string");
@@ -4171,4 +4172,38 @@ function __println(v) {
   const s = __pureFormat(v, 0) + "\n";
   __writeOut(s);
   return s;
+}
+// -- relations --------------------------------------------------------------------------------------------------------
+// The text of a TDS literal, as the TDS extension keeps it (`csv`): a line of column names, then one line per row. A
+// cell is separated from the next by `,`; one that holds a `,` is quoted with `"` (`""` inside for a `"`); spaces around
+// a cell are not part of it; an empty cell or `null` holds no value (null here).
+function __tdsCell(text) {
+  const trimmed = text.trim();
+  if (trimmed === "" || trimmed === "null") return null;
+  return trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
+    ? trimmed.slice(1, -1).replaceAll('""', '"')
+    : trimmed;
+}
+function __tdsTable(csv) {
+  const lines = csv.split(/\r?\n/)
+    .filter((line) => line.trim() !== "")
+    // a `,` outside quotes: followed by an even number of `"` up to the end of the line
+    .map((line) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(__tdsCell));
+  if (lines.length === 0) throw new Error("a TDS without a header: '" + csv + "'");
+  const columnNames = lines[0].map((name) => name ?? "");
+  const rows = lines.slice(1);
+  const wrong = rows.findIndex((row) => row.length !== columnNames.length);
+  if (wrong >= 0) {
+    throw new Error("a TDS row has " + rows[wrong].length + " cells for " + columnNames.length + " columns ("
+      + columnNames.join(", ") + "): row " + (wrong + 1));
+  }
+  return { columnNames, rows };
+}
+// The table a relation is: a TDS literal's, read from its text.
+function __relationTable(relation) {
+  if (__isA(relation, "platform::extensions::pure::tds::metamodel::TDS")) return __tdsTable(relation.csv);
+  throw new Error("not a relation the relation natives can run: " + (relation?.__purePath ?? typeof relation));
+}
+function __relationSize(relation) {
+  return BigInt(__relationTable(relation).rows.length);
 }

@@ -494,7 +494,8 @@ public class CompilationContext
                 ownerPath = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(ownerPe);
             }
             if (ownerPath == null) return;
-            path = ownerPath + "." + prop._name();
+            // a qualified property by its id: a class may hold several of one name
+            path = ownerPath + "." + (prop instanceof platform.pure.metamodel.function.property.QualifiedProperty qp ? qp._id() : prop._name());
         }
         else if (fn instanceof platform.pure.metamodel.PackageableElement pe)
         {

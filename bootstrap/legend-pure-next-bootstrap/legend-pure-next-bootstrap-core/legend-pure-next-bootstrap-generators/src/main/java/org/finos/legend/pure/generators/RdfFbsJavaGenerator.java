@@ -1259,7 +1259,7 @@ public class RdfFbsJavaGenerator
         sb.append("    private static String pointerPath(Object obj)\n");
         sb.append("    {\n");
         sb.append("        if (obj instanceof PackageableElement pe) { return _PackageableElement.path(pe); }\n");
-        sb.append("        if (obj instanceof platform.pure.metamodel.function.property.QualifiedProperty qp && qp._owner() instanceof PackageableElement owner) { return _PackageableElement.path(owner) + \".qp:\" + qp._name(); }\n");
+        sb.append("        if (obj instanceof platform.pure.metamodel.function.property.QualifiedProperty qp && qp._owner() instanceof PackageableElement owner) { return _PackageableElement.path(owner) + \".qp:\" + qp._id(); }\n");
         sb.append("        if (obj instanceof AbstractProperty ap && ap._owner() instanceof PackageableElement owner) { return _PackageableElement.path(owner) + \".\" + ap._name(); }\n");
         sb.append("        if (obj instanceof Stereotype s && s._profile() != null) { return _PackageableElement.path(s._profile()) + \".\" + s._value(); }\n");
         sb.append("        if (obj instanceof Tag t && t._profile() != null) { return _PackageableElement.path(t._profile()) + \"#\" + t._value(); }\n");
@@ -1335,7 +1335,7 @@ public class RdfFbsJavaGenerator
         sb.append("        else if (obj instanceof platform.pure.metamodel.function.property.QualifiedProperty qp && qp._owner() instanceof PackageableElement owner)\n");
         sb.append("        {\n");
         sb.append("            kind = 2; // QualifiedProperty\n");
-        sb.append("            segments = new String[]{_PackageableElement.path(owner), qp._name()};\n");
+        sb.append("            segments = new String[]{_PackageableElement.path(owner), qp._id()};\n");
         sb.append("        }\n");
         sb.append("        else if (obj instanceof AbstractProperty ap && ap._owner() instanceof PackageableElement owner)\n");
         sb.append("        {\n");

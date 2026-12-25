@@ -84,7 +84,23 @@ public final class FbsResolverHelper
         Object owner = resolver.getElement(ownerPath);
         if (owner != null)
         {
-            return searchPropertyList(owner, "qualifiedProperties", qpName);
+            // by its id (a class may hold several qualified properties of one name); a reference by name, as
+            // an 'Owner.member' path gives, is looked up as before
+            Object byId = readProperty(owner, "qualifiedProperties") instanceof PureSequence seq ? firstWithId(seq, qpName) : null;
+            return byId != null ? byId : searchPropertyList(owner, "qualifiedProperties", qpName);
+        }
+        return null;
+    }
+
+    private static Object firstWithId(PureSequence seq, String id)
+    {
+        for (int i = 0; i < seq.size(); i++)
+        {
+            Object item = seq.getBoxed(i);
+            if (id.equals(readProperty(item, "id")))
+            {
+                return item;
+            }
         }
         return null;
     }

@@ -55,6 +55,7 @@ public final class PureContext
     private static final int SLOT_CLASSIFIER_GENERIC_TYPE = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("classifierGenericType");
     private static final int SLOT_EXPRESSION_SEQUENCE = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("expressionSequence");
     private static final int SLOT_NAME = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("name");
+    private static final int SLOT_ID = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("id");
     private static final int SLOT_OPEN_VARIABLES = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("openVariables");
     private static final int SLOT_PARAMETERS = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("parameters");
     private static final int SLOT_QUALIFIED_PROPERTIES = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("qualifiedProperties");
@@ -598,6 +599,10 @@ public final class PureContext
         if (cgt == null) return staticQp;
         Object runtimeType = org.finos.legend.pure.truffle.compiler.helper._GenericType.type(cgt);
         if (runtimeType == null) return staticQp;
+        // The one of the receiver's class overriding the static one: the same id (name and parameters), a
+        // class holding several qualified properties of one name. One built without an id is matched as it
+        // was, by name and number of parameters.
+        Object qpId = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(staticQp, SLOT_ID);
         String qpName = (String) org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(staticQp, SLOT_NAME);
         int argCount = rawArgs.length;
         java.util.List<Object> mro =
@@ -612,6 +617,14 @@ public final class PureContext
             for (Object candidate : qps.toBoxedArray())
             {
                 if (candidate == null) continue;
+                if (qpId instanceof String)
+                {
+                    if (qpId.equals(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(candidate, SLOT_ID)))
+                    {
+                        return candidate;
+                    }
+                    continue;
+                }
                 Object cqpName = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(candidate, SLOT_NAME);
                 if (!qpName.equals(cqpName)) continue;
                 Object cqpParamsObj = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(candidate, SLOT_PARAMETERS);

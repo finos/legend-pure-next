@@ -31,6 +31,10 @@ java_library(
 
 java_binary(
     name = "pure-ide-truffle",
+    data = [
+        "//:shared",
+        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-ide:welcome",
+    ],
     main_class = "org.finos.legend.pure.truffle.interfaces.ide.PureIDETruffleMain",
     runtime_deps = [
         ":ide",

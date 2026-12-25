@@ -402,7 +402,8 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printF
             qpp : QualifiedPropertyPointer<Any>[1] |
                 let liveQp = $qpp->dereferencePointer($context)->cast(@QualifiedProperty<Any>);
                 let qpParams = $liveQp.parameters->tail()->cast(@VariableExpression)->map(p | $p.genericType->toOne()->printType() + $p.multiplicity->toOne()->printMul())->joinStrings(', ');
-                $qpp.path + '.' + $qpp.element + '(' + $qpParams + ')';,
+                // its name, as the arm of a live qualified property prints it: the pointer holds its id
+                $qpp.path + '.' + $liveQp.name->toOne() + '(' + $qpParams + ')';,
             pp  : PropertyPointer<Nil, Any|*>[1]   | $pp.path + '.' + $pp.element,
             qp:QualifiedProperty<Any>[1] |
                 let ownerStr = if($qp.owner->isEmpty(), | '', | $qp.owner->toOne()->cast(@PackageableElement)->fullPath() + '.');

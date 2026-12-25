@@ -44,6 +44,6 @@ public final class PureLanguageParser implements ParserExtension
         {
             return Lists.mutable.empty();
         }
-        return new PureLanguageProtocolBuilder().parseElements(content, lineOffset);
+        return new PureLanguageProtocolBuilder().parseElements(content, sourceId, lineOffset);
     }
 }

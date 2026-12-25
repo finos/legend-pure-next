@@ -64,5 +64,5 @@ test::Base:
   test::Child
 test::Child:
   test::use__Any_MANY_
-test::Child.info:
+test::Child.info_:
   test::use__Any_MANY_

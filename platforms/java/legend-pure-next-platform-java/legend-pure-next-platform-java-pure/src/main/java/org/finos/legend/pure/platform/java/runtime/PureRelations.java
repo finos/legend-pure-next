@@ -14,6 +14,8 @@
 
 package org.finos.legend.pure.platform.java.runtime;
 
+import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject;
+
 /**
  * Relation values in translated code. A row ({@code $row.col}'s receiver) is a {@link Row}: the relation
  * runtime's tables hand out rows implementing it.
@@ -26,8 +28,31 @@ public final class PureRelations
         Object get(String column);
     }
 
+    private static final String TDS = "platform::extensions::pure::tds::metamodel::TDS";
+
     private PureRelations()
     {
+    }
+
+    /** {@code size(Relation<T>[1]):Integer[1]}: the relation's row count. */
+    public static long size(Object relation)
+    {
+        return table(relation).rowCount();
+    }
+
+    /** The table {@code relation} is: a TDS literal's, read from its text. */
+    private static RelationTable table(Object relation)
+    {
+        if (relation instanceof RelationTable table)
+        {
+            return table;
+        }
+        if (relation instanceof PureObject object && TDS.equals(object._purePath()))
+        {
+            return RelationTable.fromTdsCsv((String) object.__values("csv").get(0));
+        }
+        throw new IllegalArgumentException("not a relation the relation natives can run: "
+                + (relation == null ? "nothing" : relation instanceof PureObject object ? object._purePath() : relation.getClass().getName()));
     }
 
     public static Object columnValue(Object row, String column)

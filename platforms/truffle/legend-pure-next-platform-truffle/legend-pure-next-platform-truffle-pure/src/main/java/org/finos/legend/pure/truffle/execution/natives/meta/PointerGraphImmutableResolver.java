@@ -368,7 +368,7 @@ public final class PointerGraphImmutableResolver
                 return hit != null ? hit : findByName(owner, "propertiesFromAssociations", elementName);
             }
             case "platform::pure::metamodel::pointer::QualifiedPropertyPointer":
-                return findByName(owner, "qualifiedProperties", elementName);
+                return findBy(owner, "qualifiedProperties", "id", elementName);
             case "platform::pure::metamodel::pointer::StereotypePointer":
                 return findByValue(owner, "p_stereotypes", elementName);
             case "platform::pure::metamodel::pointer::TagPointer":
@@ -382,13 +382,20 @@ public final class PointerGraphImmutableResolver
 
     private static Object findByName(Object owner, String listName, String memberName)
     {
+        return findBy(owner, listName, "name", memberName);
+    }
+
+    // The member of a list whose `key` property has the value: a property by its name, a qualified property
+    // by its id (a class may hold several of one name).
+    private static Object findBy(Object owner, String listName, String key, String memberName)
+    {
         Object list = _Any.read(owner, listName);
         if (list instanceof PureSequence seq)
         {
             for (int i = 0; i < seq.size(); i++)
             {
                 Object item = seq.getBoxed(i);
-                Object n = _Any.read(item, "name");
+                Object n = _Any.read(item, key);
                 if (memberName.equals(n)) return item;
             }
         }

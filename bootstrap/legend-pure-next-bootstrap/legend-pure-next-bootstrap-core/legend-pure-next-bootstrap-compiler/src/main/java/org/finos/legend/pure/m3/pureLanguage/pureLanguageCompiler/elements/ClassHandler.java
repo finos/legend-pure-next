@@ -108,10 +108,21 @@ public final class ClassHandler
         properties.forEach(p -> ((platform.pure.metamodel.function.property.PropertyImpl) p)._owner(result));
 
         MutableList<platform.pure.metamodel.function.property.QualifiedProperty> qualifiedProperties = grammar._qualifiedProperties()
-                .collect(qp -> context.withCallerSubElement(qp._name(),
+                .collect(qp -> context.withCallerSubElement(qp._id(),
                         () -> QualifiedPropertyCompiler.compile(qp, ownerGenericType, imports, model, context)))
                 .select(Objects::nonNull);
         qualifiedProperties.forEach(qp -> ((platform.pure.metamodel.function.property.QualifiedPropertyImpl) qp)._owner(result));
+        // A qualified property declared again with the same parameters has the id of the first: nothing could
+        // tell one from the other.
+        grammar._qualifiedProperties().forEachWithIndex((qp, i) ->
+        {
+            if (grammar._qualifiedProperties().take(i).anySatisfy(earlier -> earlier._id().equals(qp._id())))
+            {
+                context.addError(new CompilationError(
+                        "Qualified property '" + qp._name() + "' is declared more than once with the same parameters",
+                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler.compile(qp._p_sourceInformation(), context.getSourceId(), model)));
+            }
+        });
 
         result._properties(properties)
                 ._qualifiedProperties(qualifiedProperties)

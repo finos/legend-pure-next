@@ -50,6 +50,17 @@ java_library(
     ],
 )
 
+# The compiler written in Pure, on the class path of the tests: TestPCT compiles source as it runs.
+java_library(
+    name = "compiler_pdbs",
+    resource_strip_prefix = "pure/specification",
+    resources = [
+        "//pure/specification:compiler.pdb",
+        "//pure/specification:pdb.pdb",
+        "//pure/specification:pdb_writer.pdb",
+    ],
+)
+
 junit5_test(
     name = "junit",
     # On every pull request, in the bootstrap job: the bootstrap builds every PDB the hosts load.
@@ -57,8 +68,10 @@ junit5_test(
     srcs = glob(["src/test/java/**/*.java"]),
     data = ["//pure/specification:specification_files"],
     jvm_flags = ["-Duser.timezone=UTC"],
+    runtime_deps = [":compiler_pdbs"],
     deps = [
         ":runtime",
+        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:interpreted",
         "@maven//:org_eclipse_collections_eclipse_collections",
         "@maven//:org_eclipse_collections_eclipse_collections_api",
     ],

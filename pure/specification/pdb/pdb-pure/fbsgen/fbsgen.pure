@@ -430,7 +430,7 @@ function platform::pure::pdb::fbsgen::generateFbs(own:Class<Any>[*], universe:Cl
       ids = renderFieldIds($end.ids));
 }
 
-// Entry point for `pure-bootstrap execute`: the fragment and the updated registry between markers.
+// Entry point for `pure-interpreted execute`: the fragment and the updated registry between markers.
 // An empty `baseFbsPath` means no base schema (generating m3 itself).
 function platform::pure::pdb::fbsgen::printFbs(packagesCsv:String[1], baseFbsPath:String[1], idsPath:String[1]):Boolean[1]
 {
