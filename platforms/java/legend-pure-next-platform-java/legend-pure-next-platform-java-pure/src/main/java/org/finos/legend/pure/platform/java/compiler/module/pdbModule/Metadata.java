@@ -112,7 +112,7 @@ public final class Metadata
         Object element = installed.element(path);
         return element == null
                 ? null
-                : userDefinedGenericType(installed)._type(element);
+                : userDefinedGenericType(installed)._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element);
     }
 
     /**
@@ -166,7 +166,7 @@ public final class Metadata
             arguments.add(classifier((String) typeArgument));
         }
         return userDefinedGenericType(installed)
-                ._type(element)
+                ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element)
                 ._typeArguments(arguments);
     }
 
@@ -179,7 +179,7 @@ public final class Metadata
     {
         boolean many = value instanceof List;
         Object classifier = new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.GenericTypeValueImpl()
-                ._type(element(HOLDER))
+                ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element(HOLDER))
                 ._typeArguments(Lists.fixedSize.of(genericType(value)))
                 ._multiplicityArguments(Lists.fixedSize.of(element("platform::pure::metamodel::multiplicity::"
                         + (many ? "ZeroMany" : "PureOne"))));
@@ -203,11 +203,11 @@ public final class Metadata
     public static Object classifier(String path, List<Object> typeArguments, List<Object> typeVariableValues)
     {
         Object classifier = typeArguments.isEmpty() ? classifier(path) : classifier(path, typeArguments);
-        if (classifier instanceof LazyObject && !typeVariableValues.isEmpty())
+        if (classifier instanceof PureObject && !typeVariableValues.isEmpty())
         {
             // A canonical classifier is shared: give the values their own.
-            LazyObject own = new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.GenericTypeValueImpl()
-                    ._type(typeOf(classifier))
+            PureObject own = new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.GenericTypeValueImpl()
+                    ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) typeOf(classifier))
                     ._typeArguments(values(classifier, "typeArguments"))
                     ._typeVariableValues(typeVariableValues);
             return own;
@@ -272,14 +272,14 @@ public final class Metadata
      * IS part of one. They are told apart by identity with the installed
      * runtime's root element, never by "has no parent".</p>
      */
-    public static List<Object> elementPath(Object element)
+    public static org.eclipse.collections.api.list.MutableList<Object> elementPath(Object element)
     {
         java.util.LinkedList<Object> out = new java.util.LinkedList<>();
         for (Object current = element; current != null && !isMetadataRoot(current); current = parentPackageOf(current))
         {
             out.addFirst(current);
         }
-        return out;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(out);
     }
 
     /**
@@ -302,9 +302,9 @@ public final class Metadata
     /** The `package` of a metadata element or of one built at run time. */
     private static Object parentPackageOf(Object element)
     {
-        if (element instanceof LazyObject)
+        if (element instanceof PureObject)
         {
-            List<Object> pkg = ((LazyObject) element).__values("package");
+            List<Object> pkg = ((PureObject) element).__values("package");
             return pkg.isEmpty() ? null : pkg.get(0);
         }
         try
@@ -331,7 +331,7 @@ public final class Metadata
         {
             return path(named, separator);
         }
-        LazyObject object = (LazyObject) element;
+        PureObject object = (PureObject) element;
         // A compiler pointer carries its canonical path itself: its name and
         // package are unset, so walking the package chain would read "". The
         // compiler relies on `elementToPath` working on a pointer (a pointer
@@ -352,7 +352,7 @@ public final class Metadata
         {
             return name;
         }
-        LazyObject owner = (LazyObject) pkg.get(0);
+        PureObject owner = (PureObject) pkg.get(0);
         // The root package has no package of its own; a POINTER to a package has
         // none either, but it does name one — a freshly compiled element sits in
         // a package that is still a pointer.
@@ -387,7 +387,7 @@ public final class Metadata
                 if (!java.util.Objects.equals(type(value1), type(values.get(0))))
                 {
                     return new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl()
-                            ._type(commonType(values));
+                            ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) commonType(values));
                 }
             }
             return first;
@@ -395,7 +395,7 @@ public final class Metadata
         // What the value says it is. A lambda answers from its own AST, where
         // the compiler wrote the whole `LambdaFunction<{->X[1]}>` structure —
         // its canonical anchors included; the fallback below has none of that.
-        if (value instanceof LazyObject || PureLambda.isPureLambda(value))
+        if (value instanceof PureObject || PureLambda.isPureLambda(value))
         {
             List<Object> classifier = values(value, "classifierGenericType");
             if (!classifier.isEmpty())
@@ -403,26 +403,26 @@ public final class Metadata
                 return classifier.get(0);
             }
         }
-        return new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl()._type(type(value));
+        return new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl()._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) type(value));
     }
 
     /** `type(value)`: the type element a Java value stands for. */
     public static Object type(Object value)
     {
-        if (value instanceof LazyObject)
+        if (value instanceof PureObject)
         {
             // What the value says it is, when it carries a classifier: an enum
             // value's type is its enumeration, not the Enum class its node is.
-            for (Object classifier : ((LazyObject) value).__values("classifierGenericType"))
+            for (Object classifier : ((PureObject) value).__values("classifierGenericType"))
             {
-                List<Object> raw = ((LazyObject) classifier).__values("type");
-                List<Object> named = raw.isEmpty() ? ((LazyObject) classifier).__values("rawType") : raw;
+                List<Object> raw = ((PureObject) classifier).__values("type");
+                List<Object> named = raw.isEmpty() ? ((PureObject) classifier).__values("rawType") : raw;
                 if (!named.isEmpty())
                 {
                     return named.get(0);
                 }
             }
-            return element(((LazyObject) value)._purePath());
+            return element(((PureObject) value)._purePath());
         }
         if (PureLambda.isPureLambda(value))
         {
@@ -464,7 +464,7 @@ public final class Metadata
             String name = ((PureEnumConstant) c).name();
             for (Object value : enumValues(element(c._purePath())))
             {
-                if (value instanceof LazyObject && name.equals(enumName(value)))
+                if (value instanceof PureObject && name.equals(enumName(value)))
                 {
                     return value;
                 }
@@ -484,7 +484,7 @@ public final class Metadata
     static List<Object> enumValueSlots(PureEnumValue constant, String property)
     {
         Object value = enumValueObject(constant);
-        return value == null ? Lists.fixedSize.of() : ((LazyObject) value).__values(property);
+        return value == null ? Lists.fixedSize.of() : ((PureObject) value).__values(property);
     }
 
     /**
@@ -492,20 +492,20 @@ public final class Metadata
      * its `values`, or on each property's default value, and a value may be
      * stored as the text "Enumeration.VALUE" rather than an object.
      */
-    public static List<Object> enumValues(Object enumeration)
+    public static org.eclipse.collections.api.list.MutableList<Object> enumValues(Object enumeration)
     {
-        LazyObject object = (LazyObject) enumeration;
+        PureObject object = (PureObject) enumeration;
         List<Object> values = object.__values("values");
         if (values.isEmpty())
         {
             values = new java.util.ArrayList<>();
             for (Object property : object.__values("properties"))
             {
-                for (Object defaultValue : ((LazyObject) property).__values("defaultValue"))
+                for (Object defaultValue : ((PureObject) property).__values("defaultValue"))
                 {
-                    for (Object expression : ((LazyObject) defaultValue).__values("expressionSequence"))
+                    for (Object expression : ((PureObject) defaultValue).__values("expressionSequence"))
                     {
-                        values.addAll(((LazyObject) expression).__values("value"));
+                        values.addAll(((PureObject) expression).__values("value"));
                     }
                 }
             }
@@ -526,14 +526,14 @@ public final class Metadata
             // with no classifier of its own — and nothing links it back. This is
             // where the owner is known, so the value learns its type here
             // (`CITY->instanceOf(GeographicEntityType)`).
-            if (enumValue instanceof LazyObject && ((LazyObject) enumValue).__values("classifierGenericType").isEmpty())
+            if (enumValue instanceof PureObject && ((PureObject) enumValue).__values("classifierGenericType").isEmpty())
             {
-                ((LazyObject) enumValue).set("classifierGenericType",
-                        new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.GenericTypeValueImpl()._type(enumeration));
+                ((PureObject) enumValue).__set("classifierGenericType",
+                        new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.GenericTypeValueImpl()._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) enumeration));
             }
             enums.add(enumValue);
         }
-        return enums;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(enums);
     }
 
     /**
@@ -568,23 +568,23 @@ public final class Metadata
 
     public static Object invoke(Object function, List<Object> args)
     {
-        if (function instanceof LazyObject && isProperty((LazyObject) function))
+        if (function instanceof PureObject && isProperty((PureObject) function))
         {
             // Calling a property reads it: `$p.name` passed as a function value.
-            List<Object> names = ((LazyObject) function).__values("name");
+            List<Object> names = ((PureObject) function).__values("name");
             String name = (String) names.get(0);
             // A QUALIFIED property is computed, not stored: the platform
             // generated a method for it (named without the signature its name
             // may carry, `inParameters()`).
-            if (((LazyObject) function)._purePath().endsWith("::QualifiedProperty"))
+            if (((PureObject) function)._purePath().endsWith("::QualifiedProperty"))
             {
                 int signature = name.indexOf('(');
                 return callQualifiedProperty(signature < 0 ? name : name.substring(0, signature), args);
             }
-            List<Object> read = ((LazyObject) args.get(0)).__values(name);
+            List<Object> read = ((PureObject) args.get(0)).__values(name);
             return read.size() == 1 ? read.get(0) : read;
         }
-        if (function instanceof LazyObject)
+        if (function instanceof PureObject)
         {
             String path = path(function, "::");
             try
@@ -645,7 +645,7 @@ public final class Metadata
         // Only here: a List is `evaluate`'s envelope around one argument. It is
         // an ordinary value everywhere else, and unwrapping it there would take
         // a genuine List away from the function being called.
-        return invoke(function, unwrapArguments(wrappers));
+        return invoke(function, unwrapArguments(wrappers, function));
     }
 
     /**
@@ -693,17 +693,17 @@ public final class Metadata
         while (!pending.isEmpty())
         {
             Object candidate = pending.removeFirst();
-            if (!(candidate instanceof LazyObject) || !seen.add(candidate))
+            if (!(candidate instanceof PureObject) || !seen.add(candidate))
             {
                 continue;
             }
             ordered.add(candidate);
-            for (Object generalization : ((LazyObject) candidate).__values("generalizations"))
+            for (Object generalization : ((PureObject) candidate).__values("generalizations"))
             {
-                for (Object general : ((LazyObject) generalization).__values("general"))
+                for (Object general : ((PureObject) generalization).__values("general"))
                 {
-                    pending.addAll(((LazyObject) general).__values("type"));
-                    pending.addAll(((LazyObject) general).__values("rawType"));
+                    pending.addAll(((PureObject) general).__values("type"));
+                    pending.addAll(((PureObject) general).__values("rawType"));
                 }
             }
         }
@@ -749,9 +749,9 @@ public final class Metadata
     @SuppressWarnings("unchecked")
     private static List<Object> values(Object value, String property)
     {
-        if (value instanceof LazyObject)
+        if (value instanceof PureObject)
         {
-            return ((LazyObject) value).__values(property);
+            return ((PureObject) value).__values(property);
         }
         if (value == null)
         {
@@ -855,7 +855,7 @@ public final class Metadata
     // is what it is bound to; any other type is itself.
     private static Object throughBindings(Object argumentType, java.util.Map<String, Object> bindings)
     {
-        if (argumentType instanceof LazyObject lazy && lazy._purePath().endsWith("TypeParameter"))
+        if (argumentType instanceof PureObject lazy && lazy._purePath().endsWith("TypeParameter"))
         {
             Object parameterName = first(lazy.__values("name"));
             return parameterName instanceof String n ? bindings.get(n) : null;
@@ -924,16 +924,16 @@ public final class Metadata
             {
                 return true;
             }
-            if (!(candidate instanceof LazyObject) || !seen.add(candidate))
+            if (!(candidate instanceof PureObject) || !seen.add(candidate))
             {
                 continue;
             }
-            for (Object generalization : ((LazyObject) candidate).__values("generalizations"))
+            for (Object generalization : ((PureObject) candidate).__values("generalizations"))
             {
-                for (Object general : ((LazyObject) generalization).__values("general"))
+                for (Object general : ((PureObject) generalization).__values("general"))
                 {
-                    pending.addAll(((LazyObject) general).__values("type"));
-                    pending.addAll(((LazyObject) general).__values("rawType"));
+                    pending.addAll(((PureObject) general).__values("type"));
+                    pending.addAll(((PureObject) general).__values("rawType"));
                 }
             }
         }
@@ -949,7 +949,7 @@ public final class Metadata
      */
     public static Object newInstance(Object genericType)
     {
-        LazyObject type = (LazyObject) asGenericType(genericType);
+        PureObject type = (PureObject) asGenericType(genericType);
         List<Object> raw = type.__values("type").isEmpty() ? type.__values("rawType") : type.__values("type");
         if (raw.isEmpty())
         {
@@ -964,14 +964,14 @@ public final class Metadata
         }
         try
         {
-            LazyObject instance = implementationOf(raw.get(0), path);
+            PureObject instance = implementationOf(raw.get(0), path);
             // A generic type carrying nothing of its own anchors at the metadata's
             // canonical one, as `^X(...)` does — the identity the anchor tests pin.
             boolean bare = type.__values("typeArguments").isEmpty() && type.__values("multiplicityArguments").isEmpty();
             Object canonical = bare
                     ? lenientElement(CANONICAL_GENERIC_TYPES + "GenericType_" + path.replace("::", "_"))
                     : null;
-            instance.set("classifierGenericType", canonical == null ? genericType : canonical);
+            instance.__set("classifierGenericType", canonical == null ? genericType : canonical);
             return instance;
         }
         catch (ReflectiveOperationException e)
@@ -984,24 +984,24 @@ public final class Metadata
      * An instance of the class at `path`, or a plain Any when the platform has
      * no class for it — a type created at run time (newEnumeration) has none.
      */
-    private static LazyObject implementationOf(Object type, String path) throws ReflectiveOperationException
+    private static PureObject implementationOf(Object type, String path) throws ReflectiveOperationException
     {
         try
         {
             Class<?> implementation = Class.forName(org.finos.legend.pure.platform.java.execution.Execute.className(path) + "Impl");
-            return (LazyObject) implementation.getDeclaredConstructor().newInstance();
+            return (PureObject) implementation.getDeclaredConstructor().newInstance();
         }
         catch (ClassNotFoundException e)
         {
             // A type created at run time has no class of its own: build the
             // nearest one it generalizes to, so it behaves as that class.
-            for (Object generalization : ((LazyObject) type).__values("generalizations"))
+            for (Object generalization : ((PureObject) type).__values("generalizations"))
             {
-                for (Object general : ((LazyObject) generalization).__values("general"))
+                for (Object general : ((PureObject) generalization).__values("general"))
                 {
-                    List<Object> raw = ((LazyObject) general).__values("type").isEmpty()
-                            ? ((LazyObject) general).__values("rawType")
-                            : ((LazyObject) general).__values("type");
+                    List<Object> raw = ((PureObject) general).__values("type").isEmpty()
+                            ? ((PureObject) general).__values("rawType")
+                            : ((PureObject) general).__values("type");
                     if (!raw.isEmpty())
                     {
                         return implementationOf(raw.get(0), path(raw.get(0), "::"));
@@ -1019,15 +1019,15 @@ public final class Metadata
      * or name a subtype — which is how `^Enum(...)` becomes a specific
      * enumeration. Anything else is a mistake, and says so.
      */
-    static void checkClassifier(LazyObject instance, Object classifier)
+    static void checkClassifier(PureObject instance, Object classifier)
     {
-        if (runtime == null || PdbRuntime.DECODING.get() || !(classifier instanceof LazyObject))
+        if (runtime == null || PdbRuntime.DECODING.get() || !(classifier instanceof PureObject))
         {
             return;
         }
         Object proposed = typeOf(classifier);
         // A pointer stands in for an element that is not resolved yet.
-        if (proposed == null || ((LazyObject) proposed)._purePath().startsWith(POINTER_PACKAGE))
+        if (proposed == null || ((PureObject) proposed)._purePath().startsWith(POINTER_PACKAGE))
         {
             return;
         }
@@ -1059,7 +1059,7 @@ public final class Metadata
      */
     private static Object asGenericType(Object target)
     {
-        LazyObject object = (LazyObject) target;
+        PureObject object = (PureObject) target;
         if (!object.__values("type").isEmpty() || !object.__values("rawType").isEmpty())
         {
             return target;
@@ -1094,10 +1094,10 @@ public final class Metadata
     /** What a key expression holds: a value specification's values, or the value. */
     private static Object valueOf(Object expression)
     {
-        if (expression instanceof LazyObject && ((LazyObject) expression)._purePath().startsWith(VALUE_SPECIFICATION))
+        if (expression instanceof PureObject && ((PureObject) expression)._purePath().startsWith(VALUE_SPECIFICATION))
         {
-            List<Object> values = ((LazyObject) expression).__values("values");
-            return values.isEmpty() ? ((LazyObject) expression).__values("value") : values;
+            List<Object> values = ((PureObject) expression).__values("values");
+            return values.isEmpty() ? ((PureObject) expression).__values("value") : values;
         }
         return expression;
     }
@@ -1105,7 +1105,7 @@ public final class Metadata
     /** Sets a property on an instance whose class is known only at run time. */
     public static Object set(Object instance, String property, Object value)
     {
-        ((LazyObject) instance).set(property, value);
+        ((PureObject) instance).__set(property, value);
         return instance;
     }
 
@@ -1140,21 +1140,49 @@ public final class Metadata
                 owner.getClass().getSimpleName() + " has no qualified property " + name + "/" + rest.size());
     }
 
-    private static boolean isProperty(LazyObject function)
+    private static boolean isProperty(PureObject function)
     {
         return function._purePath().startsWith("platform::pure::metamodel::function::property::");
     }
 
-    private static List<Object> unwrapArguments(List<Object> args)
+    /**
+     * Each argument in the shape the function's own parameter has: the value itself for a parameter of exactly
+     * one, a collection for any other multiplicity. The signature is read from the function value; when it cannot
+     * be (no metadata), one value is given as itself.
+     */
+    private static List<Object> unwrapArguments(List<Object> args, Object function)
     {
+        List<Object> parameters = parametersOf(function);
         List<Object> unwrapped = new java.util.ArrayList<>(args.size());
-        for (Object arg : args)
+        for (int i = 0; i < args.size(); i++)
         {
-            boolean wrapper = arg instanceof LazyObject && "platform::pure::functions::collection::List".equals(((LazyObject) arg)._purePath());
-            List<Object> values = wrapper ? ((LazyObject) arg).__values("values") : null;
-            unwrapped.add(!wrapper ? arg : values.size() == 1 ? values.get(0) : values);
+            Object arg = args.get(i);
+            boolean wrapper = arg instanceof PureObject && "platform::pure::functions::collection::List".equals(((PureObject) arg)._purePath());
+            List<Object> values = wrapper ? ((PureObject) arg).__values("values") : null;
+            boolean one = i < parameters.size() ? takesExactlyOne(parameters.get(i)) : values != null && values.size() == 1;
+            unwrapped.add(!wrapper ? arg : one && values.size() == 1 ? values.get(0) : values);
         }
         return unwrapped;
+    }
+
+    private static List<Object> parametersOf(Object function)
+    {
+        try
+        {
+            Object classifier = first(values(function, "classifierGenericType"));
+            Object functionType = classifier == null ? null : typeOf(first(values(classifier, "typeArguments")));
+            return functionType == null ? Lists.fixedSize.of() : values(functionType, "parameters");
+        }
+        catch (RuntimeException e)
+        {
+            return Lists.fixedSize.of();
+        }
+    }
+
+    private static boolean takesExactlyOne(Object parameter)
+    {
+        Object multiplicity = first(values(parameter, "multiplicity"));
+        return bound(multiplicity, "lowerBound", 0L) == 1L && bound(multiplicity, "upperBound", -1L) == 1L;
     }
 
     /**
@@ -1167,7 +1195,7 @@ public final class Metadata
     /** Translates the function at `path` with the platform's own transform, compiles it, and calls it. */
     public static Object translateAndInvoke(String path, List<Object> args)
     {
-        return invokeTranslated(TRANSLATED_BY_PATH.computeIfAbsent(path, p -> translate(TRANSLATE_PATH, p, p)), path, args);
+        return invokeTranslated(TRANSLATED_BY_PATH.computeIfAbsent(path, p -> translate(TRANSLATE_PATH, p, p)), path, null, args);
     }
 
     /**
@@ -1185,7 +1213,7 @@ public final class Metadata
             source = translate(TRANSLATE_VALUE, function, path);
             TRANSLATED.put(function, source);
         }
-        return invokeTranslated(source, path, args);
+        return invokeTranslated(source, path, function, args);
     }
 
     private static String translate(String translator, Object argument, String path)
@@ -1220,12 +1248,12 @@ public final class Metadata
      */
     private static final String LAMBDA_VALUE_CLASS = "org.finos.legend.pure.m3.PureLambdaValue";
 
-    private static Object invokeTranslated(String source, String path, List<Object> args)
+    private static Object invokeTranslated(String source, String path, Object function, List<Object> args)
     {
-        String className = path == null || path.isEmpty()
-                ? LAMBDA_VALUE_CLASS
-                : org.finos.legend.pure.platform.java.execution.Execute.className(path);
-        return org.finos.legend.pure.platform.java.execution.JavaSource.compileAndExecute(source, className, "execute", args);
+        String[] target = path == null || path.isEmpty()
+                ? new String[]{LAMBDA_VALUE_CLASS, "execute"}
+                : org.finos.legend.pure.platform.java.execution.Execute.target(path, function);
+        return org.finos.legend.pure.platform.java.execution.JavaSource.compileAndExecute(source, target[0], target[1], args);
     }
 
     /** `openVariableValues(lambda)`: what a lambda value captured, by name. */
@@ -1245,9 +1273,9 @@ public final class Metadata
         {
             return ((Enum<?>) value).name();
         }
-        if (value instanceof LazyObject)
+        if (value instanceof PureObject)
         {
-            List<Object> names = ((LazyObject) value).__values("name");
+            List<Object> names = ((PureObject) value).__values("name");
             return names.isEmpty() ? null : (String) names.get(0);
         }
         String text = String.valueOf(value);
@@ -1257,7 +1285,7 @@ public final class Metadata
     // A class's default value per property (inherited ones included), Optional.empty() for none.
     private static final MutableMap<String, java.util.Optional<Object>> DEFAULT_VALUES = Maps.mutable.empty();
     // The defaults being computed, per object: one met again is a default that needs its own value.
-    private static final MutableMap<LazyObject, MutableSet<String>> COMPUTING_DEFAULTS = HashingStrategyMaps.mutable.of(HashingStrategies.identityStrategy());
+    private static final MutableMap<PureObject, MutableSet<String>> COMPUTING_DEFAULTS = HashingStrategyMaps.mutable.of(HashingStrategies.identityStrategy());
     // Set while a class's metadata is read to find a default: those reads must not apply defaults themselves.
     private static final ThreadLocal<Boolean> FINDING_DEFAULT = ThreadLocal.withInitial(() -> false);
 
@@ -1265,7 +1293,7 @@ public final class Metadata
     public static Object rawEvalProperty(Object property, Object object)
     {
         Object name = values(property, "name").isEmpty() ? null : values(property, "name").get(0);
-        if (!(object instanceof LazyObject lazy) || !(name instanceof String n))
+        if (!(object instanceof PureObject lazy) || !(name instanceof String n))
         {
             return Lists.fixedSize.empty();
         }
@@ -1277,7 +1305,7 @@ public final class Metadata
      * object, {Owner[1]->V[1]}, called with it), or null when the class gives the property none. A default
      * that needs its own value is an error (testNewDefaultValueCycleIsAnError).
      */
-    static List<Object> defaultValue(LazyObject object, String property)
+    static List<Object> defaultValue(PureObject object, String property)
     {
         if (runtime == null || FINDING_DEFAULT.get())
         {
@@ -1346,20 +1374,20 @@ public final class Metadata
 
     private static Object findDefaultValue(Object type, String property, MutableSet<Object> seen)
     {
-        if (!(type instanceof LazyObject cls) || !seen.add(type))
+        if (!(type instanceof PureObject cls) || !seen.add(type))
         {
             return null;
         }
         java.util.Optional<Object> declared = ListAdapter.adapt(cls.__values("properties"))
-                .detectOptional(p -> p instanceof LazyObject prop && property.equals(first(prop.__values("name"))));
+                .detectOptional(p -> p instanceof PureObject prop && property.equals(first(prop.__values("name"))));
         if (declared.isPresent())
         {
-            return first(((LazyObject) declared.get()).__values("defaultValue"));
+            return first(((PureObject) declared.get()).__values("defaultValue"));
         }
         return ListAdapter.adapt(cls.__values("generalizations"))
                 .asLazy()
-                .collect(g -> g instanceof LazyObject lg ? first(lg.__values("general")) : null)
-                .collect(general -> general instanceof LazyObject lgt ? findDefaultValue(first(lgt.__values("type")), property, seen) : null)
+                .collect(g -> g instanceof PureObject lg ? first(lg.__values("general")) : null)
+                .collect(general -> general instanceof PureObject lgt ? findDefaultValue(first(lgt.__values("type")), property, seen) : null)
                 .detectIfNone(java.util.Objects::nonNull, () -> null);
     }
 

@@ -14,7 +14,7 @@
 
 package org.finos.legend.pure.platform.java.runtime;
 
-import org.finos.legend.pure.platform.java.compiler.module.pdbModule.LazyObject;
+import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -185,19 +185,19 @@ public final class PureFormat
         {
             return ((Enum<?>) v).name();
         }
-        String purePath = v instanceof LazyObject ? ((LazyObject) v)._purePath() : "";
+        String purePath = v instanceof PureObject ? ((PureObject) v)._purePath() : "";
         if (purePath.equals(PAIR))
         {
-            LazyObject pair = (LazyObject) v;
+            PureObject pair = (PureObject) v;
             return "<" + str(first(pair.__values("first"))) + ", " + str(first(pair.__values("second"))) + ">";
         }
         if (purePath.equals(LIST) || v instanceof List)
         {
-            return listString(asList(purePath.equals(LIST) ? ((LazyObject) v).__values("values") : v));
+            return listString(asList(purePath.equals(LIST) ? ((PureObject) v).__values("values") : v));
         }
-        if (v instanceof LazyObject)
+        if (v instanceof PureObject)
         {
-            LazyObject lo = (LazyObject) v;
+            PureObject lo = (PureObject) v;
             // A packageable element prints as its name (`STR_Person->toString()`); an instance that merely HAS a
             // name property does not, so the package decides.
             if (!lo.__values("package").isEmpty() && !lo.__values("name").isEmpty())

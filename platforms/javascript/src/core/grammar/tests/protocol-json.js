@@ -51,7 +51,9 @@ function convert(value, omitOwnType) {
         if (typeName && !omitOwnType) out._type = typeName;
         for (const [k, v] of Object.entries(value)) {
             if (DROP_KEYS.has(k)) continue;
-            const converted = convert(v, ANY_TYPED.has(`${typeName}.${k}`));
+            // A [0..1] slot holds its value or an array of it: the class says which slots those are.
+            const one = Array.isArray(v) && v.length === 1 && value.constructor?.__zeroOrOne?.has(k) ? v[0] : v;
+            const converted = convert(one, ANY_TYPED.has(`${typeName}.${k}`));
             if (isEmpty(converted)) continue; // NON_EMPTY
             out[k] = converted;
         }

@@ -104,6 +104,8 @@ Class platform::extensions::language::java::metamodel::InstanceOf extends Code
 {
    <<equality.Key>> expression : Code[1];
    <<equality.Key>> class      : platform::extensions::language::java::metamodel::Class[1];
+   // `x instanceof C c`: the name the value has, as a C, where the test holds.
+   <<equality.Key>> binding    : String[0..1];
 }
 
 Class platform::extensions::language::java::metamodel::LocalVariableDeclaration extends Statement

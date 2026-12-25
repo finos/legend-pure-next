@@ -18,16 +18,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.AbstractList;
 import java.util.List;
-import java.util.RandomAccess;
 
 /**
  * A Pure {@code Integer[*]} of bytes over a byte[]: an unmodifiable {@code List<Long>} view that boxes only the
  * element read and slices without copying. A whole file as boxed Longs would cost dozens of bytes per byte —
  * a PDB is megabytes.
  */
-public final class PureBytes extends AbstractList<Long> implements RandomAccess
+public final class PureBytes extends PureReadOnlyList<Long>
 {
     public byte[] data;
     public int offset;
@@ -72,7 +70,7 @@ public final class PureBytes extends AbstractList<Long> implements RandomAccess
     }
 
     @Override
-    public List<Long> subList(int from, int to)
+    public PureBytes subList(int from, int to)
     {
         if (from < 0 || to > length || from > to)
         {

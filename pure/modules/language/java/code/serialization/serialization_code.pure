@@ -68,7 +68,7 @@ function <<access.private>> platform::extensions::language::java::serialization:
                                         );,
       c:PostfixExpression[1]        | $sfer->maybeParentheses($c.expression, $c)->addText($c.op),
       c:Conditional[1]              | $sfer->maybeParenthesesTighter($c.test, $c)->addText(' ')->foldable()->addText('? ')->subFoldingStart()->maybeParentheses($c.then, $c)->addText(' ')->subFoldingEnd()->foldable()->addText(': ')->subFoldingStart()->maybeParentheses($c.else, $c)->subFoldingEnd(),
-      c:InstanceOf[1]               | $sfer->maybeParentheses($c.expression, $c)->addText(' instanceof ')->doType($c.class),
+      c:InstanceOf[1]               | $sfer->maybeParentheses($c.expression, $c)->addText(' instanceof ')->doType($c.class)->addText($c.binding->map(b | ' ' + $b)->joinStrings('')),
       c:Block[1]                    | $sfer->openBrace()->forEach($c.statements, {s,st| $s->doCode($st)->newLine()})->closeBrace(),
       c:ExpressionStatement[1]      | $sfer->doCode($c.expression)->semicolon()->newLine(),
       c:LocalVariableDeclaration[1] | $sfer->doModifiers($c.modifiers)->doType($c.type)->space()->addWord($c.variableName)->ifNotEmpty($c.initializer, {s, i| $s->addText('=')->space()->doCode($i)})->when(!$sfer.inForHead, {s|$s->semicolon()}),

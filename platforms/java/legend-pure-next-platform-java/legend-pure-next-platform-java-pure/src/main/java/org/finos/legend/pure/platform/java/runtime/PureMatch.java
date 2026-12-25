@@ -49,7 +49,7 @@ public final class PureMatch
             long upper = bounds.get(2 * i + 1).longValue();
             if (accepts(values, bounds.get(2 * i).longValue(), upper) && allInstances(values, classes.get(i)))
             {
-                Object arg = argument(values, upper);
+                Object arg = argument(values, bounds.get(2 * i).longValue(), upper);
                 Object result = withExtra ? ((BiFunction) arms.get(i)).apply(arg, extra) : ((Function) arms.get(i)).apply(arg);
                 return shaped(result, many);
             }
@@ -68,7 +68,7 @@ public final class PureMatch
             long upper = (Long) arm[2];
             if (accepts(values, lower, upper) && allOfType(values, arm[0]))
             {
-                Object arg = argument(values, upper);
+                Object arg = argument(values, lower, upper);
                 Object result = Metadata.invoke(lambda, withExtra ? FastList.newListWith(arg, extra) : FastList.newListWith(arg));
                 return shaped(result, many);
             }
@@ -84,6 +84,15 @@ public final class PureMatch
     private static boolean accepts(List values, long lower, long upper)
     {
         return values.size() >= lower && (upper < 0 || values.size() <= upper);
+    }
+
+    /**
+     * Whether every value is of the class an arm takes (or of one of them, for an arm a function value can match):
+     * the test of an arm of a match over several values, whose size test the translator writes itself.
+     */
+    public static boolean allAre(List values, Object type)
+    {
+        return allInstances(values, type);
     }
 
     private static boolean allInstances(List values, Object type)
@@ -123,9 +132,10 @@ public final class PureMatch
         return true;
     }
 
-    private static Object argument(List values, long upper)
+    /** What an arm is handed: the value itself only when it takes exactly one; a collection for any other multiplicity. */
+    private static Object argument(List values, long lower, long upper)
     {
-        return upper == 1 ? (values.isEmpty() ? null : values.get(0)) : values;
+        return lower == 1 && upper == 1 ? values.get(0) : values;
     }
 
     /**
@@ -150,6 +160,12 @@ public final class PureMatch
     public static Object fail(Object value)
     {
         throw new RuntimeException("Match failure: " + value);
+    }
+
+    /** The same, as what a match written as statements throws: {@code throw PureMatch.failure(value);}. */
+    public static RuntimeException failure(Object value)
+    {
+        return new RuntimeException("Match failure: " + value);
     }
 
     /** An arm's result as the match's multiplicity has it: a List when {@code many}, else one value (null for none). */

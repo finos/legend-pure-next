@@ -44,8 +44,8 @@ function findGrammarFiles(dir) {
     return out;
 }
 
-function main() {
-    const { parse } = loadParser();
+async function main() {
+    const { parse } = await loadParser();
     const files = findGrammarFiles(TESTS_DIR).sort();
     const failures = [];
     const report = new TestReport("grammar");

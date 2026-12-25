@@ -18,13 +18,11 @@
 //   - runtime-lib.js          shared runtime helpers (__ctorScope, __map, …)
 //   - build/antlr-bundle.js   antlr4 + generated JS parsers + the ANTLR-bridge
 //                             natives (parser half — no Pure/PDB dependency).
-//   - build/parser-mappings-bundle.js
+//   - generated/pure/grammar/parser.js
 //                             the translated `parser-mappings` (parseDocument
-//                             and the section parsers). Split from the parser
-//                             half so the parser half can be built without PDBs;
-//                             both are needed here. Load order matters. The
-//                             PureRuntime's parse drives them
-//                             (runtime-lib's `__pureParseTop` forwards to it).
+//                             and the section parsers), an ES module like every
+//                             generated file. The PureRuntime's parse drives
+//                             both (runtime-lib's `__pureParseTop` forwards to it).
 //
 // The parser-mappings run `cast(@platform::pure::protocol::grammar::…)` checks while
 // building the AST; those resolve through `__metadataSubtypeOf`. On the JVM the
@@ -55,7 +53,7 @@ const SHARED = join(HERE, "../../../../../shared");
 // the translator and is read from there.
 const BUILD = join(HERE, "../../../build");
 const ANTLR_BUNDLE = join(BUILD, "antlr-bundle.js");
-const PARSER_MAPPINGS_BUNDLE = join(BUILD, "parser-mappings-bundle.js");
+const PARSER_MAPPINGS = join(HERE, "../../../generated/pure/grammar/parser.js");
 const RUNTIME_LIB = join(HERE, "../../../../../pure/modules/translation/javascript/js/runtime-lib.js");
 const PDB_READER = join(HERE, "../../../generated/pure/pdb/pdb.js");
 // The CLASSES the translated parser constructs. A Pure class is emitted as a JavaScript class and
@@ -85,80 +83,68 @@ function readBundleFile(path, buildHint = "bazel build //platforms/javascript:an
     }
 }
 
-// Load runtime-lib + antlr-bundle into the current context (idempotent). Shared
-// by loadParser and loadCompiler — both need the same bundle globals in scope.
-let bundleLoaded = false;
-export function loadBundle() {
-    if (bundleLoaded) return;
-    // Order matters twice over: runtime-lib defines the global helpers the
-    // parser-mappings reference by bare name, and the mappings bundle calls
-    // `__parseAntlr` — published by the antlr bundle — so it must come last.
-    vm.runInThisContext(readBundleFile(RUNTIME_LIB), { filename: "runtime-lib.js" });
-    // The CLASS modules come before the bundles, because a generated module builds values at LOAD
-    // time (an enumeration's const, with each member an Enum and its classifier a GenericTypeValue)
-    // and those builds have to find their classes. Only runtime-lib has to precede them.
-    //
-    // GUARDED on a representative class, the way loadPdbReader guards on a representative function:
-    // `export ` is stripped, so a `class X {}` lands as a LEXICAL binding in the global scope and a
-    // second runInThisContext of the same text is a SyntaxError ("Identifier ... has already been
-    // declared"). A host that brought these in already — the compiler host imports them as ES
-    // modules — must not have them loaded twice.
-    for (const [path, filename, sentinel] of [
-        [METAMODEL, "pure/compiler/metamodel.js", "platform$pure$metamodel$type$Enum"],
-        [PROTOCOL, "pure/grammar/protocol.js", "platform$pure$protocol$PureFile"],
-        [FUNCTIONS, "pure/runtime/functions.js", "platform$pure$functions$collection$Pair"],
-    ]) {
-        if (typeof globalThis[sentinel] === "function") continue;
-        vm.runInThisContext(readBundleFile(path, "bazel build //platforms/javascript:generated").replace(/^export /gm, ""),
-                            { filename });
+// A generated file is an ES module: it imports what it calls from the generated file giving it, and exports
+// what it gives under its global names. Importing it and handing those to globalThis is how a host loads one:
+// what has no imports (a native, code translated at run time) calls translated functions as globals.
+async function importGenerated(path) {
+    try {
+        Object.assign(globalThis, await import(path));
+    } catch (e) {
+        if (e?.code !== "ERR_MODULE_NOT_FOUND") throw e;
+        throw new Error(`Generated module not found at:\n  ${path}\nBuild it first:\n  bazel build //platforms/javascript:generated\n(${e.message})`);
     }
-    vm.runInThisContext(readBundleFile(ANTLR_BUNDLE), { filename: "antlr-bundle.js" });
-    vm.runInThisContext(readBundleFile(PARSER_MAPPINGS_BUNDLE), { filename: "parser-mappings-bundle.js" });
-    // After the bundles, because these only have to be in scope by the time a parse RUNS, and
-    // `export ` is stripped for the same reason loadPdbReader strips it: a classic script's
-    // top-level declarations bind to globalThis, which is how the bundle's bare class references
-    // resolve. (A `class X {}` would bind only lexically, hence the explicit `globalThis.X = X`
-    // each generated class carries.)
-    if (typeof globalThis.platform$pure$parser$mappings$interpreter$parseDocument_AntlrContext_1__String_1__Pair_MANY__PureFile_1_ !== "function") {
-        throw new Error("parseDocument was not defined after loading the parser-mappings bundle");
-    }
-    bundleLoaded = true;
 }
 
-// Load the translated Pure PDB reader as a classic script (idempotent):
-// stripping the `export ` prefixes turns the module into top-level function
-// declarations, which bind to globalThis — the same composition contract as
-// loadCompiler's Object.assign(globalThis, await import(...)). Skipped when
-// the compiler host already brought the same functions in via compiler.js.
-// Shared with the runtime (src/core/runtime/load-runtime.js), which needs the reader for
-// its PDB-backed metadata access without the whole generated compiler.
-let pdbReaderLoaded = false;
+// Load runtime-lib, the ANTLR bundle and the generated modules the parser runs on into the current context
+// (idempotent). Shared by loadParser, loadCompiler and the runtime: all need the same globals in scope.
+// ASYNCHRONOUS, because a module is imported, and a generated file can only be a module: it has imports.
+let bundleLoaded = null;
+export function loadBundle() {
+    bundleLoaded ??= (async () => {
+        // runtime-lib first: it defines the global helpers every generated file calls by bare name.
+        vm.runInThisContext(readBundleFile(RUNTIME_LIB), { filename: "runtime-lib.js" });
+        // The CLASS modules next, in this order: a generated module builds values at LOAD time (an
+        // enumeration's const, with each member an Enum and its classifier a GenericTypeValue) and those
+        // builds have to find their classes, which metamodel.js declares.
+        await importGenerated(METAMODEL);
+        await importGenerated(PROTOCOL);
+        await importGenerated(FUNCTIONS);
+        vm.runInThisContext(readBundleFile(ANTLR_BUNDLE), { filename: "antlr-bundle.js" });
+        // The translated parser-mappings: only in scope by the time a parse RUNS, which also reads
+        // `__parseAntlr`, published by the ANTLR bundle.
+        await importGenerated(PARSER_MAPPINGS);
+        if (typeof globalThis.platform$pure$parser$mappings$interpreter$parseDocument_AntlrContext_1__String_1__Pair_MANY__PureFile_1_ !== "function") {
+            throw new Error("parseDocument was not defined after loading the parser-mappings module");
+        }
+    })();
+    return bundleLoaded;
+}
+
+// Load the translated Pure PDB reader (idempotent). Shared with the runtime (src/core/runtime/load-runtime.js),
+// which needs the reader for its PDB-backed metadata access without the whole generated compiler.
+let pdbReaderLoaded = null;
 export function loadPdbReader() {
-    if (pdbReaderLoaded || typeof globalThis.platform$pure$pdb$schema$parseFbs_String_1__FbsSchema_1_ === "function") return;
-    vm.runInThisContext(
-        readBundleFile(PDB_READER, "bazel build //platforms/javascript:generated").replace(/^export /gm, ""),
-        { filename: "pure/pdb/pdb.js" },
-    );
-    pdbReaderLoaded = true;
+    pdbReaderLoaded ??= importGenerated(PDB_READER);
+    return pdbReaderLoaded;
 }
 
 let parserRuntime = null;
 
 /**
- * Load the Pure parser into the current context (idempotent) and return a
+ * Load the Pure parser into the current context (idempotent) and resolve to a
  * `{ parse }` API. `parse(sourceId, content)` returns the PureFile AST.
  *
  * `pdbPaths` back the metadata globals; core.pdb carries the protocol-grammar
  * types the parser-mapping casts resolve against.
  */
-export function loadParser(pdbPaths = [join(SHARED, "core.pdb")]) {
+export async function loadParser(pdbPaths = [join(SHARED, "core.pdb")]) {
     if (!parserRuntime) {
         const registry = new ModuleRegistry();
         for (const p of pdbPaths) registry.register(PdbModule.open(p));
         registry.validate();
         parserRuntime = PureRuntime.builder().withRegistry(registry).withNatives(NativeRegistry.createDefault([antlrExtension])).build();
-        loadBundle();
-        loadPdbReader();
+        await loadBundle();
+        await loadPdbReader();
     }
     return {
         parse: (sourceId, content) => parserRuntime.parse(sourceId, content),

@@ -19,7 +19,7 @@
   Pure compiler + executor in the browser — no JVM, no GraalVM.
 
   Loads the same self-contained parser bundle translation/javascript builds
-  (runtime-lib.js + antlr-bundle.js + parser-mappings-bundle.js) as plain <script>s, then
+  (runtime-lib.js + antlr-bundle.js) as plain <script>s, then
   main.js (an ES module) fetches the metamodel (m3.fbs + .pdb files), backs the metadata
   globals with the in-browser PDB reader (src/core/compiler/module), imports the generated
   compiler + translator JS, and wires Run (button or F9):
@@ -432,9 +432,7 @@
        (the translated parser-mappings). Order matters. -->
   <script src="../../../../../pure/modules/translation/javascript/js/runtime-lib.js"></script>
   <script src="../../../build/antlr-bundle.js"></script>
-  <!-- Mappings half: the translated parser-mappings. Must come after runtime-lib.js;
-       the PureRuntime main.js builds drives both bundles. -->
-  <script src="../../../build/parser-mappings-bundle.js"></script>
+  <!-- The translated parser-mappings are a generated module like the rest: main.js imports it. -->
   <!-- Monaco's AMD loader, vendored (//platforms/javascript:monaco). main.js waits for it. -->
   <script src="../../../build/vs/loader.js"></script>
   <script type="module" src="./main.js"></script>

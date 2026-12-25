@@ -15,22 +15,10 @@
 package org.finos.legend.pure.truffle.compiler.module.pdbModule;
 
 import org.finos.legend.pure.truffle.grammar.Language;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.decodeNode_FbsNode_1__Any_1_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readBoolField_FbsNode_1__Integer_1__Boolean_1__Boolean_1_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readOptionalFloatField_FbsNode_1__Integer_1__Float_$0_1$_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readIntField_FbsNode_1__Integer_1__Integer_1__Boolean_1__Integer_1__Integer_1_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readStringField_FbsNode_1__Integer_1__String_$0_1$_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readStringVector_FbsNode_1__Integer_1__String_MANY_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readTableField_FbsNode_1__Integer_1__String_1__FbsNode_$0_1$_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readTableVector_FbsNode_1__Integer_1__String_1__FbsNode_MANY_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readUnionField_FbsSchema_1__FbsNode_1__Integer_1__String_1__FbsNode_$0_1$_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readUnionVector_FbsSchema_1__FbsNode_1__Integer_1__String_1__FbsNode_MANY_;
-import org.finos.legend.pure.m3.platform.pure.pdb.schema.scalarWidth_String_1__Integer_1_;
-import org.finos.legend.pure.m3.platform.pure.pdb.schema.table_FbsSchema_1__String_1__FbsTable_$0_1$_;
+import org.finos.legend.pure.m3.platform.pure.pdb.reader._reader;
+import org.finos.legend.pure.m3.platform.pure.pdb.schema._model;
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.FbsNode;
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.ReadPointerRef;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader.unwrapValueDef_FbsNode_1__Any_1_;
 import org.finos.legend.pure.truffle.execution.PureDynamicObject;
 import org.finos.legend.pure.truffle.compiler.module.PureClassRegistry;
 import org.finos.legend.pure.truffle.compiler.module.EnumValueSingletons;
@@ -396,8 +384,7 @@ public final class GenericFbDecoder
                 s = pureSchema;
                 if (s == null)
                 {
-                    pureSchema = s = org.finos.legend.pure.m3.platform.pure.pdb.schema.parseFbs_String_1__FbsSchema_1_
-                            .execute(schemaText());
+                    pureSchema = s = org.finos.legend.pure.m3.platform.pure.pdb.schema._parser.parseFbs(schemaText());
                     if (s == null)
                     {
                         throw new IllegalStateException("Cannot parse the registered languages' schema");
@@ -480,9 +467,9 @@ public final class GenericFbDecoder
             this.pureProperty = pureProperty;
             this.rawFieldName = f.name();
             var pureField = pureFieldOf(tableName, f.name());
-            this.fbsId = pureField == null ? -1 : pureField.id().intValue();
+            this.fbsId = pureField == null ? -1 : (int) pureField.id();
             this.fbsType = pureField == null ? f.type() : pureField.type();
-            this.scalarWidth = (int) scalarWidth_String_1__Integer_1_.execute(this.fbsType);
+            this.scalarWidth = (int) _model.scalarWidth(this.fbsType);
             if (f.isUnion())
             {
                 this.shape = f.isVector() ? Shape.UNION_VECTOR : Shape.UNION_SCALAR;
@@ -541,21 +528,18 @@ public final class GenericFbDecoder
                 FbsNode n = (FbsNode) fb;
                 Object raw = switch (shape)
                 {
-                    case STRING_SCALAR -> readStringField_FbsNode_1__Integer_1__String_$0_1$_.execute(n, (long) fbsId);
-                    case STRING_VECTOR -> readStringVector_FbsNode_1__Integer_1__String_MANY_.execute(n, (long) fbsId);
+                    case STRING_SCALAR -> _reader.readStringField(n, (long) fbsId);
+                    case STRING_VECTOR -> _reader.readStringVector(n, (long) fbsId);
                     case PRIM_SCALAR -> readPrimitive(n);
-                    case PRIM_VECTOR -> readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_
-                            .execute(pureSchema(), n, rawFieldName);
+                    case PRIM_VECTOR -> _reader.readField(pureSchema(), n, rawFieldName);
                     case TABLE_SCALAR, POINTERREF_SCALAR -> decodeOpt(
-                            readTableField_FbsNode_1__Integer_1__String_1__FbsNode_$0_1$_.execute(n, (long) fbsId, fbsType));
+                            _reader.readTableField(n, (long) fbsId, fbsType));
                     case TABLE_VECTOR, POINTERREF_VECTOR -> decodeAll(
-                            readTableVector_FbsNode_1__Integer_1__String_1__FbsNode_MANY_.execute(n, (long) fbsId, fbsType));
+                            _reader.readTableVector(n, (long) fbsId, fbsType));
                     case UNION_SCALAR -> decodeOpt(
-                            readUnionField_FbsSchema_1__FbsNode_1__Integer_1__String_1__FbsNode_$0_1$_
-                                    .execute(pureSchema(), n, (long) fbsId, unionName));
+                            _reader.readUnionField(pureSchema(), n, (long) fbsId, unionName));
                     case UNION_VECTOR -> decodeAll(
-                            readUnionVector_FbsSchema_1__FbsNode_1__Integer_1__String_1__FbsNode_MANY_
-                                    .execute(pureSchema(), n, (long) fbsId, unionName));
+                            _reader.readUnionVector(pureSchema(), n, (long) fbsId, unionName));
                 };
                 return switch (shape)
                 {
@@ -593,7 +577,7 @@ public final class GenericFbDecoder
         private static org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsField pureFieldOf(
                 String tableName, String fieldName)
         {
-            Object t = one(table_FbsSchema_1__String_1__FbsTable_$0_1$_.execute(pureSchema(), tableName));
+            Object t = one(_model.table(pureSchema(), tableName));
             if (!(t instanceof org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsTable tbl))
             {
                 return null;
@@ -614,12 +598,10 @@ public final class GenericFbDecoder
         {
             return switch (fbsType)
             {
-                case "bool" -> readBoolField_FbsNode_1__Integer_1__Boolean_1__Boolean_1_
-                        .execute(n, (long) fbsId, Boolean.FALSE);
+                case "bool" -> _reader.readBoolField(n, (long) fbsId, Boolean.FALSE);
                 // Absent = an empty Float[0..1]: generated writers write a double whenever it has a value.
-                case "double", "float" -> readOptionalFloatField_FbsNode_1__Integer_1__Float_$0_1$_.execute(n, (long) fbsId);
-                default -> readIntField_FbsNode_1__Integer_1__Integer_1__Boolean_1__Integer_1__Integer_1_
-                        .execute(n, (long) fbsId, (long) scalarWidth, Boolean.TRUE, 0L);
+                case "double", "float" -> _reader.readOptionalFloatField(n, (long) fbsId);
+                default -> _reader.readIntField(n, (long) fbsId, (long) scalarWidth, Boolean.TRUE, 0L);
             };
         }
 
@@ -627,7 +609,7 @@ public final class GenericFbDecoder
         private static Object decodeOpt(Object node)
         {
             Object v = one(node);
-            return v == null ? null : decodeNode_FbsNode_1__Any_1_.execute((FbsNode) v);
+            return v == null ? null : _reader.decodeNode((FbsNode) v);
         }
 
         private static java.util.List<Object> decodeAll(Object nodes)
@@ -635,7 +617,7 @@ public final class GenericFbDecoder
             java.util.List<Object> out = new java.util.ArrayList<>();
             for (Object v : list(nodes))
             {
-                out.add(decodeNode_FbsNode_1__Any_1_.execute((FbsNode) v));
+                out.add(_reader.decodeNode((FbsNode) v));
             }
             return out;
         }
@@ -653,7 +635,7 @@ public final class GenericFbDecoder
                 String type = node.type();
                 if (SCALAR_VALUE_DEFS.contains(type))
                 {
-                    Object val = unwrapValueDef_FbsNode_1__Any_1_.execute(node);
+                    Object val = _reader.unwrapValueDef(node);
                     // Decimal travels as text so no binary rounding creeps in.
                     if ("DecimalValueDef".equals(type))
                     {
@@ -674,7 +656,7 @@ public final class GenericFbDecoder
                     // A language extension's value (an expression island compiled to its own class): its blob is
                     // a finished FlatBuffer rooted at the extension's table, declared by the fragment its
                     // language registered. Written with a fresh stack, so nothing in it reaches back here.
-                    FbsNode root = org.finos.legend.pure.m3.platform.pure.pdb.reader.decodeExtensionValue_FbsSchema_1__FbsNode_1__FbsNode_1_.execute(pureSchema(), node);
+                    FbsNode root = org.finos.legend.pure.m3.platform.pure.pdb.reader._reader.decodeExtensionValue(pureSchema(), node);
                     return nestedPdo(root.type(), root, resolver, null);
                 }
                 return nestedPdo(type, node, resolver, parent);
@@ -832,7 +814,7 @@ public final class GenericFbDecoder
         if (v instanceof ReadPointerRef ref)
         {
             return FbsResolverHelper.resolvePointerRef(
-                    ref.kind() == null ? 0L : ref.kind(), segsOf(ref), resolver);
+                    ref.kind(), segsOf(ref), resolver);
         }
         return v;
     }

@@ -74,7 +74,10 @@ public final class Execute
     /** Calls the translated function at `path` (element path with signature) with `args`. */
     public static Object invoke(String path, Object... args) throws Exception
     {
-        Method execute = executeMethod(Class.forName(className(path)), args.length);
+        String[] target = target(path, null);
+        Method execute = generated(Class.forName(target[0]), target[1], args.length);
+        // What the host passes in as a collection becomes the collection translated code expects.
+        args = org.finos.legend.pure.platform.java.runtime.PureValues.entering(args);
         try
         {
             return execute.invoke(null, execute.isVarArgs() ? new Object[]{args} : args);
@@ -115,15 +118,106 @@ public final class Execute
         return name.append('.').append(segments[segments.length - 1].replace('~', '_')).toString();
     }
 
-    private static Method executeMethod(Class<?> cls, int arity)
+    /** The class and the method of each function already asked for, by path. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, String[]> TARGETS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Where the translator says a function is (`translation::javaTargetOf`, `javaTarget`): found by name, once. */
+    private static final String TARGETS_CLASS = "org.finos.legend.pure.m3.platform.extensions.language.java.translation._translatePackageToJava";
+
+    /**
+     * The class and the method a function is generated as. A function written in a file is a method of the class
+     * of that file, and which is the translator's business: for a function generated ahead it left a
+     * {@code <signature>.target} resource saying so, read without any metadata (a program need not have loaded
+     * the module the function is from). A function with no file (a native) is a class of its own, named after its
+     * signature, with {@code execute}. One translated at run time is asked of the translator ({@code function} is
+     * the function itself when the metadata does not hold it, else null).
+     */
+    public static String[] target(String path, Object function)
+    {
+        String[] known = TARGETS.get(path);
+        if (known != null)
+        {
+            return known;
+        }
+        String ownClass = className(path);
+        String said = generatedTarget(ownClass);
+        if (said == null && !exists(ownClass))
+        {
+            said = askTranslator(path, function);
+        }
+        int at = said == null ? -1 : said.indexOf('#');
+        String[] target = at < 0 ? new String[]{ownClass, "execute"} : new String[]{said.substring(0, at), said.substring(at + 1)};
+        TARGETS.put(path, target);
+        return target;
+    }
+
+    /** What the `.target` resource of a function generated ahead says, or null when it has none. */
+    private static String generatedTarget(String ownClass)
+    {
+        try (java.io.InputStream in = Execute.class.getResourceAsStream('/' + ownClass.replace('.', '/') + ".target"))
+        {
+            return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
+        }
+        catch (java.io.IOException e)
+        {
+            return null;
+        }
+    }
+
+    private static boolean exists(String className)
+    {
+        try
+        {
+            Class.forName(className, false, Execute.class.getClassLoader());
+            return true;
+        }
+        catch (ClassNotFoundException | LinkageError e)
+        {
+            return false;
+        }
+    }
+
+    /** Null when the translator is not there to ask, or does not know the function. */
+    private static String askTranslator(String path, Object function)
+    {
+        try
+        {
+            Class<?> targets = Class.forName(TARGETS_CLASS);
+            for (Method m : targets.getMethods())
+            {
+                if (m.getName().equals(function == null ? "javaTargetOf" : "javaTarget") && m.getParameterCount() == 1)
+                {
+                    return (String) m.invoke(null, function == null ? path : function);
+                }
+            }
+            return null;
+        }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError e)
+        {
+            if (System.getenv("PURE_DIAG_TRANSLATE") != null)
+            {
+                System.err.println("[DIAG] no generated target for '" + path + "'");
+                e.printStackTrace();
+            }
+            return null;
+        }
+    }
+
+    /**
+     * The static method `name` of `cls` taking `arity` arguments. A class of a file holds the functions that were
+     * there when it was generated: one a later module adds to the same file and package (its tests, compiled
+     * apart) is not in it, and is then as any function not generated ahead, which callers translate when told
+     * its class is not found.
+     */
+    private static Method generated(Class<?> cls, String name, int arity) throws ClassNotFoundException
     {
         for (Method m : cls.getMethods())
         {
-            if (m.getName().equals("execute") && (m.getParameterCount() == arity || m.isVarArgs()))
+            if (m.getName().equals(name) && (m.getParameterCount() == arity || m.isVarArgs()))
             {
                 return m;
             }
         }
-        throw new IllegalArgumentException("No execute/" + arity + " on " + cls.getName());
+        throw new ClassNotFoundException("No " + name + "/" + arity + " in " + cls.getName() + ": not generated ahead");
     }
 }

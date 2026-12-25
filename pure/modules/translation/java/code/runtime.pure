@@ -73,7 +73,7 @@ function platform::extensions::language::java::translation::testAdapterForTransl
 // strip its leading `package X;\n\n` so javac sees one package declaration.
 function platform::extensions::language::java::translation::renderFullSource(sig: FunctionSignature[1]): String[1]
 {
-   let mainSrc = $sig.class->classToString();
+   let mainSrc = $sig.class->platform::extensions::language::java::translation::withImports()->classToString();
    let helpers = $sig.extraClasses->map(h | $h->classToString()->stripPackageHeader());
    let unit    = $mainSrc + '\n\n' + $helpers->joinStrings('\n\n');
    // Platform types are public types in their own packages: separate

@@ -57,34 +57,65 @@ Class platform::pure::pdb::schema::FbsSchema
    tables : platform::pure::pdb::schema::FbsTable[*];
    unions : platform::pure::pdb::schema::FbsUnion[*];
    enums  : platform::pure::pdb::schema::FbsEnum[*];
+   // The three BY NAME, for a schema that is read from (the parser's: indexed). Without it they are searched.
+   index  : platform::pure::pdb::schema::FbsSchemaIndex[0..1];
+}
+
+// The tables, unions and enums of a schema BY NAME: asked for with every value written and read, so they are looked
+// up, not searched for.
+Class platform::pure::pdb::schema::FbsSchemaIndex
+{
+   tables : Map<String, platform::pure::pdb::schema::FbsTable>[1];
+   unions : Map<String, platform::pure::pdb::schema::FbsUnion>[1];
+   enums  : Map<String, platform::pure::pdb::schema::FbsEnum>[1];
+}
+
+// `s` with its index. Each map starts empty and is put into (the translated reader's runtime has no Pair to build
+// one from), last name first: of two with one name the FIRST is the one a search finds.
+function platform::pure::pdb::schema::indexed(s:platform::pure::pdb::schema::FbsSchema[1]):platform::pure::pdb::schema::FbsSchema[1]
+{
+   ^$s(index = ^platform::pure::pdb::schema::FbsSchemaIndex(
+      tables = $s.tables->reverse()->fold({t, m | $m->put($t.name, $t)}, newMap([]->cast(@Pair<String, platform::pure::pdb::schema::FbsTable>))),
+      unions = $s.unions->reverse()->fold({u, m | $m->put($u.name, $u)}, newMap([]->cast(@Pair<String, platform::pure::pdb::schema::FbsUnion>))),
+      enums  = $s.enums->reverse()->fold({e, m | $m->put($e.name, $e)}, newMap([]->cast(@Pair<String, platform::pure::pdb::schema::FbsEnum>)))));
 }
 
 function platform::pure::pdb::schema::table(s:platform::pure::pdb::schema::FbsSchema[1], name:String[1]):platform::pure::pdb::schema::FbsTable[0..1]
 {
-   $s.tables->filter(t | $t.name == $name)->head();
+   if($s.index->isEmpty(), | $s.tables->filter(t | $t.name == $name)->head(), | $s.index->toOne().tables->get($name));
+}
+
+function platform::pure::pdb::schema::unionNamed(s:platform::pure::pdb::schema::FbsSchema[1], name:String[1]):platform::pure::pdb::schema::FbsUnion[0..1]
+{
+   if($s.index->isEmpty(), | $s.unions->filter(u | $u.name == $name)->head(), | $s.index->toOne().unions->get($name));
+}
+
+function platform::pure::pdb::schema::enumNamed(s:platform::pure::pdb::schema::FbsSchema[1], name:String[1]):platform::pure::pdb::schema::FbsEnum[0..1]
+{
+   if($s.index->isEmpty(), | $s.enums->filter(e | $e.name == $name)->head(), | $s.index->toOne().enums->get($name));
 }
 
 function platform::pure::pdb::schema::unionMembers(s:platform::pure::pdb::schema::FbsSchema[1], name:String[1]):String[*]
 {
-   $s.unions->filter(u | $u.name == $name).members;
+   $s->platform::pure::pdb::schema::unionNamed($name).members;
 }
 
 function platform::pure::pdb::schema::isEnum(s:platform::pure::pdb::schema::FbsSchema[1], name:String[1]):Boolean[1]
 {
-   $s.enums->exists(e | $e.name == $name);
+   $s->platform::pure::pdb::schema::enumNamed($name)->isNotEmpty();
 }
 
 function platform::pure::pdb::schema::enumValues(s:platform::pure::pdb::schema::FbsSchema[1], name:String[1]):String[*]
 {
-   $s.enums->filter(e | $e.name == $name).values;
+   $s->platform::pure::pdb::schema::enumNamed($name).values;
 }
 
 // Category of a field type: 'union' | 'table' | 'enum' | 'scalar' (string included).
 function platform::pure::pdb::schema::categorize(s:platform::pure::pdb::schema::FbsSchema[1], type:String[1]):String[1]
 {
-   if($s.unions->exists(u | $u.name == $type), | 'union',
-      | if($s.tables->exists(t | $t.name == $type), | 'table',
-         | if(platform::pure::pdb::schema::isEnum($s, $type), | 'enum', | 'scalar')));
+   if($s->platform::pure::pdb::schema::unionNamed($type)->isNotEmpty(), | 'union',
+      | if($s->platform::pure::pdb::schema::table($type)->isNotEmpty(), | 'table',
+         | if($s->platform::pure::pdb::schema::isEnum($type), | 'enum', | 'scalar')));
 }
 
 // Little-endian byte width of a scalar type (string is a 4-byte uoffset element).

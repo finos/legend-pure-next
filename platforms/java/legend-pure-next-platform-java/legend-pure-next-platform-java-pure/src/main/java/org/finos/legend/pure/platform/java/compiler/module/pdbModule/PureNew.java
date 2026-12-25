@@ -15,7 +15,6 @@
 package org.finos.legend.pure.platform.java.compiler.module.pdbModule;
 
 import org.eclipse.collections.api.factory.Lists;
-import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -64,6 +63,20 @@ public final class PureNew
         }
     }
 
+    /**
+     * Notes an object as built here, for a construction that needs no scope of its own (none of its keys sets an
+     * association property or reads {@code ~}): an enclosing construction may give it to one of its association
+     * properties. Nothing to note when no construction encloses it.
+     */
+    public static Object fresh(Object instance)
+    {
+        if (!SCOPES.isEmpty())
+        {
+            SCOPES.peek().put(instance, Boolean.TRUE);
+        }
+        return instance;
+    }
+
     /** The object under construction {@code up} levels out: 0 for {@code ~}, 1 for {@code ~.~}. */
     public static Object self(int up)
     {
@@ -105,15 +118,12 @@ public final class PureNew
             {
                 continue;
             }
-            try
+            // The other end of the association, on an object this construction made: set (or appended to) by name.
+            if (!(target instanceof PureObject object))
             {
-                Method setter = target.getClass().getMethod("_" + reverseProperty + (many ? "_add" : ""), Object.class);
-                setter.invoke(target, self);
+                throw new RuntimeException("Cannot set association property '" + reverseProperty + "' on " + target.getClass().getSimpleName());
             }
-            catch (ReflectiveOperationException e)
-            {
-                throw new RuntimeException("Cannot set association property '" + reverseProperty + "' on " + target.getClass().getSimpleName(), e);
-            }
+            object.__link(reverseProperty, many, self);
         }
     }
 

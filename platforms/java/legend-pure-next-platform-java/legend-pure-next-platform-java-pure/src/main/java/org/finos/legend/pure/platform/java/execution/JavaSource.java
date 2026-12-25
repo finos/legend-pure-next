@@ -92,7 +92,8 @@ public final class JavaSource
         try
         {
             // A stub takes (Object...): the arguments go in as one array.
-            return method.invoke(null, method.isVarArgs() ? new Object[]{args.toArray()} : args.toArray());
+            Object[] entering = org.finos.legend.pure.platform.java.runtime.PureValues.entering(args.toArray());
+            return method.invoke(null, method.isVarArgs() ? new Object[]{entering} : entering);
         }
         catch (IllegalArgumentException e)
         {
@@ -227,6 +228,32 @@ public final class JavaSource
         {
             super(parent);
             this.bytecode = bytecode;
+        }
+
+        /**
+         * A class of a file (`_<file>`, the functions written in it) is the one just compiled, even when the
+         * platform has one of that name: what was compiled is the functions this program needs, which the
+         * platform's may not hold (a function added to the file by a module compiled apart), and the program was
+         * compiled against it. It holds static methods and no state, so two of a name do no harm. Every other
+         * class (a Pure type above all, which has ONE class, or casts fail) is the platform's when it has one.
+         */
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
+        {
+            if (!(name.charAt(name.lastIndexOf('.') + 1) == '_' && bytecode.containsKey(name)))
+            {
+                return super.loadClass(name, resolve);
+            }
+            synchronized (getClassLoadingLock(name))
+            {
+                Class<?> loaded = findLoadedClass(name);
+                Class<?> cls = loaded == null ? findClass(name) : loaded;
+                if (resolve)
+                {
+                    resolveClass(cls);
+                }
+                return cls;
+            }
         }
 
         @Override

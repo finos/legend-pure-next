@@ -70,8 +70,8 @@ const GEN_MODULES = [
  * registry and PureRuntime calls this after building the runtime.
  */
 export async function loadTranslatedCode(modules = GEN_MODULES) {
-    loadBundle();
-    loadPdbReader();
+    await loadBundle();
+    await loadPdbReader();
     // SEQUENTIAL, because the generated modules are order-dependent: an enum constant resolves its
     // Enumeration as it loads, so the module declaring the class has to have run first.
     await modules.reduce(async (previous, m) => {
@@ -84,7 +84,7 @@ let loaded = null;
 
 /**
  * Load the runtime into the current context (idempotent) and return
- * `{ registry, runtime, execution, translatePackage, evalJs, call, resolveFn }`.
+ * `{ registry, runtime, execution, translatePackage, evalJs, evalModule, call, resolveFn }`.
  * `pdbs` replaces the default PDB set (pure-js (//platforms/javascript:pure-js) passes its `--pdb` arguments through).
  *
  * `extraPdbs` ADDS to it, repo-relative, for a caller that needs Pure code the language itself does
@@ -136,6 +136,7 @@ export async function loadRuntime({ pdbs, extraPdbs = [] } = {}) {
         registry, runtime, execution,
         translatePackage: execution.translatePackage,
         evalJs: execution.evalJs,
+        evalModule: execution.evalModule,
         call: execution.call,
         resolveFn: execution.resolveFn,
     };

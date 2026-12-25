@@ -121,6 +121,9 @@ function platform::extensions::language::javascript::factories::jsBlock(statemen
 function platform::extensions::language::javascript::factories::jsReturn(expression: Expression[0..1]): ReturnStatement[1]
 { ^ReturnStatement(expression=$expression) }
 
+function platform::extensions::language::javascript::factories::jsThrow(expression: Expression[1]): ThrowStatement[1]
+{ ^ThrowStatement(expression=$expression) }
+
 function platform::extensions::language::javascript::factories::jsExprStmt(expression: Expression[1]): ExpressionStatement[1]
 { ^ExpressionStatement(expression=$expression) }
 
@@ -154,6 +157,17 @@ function platform::extensions::language::javascript::factories::jsExportedClass(
 
 function platform::extensions::language::javascript::factories::jsImport(moduleSpecifier: String[1], namedImports: ImportSpecifier[*]): ImportDeclaration[1]
 { ^ImportDeclaration(moduleSpecifier=$moduleSpecifier, namedImports=$namedImports) }
+
+// `name as alias` of an import; `name` alone when it is imported under its own name.
+function platform::extensions::language::javascript::factories::jsImported(name: String[1], alias: String[1]): ImportSpecifier[1]
+{ ^ImportSpecifier(name=$name, alias=if($alias == $name, | [], | $alias)) }
+
+function platform::extensions::language::javascript::factories::jsExport(exports: ExportSpecifier[*]): ExportDeclaration[1]
+{ ^ExportDeclaration(exports=$exports) }
+
+// `name as exportedAs` of an export list; `name` alone when it is exported under its own name.
+function platform::extensions::language::javascript::factories::jsExported(name: String[1], exportedAs: String[1]): ExportSpecifier[1]
+{ ^ExportSpecifier(name=$name, exportedAs=if($exportedAs == $name, | [], | $exportedAs)) }
 
 function platform::extensions::language::javascript::factories::jsNamedImport(name: String[1]): ImportSpecifier[1]
 { ^ImportSpecifier(name=$name) }

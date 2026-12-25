@@ -85,12 +85,12 @@ public final class PureStack
      * The Pure functions on {@code t}'s stack, innermost first. Empty when none
      * are recognisable — a host-only failure, which is reported as-is.
      */
-    public static List<String> frames(Throwable t)
+    public static org.eclipse.collections.api.list.MutableList<String> frames(Throwable t)
     {
         List<String> frames = new ArrayList<>();
         if (t == null)
         {
-            return frames;
+            return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(frames);
         }
         // The frames that matter are where the error arose, not where it was
         // rewrapped — the same innermost-cause walk Truffle's formatter does.
@@ -109,7 +109,7 @@ public final class PureStack
                 frames.add(frame);
             }
         }
-        return frames;
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(frames);
     }
 
     /** The Pure function a host frame belongs to, or null when it is not one. */
@@ -124,15 +124,17 @@ public final class PureStack
         String simpleName = className.substring(lastDot + 1);
         int nested = simpleName.indexOf('$');
         String outer = nested < 0 ? simpleName : simpleName.substring(0, nested);
-        // Only a FUNCTION class carries a mangled signature, whose parameter and
-        // return parts are always separated by `__`. That is what tells one from
-        // the generated classes and interfaces of Pure TYPES, whose property
-        // accessors would otherwise bury the call stack.
-        if (!outer.contains("__"))
+        // The functions of a file are the methods of ONE class, named `_<file>`: the function is the method. A
+        // function with a class of its own (a native) is told from the generated classes and interfaces of Pure
+        // TYPES, whose property accessors would otherwise bury the call stack, by its mangled signature: its
+        // parameter and return parts are always separated by `__`.
+        boolean ofAFile = outer.startsWith("_");
+        if (!ofAFile && !outer.contains("__"))
         {
             return null;
         }
-        String path = className.substring(GENERATED_PREFIX.length(), lastDot + 1).replace(".", "::") + functionName(outer);
+        String function = ofAFile ? functionName(methodOfFunction(element.getMethodName())) : functionName(outer);
+        String path = className.substring(GENERATED_PREFIX.length(), lastDot + 1).replace(".", "::") + function;
         // A lambda frame is named just `lambda`, as the other three hosts name it:
         // the enclosing function is the frame below it, so repeating it here would
         // diverge from the text they all emit.
@@ -197,6 +199,15 @@ public final class PureStack
             return table;
         }
         return table;
+    }
+
+    /** What the translator adds to a function's method for a shape of call: `_m_one`, `UpdatingInPlace`. */
+    private static final java.util.regex.Pattern METHOD_VARIANT = java.util.regex.Pattern.compile("(UpdatingInPlace)?((_[A-Za-z0-9]+)+_one)?$");
+
+    /** The method a function is by itself: {@code foldUpdatingInPlace_m_one} is {@code fold}. */
+    private static String methodOfFunction(String methodName)
+    {
+        return METHOD_VARIANT.matcher(methodName).replaceFirst("");
     }
 
     /**

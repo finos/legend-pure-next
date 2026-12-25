@@ -16,7 +16,7 @@ package org.finos.legend.pure.platform.java.runtime;
 
 import org.eclipse.collections.impl.list.mutable.FastList;
 import org.finos.legend.pure.m3.platform.pure.functions.collection.ListImpl;
-import org.finos.legend.pure.platform.java.compiler.module.pdbModule.LazyObject;
+import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject;
 
 import java.math.BigDecimal;
 import java.time.temporal.Temporal;
@@ -479,7 +479,7 @@ public final class Variant
         }
         if (value instanceof List || isPureList(value))
         {
-            return make("ARRAY", elementsOf(value instanceof List ? value : ((LazyObject) value).__values("values")), false);
+            return make("ARRAY", elementsOf(value instanceof List ? value : ((PureObject) value).__values("values")), false);
         }
         if (value instanceof Map)
         {
@@ -510,7 +510,7 @@ public final class Variant
 
     private static boolean isPureList(Object value)
     {
-        return value instanceof LazyObject && ((LazyObject) value)._purePath().equals(LIST);
+        return value instanceof PureObject && ((PureObject) value)._purePath().equals(LIST);
     }
 
     private static List<Object> elementsOf(Object values)
@@ -555,18 +555,18 @@ public final class Variant
         return v == null ? null : convert.apply(v);
     }
 
-    public static List toMany(Variant v, Function convert)
+    public static org.eclipse.collections.api.list.MutableList toMany(Variant v, Function convert)
     {
         List<Object> out = FastList.newList();
         if (v == null)
         {
-            return out;
+            return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(out);
         }
         if (!"ARRAY".equals(v.type))
         {
             throw new RuntimeException("Expect variant that contains an 'ARRAY', but got '" + v.type + "'");
         }
-        return converted((List<?>) v.value, convert);
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(converted((List<?>) v.value, convert));
     }
 
     /** Each element converted, the ones converting to nothing (a null) left out. */

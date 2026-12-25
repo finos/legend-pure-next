@@ -386,7 +386,7 @@ public final class PureRuntime
 
     private static List<Object> values(Object result, String property)
     {
-        return Lists.mutable.withAll(((LazyObject) result).__values(property));
+        return Lists.mutable.withAll(((org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject) result).__values(property));
     }
 
     // The overload that takes the LANGUAGES' compiler passes. The CompilerContext overload compiles the

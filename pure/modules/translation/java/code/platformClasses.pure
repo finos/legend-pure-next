@@ -68,7 +68,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    let classes  = $types->filter(e | $e->instanceOf(Class) && !$e->instanceOf(Enumeration))->cast(@Class<Any>);
    let enums    = $types->filter(e | $e->instanceOf(Enumeration))->cast(@Enumeration<Any>);
    $classes->map(c | $c->platformFile($javaRoot, $conv->platformInterface($c, $javaRoot)))
-      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::serialization::classToStringWithPositions()))
+      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()))
       ->concatenate($enums->map(e | $e->platformFile($javaRoot, $e->platformEnum($javaRoot, $conv))))
       ->joinStrings('\n')
       ->platform::extensions::language::java::translation::withPositionTable();
@@ -100,9 +100,11 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
                     runtimePkg = platform::extensions::language::java::translation::defaultRuntimePackage($pkg));
    let classes = $packagePath->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElements()
       ->filter(e | $e->instanceOf(Class) && !$e->instanceOf(Enumeration))->cast(@Class<Any>);
-   '//// FILE ' + $factoryName->replace('.', '/') + '.java\n'
-      + $classes->platform::extensions::language::java::translation::platform::platformTypeFactory($javaRoot, $conv, $factoryName)
-           ->platform::extensions::language::java::serialization::classToStringWithPositions();
+   $conv->lazyImplementationFiles($classes, $javaRoot)
+      ->concatenate('//// FILE ' + $factoryName->replace('.', '/') + '.java\n'
+         + $classes->platform::extensions::language::java::translation::platform::platformTypeFactory($javaRoot, $conv, $factoryName)
+              ->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions())
+      ->joinStrings('\n');
 }
 
 // The two support packages, separately — see translatePackagesToJavaForHost.
@@ -118,11 +120,12 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
    let enums    = $types->filter(e | $e->instanceOf(Enumeration))->cast(@Enumeration<Any>);
    let factory  = javaClass(['public', 'final'], $javaRoot + '.PdbTypes');
    $classes->map(c | $c->platformFile($javaRoot, $conv->platformInterface($c, $javaRoot)))
-      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::serialization::classToStringWithPositions()))
+      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()))
+      ->concatenate($conv->lazyImplementationFiles($classes, $javaRoot))
       ->concatenate($enums->map(e | $e->platformFile($javaRoot, $e->platformEnum($javaRoot, $conv))))
       ->concatenate($classes->filter(c | $c == platform::pure::metamodel::function::LambdaFunction)
-                       ->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Value')->replace('.', '/') + '.java\n' + $conv->platformDelegate($c, $javaRoot)->platform::extensions::language::java::serialization::classToStringWithPositions()))
-      ->concatenate('//// FILE ' + ($javaRoot + '.PdbTypes')->replace('.', '/') + '.java\n' + $classes->platform::extensions::language::java::translation::platform::platformTypeFactory($javaRoot, $conv)->platform::extensions::language::java::serialization::classToStringWithPositions())
+                       ->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Value')->replace('.', '/') + '.java\n' + $conv->platformDelegate($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()))
+      ->concatenate('//// FILE ' + ($javaRoot + '.PdbTypes')->replace('.', '/') + '.java\n' + $classes->platform::extensions::language::java::translation::platform::platformTypeFactory($javaRoot, $conv)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions())
       ->joinStrings('\n')
       ->platform::extensions::language::java::translation::withPositionTable();
 }
@@ -130,7 +133,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // A generated type's source, preceded by its `//// FILE <path>` line.
 function platform::extensions::language::java::translation::platform::platformFile(element: platform::pure::metamodel::PackageableElement[1], javaRoot: String[1], type: platform::extensions::language::java::metamodel::Class[1]): String[1]
 {
-   '//// FILE ' + $element->platformTypeName($javaRoot)->replace('.', '/') + '.java\n' + $type->platform::extensions::language::java::serialization::classToStringWithPositions();
+   '//// FILE ' + $element->platformTypeName($javaRoot)->replace('.', '/') + '.java\n' + $type->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions();
 }
 
 // The Java package root of the platform's types.
@@ -182,9 +185,14 @@ function platform::extensions::language::java::translation::platform::platformVa
                |if ($path->isNotEmpty() && !$raw->isTopType() && !$raw->isOpaqueHostType()
                    && ($raw->toOne()->instanceOf(Class) || $raw->toOne()->instanceOf(Enumeration)), | javaClass($raw->toOne()->cast(@platform::pure::metamodel::PackageableElement)->platformTypeName($javaRoot)),
                                        | javaObject())))))))));
-   if ($m->holdsManyValues() || !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity),
-      | javaParameterizedType(javaClass('java.util.List'), [$one]),
-      | $one);
+   // [1] IS A VALUE, NEVER NULL: an Integer, Float or Boolean of exactly one is the Java primitive.
+   let exactlyOne = $m->platform::extensions::language::java::translation::holdsExactlyOne();
+   if ($m->holdsSeveralValues() || !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity),
+      | platform::extensions::language::java::translation::javaIterable($one),
+   |if ($exactlyOne && $raw == [Integer], | javaLong(),
+   |if ($exactlyOne && $raw == [Float],   | javaDouble(),
+   |if ($exactlyOne && $raw == [Boolean], | javaBoolean(),
+                                          | $one))));
 }
 
 // A Pure class whose instances are HOST objects rather than translated values. An AntlrContext is a
@@ -239,10 +247,16 @@ function platform::extensions::language::java::translation::platform::platformIn
    // Setters and _copy() for every property of the class, inherited ones
    // included, returning this interface: `copy`/`new` chains then type on any
    // subtype, and each implementation overrides them covariantly.
-   let withQps = $conv->platform::extensions::language::java::translation::platformQualifiedPropertyMethods($cls, $javaRoot, false)->fold({m, i | $i->addMethod($m)}, $getters);
-   $cls->allPlatformProperties()->fold({p, i |
-      $i->addMethod(javaMethod([], $self, '_' + $p.name->toOne(), [j_parameter(javaObject(), 'value')]))
-        ->addMethod(javaMethod([], $self, '_' + $p.name->toOne() + '_add', [j_parameter(javaObject(), 'value')]))
+   let withQps = $conv->platform::extensions::language::java::translation::platformQualifiedPropertyMethods($cls, $javaRoot, false, false)->fold({m, i | $i->addMethod($m)}, $getters);
+   $cls->allPlatformProperties()->filter(p | $cls == Any || !$p.name->toOne()->isHeldByTheBaseClass())->fold({p, i |
+      // (Any's three properties are set through Any's own setters, which return Any: one declaration, not one
+      // for each class.)
+      // A property of exactly one, of a type Java names, also takes that type: `_x(long)`, `_name(String)`, chosen
+      // by javac for an argument typed so.
+      let type = $p.genericType->platformValueType($p.multiplicity, $javaRoot);
+      let own  = if ($p->hasTypedField($type), | $i->addMethod(javaMethod([], $self, '_' + $p.name->toOne(), [j_parameter($type, 'value')])), | $i);
+      // ... and that type only: no `_x(Object)` next to it.
+      if ($p->hasTypedField($type), | $own, | $own->addMethod(javaMethod([], $self, '_' + $p.name->toOne(), [j_parameter(javaObject(), 'value')])));
    }, $withQps->addMethod(javaMethod([], $self, '_copy', []))
               ->withFinishDeclaration($cls, $self));
 }
@@ -332,33 +346,107 @@ function platform::extensions::language::java::translation::platform::generaliza
 // property as a List. `_p(v)` sets a property and `_p_add(v)` appends to it,
 // both returning the object for chaining (`new XImpl()._a(1)._b(2)`), and
 // `_copy()` makes a shallow copy that keeps a PDB backing.
+// The class `^X(...)` builds: an object holding its own values (the platform runtime's BuiltObject).
 function platform::extensions::language::java::translation::platform::platformImplementation(conv: platform::extensions::language::java::translation::Conventions[1], cls: Class<Any>[1], javaRoot: String[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   $conv->platform::extensions::language::java::translation::platform::platformImplementationOf($cls, $javaRoot, false);
+}
+
+// `<Class>Lazy`, the class a PDB reader makes (the platform runtime's LazyObject): the same members, over a node it
+// decodes. Generated next to the factory that names it (platformTypeFactory), on a host whose built objects are
+// another class (hasPropertyFields).
+function platform::extensions::language::java::translation::platform::platformLazyImplementation(conv: platform::extensions::language::java::translation::Conventions[1], cls: Class<Any>[1], javaRoot: String[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   $conv->platform::extensions::language::java::translation::platform::platformImplementationOf($cls, $javaRoot, true);
+}
+
+function platform::extensions::language::java::translation::platform::implementationName(cls: Class<Any>[1], javaRoot: String[1], lazy: Boolean[1]): String[1]
+{
+   $cls->platformTypeName($javaRoot) + if ($lazy, | 'Lazy', | 'Impl');
+}
+
+function <<access.private>> platform::extensions::language::java::translation::platform::platformImplementationOf(conv: platform::extensions::language::java::translation::Conventions[1], cls: Class<Any>[1], javaRoot: String[1], lazy: Boolean[1]): platform::extensions::language::java::metamodel::Class[1]
 {
    // A Pure Pair is a Map.Entry in translated code (pairCoder): ^Pair(...) builds
    // a PairImpl, which is one too, so both fit a Pair-typed property.
+   let fields = $conv->platform::extensions::language::java::translation::platform::hasPropertyFields();
+   let implName = $cls->implementationName($javaRoot, $lazy);
    let entry = if ($cls == platform::pure::functions::collection::Pair, | [javaClass('java.util.Map.Entry')], | []->cast(@platform::extensions::language::java::metamodel::Type));
    let base = $entry->fold({e, c | $c->implements($e)},
-                 javaClass(['public', 'final'], $cls->platformTypeName($javaRoot) + 'Impl')
-                 ->jextends(javaClass($conv->platform::extensions::language::java::translation::pdbClass('LazyObject')))
+                 javaClass(['public', 'final'], $implName)
+                 ->jextends(javaClass($conv->platform::extensions::language::java::translation::pdbClass(if ($fields && !$lazy, | 'BuiltObject', | 'LazyObject'))))
                  ->implements(javaClass($cls->platformTypeName($javaRoot))))
                  ->javaDoc('PDB-backed implementation of Pure class ' + $cls->elementToPath() + '. Generated.')
                  ->addMethod(javaMethod(['public'], javaString(), '_purePath', [], j_return(j_string($cls->elementToPath()))))
                  ->withMapEntry($cls);
-   $cls->allPlatformProperties()->fold({p, c |
+   let pointer = $cls->elementToPath()->startsWith('platform::pure::metamodel::pointer::');
+   $cls->allPlatformProperties()->filter(p | !$fields || $pointer || !$p.name->toOne()->isHeldByTheBaseClass())->fold({p, c |
       let type = $p.genericType->platformValueType($p.multiplicity, $javaRoot);
       let raw  = $p.genericType->rawType();
       let name = $p.name->toOne();
-      let implType = javaClass($cls->platformTypeName($javaRoot) + 'Impl');
+      let implType = javaClass($implName);
       let self = j_this($implType);
       let value = j_variable(javaObject(), 'v');
-      let body = if ($type->typeToString()->startsWith('java.util.List'), | j_return($self->j_invoke('many', [j_string($name)], $type)),
+      let many  = $type->platform::extensions::language::java::translation::isCollectionType();
+      // With fields (propertyField), a read is the field first, the read by name (decoding, default) only when the
+      // field holds nothing: LazyObject.one(field, name) / many(field, name).
+      let prim  = $type->platform::extensions::language::java::metamodel::isJavaPrimitive();
+      let typed = $p->hasTypedField($type);
+      let field = if ($fields, | $self->j_field($name->propertyFieldName(), if ($many, | javaList(javaObject()), | if ($typed, | $type, | javaObject()))), | []);
+      // A PRIMITIVE FIELD (an Integer, Float or Boolean of exactly one) holds the value itself, unboxed; whether it
+      // holds one yet is its flag (an object read from a PDB decodes it at its first read).
+      let flag  = $self->j_field($name->propertyHeldName(), javaBoolean());
+      // ... which only an object that may not hold it yet has: one read from a PDB, or a property with a default.
+      let flagged = $prim && ($lazy || $p->hasDefaultValue());
+      // A BUILT object's property of exactly one that has no default value IS its field: the value is there from
+      // construction, nothing is decoded and nothing is computed. (One read from a PDB decodes it at its first read;
+      // one with a default computes it when read.)
+      let plain = $fields && !$lazy && $typed && !$p->hasDefaultValue();
+      let body = if ($plain,
+                    | [j_return($field->toOne())],
+                 |if ($fields && $flagged,
+                    | [j_if(j_not($flag), j_return($self->j_invoke('one', [j_string($name)], javaObject())->j_castWithoutChecks($type))),
+                       j_return($field->toOne())],
+                 // A TYPED FIELD (any other property of exactly one): the value itself; null until it holds one.
+                 |if ($fields && $typed,
+                    | [j_if(j_ne($field->toOne(), j_null()), j_return($field->toOne())),
+                       j_return($self->j_invoke('one', [j_string($name)], javaObject())->j_castWithoutChecks($type))],
+                 |if ($many, | j_return($self->j_invoke('many', $field->concatenate(j_string($name)), $type)),
                  |if ($raw->isNotEmpty() && $raw->toOne()->instanceOf(Enumeration) && $type != javaObject(),
                     // Read from a PDB an enum value is its name; set at run time, the constant.
-                    | [j_declare(javaObject(), 'v', $self->j_invoke('one', [j_string($name)], javaObject())),
+                    | [j_declare(javaObject(), 'v', $self->j_invoke('one', $field->concatenate(j_string($name)), javaObject())),
                        j_return(j_conditional(j_or(j_eq($value, j_null()), j_instanceof($value, $type)),
                                               $value->j_castWithoutChecks($type),
                                               j_invoke($type, 'valueOf', [$value->j_castWithoutChecks(javaString())], $type)))],
-                    | j_return($self->j_invoke('one', [j_string($name)], javaObject())->j_castWithoutChecks($type))));
+                    | j_return($self->j_invoke('one', $field->concatenate(j_string($name)), javaObject())->j_castWithoutChecks($type)))))));
+      let setByName = j_expressionStatement($self->j_invoke('set', [j_string($name), j_variable(javaObject(), 'value')], javaVoid()));
+      // One plain value for a to-one property is stored in the field as it is. Not the classifier: `set` checks it.
+      let setter = if ($fields && $prim,
+                      | j_if($self->j_invoke('storesInField', [j_string($name), j_variable(javaObject(), 'value')], javaBoolean()),
+                             j_block([j_expressionStatement(j_assign($field->toOne(), j_variable(javaObject(), 'value')->j_castWithoutChecks($type))),
+                                      j_expressionStatement(j_assign($flag, j_true()))]),
+                             $setByName),
+                   |if ($fields && $typed,
+                      | j_if($self->j_invoke('storesInField', [j_string($name), j_variable(javaObject(), 'value')], javaBoolean()),
+                             j_expressionStatement(j_assign($field->toOne(), j_variable(javaObject(), 'value')->j_castWithoutChecks($type))),
+                             $setByName),
+                   |if ($fields && !$many && $name != 'classifierGenericType',
+                      | j_if($self->j_invoke('storesInField', [j_string($name), j_variable(javaObject(), 'value')], javaBoolean()),
+                             j_expressionStatement(j_assign($field->toOne(), j_variable(javaObject(), 'value'))),
+                             $setByName),
+                      | $setByName)));
+      // `_x(long value)`: the value straight into its field, nothing boxed and nothing looked at.
+      let typedValue  = j_variable($type, 'value');
+      let typedSetter = if (!$typed, | [],
+                        |if ($fields,
+                           | javaMethod(['public'], $implType, '_' + $name, [j_parameter($type, 'value')],
+                                // (A built object holds such a property in its field and nowhere else.)
+                                if ($lazy, | j_expressionStatement($self->j_invoke('__heldInField', [j_string($name)], javaVoid())), | [])
+                                   ->concatenate(j_expressionStatement(j_assign($field->toOne(), $typedValue)))
+                                   ->concatenate(if ($flagged, | j_expressionStatement(j_assign($flag, j_true())), | []))
+                                   ->concatenate(j_return($self))),
+                           | javaMethod(['public'], $implType, '_' + $name, [j_parameter($type, 'value')],
+                                [j_expressionStatement($self->j_invoke('set', [j_string($name), $typedValue], javaVoid())), j_return($self)])));
       // A pointer stands in for an element it has not been resolved to, so a
       // read of a slot it only inherits is a caller that skipped resolution:
       // guard it here, in the 28 pointer impls, rather than in LazyObject's
@@ -367,17 +455,171 @@ function platform::extensions::language::java::translation::platform::platformIm
       let guarded = if ($cls->elementToPath()->startsWith('platform::pure::metamodel::pointer::'),
                        | j_expressionStatement($self->j_invoke('checkPointerAccess', [j_string($name)], javaVoid()))->concatenate($body),
                        | $body);
-      $c->addMethod(javaMethod(['public'], $type, $name->getterName(), [], $guarded))
-        ->addMethod(javaMethod(['public'], $implType, '_' + $name, [j_parameter(javaObject(), 'value')],
-             [j_expressionStatement($self->j_invoke('set', [j_string($name), j_variable(javaObject(), 'value')], javaVoid())), j_return($self)]))
-        ->addMethod(javaMethod(['public'], $implType, '_' + $name + '_add', [j_parameter(javaObject(), 'value')],
-             [j_expressionStatement($self->j_invoke('add', [j_string($name), j_variable(javaObject(), 'value')], javaVoid())), j_return($self)]));
-   }, $conv->platform::extensions::language::java::translation::platformQualifiedPropertyMethods($cls, $javaRoot, true)->fold({m, c | $c->addMethod($m)},
-         $base->addMethod(javaMethod(['public'], javaClass($cls->platformTypeName($javaRoot) + 'Impl'), '_copy', [],
-            j_return(j_this(javaClass($cls->platformTypeName($javaRoot) + 'Impl'))->j_invoke('copyInto', [j_new(javaClass($cls->platformTypeName($javaRoot) + 'Impl'), [])], javaClass($cls->platformTypeName($javaRoot) + 'Impl')))))))
-      ->withAssociationFinish($cls, $javaRoot, $conv)
+      let withGetter = $typedSetter->fold({m, k | $k->addMethod($m)}, $c->addMethod(javaMethod(['public'], $type, $name->getterName(), [], $guarded)));
+      if ($typed,
+         | $withGetter,
+         | $withGetter->addMethod(javaMethod(['public'], $implType, '_' + $name, [j_parameter(javaObject(), 'value')], [$setter, j_return($self)])));
+   }, $conv->platform::extensions::language::java::translation::platformQualifiedPropertyMethods($cls, $javaRoot, true, $lazy)->fold({m, c | $c->addMethod($m)},
+         $base->addMethod(javaMethod(['public'], javaClass($implName), '_copy', [],
+            j_return(j_this(javaClass($implName))->j_invoke('copyInto', [j_new(javaClass($implName), [])], javaClass($implName)))))))
+      ->withAssociationFinish($cls, $javaRoot, $conv, javaClass($implName))
       ->platform::extensions::language::java::translation::platform::withKeyEquality($cls, $conv)
-      ->withPureToString($cls);
+      ->withPureToString($cls)
+      ->withPropertyFields($cls, $javaRoot, $fields, javaClass($implName), javaClass($conv->platform::extensions::language::java::translation::pdbClass('BuiltObject')), $lazy)
+      ->withConstructors($cls, $javaRoot, $fields && !$lazy, javaClass($implName));
+}
+
+// The REQUIRED properties of a class: exactly one value, of a type Java names, no default value — what an object
+// has from the moment it is built. They are the parameters of the built class's constructor, in this order
+// (`new PointImpl(x, y)`); every other property (optional, many-valued, with a default) is set after it, if at all.
+function platform::extensions::language::java::translation::platform::requiredConstructorProperties(cls: Class<Any>[1], javaRoot: String[1]): AbstractProperty<Any>[*]
+{
+   $cls->allPlatformProperties()
+      ->filter(p | !$p.name->toOne()->isHeldByTheBaseClass())
+      ->filter(p | $p->hasTypedField($p.genericType->platformValueType($p.multiplicity, $javaRoot)) && !$p->hasDefaultValue());
+}
+
+// True on a host whose built objects have that constructor (see hasPropertyFields).
+function platform::extensions::language::java::translation::platform::buildsThroughConstructor(conv: platform::extensions::language::java::translation::Conventions[1]): Boolean[1]
+{
+   $conv->platform::extensions::language::java::translation::platform::hasPropertyFields();
+}
+
+// `X()` and `X(<required properties>)` on a built class with required properties: the second stores each value in
+// its field, and that is all it does.
+function <<access.private>> platform::extensions::language::java::translation::platform::withConstructors(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], built: Boolean[1], implType: platform::extensions::language::java::metamodel::Class[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   let required = if ($built, | $cls->requiredConstructorProperties($javaRoot), | []);
+   if ($required->isEmpty(),
+      | $impl,
+      | let self   = j_this($implType);
+        let types  = $required->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot));
+        let names  = $required->map(p | $p.name->toOne());
+        let params = range($required->size())->map(i | j_parameter($types->at($i), $names->at($i)->safeJavaName()));
+        let stores = range($required->size())->map(i |
+                        j_expressionStatement(j_assign($self->j_field($names->at($i)->propertyFieldName(), $types->at($i)), j_variable($types->at($i), $names->at($i)->safeJavaName()))));
+        $impl->addConstructor(javaConstructor(['public'], [], j_block([]->cast(@platform::extensions::language::java::metamodel::Code))))
+             ->addConstructor(javaConstructor(['public'], $params, j_block($stores))););
+}
+
+// True when the host's LazyObject holds a property in a field of the generated class (the Java platform's: see
+// "WHERE A PROPERTY IS HELD" there). Another host (Truffle, which has its own LazyObject) keeps reads by name.
+function <<access.private>> platform::extensions::language::java::translation::platform::hasPropertyFields(conv: platform::extensions::language::java::translation::Conventions[1]): Boolean[1]
+{
+   $conv.pdbPackage == platform::extensions::language::java::translation::defaultPdbPackage(platform::extensions::language::java::translation::defaultPlatformPackage());
+}
+
+// The field of a property. `__f_` keeps it out of the way of anything a qualified property's body names.
+function <<access.private>> platform::extensions::language::java::translation::platform::propertyFieldName(propertyName: String[1]): String[1]
+{
+   // The property's own name (made a Java identifier as its getter's is): `x`, read as `this.x`.
+   $propertyName->getterName();
+}
+
+// True for a property whose field has its own Java type: exactly one value, of a type Java names (a primitive, a
+// String, a class). Not an enumeration (read from a PDB its value is a name, set at run time the constant), not the
+// classifier (`set` checks it), not a type Java has no name for (a type parameter, Any: Object).
+function platform::extensions::language::java::translation::platform::hasTypedField(p: AbstractProperty<Any>[1], type: platform::extensions::language::java::metamodel::Type[1]): Boolean[1]
+{
+   $p.multiplicity->platform::extensions::language::java::translation::holdsExactlyOne()
+      && $type != javaObject()
+      && $p.name != 'classifierGenericType'
+      && !$p.genericType->rawType()->exists(t | $t->instanceOf(Enumeration));
+}
+
+// True for Any's properties, which every generated class has: the platform runtime's LazyObject holds them.
+function platform::extensions::language::java::translation::platform::isHeldByTheBaseClass(propertyName: String[1]): Boolean[1]
+{
+   ['elementOverride', 'classifierGenericType', 'sourceInformation']->contains($propertyName);
+}
+
+// True for a property declared with a default value (`p: String[1] = 'a'`): computed when an unset one is read.
+function <<access.private>> platform::extensions::language::java::translation::platform::hasDefaultValue(p: AbstractProperty<Any>[1]): Boolean[1]
+{
+   $p->instanceOf(platform::pure::metamodel::function::property::Property)
+      && $p->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|*>).defaultValue->isNotEmpty();
+}
+
+// The flag of a primitive field: whether it holds a value yet.
+function <<access.private>> platform::extensions::language::java::translation::platform::propertyHeldName(propertyName: String[1]): String[1]
+{
+   '__h_' + $propertyName->getterName();
+}
+
+// One field for each property, and the four methods through which LazyObject reads and writes them by NAME
+// (__heldField, __holdField, __heldFieldNames, __copyFieldsInto): reflection, decoding, defaults and copies then work on
+// the same fields the getters read. A to-many property's field is its list; a to-one property's, the value itself
+// (LazyObject.NONE for "holds the empty collection").
+function <<access.private>> platform::extensions::language::java::translation::platform::withPropertyFields(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], fields: Boolean[1], implType: platform::extensions::language::java::metamodel::Class[1], base: platform::extensions::language::java::metamodel::Class[1], lazy: Boolean[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   if (!$fields, | $impl, | $impl->withPropertyFields($cls, $javaRoot, $implType, $base, $lazy));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::platform::withPropertyFields(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], implType: platform::extensions::language::java::metamodel::Class[1], base: platform::extensions::language::java::metamodel::Class[1], ofPdb: Boolean[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   let self     = j_this($implType);
+   let lazy     = $impl.superType->toOne()->cast(@platform::extensions::language::java::metamodel::Class);
+   let listType = javaList(javaObject());
+   let props    = $cls->allPlatformProperties();
+   let names    = $props->map(p | $p.name->toOne());
+   let manys    = $props->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot)->platform::extensions::language::java::translation::isCollectionType());
+   // Not the three properties every object has (Any's): their fields are the base class's, declared once.
+   let slots    = range($props->size())->filter(i | !$names->at($i)->isHeldByTheBaseClass());
+   let types    = $props->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot));
+   let prims    = $types->map(t | $t->platform::extensions::language::java::metamodel::isJavaPrimitive());
+   let typeds   = range($props->size())->map(i | $props->at($i)->hasTypedField($types->at($i)));
+   let type     = {i: Integer[1] | if ($manys->at($i), | $listType, | if ($typeds->at($i), | $types->at($i), | javaObject()))};
+   let field    = {i: Integer[1] | $self->j_field($names->at($i)->propertyFieldName(), $type->eval($i))};
+   let flag     = {i: Integer[1] | $self->j_field($names->at($i)->propertyHeldName(), javaBoolean())};
+   // A primitive field has a flag only where it may not hold its value yet (see the getters).
+   let flaggeds = range($props->size())->map(i | $prims->at($i) && ($ofPdb || $props->at($i)->hasDefaultValue()));
+   let one      = j_variable(javaObject(), 'one');
+   let property = j_parameter(javaString(), 'property');
+   let held     = j_parameter($listType, 'held');
+   let collect  = j_parameter(javaClass('java.util.Collection'), 'names');
+   let target   = j_parameter($base, 'target');
+   let copy     = j_variable($implType, 'copy');
+   let heldCases = $slots->map(i | pair(j_string($names->at($i)),
+                      j_return(if ($manys->at($i), | $field->eval($i),
+                               |if ($flaggeds->at($i), | j_invoke($lazy, 'heldPrimitive', [$flag->eval($i), $field->eval($i)], $listType),
+                                                    | j_invoke($lazy, 'heldOne', [$field->eval($i)], $listType))))));
+   let holdCases = $slots->map(i | pair(j_string($names->at($i)),
+                      if ($prims->at($i),
+                         // Exactly one value fits the field; anything else is not held in it.
+                         | j_block([j_declare($one, j_invoke($lazy, 'asOneValue', [$held], javaObject())),
+                                    j_if(j_eq($one, j_null()), j_return(j_false())),
+                                    j_expressionStatement(j_assign($field->eval($i), $one->j_castWithoutChecks($type->eval($i))))]
+                                    ->concatenate(if ($flaggeds->at($i), | j_expressionStatement(j_assign($flag->eval($i), j_true())), | []))
+                                    ->concatenate(j_return(j_true()))),
+                      |if ($typeds->at($i),
+                         | j_block([j_declare($one, j_invoke($lazy, 'asOneValue', [$held], javaObject())),
+                                    j_if(j_eq($one, j_null()), j_return(j_false())),
+                                    j_expressionStatement(j_assign($field->eval($i), $one->j_castWithoutChecks($type->eval($i)))),
+                                    j_return(j_true())]),
+                         | j_block([j_expressionStatement(j_assign($field->eval($i), if ($manys->at($i), | $held, | j_invoke($lazy, 'asOne', [$held], javaObject())))),
+                                    j_return(j_ne($field->eval($i), j_null()))])))));
+   let withFields = $slots->fold({i, c | $c->addField(javaField(['private'], $type->eval($i), $names->at($i)->propertyFieldName()))}, $impl);
+   $slots->filter(i | $flaggeds->at($i))->fold({i, c | $c->addField(javaField(['private'], javaBoolean(), $names->at($i)->propertyHeldName()))}, $withFields)
+      ->addMethod(javaMethod(['protected'], $listType, '__heldField', [$property],
+           [j_switch($property, $heldCases, j_return(j_null()))]))
+      ->addMethod(javaMethod(['protected'], javaBoolean(), '__holdField', [$property, $held],
+           [j_switch($property, $holdCases, j_return(j_false()))]))
+      ->addMethod(javaMethod(['protected'], javaVoid(), '__heldFieldNames', [$collect],
+           $slots->map(i | let add = j_expressionStatement($collect->j_invoke('add', [j_string($names->at($i))], javaBoolean()));
+                           if ($flaggeds->at($i), | j_if($flag->eval($i), $add),
+                           |if ($prims->at($i),   | $add,
+                                                  | j_if(j_ne($field->eval($i), j_null()), $add)));)))
+      ->addMethod(javaMethod(['protected'], javaVoid(), '__copyFieldsInto', [$target],
+           j_declare($copy, $target->j_castWithoutChecks($implType))
+              ->concatenate($slots->map(i |
+                 let to = $copy->j_field($names->at($i)->propertyFieldName(), $type->eval($i));
+                 if ($manys->at($i),
+                    | [j_expressionStatement(j_assign($field->eval($i), j_invoke($lazy, 'readOnly', [$field->eval($i)], $listType))),
+                       j_expressionStatement(j_assign($to, $field->eval($i)))],
+                 |if ($flaggeds->at($i),
+                    | [j_expressionStatement(j_assign($to, $field->eval($i))),
+                       j_expressionStatement(j_assign($copy->j_field($names->at($i)->propertyHeldName(), javaBoolean()), $flag->eval($i)))],
+                    | j_expressionStatement(j_assign($to, $field->eval($i)))));))));
 }
 
 // `<Class>Value`: the interface of `cls` answered by ANOTHER object, the one `_ast()` gives. Every method of the
@@ -407,19 +649,19 @@ function platform::extensions::language::java::translation::platform::platformDe
 // every association value must have been instantiated within the enclosing
 // new/copy expression, then each value's reverse end is set to this object
 // (see the platform runtime's PureNew). Classes without associations get none.
-function platform::extensions::language::java::translation::platform::withAssociationFinish(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], conv: platform::extensions::language::java::translation::Conventions[1]): platform::extensions::language::java::metamodel::Class[1]
+function platform::extensions::language::java::translation::platform::withAssociationFinish(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], conv: platform::extensions::language::java::translation::Conventions[1], implType: platform::extensions::language::java::metamodel::Class[1]): platform::extensions::language::java::metamodel::Class[1]
 {
    let props = $cls->generalizationClosure()->map(c | $c.propertiesFromAssociations)->removeDuplicatesBy(p | $p.name->toOne());
    if ($props->isEmpty(),
       | $impl,
       | let newType = $conv->platform::extensions::language::java::translation::pdbClass('PureNew');
-        let self    = j_this(javaClass($cls->platformTypeName($javaRoot) + 'Impl'));
+        let self    = j_this($implType);
         let valuesOf = {name: String[1] | $self->j_invoke('__values', [j_string($name)], javaList())};
         let checks  = $props->map(p | j_expressionStatement(j_invoke(javaClass($newType), 'checkFresh', [$valuesOf->eval($p.name->toOne()), j_string($p.name->toOne()), j_string($cls->elementToPath())], javaVoid())));
         let links   = $props->map(p |
            $p.owner->cast(@platform::pure::metamodel::relationship::Association).properties->filter(q | $q.name != $p.name)
-              ->map(r | j_expressionStatement(j_invoke(javaClass($newType), 'link', [$valuesOf->eval($p.name->toOne()), j_string($r.name->toOne()), if ($r.multiplicity->holdsManyValues(), | j_true(), | j_false()), $self], javaVoid()))));
-        $impl->addMethod(javaMethod(['public'], javaClass($cls->platformTypeName($javaRoot) + 'Impl'), '_pureFinish', [],
+              ->map(r | j_expressionStatement(j_invoke(javaClass($newType), 'link', [$valuesOf->eval($p.name->toOne()), j_string($r.name->toOne()), if ($r.multiplicity->holdsSeveralValues(), | j_true(), | j_false()), $self], javaVoid()))));
+        $impl->addMethod(javaMethod(['public'], $implType, '_pureFinish', [],
            $checks->concatenate($links)->concatenate(j_return($self))));
    );
 }
@@ -437,7 +679,9 @@ function platform::extensions::language::java::translation::platform::withKeyEqu
        ->map(p | $p.name->toOne());
    if ($keys->isEmpty(),
       | $impl,
-      | let lazy   = javaClass($conv->platform::extensions::language::java::translation::pdbClass('LazyObject'));
+      // Of the same Pure class: a built object and one read from a PDB are two Java classes of it.
+      | let split  = $conv->platform::extensions::language::java::translation::platform::hasPropertyFields();
+        let lazy   = javaClass($conv->platform::extensions::language::java::translation::pdbClass(if ($split, | 'PureObject', | 'LazyObject')));
         let self   = j_this($impl);
         let o      = j_variable(javaObject(), 'o');
         let other  = j_variable($lazy, 'other');
@@ -445,9 +689,15 @@ function platform::extensions::language::java::translation::platform::withKeyEqu
         let keyEqs = $keys->map(k | j_invoke($objects, 'equals', [$self->j_invoke('__values', [j_string($k)], javaList()), $other->j_invoke('__values', [j_string($k)], javaList())], javaBoolean()));
         $impl->addMethod(javaMethod(['public'], javaBoolean(), 'equals', [j_parameter(javaObject(), 'o')],
            [j_if(j_eq($self, $o), j_return(j_true())),
-            j_if(j_or(j_eq($o, j_null()), j_ne($o->j_invoke('getClass', [], javaClass('java.lang.Class')), $self->j_invoke('getClass', [], javaClass('java.lang.Class')))), j_return(j_false())),
-            j_declare($lazy, 'other', $o->j_castWithoutChecks($lazy)),
-            j_return($keyEqs->tail()->fold({e, a | j_and($a, $e)}, $keyEqs->at(0)))]))
+            if ($split,
+               | j_if(j_not(j_instanceof($o, $lazy)), j_return(j_false())),
+               | j_if(j_or(j_eq($o, j_null()), j_ne($o->j_invoke('getClass', [], javaClass('java.lang.Class')), $self->j_invoke('getClass', [], javaClass('java.lang.Class')))), j_return(j_false()))),
+            j_declare($lazy, 'other', $o->j_castWithoutChecks($lazy))]
+            ->concatenate(if ($split,
+               | j_if(j_not($other->j_invoke('_purePath', [], javaString())->j_invoke('equals', [$self->j_invoke('_purePath', [], javaString())], javaBoolean())), j_return(j_false())),
+               | []))
+            ->concatenate([
+            j_return($keyEqs->tail()->fold({e, a | j_and($a, $e)}, $keyEqs->at(0)))])))
              ->addMethod(javaMethod(['public'], javaInt(), 'hashCode', [],
            j_return(j_invoke($objects, 'hash', $keys->map(k | $self->j_invoke('__values', [j_string($k)], javaList())), javaInt()))));
    );
@@ -491,11 +741,20 @@ function platform::extensions::language::java::translation::platform::platformTy
    platform::extensions::language::java::translation::platform::platformTypeFactory($storable, $javaRoot, $conv, $javaRoot + '.PdbTypes');
 }
 
+// The `<Class>Lazy` file of each class a factory names; none on a host with one implementation of a class.
+function <<access.private>> platform::extensions::language::java::translation::platform::lazyImplementationFiles(conv: platform::extensions::language::java::translation::Conventions[1], classes: Class<Any>[*], javaRoot: String[1]): String[*]
+{
+   if (!$conv->platform::extensions::language::java::translation::platform::hasPropertyFields(),
+      | [],
+      | $classes->map(c | '//// FILE ' + $c->implementationName($javaRoot, true)->replace('.', '/') + '.java\n'
+                             + $conv->platformLazyImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()));
+}
+
 // A table -> implementation factory named `factoryName` over exactly `storable`: m3's PdbTypes,
 // or a language extension's (see generateExtensionTypeFactory).
 function platform::extensions::language::java::translation::platform::platformTypeFactory(storable: Class<Any>[*], javaRoot: String[1], conv: platform::extensions::language::java::translation::Conventions[1], factoryName: String[1]): platform::extensions::language::java::metamodel::Class[1]
 {
-   let cases = $storable->map(c | pair(j_string($c.name->toOne() + 'Def'), j_return(j_new(javaClass($c->platformTypeName($javaRoot) + 'Impl'), []))));
+   let cases = $storable->map(c | pair(j_string($c.name->toOne() + 'Def'), j_return(j_new(javaClass($c->implementationName($javaRoot, $conv->platform::extensions::language::java::translation::platform::hasPropertyFields())), []))));
    javaClass(['public', 'final'], $factoryName)
       ->javaDoc('FlatBuffer table name to generated implementation. Generated.')
       ->addMethod(javaMethod(['public', 'static'], javaClass($conv->platform::extensions::language::java::translation::pdbClass('LazyObject')), 'create', [j_parameter(javaString(), 'table')],
@@ -518,14 +777,14 @@ function platform::extensions::language::java::translation::platform::platformEn
    let immutableLists = j_field(javaClass('org.eclipse.collections.api.factory.Lists'), 'immutable',
                                 javaClass('org.eclipse.collections.api.factory.list.ImmutableListFactory'));
    let constants = $names->map(n | javaField(['public', 'static', 'final'], $type, $n->safeJavaName(), j_new($type, [j_string($n)])));
-   let values    = javaField(['private', 'static', 'final'], javaList($type), '$VALUES',
+   let values    = javaField(['private', 'static', 'final'], platform::extensions::language::java::translation::javaIterable($type), '$VALUES',
                              $immutableLists->j_invoke('with', $names->map(n | j_field($type, $n->safeJavaName(), $type)), javaClass('org.eclipse.collections.api.list.ImmutableList'))
-                                            ->j_invoke('castToList', [], javaList($type)));
+                                            ->j_castWithoutChecks(platform::extensions::language::java::translation::javaIterable($type)));
    javaClass(['public', 'final'], $e->platformTypeName($javaRoot))
       ->implements(javaClass($conv->platform::extensions::language::java::translation::pdbClass('PureEnumConstant')))
       ->addFields($constants->concatenate($values)->concatenate(javaField(['private', 'final'], javaString(), '$name')))
       ->addConstructor(javaConstructor(['private'], [javaParam(javaString(), '$name')], 'this.$name = $name;'))
-      ->addMethod(javaMethod(['public', 'static'], javaList($type), 'values', [], j_return(j_field($type, '$VALUES', javaList($type)))))
+      ->addMethod(javaMethod(['public', 'static'], platform::extensions::language::java::translation::javaIterable($type), 'values', [], j_return(j_field($type, '$VALUES', platform::extensions::language::java::translation::javaIterable($type)))))
       ->addMethod(javaMethod(['public', 'static'], $type, 'valueOf', [javaParam(javaString(), '$name')],
                              'for (' + $type->typeToString() + ' $v : $VALUES)\n{\n    if ($v.$name.equals($name))\n    {\n        return $v;\n    }\n}\n'
                              + 'throw new IllegalArgumentException("No value " + $name + " in ' + $e->elementToPath() + '");'))

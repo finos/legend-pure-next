@@ -103,11 +103,16 @@ _RELATION_PDBS = [
     "//pure/modules/functions/relation:build/relation-tests.pdb",
 ]
 
+# The layout handed to every translation that imports: each file with the package tree and the half of it it holds.
+_HALVES = {_CODE: "code", _TESTS: "tests", _ALL: "all"}
+
+_LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (package, function) in _TRANSLATED.items()])
+
 [pure_generate(
     name = "translate_" + out.removesuffix(".js").replace("/", "_"),
     out = "generated/" + out,
-    args = [package],
-    function = function,
+    args = [out, _LAYOUT],
+    function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
     pdbs = _EMIT_PDBS + (_RELATION_PDBS if out.startswith("extensions/functions/relation/") else []),
 ) for out, (package, function) in _TRANSLATED.items()]
 
@@ -199,7 +204,7 @@ _RUNTIME_SOURCES = glob(["src/**"]) + [
     "//pure/modules/translation/javascript/js:runtime_lib",
 ]
 
-# The parser bundles, which load-parser.js loads.
+# The parser bundle, which load-parser.js loads.
 [esbuild.esbuild(
     name = name,
     srcs = _RUNTIME_SOURCES,
@@ -216,7 +221,6 @@ _RUNTIME_SOURCES = glob(["src/**"]) + [
     env = {"NODE_PATH": "node/node_modules"},
 ) for name, entry, out, extra in [
     ("antlr_bundle", "antlr-entry.js", "antlr-bundle.js", ["--global-name=PureAntlr"]),
-    ("parser_mappings_bundle", "parser-mappings-entry.js", "parser-mappings-bundle.js", []),
 ]]
 
 # The JavaScript CLI, pure-js, run from the output tree with everything the runtime loads.
@@ -224,7 +228,6 @@ js_binary(
     name = "pure-js",
     data = _RUNTIME_SOURCES + [
         ":antlr_bundle",
-        ":parser_mappings_bundle",
     ],
     entry_point = "src/interfaces/cli/cli.js",
     node_options = ["--stack-size=4000"],
@@ -235,7 +238,6 @@ js_binary(
 # report among the test outputs at javascript/<area>/<name>.json.
 _TEST_DATA = _RUNTIME_SOURCES + [
     ":antlr_bundle",
-    ":parser_mappings_bundle",
     "//:shared",
     "//pure/extensions/diagram:test_data_in_bin",
     "//pure/extensions/pure/tds:test_data_in_bin",
@@ -319,7 +321,6 @@ copy_to_directory(
         ":antlr_bundle",
         ":generated",
         ":monaco",
-        ":parser_mappings_bundle",
         "//:shared",
         "//pure/extensions/diagram:build/diagram.pdb",
         "//pure/modules/functions/relation:build/relation.pdb",

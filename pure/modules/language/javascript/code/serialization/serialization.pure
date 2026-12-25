@@ -158,10 +158,12 @@ function platform::extensions::language::javascript::serialization::serializeSta
 {
    $stmt->match([
       i: ImportDeclaration[1]    | $i->serializeImport($indent),
+      e: ExportDeclaration[1]    | $e->serializeExport($indent),
       c: ClassDeclaration[1]     | $c->serializeClass($indent),
       f: FunctionDeclaration[1]  | $f->serializeFunction($indent),
       b: Block[1]                | $indent + $b->serializeBlock($indent),
       r: ReturnStatement[1]      | $indent + 'return' + if($r.expression->isEmpty(), | '', | ' ' + $r.expression->toOne()->serializeExpression()) + ';',
+      t: ThrowStatement[1]       | $indent + 'throw ' + $t.expression->serializeExpression() + ';',
       ifs: IfStatement[1]        | $ifs->serializeIf($indent),
       vs: VariableStatement[1]   | $vs->serializeVarStmt($indent),
       es: ExpressionStatement[1] | $indent + $es.expression->serializeExpression() + ';'
@@ -183,14 +185,23 @@ function platform::extensions::language::javascript::serialization::serializeImp
                      || $i.namedImports->isNotEmpty()
                      || $i.namespaceImport->isNotEmpty();
    let defaultPart = if($i.defaultImport->isEmpty(), | '', | $i.defaultImport->toOne());
-   let namedPart   = if($i.namedImports->isEmpty(),
-                        | '',
-                        | '{ ' + $i.namedImports->map(s | $s->serializeImportSpec())->joinStrings(', ') + ' }');
+   // a few names on the line, many one to a line
+   let namedPart   = if([pair(| $i.namedImports->isEmpty(),    | ''),
+                         pair(| $i.namedImports->size() <= 3,  | '{ ' + $i.namedImports->map(s | $s->serializeImportSpec())->joinStrings(', ') + ' }')],
+                        | '{\n' + $i.namedImports->map(s | $indent + '  ' + $s->serializeImportSpec())->joinStrings(',\n') + '\n' + $indent + '}');
    let nsPart      = if($i.namespaceImport->isEmpty(), | '', | '* as ' + $i.namespaceImport->toOne());
    let parts = [$defaultPart, $namedPart, $nsPart]->filter(p | $p != '');
    if($hasBindings,
       | $indent + 'import ' + $parts->joinStrings(', ') + ' from \'' + $i.moduleSpecifier + '\';',
       | $indent + 'import \'' + $i.moduleSpecifier + '\';');
+}
+
+// What a module gives, one name to a line.
+function platform::extensions::language::javascript::serialization::serializeExport(e: ExportDeclaration[1], indent: String[1]): String[1]
+{
+   $indent + 'export {\n'
+      + $e.exports->map(s | $indent + '  ' + $s.name + $s.exportedAs->map(a | ' as ' + $a)->joinStrings(''))->joinStrings(',\n')
+      + '\n' + $indent + '};';
 }
 
 // =============================================================================
@@ -340,8 +351,8 @@ function platform::extensions::language::javascript::serialization::serializeExp
       p:    PropertyAccessExpression[1]  | $p.expression->serializeExpression() + if($p.isOptional == true, | '?.', | '.') + $p.name,
       c:    CallExpression[1]            | $c.expression->serializeCallee() + if($c.isOptional == true, | '?.', | '') + '(' + $c.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
       n:    NewExpression[1]             | 'new ' + $n.expression->serializeExpression() + '(' + $n.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
-      b:    BinaryExpression[1]          | $b.left->serializeBinaryOperand() + ' ' + $b.operatorToken + ' ' + $b.right->serializeBinaryOperand(),
-      ce:   ConditionalExpression[1]     | $ce.condition->serializeExpression() + ' ? ' + $ce.whenTrue->serializeExpression() + ' : ' + $ce.whenFalse->serializeExpression(),
+      b:    BinaryExpression[1]          | $b.left->serializeBinaryOperand() + ' ' + $b.operatorToken + ' ' + if ($b.operatorToken == '=', | $b.right->serializeExpression(), | $b.right->serializeBinaryOperand()),
+      ce:   ConditionalExpression[1]     | $ce.condition->serializeConditionOperand() + ' ? ' + $ce.whenTrue->serializeExpression() + ' : ' + $ce.whenFalse->serializeExpression(),
       sp:   SpreadElement[1]             | '...' + $sp.expression->serializeExpression(),
       pre:  PrefixUnaryExpression[1]     | $pre.operator + $pre.operand->serializePrefixOperand(),
       post: PostfixUnaryExpression[1]    | $post.operand->serializeExpression() + $post.operator,
@@ -390,6 +401,16 @@ function platform::extensions::language::javascript::serialization::serializePre
    $e->match([
       b:    BinaryExpression[1]      | '(' + $b->serializeExpression() + ')',
       ce:   ConditionalExpression[1] | '(' + $ce->serializeExpression() + ')',
+      other: Expression[1]           | $other->serializeExpression()
+   ]);
+}
+
+// Condition of a conditional: a conditional or an arrow there would take the `?` that follows as its own.
+function platform::extensions::language::javascript::serialization::serializeConditionOperand(e: Expression[1]): String[1]
+{
+   $e->match([
+      ce:  ConditionalExpression[1]  | '(' + $ce->serializeExpression() + ')',
+      af:  ArrowFunction[1]          | '(' + $af->serializeExpression() + ')',
       other: Expression[1]           | $other->serializeExpression()
    ]);
 }

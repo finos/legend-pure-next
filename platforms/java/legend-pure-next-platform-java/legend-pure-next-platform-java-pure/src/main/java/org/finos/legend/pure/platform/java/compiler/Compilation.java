@@ -78,15 +78,15 @@ public final class Compilation
     }
 
     /** `findAllTypes()`: every type the loaded modules hold. */
-    public static List<Object> findAllTypes()
+    public static org.eclipse.collections.api.list.MutableList<Object> findAllTypes()
     {
-        return Metadata.runtime().allTypes();
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(Metadata.runtime().allTypes());
     }
 
     /** `findFunctionsByNameAndArity(name, arity)`: from the archives' function index. */
-    public static List<Object> findFunctionsByNameAndArity(Object name, Object arity)
+    public static org.eclipse.collections.api.list.MutableList<Object> findFunctionsByNameAndArity(Object name, Object arity)
     {
-        return Metadata.runtime().functionsByNameAndArity((String) name, ((Number) arity).longValue());
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(Metadata.runtime().functionsByNameAndArity((String) name, ((Number) arity).longValue()));
     }
 
     /**
@@ -239,15 +239,17 @@ public final class Compilation
     /** A CompileSourceResult carrying what the compiler said. */
     private static Object result(List<Object> elements, List<Object> errors)
     {
-        return new org.finos.legend.pure.m3.platform.pure.functions.meta.CompileSourceResultImpl()
-                ._classifierGenericType(Metadata.classifier(RESULT))
-                ._elements(elements)
-                ._errors(errors);
+        org.finos.legend.pure.m3.platform.pure.functions.meta.CompileSourceResultImpl result =
+                new org.finos.legend.pure.m3.platform.pure.functions.meta.CompileSourceResultImpl()
+                        ._elements(elements)
+                        ._errors(errors);
+        result._classifierGenericType(Metadata.classifier(RESULT));
+        return result;
     }
 
     private static List<Object> values(Object result, String property)
     {
-        List<Object> read = ((org.finos.legend.pure.platform.java.compiler.module.pdbModule.LazyObject) result).__values(property);
+        List<Object> read = ((org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureObject) result).__values(property);
         return new ArrayList<>(read);
     }
 

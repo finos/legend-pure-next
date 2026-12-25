@@ -29,6 +29,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { asScript } from "../runtime/module-script.js";
 
 const TRANSLATE_PACKAGE =
     "platform$extensions$language$javascript$translation$pdb$translatePackageToJs_String_1__String_1_";
@@ -65,6 +66,12 @@ export class Execution {
         this.#runtimeModule.invalidate();
         return result;
     };
+
+    /**
+     * Evaluate a translated MODULE (what translatePackage gives): its functions go by short names that are its
+     * own, so it runs in a scope of its own and publishes them under their global names itself.
+     */
+    evalModule = (source, filename = "translated.js") => this.evalJs(asScript(source), filename);
 
     /**
      * The translated global for a Pure function: a full function path (with its

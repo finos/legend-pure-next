@@ -250,7 +250,7 @@ public final class PdbModule implements Module
             // position in the bytes, so this stays lazy: the PDO decodes one
             // property at a time, exactly as the flatc wrapper did.
             Object node = org.finos.legend.pure.m3.platform.pure.pdb.reader
-                    .elementNode_Binary_1__String_1__FbsNode_1_.execute(data, typeName);
+                    ._reader.elementNode(data, typeName);
             return new org.finos.legend.pure.truffle.execution.PureDynamicObject(
                     org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.classInfoFor(purePath, resolver),
                     node, resolver, null);

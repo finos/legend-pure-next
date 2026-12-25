@@ -287,9 +287,13 @@ function platform::extensions::pure::translation::decompile::toProtocolValueSpec
          let pGT  = if ($userGt->isEmpty(),
                         | []->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
                         | [$userGt->toOne()->toProtocolGenericType()->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)]);
-         let pMul = if ($gmh.multiplicity->isEmpty(),
-                        | []->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
-                        | [$gmh.multiplicity->toOne()->toProtocolMultiplicity()]);
+         // The multiplicity written after the type (`@T|m`) is the holder type's multiplicity argument. The holder's
+         // own `multiplicity` is that of the holder as a value, always one: written back as `@T|1` it made a
+         // recompiled `cast(@T)` of many values one value.
+         let pMul = $gmh.genericType->map(g | $g->match([
+                        gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.multiplicityArguments->head(),
+                        o:   platform::pure::metamodel::type::generics::GenericType[1]      | []->cast(@platform::pure::metamodel::multiplicity::Multiplicity)
+                     ]))->map(m | $m->toProtocolMultiplicity());
          ^platform::pure::protocol::grammar::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder(
             genericType  = $pGT,
             multiplicity = $pMul

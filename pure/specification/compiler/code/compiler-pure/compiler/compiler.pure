@@ -275,6 +275,7 @@ function platform::pure::compiler::newCompilerContext(debugMode:Boolean[1]):Comp
         candidateEvaluations = 0,
         rollbackSites = newMap([]->cast(@Pair<String, Integer>)),
         referencedBy = newMap([]->cast(@Pair<String, List<String>>)),
+        referenceLogSize = 0,
         constructionTypeStack = []->cast(@platform::pure::metamodel::type::generics::GenericType)
     );
 }

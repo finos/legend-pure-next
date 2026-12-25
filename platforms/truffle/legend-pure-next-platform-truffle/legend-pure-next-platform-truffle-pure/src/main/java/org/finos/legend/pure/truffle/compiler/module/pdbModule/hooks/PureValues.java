@@ -56,10 +56,60 @@ public class PureValues
         return captures;
     }
 
-    public static java.util.List list(Object v)
+    /**
+     * A value or {@code null} as the collection of none or one that a {@code [0..1]} is. For what is KNOWN to be a
+     * value or null (a getter of an optional property, {@code getFirst()}): only the null is looked at.
+     */
+    public static org.eclipse.collections.api.list.MutableList optional(Object value)
     {
-        if (v == null) { return java.util.Collections.emptyList(); }
-        return v instanceof java.util.List ? (java.util.List) v : java.util.Collections.singletonList(v);
+        // A FastList, as every other held collection is: a second list class here was measured to slow UNRELATED
+        // code down (a fold over a range, 2x) — the JIT no longer sees one implementation behind the interface.
+        return value == null ? org.eclipse.collections.impl.list.mutable.FastList.newList(0) : org.eclipse.collections.impl.list.mutable.FastList.newListWith(value);
+    }
+
+    /** A fresh list of ONE value: a {@code [1]} is a value, never null and never a collection, so nothing is looked at. */
+    public static org.eclipse.collections.api.list.MutableList listOf(Object value)
+    {
+        return org.eclipse.collections.impl.list.mutable.FastList.newListWith(value);
+    }
+
+    /** {@code toOne} of a value or {@code null} (a {@code [0..1]} read straight from where it is held): none is an error. */
+    public static Object toOneValue(Object value)
+    {
+        if (value == null)
+        {
+            throw new RuntimeException("toOne expected exactly 1 element, got 0");
+        }
+        return value;
+    }
+
+    /**
+     * A collection as a list: what an expression of many values is seen as where a list is needed. It is one already,
+     * or a lazy one, read into one. Its multiplicity said it is a collection: no null, no lone value, to look for.
+     */
+    public static org.eclipse.collections.api.list.MutableList asList(org.eclipse.collections.api.RichIterable<?> values)
+    {
+        return values instanceof org.eclipse.collections.api.list.MutableList ? (org.eclipse.collections.api.list.MutableList) values : values.toList();
+    }
+
+    /** A Pure count as the {@code int} a collection takes: none below zero, all above what an int holds. */
+    public static int count(long n)
+    {
+        return (int) Math.min(Math.max(0L, n), Integer.MAX_VALUE);
+    }
+
+    /**
+     * A value as a held collection, an Eclipse Collections MutableList (what every Pure collection is in translated
+     * code, whose type for one is RichIterable): a list is itself, a list the JDK made is viewed as one, a
+     * collection computed as it is read gives its values, one value is a list of it, and absence an empty list.
+     */
+    public static org.eclipse.collections.api.list.MutableList list(Object v)
+    {
+        if (v == null) { return org.eclipse.collections.api.factory.Lists.fixedSize.empty(); }
+        if (v instanceof org.eclipse.collections.api.list.MutableList) { return (org.eclipse.collections.api.list.MutableList) v; }
+        if (v instanceof java.util.List) { return org.eclipse.collections.impl.list.mutable.ListAdapter.adapt((java.util.List) v); }
+        if (v instanceof org.eclipse.collections.api.LazyIterable || v instanceof org.eclipse.collections.api.list.ImmutableList) { return ((org.eclipse.collections.api.RichIterable) v).toList(); }
+        return org.eclipse.collections.api.factory.Lists.fixedSize.of(v);
     }
 
     public static Object one(Object v)
