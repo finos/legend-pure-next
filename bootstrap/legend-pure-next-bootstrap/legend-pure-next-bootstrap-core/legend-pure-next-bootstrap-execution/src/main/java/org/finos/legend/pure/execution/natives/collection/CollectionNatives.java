@@ -734,22 +734,15 @@ public class CollectionNatives
 
     /**
      * Build a CollectionImpl from a list of already-typed ValueSpecification items.
-     * Computes _genericType as the most common type of the elements (via findCommonGenericType)
-     * and _multiplicity from the actual size — never uses a call-site type annotation.
+     * Its _genericType is the most common type of the elements (via findCommonGenericType), computed when first asked
+     * for (TypedOnDemandCollection), and its _multiplicity is from the actual size — never a call-site type annotation.
      */
     public static CollectionImpl makeCollection(List<ValueSpecification> items, MetadataAccess resolver)
     {
         MutableList<ValueSpecification> vs = new org.finos.legend.pure.execution.GrowableValues<>(items);
-        MutableList<platform.pure.metamodel.type.generics.GenericType> elementTypes =
-                vs.collect(ValueSpecification::_genericType).select(gt -> gt != null);
-        platform.pure.metamodel.type.generics.GenericType gt = elementTypes.notEmpty()
-                ? _GenericType.findCommonGenericType(elementTypes, resolver)
-                : (platform.pure.metamodel.type.generics.GenericType) resolver.getElement(
-                        "platform::pure::metamodel::type::generics::optimization::GenericType_platform_pure_metamodel_type_Nil");
         int size = vs.size();
-        return new CollectionImpl(resolver)
+        return new org.finos.legend.pure.execution.TypedOnDemandCollection(resolver)
                 ._values(vs)
-                ._genericType(gt)
                 ._multiplicity(_Multiplicity.concreteMultiplicity(size, size, resolver));
     }
 

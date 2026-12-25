@@ -529,9 +529,6 @@ _CHECKED = [module for module in sorted(MODULES.keys()) if module != "core"]
 
 _TRUFFLE_BUILT = [module for module in _CHECKED if module not in _BOOTSTRAP_BUILT]
 
-# The checked modules of the specification itself.
-_SPECIFICATION = [module for module in _CHECKED if MODULES[module]["dir"].startswith("pure/specification/")]
-
 def _pdb_files(module):
     """The PDBs a module compiles to: {file: the label of the one built by the build}."""
     mode = MODULES[module]["testsMode"]
@@ -560,7 +557,7 @@ def _module_compile(chain, module):
     else:
         prelude = []
     # What the CLI loads itself is not given to it, and what it always needs is.
-    variant = HOSTS[chain["host"]]["variants"][chain.get("compile_variant") or chain["variants"][0]]
+    variant = HOSTS[chain["host"]]["variants"][chain["variants"][0]]
     supplied = [_pdb(m) for m in variant.get("supplies", [])]
     bases = prelude + [pdb for pdb in _dependency_pdbs(module) if pdb not in prelude]
     pure_compile(
@@ -613,17 +610,8 @@ _CHAINS = {
         "compiler": {"tool": "bootstrap", "prelude": False},
         "compiles": [module for module in _TRUFFLE_BUILT if module not in _NOT_JAVA_COMPILED],
     },
-    # The compiler written in Pure, run by the bootstrap: interpreted, so on the specification only. A module, an
-    # extension or the legacy layer is compiled again and compared on every platform, by the same compiler.
-    "bootstrap/test/pure": {
-        "host": "bootstrap",
-        # It runs no suite: what it compiles is compared.
-        "variants": [],
-        "compile_variant": "cli",
-        "compiler": {"tool": "bootstrap", "command": "compile-via-pure", "parser_mappings": False, "tags": ["bootstrap"]},
-        "compiles": _SPECIFICATION,
-        "checks": _SPECIFICATION,
-    },
+    # The bootstrap does not compile a module again with the compiler written in Pure (its 'compile-via-pure'): every
+    # platform does, by the same compiler, and the interpreter takes half an hour over the compiler alone.
     "platforms/truffle/test/jit": {
         "host": "truffle",
         "variants": ["jit", "in_memory"],

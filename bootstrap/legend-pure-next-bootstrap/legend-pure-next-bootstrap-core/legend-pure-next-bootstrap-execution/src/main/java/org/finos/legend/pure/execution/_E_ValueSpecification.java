@@ -215,7 +215,9 @@ public class _E_ValueSpecification
      */
     private static Object materializeBinary(AtomicValue av, Object value)
     {
-        if (!(value instanceof String hex))
+        // A string that is not hex text is no binary literal: decided on its characters, for nearly every string,
+        // without resolving its type.
+        if (!(value instanceof String hex) || !isHexText(hex))
         {
             return value;
         }
@@ -230,6 +232,20 @@ public class _E_ValueSpecification
             return org.finos.legend.pure.execution.natives.binary.BinaryNatives.decodeHex(hex);
         }
         return value;
+    }
+
+    private static boolean isHexText(String text)
+    {
+        int n = text.length();
+        for (int i = 0; i < n; i++)
+        {
+            // As BinaryNatives.decodeHex reads a digit.
+            if (Character.digit(text.charAt(i), 16) < 0)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

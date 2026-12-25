@@ -18,8 +18,7 @@
 #   guard
 #   └── bootstrap                       the bootstrap, its PDBs, the field-ID registry checks
 #       ├── specification-bootstrap     the specification on the bootstrap interpreter (tagged manual), in parts:
-#       │                               [grammar | compiler | functions | pdb | printers | extensions | self-host]
-#       │                               (self-host: what the compiler written in Pure compiles, against the reference)
+#       │                               [grammar | compiler | functions | pdb | printers | extensions]
 #       └── truffle                     Truffle: its build
 #           ├── truffle-junit               its JUnit tests, the usage example, the gallery of its translator
 #           │   └── specification-truffle       the specification on Truffle, in the same parts
@@ -153,12 +152,13 @@ jobs:
     name: "${{ matrix.part }} on Bootstrap"
     needs: bootstrap
     runs-on: ubuntu-24.04
-    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), and the compiler
-    # written in Pure compiled by itself. Interpreted, and tagged manual: not in //..., so selected by a query.
+    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), but no self-host:
+    # the platforms compile every module again, with the same compiler. Interpreted, and tagged manual: not in //...,
+    # so selected by a query.
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
+        part: [grammar, compiler, functions, pdb, printers, extensions]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
