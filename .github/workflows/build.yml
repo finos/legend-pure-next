@@ -117,7 +117,7 @@ jobs:
         run: tools/bazel/check-job-coverage.sh
 
       - name: Test the report tools
-        run: node --test tools/bazel/compare-reports.test.mjs tools/bazel/collect-reports.test.mjs
+        run: node --test tools/bazel/compare-reports.test.mjs tools/bazel/collect-reports.test.mjs tools/bazel/expected-failures.test.mjs
 
       # What every later job builds on: the bootstrap, its PDBs, and the PDBs Truffle is built from.
       - name: Build the bootstrap outputs

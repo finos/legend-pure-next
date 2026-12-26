@@ -62,6 +62,11 @@ A test run writes one JSON file at `test-results/<kind>/<group>/<run>.json`:
 Test ids are element paths for Pure tests and corpus-relative paths for fixtures, so the same test
 lines up across hosts in the specification matrix.
 
+A failed case with `"todo": "<reason>"` or `"known": "<reason>"` is an expected failure: the module lists it in its
+`expected-failures.json`, and `tools/bazel/expected-failures.mjs` writes the reason in the report. One **to do** is
+missing or broken and is to be fixed; a **known** one is so on purpose, and stays. Both are counted apart from the
+failures, and neither turns its run red.
+
 Optional report fields: `recordedAt` (ISO time the results were produced; defaults to the file's
 modification time), `source` (where the results came from) and `producer` (the tool that wrote the
 file).
@@ -103,7 +108,7 @@ never overwrites a report another producer wrote.
   A column can list the specifications it applies to (a translation adapter runs only PCT); the grid shows the rest as "n/a" unless a report exists anyway.
   Each cell shows the result, passed over run, and how long the run took.
 - **Failures** are grouped by cause: the first line of the error message with element paths,
-  resource locations, quoted values and numbers blanked out.
+  resource locations, quoted values and numbers blanked out. The failures to do come after, then the known ones, by reason.
 - **Trends** start with **Build time** (the steps recorded before Bazel): one stacked bar per command that ran heavy build steps, then a table giving each step
   a sparkline, its latest and median duration, and the latest against the median of earlier runs (coloured beyond 10% and 200 ms).
   Below, the kind cards and **Test execution time** chart `history.json`, one snapshot per build whose results differ from the last.

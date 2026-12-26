@@ -39,7 +39,7 @@ public final class LessThanNumberNode extends PureNode
     @Override
     public boolean executeBoolean(VirtualFrame frame)
     {
-        return left.executeDouble(frame) < right.executeDouble(frame);
+        return NumberOrder.lessThan(left.executeGeneric(frame), right.executeGeneric(frame), SIG);
     }
 
     @Override

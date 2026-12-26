@@ -76,7 +76,7 @@ function meta::pure::bridge::functions::formatPieces(format: String[1]): String[
        pair(| $at < 0, | $format),
        pair(| $at > 0, | $format->substring(0, $at)->concatenate($format->substring($at)->meta::pure::bridge::functions::formatPieces()))],
       | let type = range(1, $format->length())->filter(i | !'0123456789.,+-# '->contains($format->substring($i, $i + 1)))->concatenate($format->length() - 1)->at(0);
-        let end = if($format->substring($type)->startsWith('t{'), | $format->indexOf('}') + 1, | $type + 1);
+        let end = if($format->substring($type)->startsWith('t{'), | $format->meta::pure::bridge::functions::dateformat::closing($type + 2, '}'), | $type + 1);
         $format->substring(0, $end)->concatenate($format->substring($end)->meta::pure::bridge::functions::formatPieces()););
 }
 
@@ -86,9 +86,39 @@ function meta::pure::bridge::functions::formatArgument(directive: String[1], arg
    if($directive == '%s' || $directive == '%t',
       | $arg->meta::pure::functions::string::toString(),
       | $arg->match([
-           d: Date[1] | $next->eval() + if($directive == '%r' && meta::pure::functions::date::hasHour($d), | '+0000', | ''),
+           d: Date[1] | if([pair(| $directive == '%r', | $d->meta::pure::bridge::functions::toRepresentation()),
+                            pair(| $directive->startsWith('%t{'), | $d->meta::pure::bridge::functions::dateformat::formatDate($directive->substring(3, $directive->length() - 1)))],
+                           | $next->eval()),
            // a negative number rounded to zero keeps its sign
            n: Number[1] | let shown = $next->eval(); if($directive->endsWith('f') && $n < 0 && !$shown->startsWith('-'), | '-' + $shown, | $shown);,
            a: Any[1] | $next->eval()
         ]));
+}
+
+// How legacy writes a value in Pure: an element by its path, a date with a time in UTC, an instance as anonymous.
+function meta::pure::bridge::functions::toRepresentation(any: Any[1]): String[1]
+{
+   $any->match([
+      e: meta::pure::metamodel::PackageableElement[1] | $e->meta::pure::functions::meta::elementToPath('::', false),
+      d: Date[1] | $d->platform::pure::functions::string::toRepresentation() + if($d->meta::pure::functions::date::hasHour(), | '+0000', | ''),
+      a: Any[1] |
+         let next = $a->platform::pure::functions::string::toRepresentation();
+         if($next->startsWith('<'), | '<Anonymous_' + $next->substring(1), | $next);
+   ])
+}
+
+// A version 4 identifier: 122 random bits.
+function meta::pure::functions::string::generation::generateGuid(): String[1]
+{
+   let digits = meta::pure::bridge::functions::hexDigits();
+   let random = range(32)->map(i | $digits->at(floor(random() * 16)));
+   let variant = ['8', '9', 'a', 'b']->at(floor(random() * 4));
+   $random->slice(0, 8)->joinStrings('') + '-' + $random->slice(8, 12)->joinStrings('') + '-4' + $random->slice(13, 16)->joinStrings('')
+      + '-' + $variant + $random->slice(17, 20)->joinStrings('') + '-' + $random->slice(20, 32)->joinStrings('');
+}
+
+// Legacy splits on no token into the string itself, next into its characters (the loader's redirected()).
+function meta::pure::bridge::functions::split(str: String[1], token: String[1]): String[*]
+{
+   if($token == '', | $str, | $str->platform::pure::functions::string::split($token));
 }

@@ -35,16 +35,22 @@ function meta::pure::functions::meta::instanceOf(instance: Any[1], type: meta::p
    $instance->platform::pure::functions::meta::instanceOf(meta::pure::bridge::m3::unwrap($type)->cast(@platform::pure::metamodel::type::Type))
 }
 
-// A value's generic type, as legacy's view of next's.
+// A value's generic type, as legacy's view of next's. A class's or an enumeration's is asked of the next one: its
+// type argument is what it describes.
 function meta::pure::functions::meta::genericType(any: Any[*]): meta::pure::metamodel::type::generics::GenericType[1]
 {
-   meta::pure::bridge::m3::adapt($any->platform::pure::functions::meta::genericType())->cast(@meta::pure::metamodel::type::generics::GenericType)
+   let next = $any->match([
+      c: meta::pure::metamodel::type::Class<Any>[1] | meta::pure::bridge::m3::unwrap($c)->platform::pure::functions::meta::genericType(),
+      e: meta::pure::metamodel::type::Enumeration<Any>[1] | meta::pure::bridge::m3::unwrap($e)->platform::pure::functions::meta::genericType(),
+      a: Any[*] | $any->platform::pure::functions::meta::genericType()
+   ]);
+   meta::pure::bridge::m3::adapt($next)->cast(@meta::pure::metamodel::type::generics::GenericType);
 }
 
 // An enumeration's values, from the next enumeration a view stands for.
 function meta::pure::functions::meta::enumValues<T>(enum: meta::pure::metamodel::type::Enumeration<T>[1]): T[*]
 {
-   meta::pure::bridge::m3::unwrap($enum)->cast(@platform::pure::metamodel::type::Enumeration<Any>)->platform::pure::functions::meta::enumValues()->cast(@T)
+   meta::pure::bridge::m3::unwrap($enum)->cast(@platform::pure::metamodel::type::Enumeration<Any>)->platform::pure::functions::meta::enumValues()->meta::pure::bridge::functions::valuesOf($enum)
 }
 
 // A profile's stereotype or tag by its name, as legacy's view of the next one.
@@ -68,11 +74,23 @@ function meta::pure::functions::meta::tag(profile: meta::pure::metamodel::extens
 // asked for, and is the root package's own path.
 function meta::pure::functions::meta::elementToPath(element: meta::pure::metamodel::PackageableElement[1], separator: String[1], includeRoot: Boolean[1]): String[1]
 {
-   let next = meta::pure::bridge::m3::unwrap($element)->cast(@platform::pure::metamodel::PackageableElement);
-   let path = $next->platform::pure::functions::meta::elementToPath($separator);
-   if(!$includeRoot,
-      | $path,
-      | if($path == '', | 'Root', | if($next.package->isEmpty(), | $path, | 'Root' + $separator + $path)));
+   meta::pure::bridge::m3::unwrap($element)->match([
+      v: meta::pure::metamodel::PackageableElement[1] | $v->meta::pure::bridge::functions::builtPath($separator, $includeRoot),
+      n: platform::pure::metamodel::PackageableElement[1] |
+         let path = $n->platform::pure::functions::meta::elementToPath($separator);
+         if([pair(| $element->meta::pure::bridge::functions::isTopLevel(), | $n.name->toOne()),
+             pair(| !$includeRoot, | $path),
+             pair(| $path == '', | 'Root'),
+             pair(| $n.package->isEmpty(), | $path)],
+            | 'Root' + $separator + $path);
+   ])
+}
+
+// The path of an element legacy code built, its outermost package the root.
+function meta::pure::bridge::functions::builtPath(element: meta::pure::metamodel::PackageableElement[1], separator: String[1], includeRoot: Boolean[1]): String[1]
+{
+   let names = $element->meta::pure::functions::meta::elementPath()->map(e | $e.name);
+   if($includeRoot || $names->size() < 2, | $names, | $names->tail())->joinStrings($separator);
 }
 
 // The expression of a function of one, as legacy's: what deactivate(x) is, its call inlined as
@@ -80,4 +98,148 @@ function meta::pure::functions::meta::elementToPath(element: meta::pure::metamod
 function meta::pure::bridge::functions::expressionOf(f: platform::pure::metamodel::function::LambdaFunction<Any>[1]): meta::pure::metamodel::valuespecification::ValueSpecification[1]
 {
    meta::pure::bridge::m3::adapt($f.expressionSequence->at(0))->cast(@meta::pure::metamodel::valuespecification::ValueSpecification);
+}
+
+
+// A type and its supertypes, the most specific first: next's generalizations in the order of C3, legacy's too.
+function meta::pure::functions::meta::generalizations(class: meta::pure::metamodel::type::Type[1]): meta::pure::metamodel::type::Type[1..*]
+{
+   meta::pure::bridge::m3::unwrap($class)->cast(@platform::pure::metamodel::type::Type)
+      ->meta::pure::bridge::functions::linearized()
+      ->map(t | meta::pure::bridge::m3::adapt($t)->cast(@meta::pure::metamodel::type::Type))
+      ->platform::pure::functions::lang::toOneMany()
+}
+
+function meta::pure::functions::meta::subTypeOf(subType: meta::pure::metamodel::type::Type[1], superType: meta::pure::metamodel::type::Type[1]): Boolean[1]
+{
+   let sub = meta::pure::bridge::m3::unwrap($subType)->cast(@platform::pure::metamodel::type::Type);
+   let super = meta::pure::bridge::m3::unwrap($superType)->cast(@platform::pure::metamodel::type::Type);
+   $sub->platform::pure::functions::boolean::is(Nil) || $sub->meta::pure::bridge::functions::linearized()->exists(t | $t->platform::pure::functions::boolean::is($super));
+}
+
+function meta::pure::bridge::functions::linearized(type: platform::pure::metamodel::type::Type[1]): platform::pure::metamodel::type::Type[1..*]
+{
+   let parents = $type.generalizations->map(g | $g.general->platform::pure::metamodel::type::rawType());
+   let lists = $parents->map(p | ^List<platform::pure::metamodel::type::Type>(values = $p->meta::pure::bridge::functions::linearized()));
+   $type->concatenate(meta::pure::bridge::functions::merged($lists->concatenate(^List<platform::pure::metamodel::type::Type>(values = $parents))))
+      ->platform::pure::functions::lang::toOneMany();
+}
+
+// C3's merge: the first head no list has further down, then the rest without it.
+function meta::pure::bridge::functions::merged(lists: List<platform::pure::metamodel::type::Type>[*]): platform::pure::metamodel::type::Type[*]
+{
+   let left = $lists->filter(l | $l.values->isNotEmpty());
+   if($left->isEmpty(),
+      | [],
+      | let next = $left->map(l | $l.values->at(0))
+           ->filter(h | !$left->exists(l | $l.values->tail()->exists(t | $t->platform::pure::functions::boolean::is($h))))
+           ->meta::pure::functions::collection::first()->toOne('Inconsistent generalizations');
+        $next->concatenate(meta::pure::bridge::functions::merged(
+           $left->map(l | ^List<platform::pure::metamodel::type::Type>(values = $l.values->filter(t | !$t->platform::pure::functions::boolean::is($next))))));
+   );
+}
+
+// The class of a generic type; legacy answers nothing for another type, where a [1] has to fail.
+function meta::pure::functions::meta::genericTypeClass(g: meta::pure::metamodel::type::generics::GenericType[1]): meta::pure::metamodel::type::Class<Any>[1]
+{
+   $g.rawType->toOne()->cast(@meta::pure::metamodel::type::Class<Any>)
+}
+
+// An element's or an enumeration value's name, a primitive value's text; any other object has no name.
+function meta::pure::functions::meta::id(instance: Any[1]): String[1]
+{
+   meta::pure::bridge::m3::unwrap($instance)->match([
+      p: platform::pure::metamodel::PackageableElement[1] | $p.name->toOne(),
+      e: platform::pure::metamodel::type::Enum[1] | $e.name,
+      s: String[1] | $s,
+      n: Number[1] | $n->toString(),
+      b: Boolean[1] | $b->toString(),
+      d: Date[1] | $d->toString(),
+      a: Any[1] | 'Anonymous_' + $a->toString()
+   ])
+}
+
+function meta::pure::functions::meta::enumName<T>(enum: meta::pure::metamodel::type::Enumeration<T>[1]): String[1]
+{
+   meta::pure::bridge::m3::unwrap($enum)->cast(@platform::pure::metamodel::type::Enumeration<Any>).name->toOne()
+}
+
+// Legacy's source information, declared by the bridge so that its function can return it.
+Class meta::pure::functions::meta::SourceInformation
+{
+   <<equality.Key>> source : String[1];
+   <<equality.Key>> startLine : Integer[1];
+   <<equality.Key>> startColumn : Integer[1];
+   <<equality.Key>> line : Integer[1];
+   <<equality.Key>> column : Integer[1];
+   <<equality.Key>> endLine : Integer[1];
+   <<equality.Key>> endColumn : Integer[1];
+}
+
+// Next's compiled elements hold no source information.
+function meta::pure::functions::meta::sourceInformation(node: Any[1]): meta::pure::functions::meta::SourceInformation[0..1]
+{
+   []
+}
+
+// An element found by its path, and the elements its path goes through.
+function meta::pure::functions::meta::pathToElement(path: String[1], separator: String[1]): meta::pure::metamodel::PackageableElement[1]
+{
+   let element = if($path == 'Root' || $path == '::', | ::, | $path->platform::pure::functions::meta::pathToElement($separator));
+   meta::pure::bridge::m3::adapt($element)->cast(@meta::pure::metamodel::PackageableElement);
+}
+
+function meta::pure::functions::meta::lenientPathToElement(path: String[1], separator: String[1]): meta::pure::metamodel::PackageableElement[0..1]
+{
+   $path->platform::pure::functions::meta::lenientPathToElement($separator)->map(e | meta::pure::bridge::m3::adapt($e)->cast(@meta::pure::metamodel::PackageableElement))
+}
+
+function meta::pure::functions::meta::elementPath(element: meta::pure::metamodel::PackageableElement[1]): meta::pure::metamodel::PackageableElement[1..*]
+{
+   if($element->meta::pure::bridge::functions::isTopLevel(),
+      | $element,
+      | $element.package->map(p | $p->meta::pure::functions::meta::elementPath())->concatenate($element)->platform::pure::functions::lang::toOneMany())
+}
+
+// Legacy has the primitive types and Package outside any package.
+function meta::pure::bridge::functions::isTopLevel(element: meta::pure::metamodel::PackageableElement[1]): Boolean[1]
+{
+   let next = meta::pure::bridge::m3::unwrap($element);
+   $next->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::type::PrimitiveType) && $next->cast(@platform::pure::metamodel::PackageableElement)->platform::pure::functions::meta::elementToPath()->startsWith('platform::')
+      || $next->platform::pure::functions::boolean::is(meta::pure::metamodel::Package);
+}
+
+// What a lambda captured, by name; no other function captures anything.
+function meta::pure::functions::meta::openVariableValues(f: Any[1]): Map<String, List<Any>>[1]
+{
+   meta::pure::bridge::m3::unwrap($f)->match([
+      l: platform::pure::metamodel::function::LambdaFunction<Any>[1] | $l->platform::pure::functions::meta::openVariableValues(),
+      a: Any[1] | newMap([]->cast(@Pair<String, List<Any>>))
+   ])
+}
+
+// An expression evaluated, its open variables given: the body of a lambda of those variables.
+function meta::pure::functions::meta::reactivate(vs: meta::pure::metamodel::valuespecification::ValueSpecification[1], vars: Map<String, List<Any>>[1]): Any[*]
+{
+   let expression = meta::pure::bridge::m3::unwrap($vs)->cast(@platform::pure::metamodel::valuespecification::ValueSpecification);
+   let names = $vars->keys();
+   let parameters = $names->map(n | $n->meta::pure::bridge::functions::variableOf($vars->get($n)->toOne().values));
+   let lambda = ^platform::pure::metamodel::function::LambdaFunction<Any>(parameters = $parameters, expressionSequence = $expression);
+   $lambda->platform::pure::functions::lang::evaluate($names->map(n | $vars->get($n)->toOne()));
+}
+
+// A variable of the type and the multiplicity of the values it holds: what the expression was compiled with.
+function meta::pure::bridge::functions::variableOf(name: String[1], values: Any[*]): platform::pure::metamodel::valuespecification::VariableExpression[1]
+{
+   ^platform::pure::metamodel::valuespecification::VariableExpression(
+      name = $name,
+      genericType = if($values->isEmpty(),
+         | ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = Any),
+         | $values->platform::pure::functions::meta::genericType()),
+      multiplicity = if($values->size() == 1, | platform::pure::metamodel::multiplicity::PureOne, | platform::pure::metamodel::multiplicity::ZeroMany));
+}
+
+function meta::pure::functions::meta::canReactivateDynamically(vs: meta::pure::metamodel::valuespecification::ValueSpecification[1]): Boolean[1]
+{
+   meta::pure::bridge::m3::unwrap($vs)->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification)
 }

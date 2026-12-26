@@ -309,3 +309,41 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
                     any: Any[1] | 'other'
                  ]);));
 }
+
+// A value no arm takes is named with its type.
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailure<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|42->match([s:String[1] | 'string', d:Boolean[1] | 'boolean'])), 'Match failure: 42 instanceOf Integer');
+    assertError(|$f->eval(|4.5->match([s:String[1] | 'string', i:Integer[1] | 'integer'])), 'Match failure: 4.5 instanceOf Float');
+    assertError(|$f->eval(|'text'->match([i:Integer[1] | 'integer', d:Boolean[1] | 'boolean'])), 'Match failure: text instanceOf String');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|LA_GeographicEntityType.CITY->match([i:Integer[1] | 'integer', s:String[1] | 'string'])), 'Match failure: CITY instanceOf LA_GeographicEntityType');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfAnInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|^LA_Location(place='Hoboken, NJ', type=LA_GeographicEntityType.CITY)->match([i:Integer[1] | 'integer', s:String[1] | 'string'])), ' instanceOf LA_Location');
+}
+
+// Several values, or none, are written between brackets.
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfACollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|['a', 'b']->match([i:Integer[*] | 'integers', s:String[1] | 'string'])), 'Match failure: [a instanceOf String, b instanceOf String]');
+    assertError(|$f->eval(|[]->cast(@String)->match([i:Integer[1] | 'integer', s:String[1] | 'string'])), 'Match failure: []');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureWithExtraParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|42->match([{s:String[1], p:String[1] | $s + $p}], 'extra')), 'Match failure: 42 instanceOf Integer');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchAClassNamedAsAPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('primitive', $f->eval(|['a']->cast(@Any)->toOne()->match([
+        c: platform::pure::functions::meta::tests::instanceOf::sameName::Any[1] | 'class',
+        s: String[1] | 'primitive'
+    ])));
+}

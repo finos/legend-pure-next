@@ -1,0 +1,10 @@
+{
+  "name": "core_functions_relation",
+  "packagePattern": "(meta::pure::functions::relation)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform", "platform_dsl_tds", "platform_precise_primitives", "core_functions_unclassified", "core_functions_variant"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta"},
+    {"suite": "pct", "runner": "pct", "target": "meta"}
+  ]
+}

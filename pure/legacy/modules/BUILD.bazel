@@ -1,0 +1,155 @@
+# ©2026 JP Morgan Chase & Co. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The legacy modules below legend-engine's core, as legacy code finds them, on next's and the bridge: legend-pure's
+# platform (//pure/legacy/platform) and other modules, and legend-engine's functions (a package each, below). Nothing of
+# them is in the source tree: their sources are what the loader (//pure/legacy/loader) makes of the pinned jars
+# (MODULE.bazel), on each build that changes one of the two. The loader places them together, as each sees those it depends on.
+
+load("//tools/bazel:target_genrule.bzl", "target_genrule")
+
+_GENERATORS = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-generators"
+_TOP_LEVEL_COMPILER = "bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-compiler/src/main/java/org/finos/legend/pure/m3/module/sourceModule/topLevel/TopLevelCompiler.java"
+_LEGEND_PURE = "@legend_pure_runner//:org/finos/legend/pure/legend-pure-m3-core/5.110.0/legend-pure-m3-core-5.110.0.jar"
+
+# The modules of legend-pure beyond its platform, and those of legend-engine, by artifact: their jars (MODULE.bazel).
+_LEGEND_PURE_MODULES = [
+    "legend-pure-m2-dsl-diagram-pure",
+    "legend-pure-m2-dsl-graph-pure",
+    "legend-pure-m2-dsl-mapping-pure",
+    "legend-pure-m2-dsl-path-pure",
+    "legend-pure-m2-dsl-store-pure",
+    "legend-pure-m2-dsl-tds-pure",
+    "legend-pure-m2-store-relational-pure",
+    "legend-pure-m3-precisePrimitives",
+]
+
+_LEGEND_ENGINE_MODULES = [
+    "legend-engine-pure-functions-json-pure",
+    "legend-engine-pure-functions-relation-pure",
+    "legend-engine-pure-functions-standard-pure",
+    "legend-engine-pure-functions-unclassified-pure",
+    "legend-engine-pure-functions-variant-pure",
+]
+
+# What is loaded, each after what it depends on.
+_MODULES = [
+    "legacy_platform",
+    "core_functions_unclassified",
+    "core_functions_json",
+    "core_functions_variant",
+    "platform_dsl_tds",
+    "platform_precise_primitives",
+    "core_functions_relation",
+    "core_functions_standard",
+    "platform_dsl_store",
+    "platform_dsl_mapping",
+    "platform_dsl_path",
+    "platform_dsl_graph",
+    "platform_dsl_diagram",
+    "platform_store_relational",
+]
+
+_JARS = ["@%s//file" % artifact.replace("-", "_").lower() for artifact in _LEGEND_PURE_MODULES + _LEGEND_ENGINE_MODULES]
+
+# The loader runs on the Java platform, translated ahead (//platforms/java:pure-java-loader).
+_JAVA = "//platforms/java:pure-java-loader"
+_JAVA_DATA = "//platforms/java:runtime_data"
+
+# What the staging tool (pure/legacy/tools/load.mjs) and the loader read, at the repository paths they read them at.
+_REPOSITORY = {
+    _TOP_LEVEL_COMPILER: "//" + _TOP_LEVEL_COMPILER.replace("/src/", ":src/", 1),
+    "pure/specification/m3.ttl": "//pure/specification:m3.ttl",
+    "shared/specification/m3.pure": _GENERATORS + ":generated-specification/m3.pure",
+    "shared/specification/protocol/m3_protocol.pure": _GENERATORS + ":generated-specification/protocol/m3_protocol.pure",
+}
+
+_STAGE_REPOSITORY = """
+        mkdir -p $$T/repo
+        for f in $(locations //pure/specification:core_sources) $(locations //pure/legacy:loader_inputs); do mkdir -p $$T/repo/$$(dirname $$f) && cp $$f $$T/repo/$$f; done
+        %s
+""" % " ".join(["mkdir -p $$T/repo/%s && cp $(location %s) $$T/repo/%s;" % (path.rpartition("/")[0], label, path) for path, label in _REPOSITORY.items()])
+
+_REPOSITORY_SRCS = _REPOSITORY.values() + ["//pure/specification:core_sources", "//pure/legacy:loader_inputs"]
+
+# Step 1: the sources of the modules staged for the loader (through the preprocessor) with the plan the loader follows,
+# the paths of the plan below @ROOT@.
+genrule(
+    name = "staged",
+    srcs = _REPOSITORY_SRCS + [_LEGEND_PURE] + _JARS,
+    outs = ["staged.zip"],
+    cmd = """
+        set -e
+        T=$$(mktemp -d)
+        T=$$(cd $$T && pwd -P)
+""" + _STAGE_REPOSITORY + """
+        unzip -q $(location %s) 'platform/pure/*' -d $$T/legend-pure
+        # unzip exits 11 when a pattern matches nothing: a jar may hold no definition file
+        unpack() { unzip -q "$$1" '*.pure' '*.definition.json' -d "$$2" || test $$? -eq 11; }
+        mkdir -p $$T/engine $$T/legend-pure/modules
+        %s
+        (cd $$T/repo && $$OLDPWD/$(NODE_PATH) --preserve-symlinks --preserve-symlinks-main pure/legacy/tools/load.mjs $$T/legend-pure/platform/pure $$T/engine $$T/out %s > /dev/null)
+        sed "s|$$T|@ROOT@|g" $$T/out/plan.txt > $$T/out/plan.relative && mv $$T/out/plan.relative $$T/out/plan.txt
+        OUT=$$PWD/$@
+        ZIPPER=$$PWD/$(location @bazel_tools//tools/zip:zipper)
+        cd $$T/out && find plan.txt staged %s -type f | sort > $$T/files.txt && $$ZIPPER c $$OUT @$$T/files.txt
+    """ % (
+        _LEGEND_PURE,
+        "\n        ".join([
+            "unpack $(location %s) $$T/%s/%s" % (jar, "legend-pure/modules" if artifact in _LEGEND_PURE_MODULES else "engine", artifact)
+            for jar, artifact in zip(_JARS, _LEGEND_PURE_MODULES + _LEGEND_ENGINE_MODULES)
+        ]),
+        " ".join(_MODULES),
+        " ".join(_MODULES),
+    ),
+    toolchains = ["@nodejs_toolchains//:resolved_toolchain"],
+    tools = [
+        "@bazel_tools//tools/zip:zipper",
+        "@nodejs_toolchains//:resolved_toolchain",
+    ],
+)
+
+# Step 2: the loader places the staged sources on top of the bridge: '<module>.zip', the sources of each.
+target_genrule(
+    name = "sources",
+    srcs = _REPOSITORY_SRCS + [
+        ":staged.zip",
+        "//pure/legacy/loader:build/legacy_loader.pdb",
+        _JAVA_DATA,
+    ],
+    outs = [module + ".zip" for module in _MODULES],
+    cmd = """
+        set -e
+        T=$$(mktemp -d)
+        T=$$(cd $$T && pwd -P)
+""" + _STAGE_REPOSITORY.replace("$(locations ", "$(execpaths ").replace("$(location ", "$(execpath ") + """
+        unzip -q $(execpath :staged.zip) -d $$T/out
+        sed "s|@ROOT@|$$T|g" $$T/out/plan.txt > $$T/plan.txt
+        # What the Java platform reads below its --root, at its repository paths.
+        EXEC=($(execpaths %s))
+        REPO=($(rootpaths %s))
+        for i in "$${!EXEC[@]}"; do mkdir -p "$$T/root/$$(dirname "$${REPO[$$i]}")"; cp "$${EXEC[$$i]}" "$$T/root/$${REPO[$$i]}"; done
+        $(execpath %s) execute --root $$T/root --pdb $(execpath //pure/legacy/loader:build/legacy_loader.pdb) \\
+            --function "meta::pure::bridge::loader::load_String_1__String_1_" --args $$T/plan.txt > $$T/log 2>&1 || { cat $$T/log >&2; exit 1; }
+        OUT=$$(cd $$(dirname $(execpath legacy_platform.zip)) && pwd)
+        ZIPPER=$$PWD/$(execpath @bazel_tools//tools/zip:zipper)
+        for m in %s; do
+            (cd $$T/out/$$m/code && find . -name '*.pure' | sed 's|^\\./||' | sort > $$T/files.txt && $$ZIPPER c $$OUT/$$m.zip @$$T/files.txt)
+        done
+    """ % (_JAVA_DATA, _JAVA_DATA, _JAVA, " ".join(_MODULES)),
+    exec_tools = ["@bazel_tools//tools/zip:zipper"],
+    tools = [_JAVA],
+    # Each chain that compiles the module again (its 'recompile', below its own test package) reads the sources.
+    visibility = ["//visibility:public"],
+)

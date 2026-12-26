@@ -567,6 +567,28 @@ public final class Metadata
         return function instanceof PureLambda3 ? ((PureLambda3) function).apply(first, second, third) : invoke(function, Lists.mutable.with(first, second, third));
     }
 
+    /** A function value as the Java interface of its arity: one that is not callable (a property, say) is called through {@link #invoke}. */
+    public static java.util.function.Supplier<Object> asSupplier(Object function)
+    {
+        return function == null || function instanceof java.util.function.Supplier
+                ? (java.util.function.Supplier<Object>) function
+                : () -> invoke(function, Lists.mutable.empty());
+    }
+
+    public static java.util.function.Function<Object, Object> asFunction(Object function)
+    {
+        return function == null || function instanceof java.util.function.Function
+                ? (java.util.function.Function<Object, Object>) function
+                : argument -> invoke(function, Lists.mutable.with(argument));
+    }
+
+    public static java.util.function.BiFunction<Object, Object, Object> asBiFunction(Object function)
+    {
+        return function == null || function instanceof java.util.function.BiFunction
+                ? (java.util.function.BiFunction<Object, Object, Object>) function
+                : (first, second) -> invoke(function, Lists.mutable.with(first, second));
+    }
+
     public static Object invoke(Object function, List<Object> args)
     {
         if (function instanceof PureObject && isProperty((PureObject) function))
@@ -582,7 +604,9 @@ public final class Metadata
                 int signature = name.indexOf('(');
                 return callQualifiedProperty(getterName(signature < 0 ? name : name.substring(0, signature)), args);
             }
-            List<Object> read = ((PureObject) args.get(0)).__values(name);
+            // Passed on as a T[n], the one object read is in a collection.
+            Object owner = args.get(0) instanceof List<?> given && given.size() == 1 ? given.get(0) : args.get(0);
+            List<Object> read = ((PureObject) owner).__values(name);
             return read.size() == 1 ? read.get(0) : read;
         }
         if (function instanceof PureObject)
@@ -946,7 +970,7 @@ public final class Metadata
     /**
      * `new(genericType)` where the class is known only at run time: the
      * instance of the class the generic type names, carrying it as its
-     * classifier.
+     * classifier (what a holder holds, when given one: not the holder).
      */
     public static Object newInstance(Object genericType)
     {
@@ -972,7 +996,7 @@ public final class Metadata
             Object canonical = bare
                     ? lenientElement(CANONICAL_GENERIC_TYPES + "GenericType_" + path.replace("::", "_"))
                     : null;
-            instance.__set("classifierGenericType", canonical == null ? genericType : canonical);
+            instance.__set("classifierGenericType", canonical == null ? type : canonical);
             return instance;
         }
         catch (ReflectiveOperationException e)

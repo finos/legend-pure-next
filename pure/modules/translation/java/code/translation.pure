@@ -544,12 +544,12 @@ function <<access.private>> platform::extensions::language::java::translation::p
    // are typed by its signature): compare or compute on their values.
    let compares  = ($resultTypeOpt->isNotEmpty() && $resultTypeOpt->toOne() == Boolean)
                    || ($left.type == javaNumber() && $right.type == javaNumber());
-   // Arithmetic on two Numbers computes on what they hold (PureValues): two Integers give an Integer, where
-   // doubleValue() would give a Float. Operands of a concrete type keep Java's own operator.
-   let numbers   = $left.type == javaNumber() && $right.type == javaNumber()
+   // Arithmetic with a Number computes on what the two hold (PureValues): two Integers give an Integer, where
+   // doubleValue() would give a Float. Operands both of a concrete type keep Java's own operator.
+   let numbers   = ($leftCast.type == javaNumber() || $rightCast.type == javaNumber())
                    && ['plus', 'minus', 'times']->contains($fe->calledName());
    if ($numbers,
-      | $conv->runtimeCall('PureValues', $fe->calledName(), [$left, $right], javaNumber()),
+      | $conv->runtimeCall('PureValues', $fe->calledName(), [$leftCast, $rightCast], javaNumber()),
       | $factory->eval($leftCast->numericOperand($compares), $rightCast->numericOperand($compares)));
 }
 
@@ -718,10 +718,12 @@ function <<access.private>> platform::extensions::language::java::translation::t
       | $cmpVsZero->eval(j_invoke(javaClass('java.lang.Boolean'), 'compare', [$a, $b], javaInt()), j_int(0)),
    |if ($leftRaw == String || $leftRaw->isDateOrTimeType(),
       | $cmpVsZero->eval($a->j_invoke('compareTo', [$b], javaInt()), j_int(0)),
-      // Java has no operator for two `Number`s (a function reference's
-      // parameters are typed by its signature): compare their values.
-      | $numericFactory->eval($a->numericOperand(true), $b->numericOperand(true))
-   )));
+   // Java has no operator for a `Number` (a function reference's parameters are
+   // typed by its signature): the runtime compares what the two hold.
+   |if ($a.type == javaNumber() || $b.type == javaNumber(),
+      | $cmpVsZero->eval($conv->runtimeCall('PureValues', 'compareNumbers', [$a, $b], javaInt()), j_int(0)),
+      | $numericFactory->eval($a, $b)
+   ))));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::lessThanCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -3893,7 +3895,7 @@ function <<access.private>> platform::extensions::language::java::translation::w
       | j_invoke($metadata, 'castToWitness', [$value->toObjectCode(), $witnessed], javaObject())->asRawIterable()->singleValueOf($conv),
    |if ($witness.declaringClass->isNotEmpty(),
       | j_invoke($metadata, 'castTo', [$value->toObjectCode(),
-                 j_invoke($metadata, 'witnessClassTypeParameter', [$witnessed, j_string($witness.declaringClass->toOne()), j_string($witness.classParameter->toOne())], javaObject())], javaObject()),
+                 j_invoke($metadata, 'witnessClassTypeParameter', [$witnessed, j_string($witness.declaringClass->toOne()), j_string($witness.classParameter->toOne())], javaObject())], javaObject())->platform::extensions::language::java::translation::shapedAs($value),
    |if ($bindsMul,
       | j_invoke($metadata, 'castToWitness', [$value->toObjectCode(), $witnessed], javaObject()),
       | j_invoke($metadata, 'castTo', [$value->toObjectCode(),
@@ -4555,9 +4557,15 @@ function <<access.private>> platform::extensions::language::java::translation::m
    // A class arm tests the platform interface: a function type would otherwise
    // test the Java functional interface it is called through (or Object), which
    // a metamodel LambdaFunction read from a PDB is not, and anything would match.
-   if ($p->platform::extensions::language::java::translation::matchArmClasses()->isEmpty(),
-      | $conv->pureTypeToJavaType($p.genericType, PureOne)->toBoxed(),
-      | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType(PureOne, platform::extensions::language::java::translation::platform::platformRoot()));
+   // A class of another hierarchy named Any (the grammar protocol has one) is declared as Object, since a property of
+   // it can hold a literal, but is tested as the class it is: a literal is not one.
+   let classes = $p->platform::extensions::language::java::translation::matchArmClasses();
+   let root    = platform::extensions::language::java::translation::platform::platformRoot();
+   if ([
+      pair(| $classes->isEmpty(), | $conv->pureTypeToJavaType($p.genericType, PureOne)->toBoxed()),
+      pair(| $classes->platform::extensions::language::java::translation::platform::isTopType(),
+           | javaClass($classes->toOne()->cast(@platform::pure::metamodel::PackageableElement)->platform::extensions::language::java::translation::platform::platformTypeName($root)))],
+      | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType(PureOne, $root));
 }
 
 // True when a lambda can match the arm. A Pure function value is either a metamodel object (read from a PDB) or a
@@ -5141,7 +5149,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::udfArgument(conv: Conventions[1], fe: FunctionExpression[1], params: platform::pure::metamodel::valuespecification::VariableExpression[*], i: Integer[1]): Code[1]
 {
    let slot = if ($i >= $params->size(), | []->cast(@platform::pure::metamodel::type::FunctionType),
-                 | $params->at($i).genericType->functionTypeOf()->filter(t | $t.returnMultiplicity->isParameterised() || $t.parameters->exists(p | $p.multiplicity->isParameterised())));
+                 | $params->at($i).genericType->filter(g | $g->isOfAFunctionClass())->map(g | $g->functionTypeOf())->filter(t | $t.returnMultiplicity->isParameterised() || $t.parameters->exists(p | $p.multiplicity->isParameterised())));
    let raw = if ($slot->isEmpty() || !$params->at($i).multiplicity->isSingleValued(),
                 | $conv->udfArgumentRaw($fe, $params, $i),
                 | $conv->translateFunctionForSlot($fe.parametersValues->at($i), $slot->toOne()));
@@ -5154,7 +5162,20 @@ function <<access.private>> platform::extensions::language::java::translation::u
                                         && !$p.genericType->rawType()->toOne()->instanceOf(platform::pure::metamodel::type::generics::TypeParameter));
    if ($concrete->isEmpty(),
       | $raw,
-      | $raw->fitToType($conv->pureTypeToJavaType($concrete->toOne().genericType, $concrete->toOne().multiplicity)->toBoxed(), $conv));
+      | $raw->fitToParameter($conv->pureTypeToJavaType($concrete->toOne().genericType, $concrete->toOne().multiplicity)->toBoxed(), $conv));
+}
+
+// An argument as the type its parameter declares. A function held as an Object may be an element of the metadata (a
+// property found by its name), which no Java function interface is implemented by: it is made one that calls it.
+function <<access.private>> platform::extensions::language::java::translation::fitToParameter(code: Code[1], type: platform::extensions::language::java::metamodel::Type[1], conv: Conventions[1]): Code[1]
+{
+   let adapter = [
+      pair('asSupplier', javaClass('java.util.function.Supplier')),
+      pair('asFunction', javaClass('java.util.function.Function')),
+      pair('asBiFunction', javaClass('java.util.function.BiFunction'))]->filter(p | $p.second == $type);
+   if ($conv.metadataElements && $code.type == javaObject() && $adapter->isNotEmpty(),
+      | j_invoke(javaClass($conv->pdbClass('Metadata')), $adapter->at(0).first, [$code], $type),
+      | $code->fitToType($type, $conv));
 }
 
 // An argument as the call writes it, before it is fitted to the declaration.
@@ -5604,7 +5625,7 @@ function <<access.private>> platform::extensions::language::java::translation::n
    // `^X(p = v)` writes its keys as `keyExpression(...)` calls, which are read
    // here; a program can also BUILD KeyExpression values and hand them over, and
    // those are only known when `new` runs.
-   let writtenKeys = $keyExprs->forAll(k | $k.functionName == 'keyExpression');
+   let writtenKeys = $fe.parametersValues->size() < 2 || $fe.parametersValues->at(1)->platform::extensions::language::java::translation::isWrittenKeys();
    let built = if (!$writtenKeys,
       | j_invoke(javaClass($conv->pdbClass('Metadata')), 'setKeysFrom',
                  [if ($dynamic, | $fresh, | $ctor), $conv->translateAsList($fe.parametersValues->at(1))], javaObject())
@@ -6108,6 +6129,18 @@ function <<access.private>> platform::extensions::language::java::translation::c
       | $arg->cast(@Collection).values->map(v | $conv->asKeyExpressionFE($v))->cast(@FunctionExpression),
       | $conv->asKeyExpressionFE($arg);
    );
+}
+
+// Whether the key expressions given to `new` are all written in place. A variable, or any other call, gives values
+// known only when it runs.
+function <<access.private>> platform::extensions::language::java::translation::isWrittenKeys(keys: ValueSpecification[1]): Boolean[1]
+{
+   $keys->match([
+      c: Collection[1]         | $c.values->forAll(v | $v->platform::extensions::language::java::translation::isWrittenKeys()),
+      f: FunctionExpression[1] | $f.functionName == 'keyExpression',
+      v: VariableExpression[1] | false,
+      o: Any[1]                | true
+   ]);
 }
 
 function <<access.private>> platform::extensions::language::java::translation::asKeyExpressionFE(conv: Conventions[1], vs: ValueSpecification[1]): FunctionExpression[*]
@@ -6859,6 +6892,14 @@ function <<access.private>> platform::extensions::language::java::translation::f
    $arguments->head()->map(a | $a->rawType())
       ->filter(t | $t->instanceOf(platform::pure::metamodel::type::FunctionType))
       ->cast(@platform::pure::metamodel::type::FunctionType)->head();
+}
+
+// Whether a type is a function class. Another class may take a function type too (`Class Holder<F> { f: Function<F>[1]; }`),
+// and its instances are not functions.
+function <<access.private>> platform::extensions::language::java::translation::isOfAFunctionClass(g: platform::pure::metamodel::type::generics::GenericType[1]): Boolean[1]
+{
+   // A type parameter has no path.
+   $g->rawType()->exists(t | $t->instanceOf(platform::pure::metamodel::PackageableElement) && $t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->startsWith('platform::pure::metamodel::function::'));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::isParameterised(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Boolean[1]

@@ -76,14 +76,12 @@ public class MathNatives
 
         // lessThan, greaterThan, lessThanEqual, greaterThanEqual
         natives.put("platform::pure::functions::boolean::lessThan_Number_1__Number_1__Boolean_1_", (args, eval, genericType, multiplicity) ->
-                _E_ValueSpecification.wrap(((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue()
-                                < ((Number) _E_ValueSpecification.unwrap(args.get(1))).doubleValue(),
+                _E_ValueSpecification.wrap(compareNumbers(args) < 0,
                         genericType, multiplicity, resolver));
 
 
         natives.put("platform::pure::functions::boolean::lessThanEqual_Number_1__Number_1__Boolean_1_", (args, eval, genericType, multiplicity) ->
-                _E_ValueSpecification.wrap(((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue()
-                                <= ((Number) _E_ValueSpecification.unwrap(args.get(1))).doubleValue(),
+                _E_ValueSpecification.wrap(compareNumbers(args) <= 0,
                         genericType, multiplicity, resolver));
 
 
@@ -345,6 +343,21 @@ public class MathNatives
      * carried by the input. Used by every Decimal arithmetic native so the
      * `0.1 + 0.2 == 0.3` family of identities holds.
      */
+    // The order of two numbers. Integers are compared as such: a double holds one to 53 bits only, and two distinct
+    // ones beyond would be equal.
+    private static int compareNumbers(java.util.List<ValueSpecification> args)
+    {
+        Number left = (Number) _E_ValueSpecification.unwrap(args.get(0));
+        Number right = (Number) _E_ValueSpecification.unwrap(args.get(1));
+        if (left instanceof Long l && right instanceof Long r)
+        {
+            return Long.compare(l, r);
+        }
+        return eitherIsDecimal(args)
+                ? asBigDecimal(args.get(0)).compareTo(asBigDecimal(args.get(1)))
+                : Double.compare(left.doubleValue(), right.doubleValue());
+    }
+
     private static boolean eitherIsDecimal(java.util.List<ValueSpecification> args)
     {
         return org.eclipse.collections.impl.utility.ListIterate.anySatisfy(args, arg -> _E_ValueSpecification.unwrap(arg) instanceof java.math.BigDecimal);

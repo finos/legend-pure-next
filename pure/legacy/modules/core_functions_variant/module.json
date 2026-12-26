@@ -1,0 +1,10 @@
+{
+  "name": "core_functions_variant",
+  "packagePattern": "(meta::pure::functions::variant)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform", "core_functions_json"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta"},
+    {"suite": "pct", "runner": "pct", "target": "meta"}
+  ]
+}

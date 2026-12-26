@@ -898,9 +898,11 @@ function platform::extensions::language::javascript::translation::translateExpre
                          // of a [1] property returns exactly that (propertyAccessor), a default is a getter on the
                          // prototype, and a pointer guards the read either way.
                          let read = if ($fe.parametersValues->at(0)->isScalarClassReceiver(),
-                            | if ($fe.multiplicity->isExactlyOneMult(),
-                                 | jsAccess($recv, $fe.functionName->toOne()),
-                                 | jsCall(jsAccess($recv, '_' + $fe.functionName), [])),
+                            | // A function reference is a JavaScript function: read as an element, it is the element it names.
+                              let object = if ($fe.parametersValues->at(0)->mayBeAFunctionReference(), | jsCall(jsId('__pdo'), [$recv]), | $recv);
+                              if ($fe.multiplicity->isExactlyOneMult(),
+                                 | jsAccess($object, $fe.functionName->toOne()),
+                                 | jsCall(jsAccess($object, '_' + $fe.functionName), []));,
                             | jsCall(jsId('__held'), [jsAccess(jsCall(jsId('__pdo'), [$recv]), $fe.functionName)]));
                          // A read the compiler proved holds the only reference to a field's array: the object's
                          // own array, which the reader may grow in place (IN_PLACE_UPDATE_ANALYSIS.md, Fields).
@@ -1713,7 +1715,11 @@ function platform::extensions::language::javascript::translation::newCoder(args:
         // `__newByType` so the reflection form builds an INSTANCE of the class named by the supplied
         // GenericType, the same as the static form below does with `new X()`. It was a bare object
         // literal, which left the one dynamically-constructed element of a compiled graph classless.
-        jsCall(jsId('__newByType'), [jsCall(jsId('__toCanonicalCgt'), [translateExpression($args->at(0), $conv)])]),
+        // The key expressions, when there are some, are values too (KeyExpression instances a program built), read at run time.
+        let classifier = jsCall(jsId('__toCanonicalCgt'), [translateExpression($args->at(0), $conv)]);
+        if ($args->size() < 2,
+           | jsCall(jsId('__newByType'), [$classifier]),
+           | jsCall(jsId('__newByTypeWithKeys'), [$classifier, translateExpression($args->at(1), $conv)]));,
       | let keyExprs = if ($args->size() >= 2,
            | $args->at(1)->cast(@platform::pure::metamodel::valuespecification::Collection).values,
            | []->cast(@ValueSpecification));
@@ -2905,6 +2911,19 @@ function platform::extensions::language::javascript::translation::isScalarClassR
       && $rt->isNotEmpty()
       && $rt->toOne()->instanceOf(platform::pure::metamodel::type::Class)
       && !$rt->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->isFunctionValuedClass();
+}
+
+// Whether a value of a class that is not a function's may still be a function reference: the class is one the function
+// classes extend (a PackageableElement, an ElementWithStereotypes).
+function platform::extensions::language::javascript::translation::mayBeAFunctionReference(vs: ValueSpecification[1]): Boolean[1]
+{
+   let paths = $vs.genericType->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))
+                  ->map(t | $t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())
+                  ->filter(p | $p->startsWith('platform::pure::metamodel::'));
+   $paths->isNotEmpty()
+      && [platform::pure::metamodel::function::UserDefinedFunction, platform::pure::metamodel::function::NativeFunction]
+            ->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)
+            ->exists(f | $f->withItsSuperClasses()->exists(c | $c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath() == $paths->at(0)));
 }
 
 // True when the multiplicity is a concrete `[*]`/`[1..*]` (to-many). Non-concrete

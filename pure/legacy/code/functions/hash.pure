@@ -1,0 +1,192 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's digests (MD5, SHA1, SHA256) and hashCode, which next has none of. Words are integers of 32 bits.
+
+// Legacy's HashType is a module's above the bridge: it is known by its name.
+function meta::pure::functions::hash::hash(text: String[1], hashType: Any[1]): String[1]
+{
+   let bytes = $text->meta::pure::bridge::functions::bytesOf();
+   let type = $hashType->platform::pure::functions::string::toString();
+   if([pair(| $type == 'MD5', | $bytes->meta::pure::bridge::functions::digest(false, [1732584193, 4023233417, 2562383102, 271733878], {s: List<Integer>[1], b: List<Integer>[1] | meta::pure::bridge::functions::md5Block($s, $b)})),
+       pair(| $type == 'SHA1', | $bytes->meta::pure::bridge::functions::digest(true, [1732584193, 4023233417, 2562383102, 271733878, 3285377520], {s: List<Integer>[1], b: List<Integer>[1] | meta::pure::bridge::functions::sha1Block($s, $b)})),
+       pair(| $type == 'SHA256', | $bytes->meta::pure::bridge::functions::digest(true, [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225], {s: List<Integer>[1], b: List<Integer>[1] | meta::pure::bridge::functions::sha256Block($s, $b)}))],
+      | fail('Unsupported hash type: ' + $type)->toString());
+}
+
+// The text, a bit set, zeros and its size in bits, in blocks of 64 bytes, each taken into the state. MD5 has the lowest
+// byte of a word first, the others the highest.
+function meta::pure::bridge::functions::digest(bytes: Integer[*], highestFirst: Boolean[1], start: Integer[*], block: Function<{List<Integer>[1], List<Integer>[1]->List<Integer>[1]}>[1]): String[1]
+{
+   let zeros = (55 - $bytes->size())->mod(64);
+   let bits = $bytes->size() * 8;
+   let size = $bits->mod(4294967296)->meta::pure::bridge::functions::wordBytes(false)->concatenate(floor($bits / 4294967296)->meta::pure::bridge::functions::wordBytes(false));
+   let padded = $bytes->concatenate(128)->concatenate(range($zeros)->map(i | 0))->concatenate(if($highestFirst, | $size->reverse(), | $size));
+   let words = range(floor($padded->size() / 4))->map(i | $padded->slice($i * 4, $i * 4 + 4)->meta::pure::bridge::functions::wordOf($highestFirst));
+   range(floor($words->size() / 16))
+      ->fold({i: Integer[1], s: List<Integer>[1] | meta::pure::bridge::functions::addWords($s, $block->eval($s, list($words->slice($i * 16, $i * 16 + 16))))}, list($start))
+      .values->map(v | $v->meta::pure::bridge::functions::wordBytes($highestFirst))->map(b | $b->meta::pure::bridge::functions::hex())->joinStrings('');
+}
+
+function meta::pure::bridge::functions::wordOf(bytes: Integer[*], highestFirst: Boolean[1]): Integer[1]
+{
+   if($highestFirst, | $bytes, | $bytes->reverse())->fold({b: Integer[1], v: Integer[1] | $v * 256 + $b}, 0);
+}
+
+function meta::pure::bridge::functions::wordBytes(word: Integer[1], highestFirst: Boolean[1]): Integer[*]
+{
+   let bytes = [1, 256, 65536, 16777216]->map(p | floor($word / $p)->mod(256));
+   if($highestFirst, | $bytes->reverse(), | $bytes);
+}
+
+function meta::pure::bridge::functions::addWords(left: List<Integer>[1], right: List<Integer>[1]): List<Integer>[1]
+{
+   list($left.values->zip($right.values)->map(p | ($p.first + $p.second)->meta::pure::bridge::functions::word()));
+}
+
+function meta::pure::bridge::functions::word(value: Integer[1]): Integer[1]
+{
+   $value->mod(4294967296);
+}
+
+function meta::pure::bridge::functions::powerOfTwo(n: Integer[1]): Integer[1]
+{
+   range($n)->fold({i: Integer[1], p: Integer[1] | $p * 2}, 1);
+}
+
+function meta::pure::bridge::functions::shiftRight(word: Integer[1], n: Integer[1]): Integer[1]
+{
+   floor($word / meta::pure::bridge::functions::powerOfTwo($n));
+}
+
+function meta::pure::bridge::functions::rotateRight(word: Integer[1], n: Integer[1]): Integer[1]
+{
+   $word->meta::pure::bridge::functions::shiftRight($n) + $word->mod(meta::pure::bridge::functions::powerOfTwo($n)) * meta::pure::bridge::functions::powerOfTwo(32 - $n);
+}
+
+function meta::pure::bridge::functions::and(left: Integer[1], right: Integer[1]): Integer[1]
+{
+   $left->meta::pure::functions::math::bitAnd($right);
+}
+
+// The bits set in one of the two only: their sum, without those set in both.
+function meta::pure::bridge::functions::xor(left: Integer[1], right: Integer[1]): Integer[1]
+{
+   $left + $right - 2 * $left->meta::pure::bridge::functions::and($right);
+}
+
+// The bits of 'yes' where 'which' is set, of 'no' elsewhere.
+function meta::pure::bridge::functions::choose(which: Integer[1], yes: Integer[1], no: Integer[1]): Integer[1]
+{
+   $which->meta::pure::bridge::functions::and($yes) + (4294967295 - $which)->meta::pure::bridge::functions::and($no);
+}
+
+function meta::pure::bridge::functions::majority(a: Integer[1], b: Integer[1], c: Integer[1]): Integer[1]
+{
+   $a->meta::pure::bridge::functions::xor($b)->meta::pure::bridge::functions::choose($c, $a);
+}
+
+function meta::pure::bridge::functions::md5Block(state: List<Integer>[1], block: List<Integer>[1]): List<Integer>[1]
+{
+   let shifts = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+   let constants = meta::pure::bridge::functions::md5Constants();
+   range(64)->fold({i: Integer[1], s: List<Integer>[1] |
+      let a = $s.values->at(0);
+      let b = $s.values->at(1);
+      let c = $s.values->at(2);
+      let d = $s.values->at(3);
+      let round = floor($i / 16);
+      let mixed = if([pair(| $round == 0, | $b->meta::pure::bridge::functions::choose($c, $d)),
+                      pair(| $round == 1, | $d->meta::pure::bridge::functions::choose($b, $c)),
+                      pair(| $round == 2, | $b->meta::pure::bridge::functions::xor($c)->meta::pure::bridge::functions::xor($d))],
+                     // c xor (b or not d)
+                     | $c->meta::pure::bridge::functions::xor($d->meta::pure::bridge::functions::choose($b, 4294967295)));
+      let from = ($i * [1, 5, 3, 7]->at($round) + [0, 1, 5, 0]->at($round))->mod(16);
+      let sum = ($a + $mixed + $constants->at($i) + $block.values->at($from))->meta::pure::bridge::functions::word();
+      list([$d, ($b + $sum->meta::pure::bridge::functions::rotateRight(32 - $shifts->at($round * 4 + $i->mod(4))))->meta::pure::bridge::functions::word(), $b, $c]);
+   }, $state);
+}
+
+function meta::pure::bridge::functions::sha1Block(state: List<Integer>[1], block: List<Integer>[1]): List<Integer>[1]
+{
+   let words = range(64)->fold({i: Integer[1], w: List<Integer>[1] |
+      list($w.values->concatenate($w.values->at($i + 13)->meta::pure::bridge::functions::xor($w.values->at($i + 8))->meta::pure::bridge::functions::xor($w.values->at($i + 2))->meta::pure::bridge::functions::xor($w.values->at($i))->meta::pure::bridge::functions::rotateRight(31)))
+   }, $block).values;
+   range(80)->fold({i: Integer[1], s: List<Integer>[1] |
+      let a = $s.values->at(0);
+      let b = $s.values->at(1);
+      let c = $s.values->at(2);
+      let d = $s.values->at(3);
+      let round = floor($i / 20);
+      let mixed = if([pair(| $round == 0, | $b->meta::pure::bridge::functions::choose($c, $d)),
+                      pair(| $round == 2, | $b->meta::pure::bridge::functions::majority($c, $d))],
+                     | $b->meta::pure::bridge::functions::xor($c)->meta::pure::bridge::functions::xor($d));
+      let sum = $a->meta::pure::bridge::functions::rotateRight(27) + $mixed + $s.values->at(4) + [1518500249, 1859775393, 2400959708, 3395469782]->at($round) + $words->at($i);
+      list([$sum->meta::pure::bridge::functions::word(), $a, $b->meta::pure::bridge::functions::rotateRight(2), $c, $d]);
+   }, $state);
+}
+
+function meta::pure::bridge::functions::sha256Block(state: List<Integer>[1], block: List<Integer>[1]): List<Integer>[1]
+{
+   let constants = meta::pure::bridge::functions::sha256Constants();
+   let words = range(48)->fold({i: Integer[1], w: List<Integer>[1] |
+      let x = $w.values->at($i + 1);
+      let y = $w.values->at($i + 14);
+      let sx = $x->meta::pure::bridge::functions::rotateRight(7)->meta::pure::bridge::functions::xor($x->meta::pure::bridge::functions::rotateRight(18))->meta::pure::bridge::functions::xor($x->meta::pure::bridge::functions::shiftRight(3));
+      let sy = $y->meta::pure::bridge::functions::rotateRight(17)->meta::pure::bridge::functions::xor($y->meta::pure::bridge::functions::rotateRight(19))->meta::pure::bridge::functions::xor($y->meta::pure::bridge::functions::shiftRight(10));
+      list($w.values->concatenate(($w.values->at($i) + $sx + $w.values->at($i + 9) + $sy)->meta::pure::bridge::functions::word()));
+   }, $block).values;
+   range(64)->fold({i: Integer[1], s: List<Integer>[1] |
+      let a = $s.values->at(0);
+      let e = $s.values->at(4);
+      let se = $e->meta::pure::bridge::functions::rotateRight(6)->meta::pure::bridge::functions::xor($e->meta::pure::bridge::functions::rotateRight(11))->meta::pure::bridge::functions::xor($e->meta::pure::bridge::functions::rotateRight(25));
+      let sa = $a->meta::pure::bridge::functions::rotateRight(2)->meta::pure::bridge::functions::xor($a->meta::pure::bridge::functions::rotateRight(13))->meta::pure::bridge::functions::xor($a->meta::pure::bridge::functions::rotateRight(22));
+      let first = $s.values->at(7) + $se + $e->meta::pure::bridge::functions::choose($s.values->at(5), $s.values->at(6)) + $constants->at($i) + $words->at($i);
+      let second = $sa + $a->meta::pure::bridge::functions::majority($s.values->at(1), $s.values->at(2));
+      list([($first + $second)->meta::pure::bridge::functions::word(), $a, $s.values->at(1), $s.values->at(2), ($s.values->at(3) + $first)->meta::pure::bridge::functions::word(), $e, $s.values->at(5), $s.values->at(6)]);
+   }, $state);
+}
+
+// The sines of 1 to 64, their first 32 bits.
+function meta::pure::bridge::functions::md5Constants(): Integer[*]
+{
+   [3614090360, 3905402710, 606105819, 3250441966, 4118548399, 1200080426, 2821735955, 4249261313,
+    1770035416, 2336552879, 4294925233, 2304563134, 1804603682, 4254626195, 2792965006, 1236535329,
+    4129170786, 3225465664, 643717713, 3921069994, 3593408605, 38016083, 3634488961, 3889429448,
+    568446438, 3275163606, 4107603335, 1163531501, 2850285829, 4243563512, 1735328473, 2368359562,
+    4294588738, 2272392833, 1839030562, 4259657740, 2763975236, 1272893353, 4139469664, 3200236656,
+    681279174, 3936430074, 3572445317, 76029189, 3654602809, 3873151461, 530742520, 3299628645,
+    4096336452, 1126891415, 2878612391, 4237533241, 1700485571, 2399980690, 4293915773, 2240044497,
+    1873313359, 4264355552, 2734768916, 1309151649, 4149444226, 3174756917, 718787259, 3951481745]
+}
+
+// The cube roots of the first 64 primes, the first 32 bits of their fractions.
+function meta::pure::bridge::functions::sha256Constants(): Integer[*]
+{
+   [1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221,
+    3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580,
+    3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986,
+    2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895,
+    666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037,
+    2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344,
+    430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779,
+    1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298]
+}
+
+// The same for the same values in the same order.
+function meta::pure::functions::hash::hashCode(vals: Any[*]): Integer[1]
+{
+   $vals->map(v | $v->meta::pure::bridge::functions::toRepresentation()->meta::pure::bridge::functions::bytesOf()->concatenate(0))
+      ->fold({b: Integer[1], h: Integer[1] | ($h * 31 + $b)->mod(2147483648)}, 1);
+}

@@ -45,3 +45,20 @@ function meta::pure::bridge::functions::elementsUnder(e: platform::pure::metamod
       a: platform::pure::metamodel::PackageableElement[1] | []
    ]));
 }
+
+// Legacy's faster removeAll: next has one.
+function meta::pure::functions::collection::removeAllOptimized<T>(set: T[*], other: T[*]): T[*]
+{
+   $set->platform::pure::functions::collection::removeAll($other)
+}
+
+// Legacy's fold keeps the multiplicity of what it accumulates: next's has it for [1] and [*].
+function meta::pure::functions::collection::fold<T,V>(value: T[*], func: Function<{T[1],V[0..1]->V[0..1]}>[1], accumulator: V[0..1]): V[0..1]
+{
+   $value->platform::pure::functions::collection::fold({e: T[1], a: List<V>[1] | ^List<V>(values = $func->eval($e, $a.values->head()))}, ^List<V>(values = $accumulator)).values->head();
+}
+
+function meta::pure::functions::collection::repeat<T>(element: T[1], n: Integer[1]): T[*]
+{
+   range($n)->map(i | $element);
+}

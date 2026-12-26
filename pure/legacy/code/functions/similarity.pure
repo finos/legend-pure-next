@@ -1,0 +1,57 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's measures of how close two strings are.
+
+function meta::pure::bridge::functions::characters(text: String[1]): String[*]
+{
+   if($text == '', | [], | $text->chunk(1));
+}
+
+// How many characters to add, remove or replace: a row per character of the first, a column per character of the other.
+function meta::pure::functions::string::levenshteinDistance(str1: String[1], str2: String[1]): Integer[1]
+{
+   let other = $str2->meta::pure::bridge::functions::characters();
+   $str1->meta::pure::bridge::functions::characters()->fold({c: String[1], above: List<Integer>[1] |
+      range($other->size())->fold({i: Integer[1], row: List<Integer>[1] |
+         let replaced = $above.values->at($i) + if($other->at($i) == $c, | 0, | 1);
+         let smallest = [$replaced, $above.values->at($i + 1) + 1, $row.values->at($i) + 1]->sort()->at(0);
+         list($row.values->concatenate($smallest));
+      }, list($above.values->at(0) + 1))
+   }, list(range($other->size() + 1))).values->at($other->size());
+}
+
+// Characters match when the same and no further apart than half the longer string; a common start of up to four
+// brings the strings closer.
+function meta::pure::functions::string::jaroWinklerSimilarity(str1: String[1], str2: String[1]): Float[1]
+{
+   let swap = $str1->length() > $str2->length();
+   let shorter = if($swap, | $str2, | $str1)->meta::pure::bridge::functions::characters();
+   let longer = if($swap, | $str1, | $str2)->meta::pure::bridge::functions::characters();
+   let reach = [floor($longer->size() / 2) - 1, 0]->sort()->at(1);
+   // for each character of the shorter, where its match is in the longer: -1 for none
+   let matches = range($shorter->size())->fold({i: Integer[1], taken: List<Integer>[1] |
+      let match = range($longer->size())->filter(k | $k >= $i - $reach && $k <= $i + $reach && $longer->at($k) == $shorter->at($i) && !$taken.values->contains($k))->head();
+      list($taken.values->concatenate(if($match->isEmpty(), | -1, | $match->toOne())));
+   }, ^List<Integer>()).values;
+   let found = $matches->filter(m | $m >= 0);
+   let ordered = $found->sort();
+   let moved = floor(range($found->size())->filter(i | $longer->at($found->at($i)) != $longer->at($ordered->at($i)))->size() / 2);
+   let count = $found->size();
+   if([pair(| $longer->isEmpty(), | 1.0),
+       pair(| $count == 0, | 0.0)],
+      | let jaro = ($count / $shorter->size() + $count / $longer->size() + ($count - $moved) / $count) / 3;
+        let start = range([4, $shorter->size()]->sort()->at(0))->filter(i | $shorter->take($i + 1) == $longer->take($i + 1))->size();
+        if($jaro < 0.7, | $jaro, | $jaro + 0.1 * $start * (1 - $jaro));)->cast(@Float);
+}

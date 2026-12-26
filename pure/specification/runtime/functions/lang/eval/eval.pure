@@ -123,3 +123,36 @@ function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalWith
     assertEquals(21, $f->eval(|{a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1], e:Integer[1], g:Integer[1] | $a + $b + $c + $d + $e + $g}->eval(1, 2, 3, 4, 5, 6)));
     assertEquals(28, $f->eval(|{a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1], e:Integer[1], g:Integer[1], h:Integer[1] | $a + $b + $c + $d + $e + $g + $h}->eval(1, 2, 3, 4, 5, 6, 7)));
 }
+
+// A function that passes on what it is given, whatever its multiplicity.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::passOn<T,V|m,n>(func:Function<{T[n]->V[m]}>[1], param:T[n]):V[m]
+{
+    $func->eval($param)
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAPropertyPassedOn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('TestName', $f->eval(|
+        let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne();
+        $prop->platform::pure::functions::lang::tests::eval::passOn(^platform::pure::functions::lang::tests::eval::MyClass(name='TestName'));
+    ));
+}
+
+// A class of a function type that is not a function: it holds one.
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::eval::FunctionHolder<F>
+{
+    held: Function<F>[1];
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::evalHeld<T,V|m,n>(holder:platform::pure::functions::lang::tests::eval::FunctionHolder<{T[n]->V[m]}>[1], param:T[n]):V[m]
+{
+    $holder.held->eval($param)
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(3, $f->eval(|
+        let holder = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1]->Integer[1]}>(held = {x:Integer[1] | $x + 1});
+        $holder->platform::pure::functions::lang::tests::eval::evalHeld(2);
+    ));
+}

@@ -1,0 +1,36 @@
+{
+  "unit": [
+    {
+      "kind": "todo",
+      "reason": "The tests of the relational store need a database, and executing on one is not bridged",
+      "tests": [
+        "meta::relational::tests::loadValues::testLoadValuesToDbTableInsertsRows_h2__Boolean_1_",
+        "meta::relational::tests::loadValues::testLoadValuesToDbTableRoundTripsADay_h2__Boolean_1_",
+        "meta::relational::tests::testCreateTempTableInH2__Boolean_1_",
+        "meta::relational::tests::testCreateTempTableLifecycle__Boolean_1_",
+        "meta::relational::tests::testCreateTempTableWithRelyOnFinally__Boolean_1_",
+        "meta::relational::tests::testExecuteInDbExposesColumnName__Boolean_1_",
+        "meta::relational::tests::testExecuteInDbHugeInt__Boolean_1_",
+        "meta::relational::tests::testExecuteInDbVarcharRoundtrip__Boolean_1_",
+        "meta::relational::tests::testExecuteInDuckDbDateIgnoresTheConnectionTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInDuckDbRejectsAnUnknownTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInDuckDbTimestampBeforeStandardTime__Boolean_1_",
+        "meta::relational::tests::testExecuteInDuckDbTimestampIsShiftedOutOfTheConnectionTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInDuckDbTimestampTzIgnoresTheConnectionTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2DateIgnoresTheConnectionTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2RejectsAnUnknownTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2TimestampBeforeStandardTime__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2TimestampIsShiftedOutOfTheConnectionTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2TimestampWithTimeZoneIgnoresTheConnectionTimeZone__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2VarcharRoundtrip__Boolean_1_",
+        "meta::relational::tests::testExecuteInH2__Boolean_1_",
+        "meta::relational::tests::testFetchDbColumnsMetaDataInDuckDb__Boolean_1_",
+        "meta::relational::tests::testFetchDbColumnsMetaDataInH2__Boolean_1_",
+        "meta::relational::tests::testFetchDbSchemasMetaDataInDuckDb__Boolean_1_",
+        "meta::relational::tests::testFetchDbSchemasMetaDataInH2__Boolean_1_",
+        "meta::relational::tests::testFetchDbTablesMetaDataInDuckDb__Boolean_1_",
+        "meta::relational::tests::testFetchDbTablesMetaDataInH2__Boolean_1_"
+      ]
+    }
+  ]
+}

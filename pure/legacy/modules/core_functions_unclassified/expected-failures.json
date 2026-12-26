@@ -1,0 +1,39 @@
+{
+  "unit": [
+    {
+      "kind": "todo",
+      "reason": "Get, of an element by its id, is not bridged",
+      "tests": [
+        "meta::pure::functions::collection::tests::get::testGetWithVariable__Boolean_1_",
+        "meta::pure::functions::collection::tests::get::testGet__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "todo",
+      "reason": "compileValueSpecification is not bridged",
+      "tests": [
+        "meta::pure::functions::meta::tests::compileValueSpecification::testCompileValueSpecification__Boolean_1_",
+        "meta::pure::functions::meta::tests::reactivate::testPredicateReactivate__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "todo",
+      "reason": "Next generates no milestoning properties",
+      "tests": [
+        "meta::pure::milestoning::tests::hasGeneratedMilestoningPropertyStereotype::testHasGeneratedMilestoningPropertyStereotype__Boolean_1_",
+        "meta::pure::milestoning::tests::isEdgePointProperty::testEdgePointPropertyFunctions__Boolean_1_",
+        "meta::pure::milestoning::tests::isEdgePointProperty::testGetMilestonedGeneratedQualifiedPropertiesForEdgePointProperty__Boolean_1_",
+        "meta::pure::milestoning::tests::testedgePointPropertyName__Boolean_1_"
+      ]
+    }
+  ],
+  "pct": [
+    {
+      "kind": "todo",
+      "reason": "Next keeps the character 0 written as an escape",
+      "tests": [
+        "meta::pure::functions::string::tests::char::testEmptyChar_Function_1__Boolean_1_"
+      ]
+    }
+  ]
+}

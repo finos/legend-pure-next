@@ -1,0 +1,53 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's parseCSV: cells between ',', in '"' when they hold one, a line or a quote (written twice).
+
+// The rows read, the cells of the one being read, and its last cell so far.
+Class meta::pure::bridge::functions::CsvScan
+{
+   rows     : List<String>[*];
+   cells    : String[*];
+   cell     : String[1];
+   started  : Boolean[1];
+   inQuotes : Boolean[1];
+   closed   : Boolean[1];
+}
+
+function meta::pure::functions::string::parseCSV(csv: String[1]): List<String>[*]
+{
+   if($csv == '', | [], | $csv->replace('\r\n', '\n')->chunk(1))
+      ->fold({c: String[1], s: meta::pure::bridge::functions::CsvScan[1] | $s->meta::pure::bridge::functions::scanCsv($c)},
+             ^meta::pure::bridge::functions::CsvScan(cell = '', started = false, inQuotes = false, closed = false))
+      ->meta::pure::bridge::functions::endRow().rows;
+}
+
+function meta::pure::bridge::functions::scanCsv(s: meta::pure::bridge::functions::CsvScan[1], c: String[1]): meta::pure::bridge::functions::CsvScan[1]
+{
+   if([pair(| $s.inQuotes && $c == '"', | ^$s(inQuotes = false, closed = true)),
+       pair(| $s.inQuotes, | ^$s(cell = $s.cell + $c)),
+       pair(| $c == '"' && $s.closed, | ^$s(cell = $s.cell + '"', inQuotes = true, closed = false)),
+       pair(| $c == '"' && $s.cell == '', | ^$s(started = true, inQuotes = true)),
+       pair(| $c == ',', | ^$s(cells = $s.cells->concatenate($s.cell), cell = '', started = true, closed = false)),
+       pair(| $c == '\n', | $s->meta::pure::bridge::functions::endRow())],
+      | ^$s(cell = $s.cell + $c, started = true, closed = false));
+}
+
+// An empty line is no row.
+function meta::pure::bridge::functions::endRow(s: meta::pure::bridge::functions::CsvScan[1]): meta::pure::bridge::functions::CsvScan[1]
+{
+   if($s.started,
+      | ^$s(rows = $s.rows->concatenate(list($s.cells->concatenate($s.cell))), cells = [], cell = '', started = false, closed = false),
+      | $s);
+}

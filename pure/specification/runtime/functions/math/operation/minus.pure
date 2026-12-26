@@ -125,6 +125,18 @@ function <<PCT.test>> platform::pure::functions::math::tests::minus::testMinusOf
     assertEquals(1.5, $f->eval(|platform::pure::functions::math::tests::minus::minusNumbers(2.5, 1.0)));
 }
 
+// One operand declared an Integer and the other a Number: the result is of what the two hold.
+function <<test.TestDependency>> platform::pure::functions::math::tests::minus::minusIntegerAndNumber(a:Integer[1], b:Number[1]):Number[1]
+{
+    $a - $b
+}
+
+function <<PCT.test>> platform::pure::functions::math::tests::minus::testMinusOfAnIntegerAndANumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(7, $f->eval(|platform::pure::functions::math::tests::minus::minusIntegerAndNumber(10, 3)));
+    assertEquals(7.5, $f->eval(|platform::pure::functions::math::tests::minus::minusIntegerAndNumber(10, 2.5)));
+}
+
 // The scale of a difference is the larger scale of its operands; a Decimal negated keeps its scale.
 function <<PCT.test>> platform::pure::functions::math::tests::minus::testDecimalMinusScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {

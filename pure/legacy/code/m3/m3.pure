@@ -474,7 +474,7 @@ Class meta::pure::metamodel::testable::Test extends meta::pure::bridge::Wrapper
 
 Class meta::pure::metamodel::testable::Testable extends meta::pure::bridge::Wrapper
 {
-   tests : meta::pure::metamodel::testable::Test[*] = []->toOne('not bridged: Testable.tests');
+   tests : meta::pure::metamodel::testable::Test[*] = meta::pure::bridge::m3::overrides::Testable_tests($this);
 }
 
 Class meta::pure::metamodel::relation::GenericTypeOperation extends meta::pure::metamodel::type::generics::GenericType
@@ -580,5 +580,62 @@ function meta::pure::bridge::m3::unwrap(x: Any[1]): Any[1]
    $x->match([
       w: meta::pure::bridge::Wrapper[1] | if($w._next->isEmpty(), | $w, | $w._next->toOne()),
       a: Any[1] | $a
+   ])
+}
+
+// The legacy metamodel classes, by the next one each stands for.
+function meta::pure::bridge::m3::legacyClassPaths(): Map<String, String>[1]
+{
+   newMap([
+      pair('platform::pure::metamodel::type::Class', 'meta::pure::metamodel::type::Class'),
+      pair('platform::pure::metamodel::type::Type', 'meta::pure::metamodel::type::Type'),
+      pair('platform::pure::metamodel::type::DataType', 'meta::pure::metamodel::type::DataType'),
+      pair('platform::pure::metamodel::type::PrimitiveType', 'meta::pure::metamodel::type::PrimitiveType'),
+      pair('platform::pure::metamodel::type::Enumeration', 'meta::pure::metamodel::type::Enumeration'),
+      pair('platform::pure::metamodel::type::FunctionType', 'meta::pure::metamodel::type::FunctionType'),
+      pair('platform::pure::metamodel::type::ElementOverride', 'meta::pure::metamodel::type::ElementOverride'),
+      pair('platform::pure::metamodel::type::GetterOverride', 'meta::pure::metamodel::type::GetterOverride'),
+      pair('platform::pure::metamodel::type::ConstraintsOverride', 'meta::pure::metamodel::type::ConstraintsOverride'),
+      pair('platform::pure::metamodel::type::ConstraintsGetterOverride', 'meta::pure::metamodel::type::ConstraintsGetterOverride'),
+      pair('platform::pure::metamodel::type::generics::GenericType', 'meta::pure::metamodel::type::generics::GenericType'),
+      pair('platform::pure::metamodel::type::generics::InferredGenericType', 'meta::pure::metamodel::type::generics::InferredGenericType'),
+      pair('platform::pure::metamodel::type::generics::TypeParameter', 'meta::pure::metamodel::type::generics::TypeParameter'),
+      pair('platform::pure::metamodel::PackageableElement', 'meta::pure::metamodel::PackageableElement'),
+      pair('platform::pure::metamodel::PropertyOwner', 'meta::pure::metamodel::PropertyOwner'),
+      pair('platform::pure::metamodel::Package', 'meta::pure::metamodel::Package'),
+      pair('platform::pure::metamodel::extension::ElementWithStereotypes', 'meta::pure::metamodel::extension::ElementWithStereotypes'),
+      pair('platform::pure::metamodel::extension::ElementWithTaggedValues', 'meta::pure::metamodel::extension::ElementWithTaggedValues'),
+      pair('platform::pure::metamodel::extension::ElementWithConstraints', 'meta::pure::metamodel::extension::ElementWithConstraints'),
+      pair('platform::pure::metamodel::extension::AnnotatedElement', 'meta::pure::metamodel::extension::AnnotatedElement'),
+      pair('platform::pure::metamodel::extension::Profile', 'meta::pure::metamodel::extension::Profile'),
+      pair('platform::pure::metamodel::extension::Annotation', 'meta::pure::metamodel::extension::Annotation'),
+      pair('platform::pure::metamodel::extension::Stereotype', 'meta::pure::metamodel::extension::Stereotype'),
+      pair('platform::pure::metamodel::extension::Tag', 'meta::pure::metamodel::extension::Tag'),
+      pair('platform::pure::metamodel::extension::TaggedValue', 'meta::pure::metamodel::extension::TaggedValue'),
+      pair('platform::pure::metamodel::multiplicity::Multiplicity', 'meta::pure::metamodel::multiplicity::Multiplicity'),
+      pair('platform::pure::metamodel::multiplicity::MultiplicityValue', 'meta::pure::metamodel::multiplicity::MultiplicityValue'),
+      pair('platform::pure::metamodel::multiplicity::PackageableMultiplicity', 'meta::pure::metamodel::multiplicity::PackageableMultiplicity'),
+      pair('platform::pure::metamodel::relationship::Generalization', 'meta::pure::metamodel::relationship::Generalization'),
+      pair('platform::pure::metamodel::relationship::Association', 'meta::pure::metamodel::relationship::Association'),
+      pair('platform::pure::metamodel::function::Function', 'meta::pure::metamodel::function::Function'),
+      pair('platform::pure::metamodel::function::PackageableFunction', 'meta::pure::metamodel::function::PackageableFunction'),
+      pair('platform::pure::metamodel::function::FunctionDefinition', 'meta::pure::metamodel::function::FunctionDefinition'),
+      pair('platform::pure::metamodel::function::NativeFunction', 'meta::pure::metamodel::function::NativeFunction'),
+      pair('platform::pure::metamodel::function::UserDefinedFunction', 'meta::pure::metamodel::function::ConcreteFunctionDefinition'),
+      pair('platform::pure::metamodel::function::LambdaFunction', 'meta::pure::metamodel::function::LambdaFunction'),
+      pair('platform::pure::metamodel::function::property::AbstractProperty', 'meta::pure::metamodel::function::property::AbstractProperty'),
+      pair('platform::pure::metamodel::function::property::Property', 'meta::pure::metamodel::function::property::Property'),
+      pair('platform::pure::metamodel::function::property::QualifiedProperty', 'meta::pure::metamodel::function::property::QualifiedProperty'),
+      pair('platform::pure::metamodel::valuespecification::ValueSpecification', 'meta::pure::metamodel::valuespecification::ValueSpecification'),
+      pair('platform::pure::metamodel::valuespecification::VariableExpression', 'meta::pure::metamodel::valuespecification::VariableExpression'),
+      pair('platform::pure::metamodel::valuespecification::AtomicValue', 'meta::pure::metamodel::valuespecification::InstanceValue'),
+      pair('platform::pure::metamodel::valuespecification::FunctionExpression', 'meta::pure::metamodel::valuespecification::FunctionExpression'),
+      pair('platform::pure::metamodel::valuespecification::DotApplication', 'meta::pure::metamodel::valuespecification::SimpleFunctionExpression'),
+      pair('platform::pure::metamodel::constraint::Constraint', 'meta::pure::metamodel::constraint::Constraint'),
+      pair('platform::pure::metamodel::testable::Test', 'meta::pure::metamodel::testable::Test'),
+      pair('platform::pure::metamodel::testable::Testable', 'meta::pure::metamodel::testable::Testable'),
+      pair('platform::pure::metamodel::relation::GenericTypeOperation', 'meta::pure::metamodel::relation::GenericTypeOperation'),
+      pair('platform::pure::metamodel::relation::RelationType', 'meta::pure::metamodel::relation::RelationType'),
+      pair('platform::pure::metamodel::relation::Column', 'meta::pure::metamodel::relation::Column')
    ])
 }

@@ -328,6 +328,21 @@ public final class PureValues
         return arithmetic(a, b, (x, y) -> x % y, (x, y) -> x % y, BigDecimal::remainder);
     }
 
+    /**
+     * The order of two values typed Number, by what they hold: two Integers as such (a double holds one to 53 bits
+     * only), a Decimal exactly, anything else as a Float.
+     */
+    public static int compareNumbers(Number a, Number b)
+    {
+        if (a instanceof Long x && b instanceof Long y)
+        {
+            return Long.compare(x, y);
+        }
+        return a instanceof BigDecimal || b instanceof BigDecimal
+                ? new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString()))
+                : Double.compare(a.doubleValue(), b.doubleValue());
+    }
+
     private static Number arithmetic(Number a, Number b, java.util.function.LongBinaryOperator integer,
                                      java.util.function.DoubleBinaryOperator floating, java.util.function.BinaryOperator<BigDecimal> decimal)
     {

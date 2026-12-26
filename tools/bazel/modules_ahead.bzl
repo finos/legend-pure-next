@@ -57,6 +57,10 @@ def _package_of(module):
 
 def _translatable(module, own, without):
     manifest = MODULES[module]
+
+    # Those built on the legacy platform run on Truffle only for now, which translates nothing ahead.
+    if "legacy_platform" in manifest["dependencies"]:
+        return False
     return len([root for root in _ROOTS if manifest["dir"].startswith(root)]) > 0 and manifest["testsMode"] == "split" and \
            module not in own and len([m for m in _closure(module) if m in without]) == 0
 

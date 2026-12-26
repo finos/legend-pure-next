@@ -1,0 +1,41 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's asserts that say something else than next's when they fail.
+
+function meta::pure::functions::asserts::assertError(f: platform::pure::metamodel::function::Function<{->Any[*]}>[1], errorMessageMatcher: platform::pure::metamodel::function::Function<{String[1], meta::pure::functions::meta::SourceInformation[0..1]->Any[*]}>[1]): Boolean[1]
+{
+   let failure = platform::pure::functions::lang::tryEval($f).failure;
+   assert($failure->isNotEmpty(), 'No error was thrown');
+   $errorMessageMatcher->eval($failure->toOne().message, []);
+   true;
+}
+
+function meta::pure::functions::asserts::assertError(f: platform::pure::metamodel::function::Function<{->Any[*]}>[1], message: String[1]): Boolean[1]
+{
+   platform::pure::functions::asserts::assertError($f, $message)
+}
+
+function meta::pure::bridge::functions::fail(): Boolean[1]
+{
+   platform::pure::functions::asserts::assert(false, 'Assert failed')
+}
+
+function meta::pure::bridge::functions::assertInstanceOf(instance: Any[1], type: meta::pure::metamodel::type::Type[1]): Boolean[1]
+{
+   let path = {t: Any[1] | meta::pure::bridge::m3::adapt($t)->cast(@meta::pure::metamodel::PackageableElement)->meta::pure::functions::meta::elementToPath('::', false)};
+   assert($instance->meta::pure::functions::meta::instanceOf($type),
+      | 'expected ' + $instance->meta::pure::bridge::functions::toRepresentation() + ' to be an instance of ' + $path->eval($type)
+           + ', actual: ' + $path->eval($instance->platform::pure::functions::meta::type()));
+}

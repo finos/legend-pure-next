@@ -198,3 +198,22 @@ function <<platform::pure::profiles::test.Test>> meta::pure::bridge::tests::test
    let ofPerson = meta::pure::bridge::m3::classifierGenericType($person)->toOne();
    assertEquals('Person', $ofPerson.rawType->toOne()->cast(@meta::pure::metamodel::type::Class<Any>).name->toOne());
 }
+
+// A class of next's metamodel is legacy's, which legacy code names: the type of a class is legacy's Class, its type
+// argument the class.
+function <<test.Test>> meta::pure::bridge::tests::testAMetamodelClassIsLegacys(): Boolean[1]
+{
+   assertIs(meta::pure::bridge::m3::adapt(meta::pure::metamodel::type::Class), meta::pure::bridge::m3::adapt(platform::pure::metamodel::type::Class));
+   assertIs(meta::pure::bridge::m3::adapt(meta::pure::metamodel::Package), meta::pure::bridge::m3::adapt(platform::pure::metamodel::Package));
+   let pair = meta::pure::bridge::m3::adapt(Pair);
+   let type = $pair->meta::pure::functions::meta::genericType();
+   assertIs(meta::pure::bridge::m3::adapt(meta::pure::metamodel::type::Class), $type.rawType->toOne());
+   assertIs($pair, $type.typeArguments->at(0).rawType->toOne());
+}
+
+// An inferred [1] is PureOne, as in legacy; a multiplicity of other bounds stays its own.
+function <<test.Test>> meta::pure::bridge::tests::testAMultiplicityIsThePackagedOneOfItsBounds(): Boolean[1]
+{
+   let expression = meta::pure::bridge::m3::adapt({|['a']->toOne()})->cast(@meta::pure::metamodel::function::LambdaFunction<Any>).expressionSequence->at(0);
+   assertIs(meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::PureOne), $expression.multiplicity);
+}

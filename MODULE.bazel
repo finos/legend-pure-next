@@ -85,6 +85,101 @@ maven.install(
 )
 use_repo(maven, "legend_pure_runner", "maven")
 
+# The Pure of the legacy modules (//pure/legacy/modules): the jars of legend-pure's beyond its platform, and of
+# legend-engine's functions, at the versions of tools/legacy.sh there. Files, not Maven dependencies: only their sources are read.
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "legend_engine_pure_functions_json_pure",
+    downloaded_file_path = "legend-engine-pure-functions-json-pure.jar",
+    sha256 = "e543a8c2f5d065f0b20036a521aaa7002df19fa93a832fd12093ce341d1a33b8",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/engine/legend-engine-pure-functions-json-pure/5.0.3/legend-engine-pure-functions-json-pure-5.0.3.jar"],
+)
+
+http_file(
+    name = "legend_engine_pure_functions_relation_pure",
+    downloaded_file_path = "legend-engine-pure-functions-relation-pure.jar",
+    sha256 = "144a13bda51603db09c9d6e97ca37f437ffba2bb01e8d2cb5fd5db09955b955c",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/engine/legend-engine-pure-functions-relation-pure/5.0.3/legend-engine-pure-functions-relation-pure-5.0.3.jar"],
+)
+
+http_file(
+    name = "legend_engine_pure_functions_standard_pure",
+    downloaded_file_path = "legend-engine-pure-functions-standard-pure.jar",
+    sha256 = "1bbf3bd8bc0f15d1c1c5ab9097ee754af7feda30406c1475e1d93d28ee5f8bf3",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/engine/legend-engine-pure-functions-standard-pure/5.0.3/legend-engine-pure-functions-standard-pure-5.0.3.jar"],
+)
+
+http_file(
+    name = "legend_engine_pure_functions_unclassified_pure",
+    downloaded_file_path = "legend-engine-pure-functions-unclassified-pure.jar",
+    sha256 = "b4f6132351d633bfef7311981b57319c4b2a7b9fe62e10a3aa49e9af9e05d885",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/engine/legend-engine-pure-functions-unclassified-pure/5.0.3/legend-engine-pure-functions-unclassified-pure-5.0.3.jar"],
+)
+
+http_file(
+    name = "legend_engine_pure_functions_variant_pure",
+    downloaded_file_path = "legend-engine-pure-functions-variant-pure.jar",
+    sha256 = "941ecf458965e87a8336fcf27ec66e7731a039d0a4a69ab0bb950485e9df2486",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/engine/legend-engine-pure-functions-variant-pure/5.0.3/legend-engine-pure-functions-variant-pure-5.0.3.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_dsl_diagram_pure",
+    downloaded_file_path = "legend-pure-m2-dsl-diagram-pure.jar",
+    sha256 = "c080b44ef3f889ce68b4755b02fef8046a794bfbe1ec5d16292b72adbcdb1ad5",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-dsl-diagram-pure/5.110.0/legend-pure-m2-dsl-diagram-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_dsl_graph_pure",
+    downloaded_file_path = "legend-pure-m2-dsl-graph-pure.jar",
+    sha256 = "c80a22e464782bf0334b5f9483872c635039dd857c32a420d6f5acdfff780696",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-dsl-graph-pure/5.110.0/legend-pure-m2-dsl-graph-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_dsl_mapping_pure",
+    downloaded_file_path = "legend-pure-m2-dsl-mapping-pure.jar",
+    sha256 = "830b8690f092a9c751a8f2a7aeb043c7b7ffbe1ae7c67198e2ae0d457038350a",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-dsl-mapping-pure/5.110.0/legend-pure-m2-dsl-mapping-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_dsl_path_pure",
+    downloaded_file_path = "legend-pure-m2-dsl-path-pure.jar",
+    sha256 = "0531417594eb2ab26300a5acb40c0b8ed02e2a1b401459c6110304f332492483",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-dsl-path-pure/5.110.0/legend-pure-m2-dsl-path-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_dsl_store_pure",
+    downloaded_file_path = "legend-pure-m2-dsl-store-pure.jar",
+    sha256 = "1a56584a0f7ec65b56433d3616d4c87cdc34e16d6bcc17023b3d7098ca1c39e3",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-dsl-store-pure/5.110.0/legend-pure-m2-dsl-store-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_dsl_tds_pure",
+    downloaded_file_path = "legend-pure-m2-dsl-tds-pure.jar",
+    sha256 = "c9a8da61210b96cb594cb5199c986f0ec33401a28084005551fe0e05dc7770cb",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-dsl-tds-pure/5.110.0/legend-pure-m2-dsl-tds-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m2_store_relational_pure",
+    downloaded_file_path = "legend-pure-m2-store-relational-pure.jar",
+    sha256 = "09a75d7240912d057b67674add2c6e4d0345beb9ba69e42a17929cf203b6908d",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m2-store-relational-pure/5.110.0/legend-pure-m2-store-relational-pure-5.110.0.jar"],
+)
+
+http_file(
+    name = "legend_pure_m3_preciseprimitives",
+    downloaded_file_path = "legend-pure-m3-precisePrimitives.jar",
+    sha256 = "0ad62c6e1152282ce8fbd794de26ad161367e71f1b3b125464e47e04dbf86ace",
+    urls = ["https://repo1.maven.org/maven2/org/finos/legend/pure/legend-pure-m3-precisePrimitives/5.110.0/legend-pure-m3-precisePrimitives-5.110.0.jar"],
+)
+
 # flatc, the release binaries at the version the FlatBuffers Java runtime is pinned to, as CI installs it. The
 # registry module builds it from source but brings gRPC with it, which does not load on Bazel 9.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
@@ -255,17 +350,95 @@ pure_suites.module(
 pure_suites.module(
     manifest = "//pure/legacy:module.json",
     source_dirs = ["code"],
-    report_dir = "spec/legacy",
+    report_dir = "spec/legacy/bridge",
 )
 pure_suites.module(
     manifest = "//pure/legacy/loader:module.json",
-    report_dir = "spec/legacy",
+    report_dir = "spec/legacy/loader",
 )
 pure_suites.module(
     manifest = "//pure/legacy/platform:module.json",
-    generated = {"//pure/legacy/platform:sources.zip": "code/"},
+    generated = {"//pure/legacy/modules:legacy_platform.zip": "code/"},
     source_dirs = ["code"],
-    report_dir = "spec/legacy",
+    report_dir = "spec/legacy/legacy_platform",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/core_functions_json:module.json",
+    generated = {"//pure/legacy/modules:core_functions_json.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/core_functions_json",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/core_functions_relation:module.json",
+    generated = {"//pure/legacy/modules:core_functions_relation.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/core_functions_relation",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/core_functions_standard:module.json",
+    generated = {"//pure/legacy/modules:core_functions_standard.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/core_functions_standard",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/core_functions_unclassified:module.json",
+    generated = {"//pure/legacy/modules:core_functions_unclassified.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/core_functions_unclassified",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/core_functions_variant:module.json",
+    generated = {"//pure/legacy/modules:core_functions_variant.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/core_functions_variant",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_dsl_diagram:module.json",
+    generated = {"//pure/legacy/modules:platform_dsl_diagram.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_dsl_diagram",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_dsl_graph:module.json",
+    generated = {"//pure/legacy/modules:platform_dsl_graph.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_dsl_graph",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_dsl_mapping:module.json",
+    generated = {"//pure/legacy/modules:platform_dsl_mapping.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_dsl_mapping",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_dsl_path:module.json",
+    generated = {"//pure/legacy/modules:platform_dsl_path.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_dsl_path",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_dsl_store:module.json",
+    generated = {"//pure/legacy/modules:platform_dsl_store.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_dsl_store",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_dsl_tds:module.json",
+    generated = {"//pure/legacy/modules:platform_dsl_tds.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_dsl_tds",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_precise_primitives:module.json",
+    generated = {"//pure/legacy/modules:platform_precise_primitives.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_precise_primitives",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/modules/platform_store_relational:module.json",
+    generated = {"//pure/legacy/modules:platform_store_relational.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/platform_store_relational",
 )
 use_repo(pure_suites, "pure_suites")
 

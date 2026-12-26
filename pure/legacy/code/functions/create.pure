@@ -1,0 +1,76 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Elements made at run time: next ones, outside the graph as legacy's are (their packages do not hold them), given
+// to legacy code as views.
+
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::relationship::*;
+
+function meta::pure::functions::meta::newClass(name: String[1]): meta::pure::metamodel::type::Class<Any>[1]
+{
+   let path = $name->split('::');
+   meta::pure::bridge::m3::adapt(
+      ^Class<Any>(
+         name = $path->last()->toOne(),
+         package = $path->init()->meta::pure::bridge::functions::newPackage(),
+         classifierGenericType = ^UserDefinedGenericType(type = Class, typeArguments = ^UserDefinedGenericType(type = ~.~.~)),
+         generalizations = ^Generalization(specific = ~.~, general = ^UserDefinedGenericType(type = Any))))
+      ->cast(@meta::pure::metamodel::type::Class<Any>);
+}
+
+function meta::pure::functions::meta::newEnumeration(name: String[1], values: String[*]): meta::pure::metamodel::type::Enumeration<Any>[1]
+{
+   let path = $name->split('::');
+   meta::pure::bridge::m3::adapt(
+      platform::pure::functions::meta::creation::newEnumeration($path->last()->toOne(), $path->init()->meta::pure::bridge::functions::newPackage(), $values))
+      ->cast(@meta::pure::metamodel::type::Enumeration<Any>);
+}
+
+function meta::pure::functions::meta::newAssociation(name: String[1], p1: meta::pure::metamodel::function::property::Property<Nil, Any|*>[1], p2: meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]): meta::pure::metamodel::relationship::Association[1]
+{
+   let path = $name->split('::');
+   meta::pure::bridge::m3::adapt(
+      ^Association(
+         name = $path->last()->toOne(),
+         package = $path->init()->meta::pure::bridge::functions::newPackage(),
+         properties = [$p1, $p2]->map(p | meta::pure::bridge::m3::unwrap($p))->cast(@Property<Nil, Any|*>)))
+      ->cast(@meta::pure::metamodel::relationship::Association);
+}
+
+function meta::pure::functions::meta::newProperty(name: String[1], owner: meta::pure::metamodel::type::generics::GenericType[1], target: meta::pure::metamodel::type::generics::GenericType[1], multiplicity: meta::pure::metamodel::multiplicity::Multiplicity[1]): meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]
+{
+   let ownerType = $owner->meta::pure::bridge::functions::nextGenericType();
+   let targetType = $target->meta::pure::bridge::functions::nextGenericType();
+   let nextMultiplicity = meta::pure::bridge::m3::unwrap($multiplicity)->cast(@Multiplicity);
+   let property = ^UserDefinedGenericType(type = Property, typeArguments = [$ownerType, $targetType], multiplicityArguments = $nextMultiplicity)
+      ->platform::pure::functions::lang::new()->cast(@Property<Nil, Any|*>);
+   meta::pure::bridge::m3::adapt(
+      ^$property(
+         name = $name,
+         owner = $ownerType->platform::pure::metamodel::type::rawType()->toOne()->cast(@PropertyOwner),
+         genericType = $targetType,
+         multiplicity = $nextMultiplicity,
+         aggregation = AggregationKind.None))
+      ->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|*>);
+}
+
+function meta::pure::bridge::functions::newPackage(names: String[*]): Package[1]
+{
+   $names->fold({name, parent | ^Package(name = $name, package = $parent)}, ::);
+}

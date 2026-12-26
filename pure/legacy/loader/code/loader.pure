@@ -452,7 +452,7 @@ function meta::pure::bridge::loader::adaptingNew(i: platform::pure::protocol::gr
       ]), | []);
    let class = $holder.genericType->match([
       v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
-         t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $t.value->referenced($imports, $context),
+         t: platform::pure::protocol::grammar::type::Type_Pointer[1] | if($v->isFunctionType(), | nextFunction(), | $t.value->referenced($imports, $context)),
          o: Any[1] | []
       ]),
       o: Any[*] | []
@@ -466,7 +466,19 @@ function meta::pure::bridge::loader::adaptingNew(i: platform::pure::protocol::gr
    );
 }
 
-// A `p = v` of a legacy class's construction, v adapted when p is typed by a legacy metamodel class.
+// What `^LambdaFunction<{...}>(...)` builds: a function type is next's.
+function meta::pure::bridge::loader::nextFunction(): String[1]
+{
+   'platform::pure::metamodel::function::LambdaFunction'
+}
+
+// Expressions given to a next function legacy code builds: next's, those legacy's views stand for.
+function meta::pure::bridge::loader::unwrapped(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   expression('$__value->map(x: Any[1]|meta::pure::bridge::m3::unwrap($x))->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)')->substituted($v)
+}
+
+// A `p = v` of a class's construction, v adapted when p is typed by a legacy metamodel class.
 function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], class: String[1], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    $k->match([
@@ -475,9 +487,10 @@ function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protoc
             | $f.parametersValues->at(0)->match([a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $a.value->match([s: String[1] | $s, o: Any[1] | []]), o: Any[1] | []]),
             | []);
          let type = $property->map(p | $context.legacyProperties->get($class + '.' + $p));
-         if($type->isEmpty() || $context.wraps->get($type->toOne()->split('[')->at(0)->split('<')->at(0))->isEmpty(), | $f, |
-            ^$f(parametersValues = [$f.parametersValues->at(0), $f.parametersValues->at(1)->adapted($type->toOne())]->concatenate($f.parametersValues->drop(2)));
-         );,
+         let value = if([pair(| $class == nextFunction() && $property == 'expressionSequence', | $f.parametersValues->at(1)->unwrapped()),
+                         pair(| $type->isEmpty() || $context.wraps->get($type->toOne()->split('[')->at(0)->split('<')->at(0))->isEmpty(), | [])],
+                        | $f.parametersValues->at(1)->adapted($type->toOne()));
+         if($value->isEmpty(), | $f, | ^$f(parametersValues = [$f.parametersValues->at(0), $value->toOne()]->concatenate($f.parametersValues->drop(2))));,
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
    ]);
 }
@@ -1351,7 +1364,7 @@ function meta::pure::bridge::loader::nativesNotBridged(file: platform::pure::pro
 {
    $file->declared()->filter(e | $e->instanceOf(platform::pure::protocol::grammar::function::NativeFunction))
       ->map(e | $e->withTypeParameters($context))
-      ->filter(e | !$context->hasElement($e) && !inlines().first->contains($e->key()))
+      ->filter(e | !$context->hasElement($e) && !inlines().first->concatenate(redirected().first)->contains($e->key()))
       ->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
 }
 

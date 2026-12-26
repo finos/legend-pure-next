@@ -41,7 +41,21 @@ function meta::pure::bridge::loader::redirected(): Pair<String, String>[*]
 {
    [
       // slice of a collection refuses bounds the wrong way round; relations have a slice too
-      pair('meta::pure::functions::collection::slice#3', 'meta::pure::bridge::functions::checkedSlice')
+      pair('meta::pure::functions::collection::slice#3', 'meta::pure::bridge::functions::checkedSlice'),
+      // split on no token: next gives the characters
+      pair('meta::pure::functions::string::split#2', 'meta::pure::bridge::functions::split'),
+      // what they say when they fail
+      pair('meta::pure::functions::multiplicity::toOne#1', 'meta::pure::bridge::functions::toOne'),
+      pair('meta::pure::functions::multiplicity::toOneMany#1', 'meta::pure::bridge::functions::toOneMany'),
+      pair('meta::pure::functions::asserts::fail#0', 'meta::pure::bridge::functions::fail'),
+      pair('meta::pure::functions::asserts::assertInstanceOf#2', 'meta::pure::bridge::functions::assertInstanceOf'),
+      // a variant converts to instances of classes too
+      pair('meta::pure::functions::variant::convert::to#2', 'meta::pure::bridge::functions::toValue'),
+      pair('meta::pure::functions::variant::convert::to#4', 'meta::pure::bridge::functions::toValue'),
+      pair('meta::pure::functions::variant::convert::toMany#2', 'meta::pure::bridge::functions::toValues'),
+      pair('meta::pure::functions::variant::convert::toMany#4', 'meta::pure::bridge::functions::toValues'),
+      // legacy's own way to write elements, dates and instances
+      pair('meta::pure::functions::string::toRepresentation#1', 'meta::pure::bridge::functions::toRepresentation')
    ];
 }
 
@@ -59,28 +73,17 @@ function meta::pure::bridge::loader::inlines(): Pair<String, String>[*]
 function meta::pure::bridge::loader::pending(): String[*]
 {
    [
-      'meta::pure::functions::asserts::assertError#2',
-      'meta::pure::functions::collection::fold#3',
       'meta::pure::functions::collection::getAll#2',
       'meta::pure::functions::collection::getAll#3',
       'meta::pure::functions::collection::getMapStats#1',
       'meta::pure::functions::collection::newMap#2',
       'meta::pure::functions::lang::copy#2',
       'meta::pure::functions::lang::copy#3',
-      'meta::pure::functions::lang::new#2',
       'meta::pure::functions::lang::new#3',
       'meta::pure::functions::lang::rawEvalProperty#2',
-      'meta::pure::functions::meta::elementPath#1',
-      'meta::pure::functions::meta::lenientPathToElement#2',
-      'meta::pure::functions::meta::openVariableValues#1',
-      'meta::pure::functions::meta::pathToElement#2',
       // of the engine's modules
       'meta::pure::functions::collection::get#2',
-      'meta::pure::functions::io::readFile#2',
-      'meta::pure::functions::variant::convert::to#2',
-      'meta::pure::functions::variant::convert::to#4',
-      'meta::pure::functions::variant::convert::toMany#2',
-      'meta::pure::functions::variant::convert::toMany#4'
+      'meta::pure::functions::io::readFile#2'
    ];
 }
 

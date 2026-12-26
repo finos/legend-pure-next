@@ -121,3 +121,21 @@ function meta::pure::functions::math::acos(number: Number[1]): Float[1]
    assert($number >= -1 && $number <= 1, | 'Unable to compute acos of ' + $number->toString());
    platform::pure::functions::math::acos($number);
 }
+
+function meta::pure::functions::math::cosh(number: Number[1]): Float[1]
+{
+   (exp($number) + exp(0 - $number)) / 2;
+}
+
+function meta::pure::functions::math::sinh(number: Number[1]): Float[1]
+{
+   (exp($number) - exp(0 - $number)) / 2;
+}
+
+// Beyond 20 it is 1 to the last digit, and exp soon has no value.
+function meta::pure::functions::math::tanh(number: Number[1]): Float[1]
+{
+   if([pair(| $number > 20, | 1.0),
+       pair(| $number < -20, | -1.0)],
+      | meta::pure::functions::math::sinh($number) / meta::pure::functions::math::cosh($number));
+}

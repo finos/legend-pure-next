@@ -1,0 +1,9 @@
+{
+  "name": "platform_store_relational",
+  "packagePattern": "(meta::relational|meta::external::store::relational|meta::pure::functions::io)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform", "platform_dsl_mapping", "platform_dsl_store"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta"}
+  ]
+}

@@ -1,0 +1,201 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The date patterns of legacy's format (%t{...}): next's fields, separators and quoted texts, and what legacy says
+// more. A sub-second field takes a width (S3, S<3, S>3, S*, S!3, S(m,n), S(m!,n!,"_")), a run of four S or more
+// writes the whole fraction, a section ?[a|b] writes the first alternative the date can carry, and a backslash in a
+// quoted text takes what follows as it is. Legacy's documentation of format is the reference.
+
+import meta::pure::bridge::functions::dateformat::*;
+
+Class meta::pure::bridge::functions::dateformat::SubsecondField
+{
+   min : Integer[1];
+   max : Integer[0..1];
+   refusesShorter : Boolean[1];
+   refusesLonger : Boolean[1];
+   fill : String[1];
+}
+
+function meta::pure::bridge::functions::dateformat::formatDate(d: Date[1], pattern: String[1]): String[1]
+{
+   let zone = if($pattern->startsWith('['), | $pattern->substring(0, $pattern->indexOf(']') + 1), | '');
+   $d->write($pattern->substring($zone->length()), $zone);
+}
+
+function meta::pure::bridge::functions::dateformat::write(d: Date[1], pattern: String[1], zone: String[1]): String[1]
+{
+   $pattern->pieces()->map(p | $d->writePiece($p, $zone))->joinStrings('')
+}
+
+function meta::pure::bridge::functions::dateformat::writePiece(d: Date[1], piece: String[1], zone: String[1]): String[1]
+{
+   if([pair(| $piece->startsWith('"'), | $piece->unquoted()),
+       pair(| $piece->startsWith('?['), | $piece->alternatives()->filter(a | $a->pieces()->forAll(p | $d->carries($p)))->head()->map(a | $d->write($a, $zone))->joinStrings('')),
+       pair(| $piece->startsWith('S'), | $d->writeSubsecond($piece->subsecondField())),
+       pair(| $piece->isField(), | $d->writeField($piece, $zone))],
+      | $piece)
+}
+
+// A field by next's format, of the date completed: next leaves a pattern out, and writes the date, when the date is
+// partial or its fraction is not one of milliseconds.
+function meta::pure::bridge::functions::dateformat::writeField(d: Date[1], field: String[1], zone: String[1]): String[1]
+{
+   assert($d->carries($field), | 'Date has no value for ' + $field + ': ' + $d->meta::pure::functions::string::toString());
+   let text = $d->platform::pure::functions::string::toString()->split('.')->at(0);
+   let complete = $text + '0000-01-01T00:00:00'->substring($text->length()) + '.000';
+   platform::pure::functions::string::format('%t{' + $zone + $field + '}', $complete->parseDate());
+}
+
+// Whether a date has what a piece writes; a section can always be written.
+function meta::pure::bridge::functions::dateformat::carries(d: Date[1], piece: String[1]): Boolean[1]
+{
+   let field = $piece->substring(0, 1);
+   if([pair(| $field == 'S', | let f = $piece->subsecondField(); $d->fraction() != '' && !$d->tooLong($f) && !$d->tooShort($f);),
+       pair(| $field == 'M', | $d->meta::pure::functions::date::hasMonth()),
+       pair(| $field == 'd', | $d->meta::pure::functions::date::hasDay()),
+       pair(| ['H', 'h', 'a', 'z', 'Z', 'X']->contains($field), | $d->meta::pure::functions::date::hasHour()),
+       pair(| $field == 'm', | $d->meta::pure::functions::date::hasMinute()),
+       pair(| $field == 's', | $d->meta::pure::functions::date::hasSecond())],
+      | true);
+}
+
+function meta::pure::bridge::functions::dateformat::writeSubsecond(d: Date[1], f: SubsecondField[1]): String[1]
+{
+   let digits = $d->fraction();
+   let shown = {| $d->meta::pure::functions::string::toString()};
+   let has = 'Date has a ' + $digits->length()->toString() + ' digit sub-second, but ';
+   assert($digits != '', | 'Date has no sub-second: ' + $shown->eval());
+   assert(!$d->tooLong($f), | $has + 'at most ' + $f.max->toOne()->toString() + ' may be written: ' + $shown->eval());
+   assert(!$d->tooShort($f), | $has + $f.min->toString() + ' are required: ' + $shown->eval());
+   let kept = if($f.max->isEmpty() || $f.max->toOne() >= $digits->length(), | $digits, | $digits->substring(0, $f.max->toOne()));
+   $kept + range(0, $f.min - $kept->length())->map(i | $f.fill)->joinStrings('');
+}
+
+function meta::pure::bridge::functions::dateformat::tooLong(d: Date[1], f: SubsecondField[1]): Boolean[1]
+{
+   $f.refusesLonger && $f.max->isNotEmpty() && $d->fraction()->length() > $f.max->toOne()
+}
+
+function meta::pure::bridge::functions::dateformat::tooShort(d: Date[1], f: SubsecondField[1]): Boolean[1]
+{
+   $f.refusesShorter && $d->fraction()->length() < $f.min
+}
+
+// The digits after the seconds, as the date stores them.
+function meta::pure::bridge::functions::dateformat::fraction(d: Date[1]): String[1]
+{
+   let text = $d->platform::pure::functions::string::toString();
+   let at = $text->indexOf('.');
+   if($at < 0, | '', | $text->substring($at + 1));
+}
+
+function meta::pure::bridge::functions::dateformat::subsecondField(piece: String[1]): SubsecondField[1]
+{
+   let width = $piece->substring(1);
+   let count = $piece->length();
+   let number = {from: Integer[1] | $width->substring($from)->parseInteger()};
+   if([pair(| $width->startsWith('('), | $width->substring(1, $width->length() - 1)->boundedField()),
+       pair(| $width->startsWith('*') || ($width->startsWith('S') && $count > 3), | ^SubsecondField(min = 0, refusesShorter = false, refusesLonger = false, fill = '0')),
+       pair(| $width == '' || $width->startsWith('S'), | ^SubsecondField(min = 0, max = $count, refusesShorter = false, refusesLonger = false, fill = '0')),
+       pair(| $width->startsWith('<'), | ^SubsecondField(min = 0, max = $number->eval(1), refusesShorter = false, refusesLonger = false, fill = '0')),
+       pair(| $width->startsWith('>'), | ^SubsecondField(min = $number->eval(1), refusesShorter = false, refusesLonger = false, fill = '0')),
+       pair(| $width->startsWith('!'), | ^SubsecondField(min = $number->eval(1), max = $number->eval(1), refusesShorter = true, refusesLonger = false, fill = '0'))],
+      | ^SubsecondField(min = $number->eval(0), max = $number->eval(0), refusesShorter = false, refusesLonger = false, fill = '0'));
+}
+
+// m,n or m,n,"c" — a ! after a bound refuses, * is no maximum.
+function meta::pure::bridge::functions::dateformat::boundedField(bounds: String[1]): SubsecondField[1]
+{
+   let comma = $bounds->indexOf(',');
+   let min = $bounds->substring(0, $comma);
+   let rest = $bounds->substring($comma + 1);
+   let end = $rest->indexOf(',');
+   let max = if($end < 0, | $rest, | $rest->substring(0, $end));
+   ^SubsecondField(
+      min = $min->replace('!', '')->parseInteger(),
+      max = if($max->startsWith('*'), | [], | $max->replace('!', '')->parseInteger()),
+      refusesShorter = $min->endsWith('!'),
+      refusesLonger = $max->endsWith('!'),
+      fill = if($end < 0, | '0', | $rest->substring($end + 1)->unquoted()));
+}
+
+// ---- the pieces of a pattern: a quoted text, a section, a field, or any other character ----
+
+function meta::pure::bridge::functions::dateformat::pieces(pattern: String[1]): String[*]
+{
+   if($pattern == '',
+      | [],
+      | let end = $pattern->pieceEnd();
+        $pattern->substring(0, $end)->concatenate($pattern->substring($end)->pieces());)
+}
+
+function meta::pure::bridge::functions::dateformat::pieceEnd(pattern: String[1]): Integer[1]
+{
+   if([pair(| $pattern->startsWith('"'), | $pattern->closing(1, '"')),
+       pair(| $pattern->startsWith('?['), | $pattern->closing(2, ']')),
+       pair(| $pattern->startsWith('S('), | $pattern->closing(2, ')')),
+       pair(| $pattern->startsWith('S*'), | 2),
+       pair(| $pattern->startsWith('S<') || $pattern->startsWith('S>') || $pattern->startsWith('S!'), | $pattern->runEnd(2, '0123456789')),
+       pair(| $pattern->startsWith('S') && !$pattern->startsWith('SS'), | $pattern->runEnd(1, '0123456789')),
+       pair(| $pattern->isField(), | $pattern->runEnd(1, $pattern->substring(0, 1)))],
+      | 1)
+}
+
+function meta::pure::bridge::functions::dateformat::isField(piece: String[1]): Boolean[1]
+{
+   'yMdHhamsSzZX'->contains($piece->substring(0, 1))
+}
+
+// Where the characters of `among` stop, from an index on.
+function meta::pure::bridge::functions::dateformat::runEnd(text: String[1], from: Integer[1], among: String[1]): Integer[1]
+{
+   range($from, $text->length())->filter(i | !$among->contains($text->substring($i, $i + 1)))->concatenate($text->length())->at(0)
+}
+
+// Just after the character closing what is open at an index: quoted texts, and the sections inside a section, are
+// passed over.
+function meta::pure::bridge::functions::dateformat::closing(text: String[1], from: Integer[1], close: String[1]): Integer[1]
+{
+   assert($from < $text->length(), | 'Missing ' + $close + ' in the date pattern ' + $text);
+   let c = $text->substring($from, $from + 1);
+   if([pair(| $c == $close, | $from + 1),
+       pair(| $close == '"', | $text->closing($from + if($c == '\\', | 2, | 1), $close)),
+       pair(| $c == '"', | $text->closing($text->closing($from + 1, '"'), $close)),
+       pair(| $c == '[', | $text->closing($text->closing($from + 1, ']'), $close))],
+      | $text->closing($from + 1, $close));
+}
+
+// The text of a quoted one: a backslash takes the character after it as it is.
+function meta::pure::bridge::functions::dateformat::unquoted(quoted: String[1]): String[1]
+{
+   $quoted->substring(1, $quoted->length() - 1)->unescaped()
+}
+
+function meta::pure::bridge::functions::dateformat::unescaped(text: String[1]): String[1]
+{
+   let at = $text->indexOf('\\');
+   if($at < 0, | $text, | $text->substring(0, $at) + $text->substring($at + 1, $at + 2) + $text->substring($at + 2)->unescaped());
+}
+
+// The alternatives of a section ?[a|b|c].
+function meta::pure::bridge::functions::dateformat::alternatives(section: String[1]): String[*]
+{
+   $section->substring(2, $section->length() - 1)->pieces()
+      ->fold({p: String[1], done: List<String>[1] | if($p == '|',
+            | list($done.values->concatenate('')),
+            | list($done.values->init()->concatenate($done.values->last()->toOne() + $p)))},
+         list(''))
+      .values
+}

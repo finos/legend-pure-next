@@ -63,7 +63,7 @@ public final class ToStringNode extends PureNode
         return pureToString(v, reader);
     }
 
-    static String pureToString(Object v)
+    public static String pureToString(Object v)
     {
         return pureToString(v, null);
     }

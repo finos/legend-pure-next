@@ -265,7 +265,7 @@ function meta::pure::bridge::loader::rewrite(x: Any[1], r: meta::pure::bridge::l
          ^$c40(
             multiplicity = if($c40.multiplicity->isEmpty(), | [], | rewrite($c40.multiplicity->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol)),
             genericType = if($c40.genericType->isEmpty(), | [], | rewrite($c40.genericType->toOne(), $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)),
-            value = rewrite($c40.value, $r)->cast(@platform::pure::protocol::grammar::type::Any)
+            value = if($c40.value->instanceOf(platform::pure::protocol::grammar::type::Any), | rewrite($c40.value, $r)->cast(@platform::pure::protocol::grammar::type::Any), | $c40.value)
          ),
       c41: platform::pure::protocol::grammar::valuespecification::Collection[1] |
          ^$c41(

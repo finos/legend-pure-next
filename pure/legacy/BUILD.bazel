@@ -86,3 +86,8 @@ _COMMANDS = {
     data = [_TOOLS[tool] for tool in tools] + (_SHARED_PDBS if shared else []) + ([_JAVA_DATA] if "loader" in tools else []),
     tags = ["manual"],
 ) for command, (tools, shared) in _COMMANDS.items()]
+
+exports_files(
+    ["expected-failures.json"],
+    visibility = ["//platforms:__subpackages__", "//bootstrap:__subpackages__"],
+)

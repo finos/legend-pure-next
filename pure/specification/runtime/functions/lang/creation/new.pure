@@ -612,3 +612,39 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewChecks
     assertEquals(1, $f->eval(|^NamedCounted(count = 1, name = 'a').count));
     assertError(|$f->eval(|^NamedCounted(count = 0, name = 'a')), 'Constraint :[positive] violated in the Class Counted');
 }
+
+// A class and its key expressions known only at run time: what @LA_Person is, and the values of its properties, are built.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::newWithValues(type:platform::pure::metamodel::type::Type[1], keyExpressions:KeyExpression[*]):Any[1]
+{
+    let holderType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(
+        type = platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder,
+        typeArguments = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = $type),
+        multiplicityArguments = platform::pure::metamodel::multiplicity::PureOne);
+    new(^platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>(
+            genericType = $holderType, multiplicity = platform::pure::metamodel::multiplicity::PureOne, classifierGenericType = $holderType),
+        $keyExpressions);
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithComputedKeys<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+        let p = newWithValues(LA_Person, [pair('firstName', ['John']), pair('lastName', ['Doe']), pair('otherNames', ['Jo'])]
+                    ->map(kv | ^KeyExpression(name = $kv.first, expression = $kv.second, add = false)))->cast(@LA_Person);
+        assertIs(LA_Person, $p->genericType().type->toOne());
+        assertEquals('John', $p.firstName);
+        assertEquals('Doe', $p.lastName);
+        assertEquals(['Jo'], $p.otherNames);
+        assertEquals('Doe, John', $p.fullName(true));
+    ));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithManyValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+        let p = newWithValues(LA_Person, [
+                    ^KeyExpression(name = 'firstName', expression = 'John', add = false),
+                    ^KeyExpression(name = 'lastName', expression = 'Doe', add = false),
+                    ^KeyExpression(name = 'otherNames', expression = ['Johny', 'Jon'], add = false)])->cast(@LA_Person);
+        assertEquals(['Johny', 'Jon'], $p.otherNames);
+    ));
+}

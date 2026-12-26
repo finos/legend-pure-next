@@ -125,3 +125,39 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testToStringOfAViewOf
    assertEquals('12', 12->meta::pure::functions::string::toString());
    assertEquals('a', 'a'->meta::pure::functions::string::toString());
 }
+
+function <<test.Test>> meta::pure::bridge::tests::natives::testPathsHaveLegacysTopLevelElements(): Boolean[1]
+{
+   let view = {e: Any[1] | meta::pure::bridge::m3::adapt($e)->cast(@meta::pure::metamodel::PackageableElement)};
+   assertEquals('Integer', $view->eval(Integer)->meta::pure::functions::meta::elementToPath('::', false));
+   assertEquals('Package', $view->eval(platform::pure::metamodel::Package)->meta::pure::functions::meta::elementToPath('::', false));
+   assertEquals(1, $view->eval(Integer)->meta::pure::functions::meta::elementPath()->size());
+   let built = ^meta::pure::metamodel::PackageableElement(name = 'E', package = ^meta::pure::metamodel::Package(name = 'p', package = ^meta::pure::metamodel::Package(name = 'Root')));
+   assertEquals('p::E', $built->meta::pure::functions::meta::elementToPath('::', false));
+   assertEquals('Root::p::E', $built->meta::pure::functions::meta::elementToPath('::', true));
+}
+
+function <<test.Test>> meta::pure::bridge::tests::natives::testGeneralizationsAndSubtypesOfAView(): Boolean[1]
+{
+   let view = {e: Any[1] | meta::pure::bridge::m3::adapt($e)->cast(@meta::pure::metamodel::type::Type)};
+   assertEquals(['Integer', 'Number', 'Any'], $view->eval(Integer)->meta::pure::functions::meta::generalizations()->map(t | $t.name));
+   assert($view->eval(Integer)->meta::pure::functions::meta::subTypeOf($view->eval(Number)));
+   assert(!$view->eval(Number)->meta::pure::functions::meta::subTypeOf($view->eval(Integer)));
+}
+
+function <<test.Test>> meta::pure::bridge::tests::natives::testAnExpressionIsReactivatedWithItsVariables(): Boolean[1]
+{
+   let x = 5;
+   let f = {| $x + 1};
+   let body = meta::pure::bridge::m3::adapt($f)->cast(@meta::pure::metamodel::function::LambdaFunction<Any>).expressionSequence->at(0);
+   assertEquals(6, $body->meta::pure::functions::meta::reactivate($f->meta::pure::functions::meta::openVariableValues()));
+}
+
+// Next leaves the pattern out for a partial date and for a fraction other than milliseconds.
+function <<test.Test>> meta::pure::bridge::tests::natives::testADatePatternHoldsWhateverThePrecision(): Boolean[1]
+{
+   assertEquals('2014-03-10', meta::pure::functions::string::format('%t{yyyy-MM-dd}', %2014-03-10T13:07:44.070004));
+   assertEquals('2014-03', meta::pure::functions::string::format('%t{yyyy?[-MM?[-dd]]}', %2014-03));
+   assertEquals('13:07:44.070', meta::pure::functions::string::format('%t{HH:mm:ss.S3}', %2014-03-10T13:07:44.07));
+   assertError(| meta::pure::functions::string::format('%t{HH}', %2014-03-10), 'Date has no value for HH: 2014-03-10');
+}

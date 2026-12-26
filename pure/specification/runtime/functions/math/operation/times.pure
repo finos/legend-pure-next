@@ -82,6 +82,18 @@ function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesOf
     assertEquals(5.0, $f->eval(|platform::pure::functions::math::tests::times::timesNumbers(2.5, 2.0)));
 }
 
+// One operand declared an Integer and the other a Number: the result is of what the two hold.
+function <<test.TestDependency>> platform::pure::functions::math::tests::times::timesIntegerAndNumber(a:Integer[1], b:Number[1]):Number[1]
+{
+    $a * $b
+}
+
+function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesOfAnIntegerAndANumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(30, $f->eval(|platform::pure::functions::math::tests::times::timesIntegerAndNumber(10, 3)));
+    assertEquals(25.0, $f->eval(|platform::pure::functions::math::tests::times::timesIntegerAndNumber(10, 2.5)));
+}
+
 // The scale of a product is the sum of the scales of its operands; an Integer operand has none.
 function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimesScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {

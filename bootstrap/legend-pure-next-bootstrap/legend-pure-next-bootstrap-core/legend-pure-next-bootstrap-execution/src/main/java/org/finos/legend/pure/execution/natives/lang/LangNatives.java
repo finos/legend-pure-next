@@ -18,6 +18,7 @@ package org.finos.legend.pure.execution.natives.lang;
 import platform.pure.metamodel.valuespecification.AtomicValue;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
 import org.finos.legend.pure.execution.DynamicInstance;
+import org.finos.legend.pure.execution.natives.NativeRegistry;
 import org.finos.legend.pure.execution.natives.NativeRegistry.LazyNativeImpl;
 import org.finos.legend.pure.execution.natives.NativeRegistry.NativeImpl;
 import org.finos.legend.pure.execution._E_ValueSpecification;
@@ -216,34 +217,7 @@ public class LangNatives
                 }
                 return eval.executeFunction(mfVS, List.of(args.get(0)));
             }
-            Object val = _E_ValueSpecification.unwrap(args.get(0));
-            StringBuilder diag = new StringBuilder("No match function matched the value: ").append(val);
-            diag.append("\n  Java class: ").append(val == null ? "null" : val.getClass().getName());
-            diag.append("\n  valueType: ");
-            if (valueType == null) diag.append("null");
-            else
-            {
-                diag.append(valueType.getClass().getName());
-                if (valueType instanceof platform.pure.metamodel.PackageableElement vpe) diag.append(" name=").append(vpe._name());
-            }
-            int idx = 0;
-            for (ValueSpecification mfVS : matchFuncCol._values())
-            {
-                Object mf = _E_ValueSpecification.unwrap(mfVS);
-                diag.append("\n  arm[").append(idx++).append("] ");
-                if (mf instanceof platform.pure.metamodel.function.FunctionDefinition fd
-                        && fd._parameters() != null && !fd._parameters().isEmpty())
-                {
-                    var p = fd._parameters().getFirst();
-                    var pt = p._genericType() == null ? null : _GenericType.type(p._genericType());
-                    diag.append("paramType=")
-                            .append(pt == null ? "null"
-                                    : pt.getClass().getName() + (pt instanceof platform.pure.metamodel.PackageableElement ppe ? " name=" + ppe._name() : ""))
-                            .append(" subtypeOf=")
-                            .append(pt == null || valueType == null ? "n/a" : _Type.subtypeOf(valueType, pt, resolver));
-                }
-            }
-            throw new RuntimeException(diag.toString());
+            throw matchFailure(args.get(0), resolver);
         });
 
         // match with extra parameter — match(Any[*], Function[1..*], P[o]) : T[m]
@@ -267,8 +241,23 @@ public class LangNatives
                 }
                 return eval.executeFunction(mfVS, List.of(args.get(0)));
             }
-            throw new RuntimeException("No match function matched the value: " + _E_ValueSpecification.unwrap(args.get(0)));
+            throw matchFailure(args.get(0), resolver);
         });
+    }
+
+    // What a match no arm takes fails with: the value and its type (42 instanceOf Integer), between brackets when there
+    // is not exactly one.
+    private static RuntimeException matchFailure(ValueSpecification value, MetadataAccess resolver)
+    {
+        org.eclipse.collections.api.list.MutableList<String> values = org.eclipse.collections.impl.utility.ListIterate.collect(
+                _E_ValueSpecification.toCollection(value, resolver)._values(),
+                v -> NativeRegistry.pureToString(v) + " instanceOf " + typeName(_E_ValueSpecification.getValueOriginalType(v, resolver)));
+        return new RuntimeException("Match failure: " + (values.size() == 1 ? values.getFirst() : values.makeString("[", ", ", "]")));
+    }
+
+    private static String typeName(platform.pure.metamodel.type.Type type)
+    {
+        return type instanceof platform.pure.metamodel.PackageableElement element ? element._name() : "Any";
     }
 
     /**

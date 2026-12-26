@@ -113,6 +113,18 @@ function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfNu
     assertEquals(3.5, $f->eval(|platform::pure::functions::math::tests::plus::plusNumbers(2.5, 1.0)));
 }
 
+// One operand declared an Integer and the other a Number: the result is of what the two hold.
+function <<test.TestDependency>> platform::pure::functions::math::tests::plus::plusIntegerAndNumber(a:Integer[1], b:Number[1]):Number[1]
+{
+    $a + $b
+}
+
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfAnIntegerAndANumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(13, $f->eval(|platform::pure::functions::math::tests::plus::plusIntegerAndNumber(10, 3)));
+    assertEquals(12.5, $f->eval(|platform::pure::functions::math::tests::plus::plusIntegerAndNumber(10, 2.5)));
+}
+
 // The scale of a sum is the larger scale of its operands; an Integer operand has none.
 function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {

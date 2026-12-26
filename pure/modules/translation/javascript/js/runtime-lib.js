@@ -1574,7 +1574,7 @@ function __match(v, arms, withArg) {
       return arm.run(bound, withArg);
     }
   }
-  throw new Error("match: no arm matched value " + __toRepresentation(v));
+  throw __matchFailure(v);
 }
 // -- match written as statements (translation.pure, matchStatements) ---------------------------------------------------
 // Whether ONE value is an instance of the class at `path`. An instance of a generated class this program built says
@@ -1608,8 +1608,11 @@ function __isA(v, path) {
 function __matchedOne(v) {
   return __asArr(v)[0];
 }
+// What a match no arm takes fails with: the value and its type (42 instanceOf Integer), between brackets when there
+// is not exactly one.
 function __matchFailure(v) {
-  return new Error("match: no arm matched value " + __toRepresentation(v));
+  const values = __asArr(v).map((x) => __toString(x) + " instanceOf " + String(__typePath(__genericType(x)?.type) ?? "Any").split("::").pop());
+  return new Error("Match failure: " + (values.length === 1 ? values[0] : "[" + values.join(", ") + "]"));
 }
 function __lambdaParamType(lam) {
   const path = lam && lam.__purePath;
@@ -1639,7 +1642,7 @@ function __matchDynamic(value, lambdas, withArg) {
       return withArg !== void 0 ? lam(bound, withArg) : lam(bound);
     }
   }
-  throw new Error("match: no arm matched value " + __toRepresentation(value));
+  throw __matchFailure(value);
 }
 function __matchType(v, typePath, lower, upper) {
   const isArr = Array.isArray(v);
@@ -1647,7 +1650,9 @@ function __matchType(v, typePath, lower, upper) {
   if (sz < lower) return false;
   if (upper !== void 0 && sz > upper) return false;
   const elems = isArr ? v : sz === 0 ? [] : [v];
-  const leaf = typePath.split("::").pop() || typePath;
+  // Any and the primitive types, by name: those of the metamodel only. A class elsewhere may have the same name (the Any
+  // of the grammar protocol), and is matched as any class.
+  const leaf = !typePath.includes("::") || typePath.startsWith("platform::pure::metamodel::type::") ? typePath.split("::").pop() : void 0;
   const checkOne = (e) => {
     switch (leaf) {
       case "String":
@@ -3390,6 +3395,16 @@ function __newByType(cgt) {
   if (typeof Cls !== "function") return { classifierGenericType: cgt };
   const out = Object.create(Cls.prototype);
   out.classifierGenericType = cgt;
+  return out;
+}
+// The same with key expressions known only at run time (`new($holder, $keys)`): each value is stored as its property
+// holds it, an array for a property of many and the value itself for any other.
+function __newByTypeWithKeys(cgt, keys) {
+  const out = __newByType(cgt);
+  __toMany(keys).forEach((k) => {
+    const values = __toMany(k.expression);
+    out[k.name] = __propertyShapeOf(out, k.name) === "many" || values.length > 1 ? __stored(values) : values[0];
+  });
   return out;
 }
 // A `classifierGenericType` object IS a GenericTypeValue, so make it an instance of that class —

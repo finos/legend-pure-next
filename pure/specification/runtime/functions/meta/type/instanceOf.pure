@@ -173,3 +173,21 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(false, $f->eval(|%2015-03-14->instanceOf(String)));
     assertEquals(false, $f->eval(|%2015-03-14->instanceOf(Integer)));
 }
+
+// Classes named as Any and as a primitive type: a type is its path, not its name.
+Class <<test.TestDependency>> platform::pure::functions::meta::tests::instanceOf::sameName::Any
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::meta::tests::instanceOf::sameName::Date
+{
+}
+
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfAClassNamedAsAPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(false, $f->eval(|%2014-01-01->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Date)));
+    assertEquals(false, $f->eval(|'a'->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Any)));
+    assertEquals(false, $f->eval(|1->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Any)));
+    assertEquals(true, $f->eval(|^platform::pure::functions::meta::tests::instanceOf::sameName::Date()->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Date)));
+    assertEquals(false, $f->eval(|^platform::pure::functions::meta::tests::instanceOf::sameName::Date()->instanceOf(Date)));
+}

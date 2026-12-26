@@ -50,6 +50,8 @@
   --pass: #1E8A4C;
   --pass-soft: #DDF1E4;
   --fail: #CF4A2E;
+  --todo: #A86A08;
+  --known: #4A6FA5;
   --step-1: #6D45D9; --step-2: #A48AF0; --step-3: #4B2E9E; --step-4: #1F8A7A; --step-5: #5CC1AE; --step-6: #0F5E53; --step-7: #C98A1B; --step-8: #C2577A;
   --fail-soft: #FBE3DC;
   --skip: #8C90A6;
@@ -65,7 +67,7 @@
   :root:not([data-theme="light"]) {
     --ground: #14151C; --surface: #1B1C26; --raised: #22232F; --ink: #E6E6EF; --muted: #9A9CB2; --faint: #6F7188;
     --rule: #2D2F3E; --accent: #A98BFF; --accent-soft: #2A2445; --pass: #3FB950; --pass-soft: #17301F;
-    --fail: #F48771; --fail-soft: #3A211C; --skip: #7B7E95; --skip-soft: #262734; --hatch: rgba(154, 156, 178, 0.16); --focus: #A98BFF;
+    --fail: #F48771; --todo: #E0A33A; --known: #86A8DC; --fail-soft: #3A211C; --skip: #7B7E95; --skip-soft: #262734; --hatch: rgba(154, 156, 178, 0.16); --focus: #A98BFF;
     --step-1: #A98BFF; --step-2: #CDB9FF; --step-3: #7F63D9; --step-4: #3FC1A9; --step-5: #86E0CF; --step-6: #2A9C87; --step-7: #E3A73C; --step-8: #E57FA0;
     color-scheme: dark;
   }
@@ -73,7 +75,7 @@
 :root[data-theme="dark"] {
   --ground: #14151C; --surface: #1B1C26; --raised: #22232F; --ink: #E6E6EF; --muted: #9A9CB2; --faint: #6F7188;
   --rule: #2D2F3E; --accent: #A98BFF; --accent-soft: #2A2445; --pass: #3FB950; --pass-soft: #17301F;
-  --fail: #F48771; --fail-soft: #3A211C; --skip: #7B7E95; --skip-soft: #262734; --hatch: rgba(154, 156, 178, 0.16); --focus: #A98BFF;
+  --fail: #F48771; --todo: #E0A33A; --known: #86A8DC; --fail-soft: #3A211C; --skip: #7B7E95; --skip-soft: #262734; --hatch: rgba(154, 156, 178, 0.16); --focus: #A98BFF;
   --step-1: #A98BFF; --step-2: #CDB9FF; --step-3: #7F63D9; --step-4: #3FC1A9; --step-5: #86E0CF; --step-6: #2A9C87; --step-7: #E3A73C; --step-8: #E57FA0;
   color-scheme: dark;
 }
@@ -218,6 +220,11 @@ table.grid tbody th small { display: block; font: 400 12px/1.3 var(--body); colo
 .cell.fail .n { color: var(--fail); }
 .cell .n small { display: block; font: 500 10px/1.2 var(--display); color: var(--muted); margin-top: 3px; text-align: center; }
 .cell .n small.dur { margin-top: 1px; }
+/* A run whose only failures are expected ones, to do or known: not red, and says how many of each. */
+.cell.expected .ratio { background: linear-gradient(90deg, var(--pass) var(--r), var(--todo) var(--r) var(--t), var(--known) var(--t)); }
+.cell .n small.todo, .cell .n small.known { font-weight: 700; margin-top: 1px; }
+.cell .n small.todo, .agg.todo, .big.todo { color: var(--todo); }
+.cell .n small.known { color: var(--known); }
 /* A manual test: one badge wherever it shows. On a cell it is a tab in the corner, clear of the counts and the note. */
 .manual { display: inline-block; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font: 700 10px/1 var(--display); letter-spacing: 0.04em; white-space: nowrap; vertical-align: middle; }
 .cell .manual { position: absolute; top: 0; left: 0; padding: 3px 6px 3px 5px; border-radius: 0 0 6px 0; font-size: 9px; pointer-events: none; }
@@ -269,10 +276,13 @@ td.st { text-align: center; min-width: 40px; }
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
 .dot.passed { background: var(--pass); }
 .dot.failed { background: var(--fail); }
+.dot.todo { background: var(--todo); }
+.dot.known { background: var(--known); }
 .dot.skipped { background: var(--skip); }
 .dot.missing { background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 4px); border: 1px dashed var(--faint); }
 .agg { font: 600 12px/1 var(--display); font-stretch: 85%; font-variant-numeric: tabular-nums; color: var(--muted); }
 .agg.bad { color: var(--fail); }
+.agg.known { color: var(--known); }
 .agg.none { color: var(--faint); }
 tr.leaf.diff td.idc { box-shadow: inset 3px 0 0 var(--fail); }
 .more { color: var(--muted); font-size: 12px; padding: 8px; }
@@ -295,6 +305,13 @@ details.fg summary::-webkit-details-marker { display: none; }
 details.fg summary .t { font: 700 16px/1.25 var(--display); font-stretch: 90%; }
 details.fg summary .runs { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--muted); }
 details.fg summary .runs b { color: var(--fail); }
+.verdict .big.todo { color: var(--todo); }
+details.fg.todo { border-left-color: var(--todo); }
+details.fg.todo summary .runs b { color: var(--todo); }
+details.fg.known { border-left-color: var(--known); }
+details.fg.known summary .runs b { color: var(--known); }
+.fgroups + section, section + section:has(.fg) { margin-top: 28px; }
+.allgood + section { margin-top: 28px; }
 details.fg .body { display: grid; gap: 10px; margin-top: 12px; }
 details.fg pre { margin: 0; background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 details.fg ul { margin: 0; padding-left: 18px; font-family: var(--mono); font-size: 12px; display: grid; gap: 2px; }
@@ -385,13 +402,15 @@ function toRun(report) {
   const parts = report.path.split("/");
   const run = parts[parts.length - 1];
   const cases = report.cases.map(c => {
-    const status = c.status === "passed" || c.status === "skipped" ? c.status : "failed";
+    const status = c.status === "passed" || c.status === "skipped" ? c.status : c.todo ? "todo" : c.known ? "known" : "failed";
     const message = c.error?.message || "Failed without a message";
-    return { id: String(c.id), status, ms: c.durationMs ?? 0, error: status === "failed" ? { cause: causeOf(message), message, stack: c.error?.stack ?? [] } : undefined };
+    return { id: String(c.id), status, ms: c.durationMs ?? 0, why: c.todo ?? c.known, error: status !== "passed" && status !== "skipped" ? { cause: causeOf(message), message, stack: c.error?.stack ?? [] } : undefined };
   });
   const passed = cases.filter(c => c.status === "passed").length;
   const failed = cases.filter(c => c.status === "failed").length;
-  return { kind: parts[0], group: parts.slice(1, -1).join("/") || run, run, suite: report.suite, file: `${report.path}.json`, cases, passed, failed, skipped: cases.length - passed - failed, durationMs: report.durationMs, recordedAt: report.recordedAt, manual: report.manual === true, targets: report.targets ?? [] };
+  const todo = cases.filter(c => c.status === "todo").length;
+  const known = cases.filter(c => c.status === "known").length;
+  return { kind: parts[0], group: parts.slice(1, -1).join("/") || run, run, suite: report.suite, file: `${report.path}.json`, cases, passed, failed, todo, known, skipped: cases.length - passed - failed - todo - known, durationMs: report.durationMs, recordedAt: report.recordedAt, manual: report.manual === true, targets: report.targets ?? [] };
 }
 const MANUAL = "Manual: bazel test //... leaves it out; it runs when named, and in CI";
 const ALL = DATA.reports.map(toRun);
@@ -429,9 +448,21 @@ function idLabel(id) {
 }
 const query = () => $("#q").value.trim().toLowerCase();
 
+// The expected failures (tools/bazel/expected-failures.mjs) of a kind, "todo" or "known", by why they fail.
+function groupExpected(kind) {
+  const out = new Map();
+  ALL.forEach(run => run.cases.filter(c => c.status === kind).forEach(c => {
+    const g = out.get(c.why) ?? { title: c.why, tests: [], runs: new Set() };
+    g.tests.push({ ...c, runRef: run });
+    g.runs.add(run.run);
+    out.set(c.why, g);
+  }));
+  return [...out.values()].sort((a, b) => b.tests.length - a.tests.length);
+}
+
 function groupFailures() {
   const out = new Map();
-  for (const run of ALL) for (const c of run.cases) if (c.error) {
+  for (const run of ALL) for (const c of run.cases) if (c.status === "failed") {
     if (!out.has(c.error.cause)) {
       const [first, ...more] = c.error.message.split("\n");
       out.set(c.error.cause, { sig: c.error.cause, title: first.length > 160 ? first.slice(0, 159) + "\u2026" : first, detail: more.join("\n").trim().slice(0, 400), tests: [], runs: [] });
@@ -451,6 +482,8 @@ function header() {
   const failed = ALL.reduce((a, r) => a + r.failed, 0);
   const total = ALL.reduce((a, r) => a + r.cases.length, 0);
   const failingRuns = ALL.filter(r => r.failed).length;
+  const todo = ALL.reduce((a, r) => a + r.todo, 0);
+  const known = ALL.reduce((a, r) => a + r.known, 0);
   const meta = DATA.meta ?? {};
   if (meta.commit) $("#source").append("Branch ", h("b", {}, meta.branch ?? "detached"), " @ ", h("b", { class: "mono" }, meta.commit), meta.dirty ? " + working tree" : "");
   else $("#source").hidden = true;
@@ -460,8 +493,9 @@ function header() {
   $("#runcount").append(h("b", { class: "num" }, fmtN(ALL.length)), ` ${ALL.length === 1 ? "report" : "reports"} ${DOT} `, h("b", { class: "num" }, fmtN(total)), " tests");
   const empty = meta.unbuilt ? "This is the template: run bazel run //:dashboard and open test-results/dashboard.html" : "Run bazel test //... then bazel run //:dashboard";
   $("#verdict").append(
-    h("div", { class: "big " + (failed ? "bad" : ALL.length ? "good" : "") }, failed ? `${fmtN(failed)} failing` : ALL.length ? "All green" : "No reports"),
-    h("div", { class: "label" }, failed ? `in ${failingRuns} of ${ALL.length} runs ${DOT} ${groupFailures().length} distinct causes` : ALL.length ? `all ${ALL.length} runs pass` : empty));
+    h("div", { class: "big " + (failed ? "bad" : todo ? "todo" : ALL.length ? "good" : "") }, failed ? `${fmtN(failed)} failing` : todo ? "No new failure" : ALL.length ? "All green" : "No reports"),
+    h("div", { class: "label" }, failed ? `in ${failingRuns} of ${ALL.length} runs ${DOT} ${groupFailures().length} distinct causes` : todo || known ? `in ${ALL.length} runs` : ALL.length ? `all ${ALL.length} runs pass` : empty),
+    todo || known ? h("div", { class: "label" }, h("b", { style: "color:var(--todo)" }, `${fmtN(todo)} to do`), ` ${DOT} `, h("b", { style: "color:var(--known)" }, `${fmtN(known)} known`), ", listed with why under Failures") : null);
 }
 
 const PCT_ADAPTER = [["pct"], "a translation adapter runs PCT tests"];
@@ -638,23 +672,30 @@ const SPECS = [
 // Each gets its own grid (rows: [group, label, note, kind]); a module's rows sit with the modules.
 const SUITE_LABEL = { grammar: ["grammar", "grammar corpus"], compiler: ["compiler", "compiled graph fixtures"], pdb: ["PDB", "archives against the goldens"],
   "read-back": ["read back", "archives read back and compiled against"], printer: ["compiled printer", "compiler corpus"],
-  unit: ["tests", "<<test.Test>> suite"], pct: ["PCT", "<<PCT.test>>"], loader: ["loader", "<<test.Test>> suite"],
-  platform: ["platform tests", "legend-pure <<test.Test>>, through the bridge"], "platform-pct": ["platform PCT", "legend-pure <<PCT.test>>, through the bridge"] };
+  unit: ["tests", "<<test.Test>> suite"], pct: ["PCT", "<<PCT.test>>"] };
 const OWNERS = {
   extensions: { diagram: "Diagram", tds: "TDS" },
-  legacy: { legacy: "Legacy bridge" },
   modules: { relation: "Relation functions module" }
 };
 // grouped: the rows of an owner sit under its name (rows: [group, label, note, kind, owner name, label under it]).
 const ownedRows = (owners, grouped = false) => Object.entries(owners).flatMap(([owner, name]) =>
   [...new Set(ALL.filter(r => r.kind === "spec" && r.group.startsWith(owner + "/")).map(r => r.group))]
-    .sort((a, b) => Object.keys(SUITE_LABEL).indexOf(a.split("/")[1]) - Object.keys(SUITE_LABEL).indexOf(b.split("/")[1]))
-    .map(g => { const [label, note] = SUITE_LABEL[g.split("/")[1]] ?? [g.split("/")[1], ""]; return [g, `${name}: ${label}`, note, "spec", ...(grouped ? [name, label[0].toUpperCase() + label.slice(1)] : [])]; }));
+    .sort((a, b) => Object.keys(SUITE_LABEL).indexOf(a.split("/").at(-1)) - Object.keys(SUITE_LABEL).indexOf(b.split("/").at(-1)))
+    .map(g => { const [label, note] = SUITE_LABEL[g.split("/").at(-1)] ?? [g.split("/").at(-1), ""]; return [g, `${name}: ${label}`, note, "spec", ...(grouped ? [name, label[0].toUpperCase() + label.slice(1)] : [])]; }));
 const EXTENSIONS = ownedRows(OWNERS.extensions, true);
-const LEGACY = ownedRows(OWNERS.legacy);
+// The legacy layer reports as legacy/<module>/<suite>, a heading per module: the bridge and its loader, whose tests are
+// ours, apart from the modules loaded through them, whose tests are legacy's own. A module with no test has no row.
+const LEGACY_BRIDGE = { "legacy/bridge": "Bridge", "legacy/loader": "Loader" };
+// In the order of their dependencies (build.mjs); one it does not know comes last.
+const legacyRank = m => { const i = (DATA.legacyModules ?? []).indexOf(m.split("/")[1]); return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+const LEGACY_MODULE_NAMES = [...new Set(ALL.filter(r => r.kind === "spec" && r.group.startsWith("legacy/") && r.cases.length).map(r => r.group.split("/").slice(0, 2).join("/")))]
+  .filter(m => !LEGACY_BRIDGE[m])
+  .sort((a, b) => legacyRank(a) - legacyRank(b) || a.localeCompare(b));
+const BRIDGE = ownedRows(LEGACY_BRIDGE, true);
+const LEGACY = ownedRows(Object.fromEntries(LEGACY_MODULE_NAMES.map(m => [m, m.split("/")[1]])), true);
 const MODULE_SPECS = ownedRows(OWNERS.modules);
-const OWNED = [...EXTENSIONS, ...LEGACY, ...MODULE_SPECS];
-for (const r of ALL) if (r.kind === "spec" && ![...SPECS, ...OWNED].some(([g]) => g === r.group)) SPECS.push([r.group, r.group, ""]);
+const OWNED = [...EXTENSIONS, ...BRIDGE, ...LEGACY, ...MODULE_SPECS];
+for (const r of ALL) if (r.kind === "spec" && !r.group.startsWith("legacy/") && ![...SPECS, ...OWNED].some(([g]) => g === r.group)) SPECS.push([r.group, r.group, ""]);
 // The printers of the specification (pure/specification): Pure libraries, checked on each host against its corpora.
 // Their reports are of kind "pure" (rows: [group, label, note, kind]); they are rows of the conformance grid.
 const PURE_CODE = [
@@ -720,14 +761,16 @@ function board() {
     const ratio = ran ? run.passed / ran : 1;
     // A PCT run with a translation gallery links to it from inside its cell.
     const gallery = kind === "spec" && g === "pct" ? DATA.galleries?.[c] : null;
-    const title = `${label} on ${c}: ${run.passed} passed, ${run.failed} failed, ${run.skipped} skipped ${DOT} ${run.file} ${DOT} recorded ${fmtAt(run.recordedAt)}${isOlder(run) ? ", older than the newest report" : ""}${run.manual ? ` ${DOT} ${MANUAL}` : ""}`;
+    const title = `${label} on ${c}: ${run.passed} passed, ${run.failed} failed, ${run.todo} to do, ${run.known} known, ${run.skipped} skipped ${DOT} ${run.file} ${DOT} recorded ${fmtAt(run.recordedAt)}${isOlder(run) ? ", older than the newest report" : ""}${run.manual ? ` ${DOT} ${MANUAL}` : ""}`;
     const counts = `${fmtN(run.passed)}/${fmtN(ran)}`;
-    return h("td", td, h("div", { class: `cell run${run.failed ? " fail" : ""}`, style: `--r:${(ratio * 100).toFixed(1)}%` },
+    return h("td", td, h("div", { class: `cell run${run.failed ? " fail" : run.todo || run.known ? " expected" : ""}`, style: `--r:${(ratio * 100).toFixed(1)}%;--t:${(ran ? 100 * (run.passed + run.todo) / ran : 100).toFixed(1)}%` },
       h("button", { class: "hit", title, "aria-label": title,
         onclick: () => { state.view = "spec"; state.kind = kind; state.spec = g; state.highlight = c; state.onlyDiff = run.failed > 0; state.open.clear(); state.closed.clear(); render(); } }),
       // The green bar says a run passes, so a passing cell leads with its counts; a failing one with its failures.
       h("span", { class: "n" },
         run.failed ? [`${fmtN(run.failed)} fail`, h("small", {}, counts)] : counts,
+        run.todo ? h("small", { class: "todo" }, `${fmtN(run.todo)} to do`) : null,
+        run.known ? h("small", { class: "known" }, `${fmtN(run.known)} known`) : null,
         h("small", { class: "dur" }, fmtMs(run.durationMs)),
         gallery ? h("a", { class: "gallery-link", href: gallery, title: `The ${c} gallery: each PCT test and what it becomes` }, "gallery \u2197") : null),
       h("span", { class: "ratio" }),
@@ -762,6 +805,8 @@ function board() {
   const legend = h("div", { class: "legend" },
     h("span", {}, h("i", { style: "background:var(--surface);box-shadow:inset 0 -3px 0 var(--pass)" }), "all passing"),
     h("span", {}, h("i", { style: "background:var(--fail-soft);border-color:var(--fail)" }), "failing, bar shows the pass share"),
+    h("span", {}, h("b", { style: "color:var(--todo)" }, "to do"), "fails for now, to be fixed"),
+    h("span", {}, h("b", { style: "color:var(--known)" }, "known"), "fails on purpose, and stays; any other failure turns the run red"),
     h("span", {}, h("i", { style: "background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 4px);border-style:dashed" }), "no report"),
     h("span", {}, h("i", { style: "background:none;border-style:dotted" }), "not applicable"),
     h("span", {}, h("b", { class: "manual" }, "manual"), "left out of bazel test //..., runs when named and in CI"),
@@ -770,7 +815,8 @@ function board() {
     h("h2", { class: "part" }, "Specification", h("small", {}, "the platform itself, and what ships with it: what the Specification jobs run")),
     h("section", {}, h("h3", { class: "section" }, "Conformance by technology"), h("div", { class: "scroll" }, grid("spec", CONFORMANCE)), legend),
     section("Extensions", EXTENSIONS, techsOf(EXTENSIONS)),
-    section("Legacy bridge", LEGACY, techsOf(LEGACY)),
+    section("Legacy bridge", BRIDGE, techsOf(BRIDGE)),
+    section("Legacy modules", LEGACY, techsOf(LEGACY)),
     h("h2", { class: "part" }, "Modules", h("small", {}, "the modules of pure/modules on each platform: what the module jobs run")),
     h("section", {}, h("h3", { class: "section" }, "Modules on each host"), h("div", { class: "scroll" }, grid("pure", MODULE_TREE, moduleTechs))))];
 }
@@ -800,13 +846,15 @@ function specMatrix() {
   let rows = 0;
   for (const [g, gids] of groups) {
     const failing = runs.map(r => gids.filter(id => byId.get(id)[r.run]?.status === "failed").length);
+    const todo = runs.map(r => gids.filter(id => byId.get(id)[r.run]?.status === "todo").length);
+    const known = runs.map(r => gids.filter(id => byId.get(id)[r.run]?.status === "known").length);
     const auto = failing.some(n => n > 0) || !!q || groups.size === 1;
     const open = state.open.has(g) || (auto && !state.closed.has(g));
     body.append(h("tr", { class: "group" + (open ? " open" : ""), onclick: () => { if (open) { state.open.delete(g); state.closed.add(g); } else { state.closed.delete(g); state.open.add(g); } render(); } },
       h("td", { class: "idc" }, h("span", { class: "caret", "aria-hidden": "true" }, CARET), g, " ", h("span", { class: "agg" }, `(${gids.length})`)),
       runs.map((r, i) => {
         const present = gids.some(id => byId.get(id)[r.run]);
-        return h("td", { class: "st" + (firstOfGroup.has(r.run) ? " gl" : "") }, h("span", { class: "agg" + (failing[i] ? " bad" : present ? "" : " none") }, failing[i] ? `${failing[i]} ${CROSS}` : present ? CHECK : DASH));
+        return h("td", { class: "st" + (firstOfGroup.has(r.run) ? " gl" : "") }, h("span", { class: "agg" + (failing[i] ? " bad" : todo[i] ? " todo" : known[i] ? " known" : present ? "" : " none") }, failing[i] ? `${failing[i]} ${CROSS}` : todo[i] ? `${todo[i]} to do` : known[i] ? `${known[i]} known` : present ? CHECK : DASH));
       })));
     if (!open) continue;
     for (const id of gids) {
@@ -814,7 +862,7 @@ function specMatrix() {
       const st = byId.get(id);
       body.append(h("tr", { class: "leaf" + (differs(st) ? " diff" : "") },
         h("td", { class: "idc" }, idLabel(id)),
-        runs.map(r => { const c = st[r.run]; const s = c ? c.status : "missing"; return h("td", { class: "st" + (firstOfGroup.has(r.run) ? " gl" : ""), title: `${r.run}: ${s}${c && c.error ? " \u2014 " + c.error.message : ""}` }, h("span", { class: "dot " + s, role: "img", "aria-label": s })); })));
+        runs.map(r => { const c = st[r.run]; const s = c ? c.status : "missing"; return h("td", { class: "st" + (firstOfGroup.has(r.run) ? " gl" : ""), title: `${r.run}: ${s}${c && c.why ? ` (${c.why})` : ""}${c && c.error ? " \u2014 " + c.error.message : ""}` }, h("span", { class: "dot " + s, role: "img", "aria-label": s })); })));
     }
   }
   return [controls, h("div", { class: "scroll" }, h("table", { class: "matrix" }, head, body)), rows >= 1500 ? h("div", { class: "more" }, "Showing the first 1,500 rows. Narrow with the filter.") : null].filter(Boolean);
@@ -826,11 +874,11 @@ function suites() {
   return [h("div", { class: "suites" }, sections.map(([k, label]) => {
     const runs = ALL.filter(r => r.kind === k).sort((a, b) => TECHS.indexOf(techOfRun(a)) - TECHS.indexOf(techOfRun(b)) || a.group.localeCompare(b.group));
     return h("section", {}, h("h3", { class: "section" }, label), h("div", { class: "scroll" }, h("table", { class: "list" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Technology"), h("th", {}, k === "spec" ? "Specification" : k === "pure" ? "Pure code" : "Module"), h("th", {}, "Run"), h("th", {}, "Status"), h("th", { class: "r" }, "Passed"), h("th", { class: "r" }, "Failed"), h("th", { class: "r" }, "Skipped"), h("th", {}, "Duration"), h("th", {}, "Report"))),
-      h("tbody", {}, runs.length ? null : h("tr", {}, h("td", { colspan: 9, class: "via" }, "No reports yet.")), runs.map(r => h("tr", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Technology"), h("th", {}, k === "spec" ? "Specification" : k === "pure" ? "Pure code" : "Module"), h("th", {}, "Run"), h("th", {}, "Status"), h("th", { class: "r" }, "Passed"), h("th", { class: "r" }, "Failed"), h("th", { class: "r" }, "To do"), h("th", { class: "r" }, "Known"), h("th", { class: "r" }, "Skipped"), h("th", {}, "Duration"), h("th", {}, "Report"))),
+      h("tbody", {}, runs.length ? null : h("tr", {}, h("td", { colspan: 11, class: "via" }, "No reports yet.")), runs.map(r => h("tr", {},
         h("td", {}, h("span", { class: "techname", style: "font-size:13px" }, techOfRun(r).label)), h("td", {}, r.group), h("td", {}, runLabel(r.run), commandButton(r)),
         h("td", {}, h("span", { class: "pill " + (r.failed ? "bad" : "ok") }, r.failed ? "failing" : "passing"), isOlder(r) ? [" ", h("span", { class: "pill", title: `Recorded ${fmtAt(r.recordedAt)}` }, "older run")] : null, r.manual ? [" ", h("span", { class: "manual", title: MANUAL }, "manual")] : null),
-        h("td", { class: "r num" }, fmtN(r.passed)), h("td", { class: "r num" }, r.failed ? fmtN(r.failed) : DASH), h("td", { class: "r num" }, r.skipped ? fmtN(r.skipped) : DASH),
+        h("td", { class: "r num" }, fmtN(r.passed)), h("td", { class: "r num" }, r.failed ? fmtN(r.failed) : DASH), h("td", { class: "r num" }, r.todo ? fmtN(r.todo) : DASH), h("td", { class: "r num" }, r.known ? fmtN(r.known) : DASH), h("td", { class: "r num" }, r.skipped ? fmtN(r.skipped) : DASH),
         h("td", { class: "num" }, h("span", { class: "bar", style: `width:${Math.max(2, 90 * Math.sqrt(r.durationMs / max)).toFixed(0)}px` }), " ", fmtMs(r.durationMs)),
         h("td", { class: "via" }, h("span", { class: "mono" }, r.file), r.suite ? ` ${DOT} ${r.suite}` : "", r.recordedAt ? ` ${DOT} ${fmtAt(r.recordedAt)}` : "")))))));
   }))];
@@ -839,7 +887,16 @@ function suites() {
 function failures() {
   const q = query();
   const groups = groupFailures();
-  if (!groups.length) return [h("div", { class: "allgood" }, "No failures.")];
+  const expected = (kind, title) => [groupExpected(kind)].filter(gs => gs.length).map(gs => h("section", {}, h("h3", { class: "section" }, title), h("div", { class: "fgroups" }, gs.map(g => {
+    const tests = g.tests.filter(t => !q || t.id.toLowerCase().includes(q));
+    const byTest = Map.groupBy(tests, t => t.id);
+    return h("details", { class: `fg ${kind}`, open: !!q && tests.length > 0 },
+      h("summary", {}, h("span", { class: "t" }, g.title),
+        h("span", { class: "runs" }, h("b", {}, (n => `${fmtN(n)} ${n === 1 ? "test" : "tests"}`)(new Set(g.tests.map(t => t.id)).size)), "on", ...[...g.runs].map(r => runLabel(r)))),
+      h("div", { class: "body" }, h("ul", {}, [...byTest].map(([id, on]) => h("li", { title: on[0].error.message }, idLabel(id), h("span", { style: "color:var(--faint)" }, `  ${on.map(t => t.runRef.run).join(", ")}`))))));
+  }))));
+  const sections = [...expected("todo", "To do: missing or broken, to be fixed"), ...expected("known", "Known: so on purpose, and stays")];
+  if (!groups.length) return [h("div", { class: "allgood" }, sections.length ? "No failure other than the expected ones below." : "No failures."), ...sections];
   return [h("div", { class: "fgroups" }, groups.map(g => {
     const tests = g.tests.filter(t => !q || t.id.toLowerCase().includes(q));
     const first = tests[0] ?? g.tests[0];
@@ -850,7 +907,7 @@ function failures() {
         h("pre", {}, [first.error.message, ...first.error.stack.map(f => "  at " + f)].join("\n")),
         h("ul", {}, tests.slice(0, 12).map(t => h("li", {}, idLabel(t.id), h("span", { style: "color:var(--faint)" }, `  ${t.runRef.run}`))),
           tests.length > 12 ? h("li", { style: "list-style:none;color:var(--muted)" }, `and ${tests.length - 12} more`) : null)));
-  }))];
+  })), ...sections];
 }
 
 // A duration sparkline: the run's execution time across builds, newest point marked.

@@ -378,7 +378,9 @@ public class _E_ValueSpecification
         Type primitiveType = primitiveTypeForJavaValue(value, resolver);
         if (vsType != null && primitiveType != null && resolver != null)
         {
-            if (_Type.subtypeOf(primitiveType, vsType, resolver))
+            // A primitive value declared of a class (a literal held in a property typed by the Any of the grammar
+            // protocol) is no instance of it: it is of its own type.
+            if (_Type.subtypeOf(primitiveType, vsType, resolver) || !(vsType instanceof platform.pure.metamodel.type.PrimitiveType))
             {
                 return primitiveType;
             }

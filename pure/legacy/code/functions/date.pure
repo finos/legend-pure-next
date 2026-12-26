@@ -156,3 +156,82 @@ function meta::pure::bridge::functions::timePart(value: Integer[1], max: Integer
    assert($value >= 0 && $value <= $max, | 'Invalid ' + $part + ': ' + $value->toString());
    format('%02d', $value);
 }
+
+// The days since 1970-01-01, a Thursday.
+function meta::pure::bridge::functions::dayNumber(d: Date[1]): Integer[1]
+{
+   %1970-01-01->platform::pure::functions::date::dateDiff($d->platform::pure::functions::date::datePart(), platform::pure::functions::date::DurationUnit.DAYS);
+}
+
+// 1 for a Monday.
+function meta::pure::functions::date::dayOfWeekNumber(d: Date[1]): Integer[1]
+{
+   ($d->meta::pure::bridge::functions::dayNumber() + 3)->mod(7) + 1;
+}
+
+function meta::pure::functions::date::dayOfWeekNumber(day: platform::pure::functions::date::DayOfWeek[1]): Integer[1]
+{
+   [platform::pure::functions::date::DayOfWeek.Monday, platform::pure::functions::date::DayOfWeek.Tuesday, platform::pure::functions::date::DayOfWeek.Wednesday,
+    platform::pure::functions::date::DayOfWeek.Thursday, platform::pure::functions::date::DayOfWeek.Friday, platform::pure::functions::date::DayOfWeek.Saturday,
+    platform::pure::functions::date::DayOfWeek.Sunday]->indexOf($day) + 1;
+}
+
+function meta::pure::functions::date::dayOfYear(d: Date[1]): Integer[1]
+{
+   let day = $d->platform::pure::functions::date::datePart();
+   let january = $day->platform::pure::functions::date::adjust(1 - $day->platform::pure::functions::date::dayOfMonth(), platform::pure::functions::date::DurationUnit.DAYS)
+                     ->platform::pure::functions::date::adjust(1 - $day->platform::pure::functions::date::monthNumber(), platform::pure::functions::date::DurationUnit.MONTHS);
+   $day->meta::pure::bridge::functions::dayNumber() - $january->meta::pure::bridge::functions::dayNumber() + 1;
+}
+
+// The week of the year's Thursday (ISO 8601): the one with its first Thursday is the first.
+function meta::pure::functions::date::weekOfYear(d: Date[1]): Integer[1]
+{
+   let thursday = $d->platform::pure::functions::date::datePart()->platform::pure::functions::date::adjust(4 - $d->meta::pure::functions::date::dayOfWeekNumber(), platform::pure::functions::date::DurationUnit.DAYS);
+   floor(($thursday->meta::pure::functions::date::dayOfYear() - 1) / 7) + 1;
+}
+
+// The start of the period a date is in, periods of 'quantity' units counted from 1970 (from its first Monday week, 1969-12-29).
+function meta::pure::functions::date::timeBucket(date: DateTime[1], quantity: Integer[1], unit: platform::pure::functions::date::DurationUnit[1]): DateTime[1]
+{
+   let seconds = [pair(platform::pure::functions::date::DurationUnit.HOURS, 3600), pair(platform::pure::functions::date::DurationUnit.MINUTES, 60),
+                  pair(platform::pure::functions::date::DurationUnit.SECONDS, 1)]->filter(p | $p.first == $unit).second;
+   let epoch = %1970-01-01T00:00:00.000000000;
+   if($seconds->isEmpty(),
+      | $date->meta::pure::bridge::functions::bucketStart($quantity, $unit, $epoch, 'DateTime. Units can only be: [YEARS, DAYS, MONTHS, HOURS, WEEKS, MINUTES, SECONDS]'),
+      | let at = $date->meta::pure::bridge::functions::dayNumber() * 86400 + $date->platform::pure::functions::date::hour() * 3600
+                    + $date->platform::pure::functions::date::minute() * 60 + $date->platform::pure::functions::date::second();
+        let start = $at - $at->mod($quantity * $seconds->toOne());
+        $epoch->platform::pure::functions::date::adjust(floor($start / 86400), platform::pure::functions::date::DurationUnit.DAYS)
+              ->platform::pure::functions::date::adjust($start->mod(86400), platform::pure::functions::date::DurationUnit.SECONDS);)->cast(@DateTime);
+}
+
+function meta::pure::functions::date::timeBucket(date: DateTime[0..1], quantity: Integer[1], unit: platform::pure::functions::date::DurationUnit[1]): DateTime[0..1]
+{
+   $date->map(d | $d->meta::pure::functions::date::timeBucket($quantity, $unit));
+}
+
+function meta::pure::functions::date::timeBucket(date: StrictDate[1], quantity: Integer[1], unit: platform::pure::functions::date::DurationUnit[1]): StrictDate[1]
+{
+   $date->meta::pure::bridge::functions::bucketStart($quantity, $unit, %1970-01-01, 'StrictDate. Units can only be: [YEARS, DAYS, MONTHS, WEEKS]')->cast(@StrictDate);
+}
+
+function meta::pure::functions::date::timeBucket(date: StrictDate[0..1], quantity: Integer[1], unit: platform::pure::functions::date::DurationUnit[1]): StrictDate[0..1]
+{
+   $date->map(d | $d->meta::pure::functions::date::timeBucket($quantity, $unit));
+}
+
+function meta::pure::bridge::functions::bucketStart(date: Date[1], quantity: Integer[1], unit: platform::pure::functions::date::DurationUnit[1], epoch: Date[1], supported: String[1]): Date[1]
+{
+   let bucket = {n: Integer[1] | $n - $n->mod($quantity)};
+   let years = $date->platform::pure::functions::date::year() - 1970;
+   if([pair(| $unit == platform::pure::functions::date::DurationUnit.DAYS,
+            | $epoch->platform::pure::functions::date::adjust($bucket->eval($date->meta::pure::bridge::functions::dayNumber()), platform::pure::functions::date::DurationUnit.DAYS)),
+       pair(| $unit == platform::pure::functions::date::DurationUnit.WEEKS,
+            | $epoch->platform::pure::functions::date::adjust($bucket->eval(floor(($date->meta::pure::bridge::functions::dayNumber() + 3) / 7)) * 7 - 3, platform::pure::functions::date::DurationUnit.DAYS)),
+       pair(| $unit == platform::pure::functions::date::DurationUnit.MONTHS,
+            | $epoch->platform::pure::functions::date::adjust($bucket->eval($years * 12 + $date->platform::pure::functions::date::monthNumber() - 1), platform::pure::functions::date::DurationUnit.MONTHS)),
+       pair(| $unit == platform::pure::functions::date::DurationUnit.YEARS,
+            | $epoch->platform::pure::functions::date::adjust($bucket->eval($years), platform::pure::functions::date::DurationUnit.YEARS))],
+      | $epoch->filter(e | assert(false, | 'Unsupported duration unit for ' + $supported))->toOne());
+}

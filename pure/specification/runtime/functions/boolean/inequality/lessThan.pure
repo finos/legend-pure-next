@@ -111,6 +111,17 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::l
     assertFalse($f->eval(|lessThan(3, 3)));
 }
 
+// Two integers a double cannot tell apart (beyond 2^53) are compared as integers, declared as such or as numbers.
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::lessThan::testLessThan_LargeIntegers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|9007199254740992 < 9007199254740993));
+    assertFalse($f->eval(|9007199254740993 < 9007199254740993));
+    assertFalse($f->eval(|9007199254740993 < 9007199254740992));
+    assert($f->eval(|[9007199254740992, 1.5]->at(0) < [9007199254740993, 1.5]->at(0)));
+    assertFalse($f->eval(|[9007199254740993, 1.5]->at(0) < [9007199254740993, 1.5]->at(0)));
+    assertFalse($f->eval(|[9007199254740993, 1.5]->at(0) < [9007199254740992, 1.5]->at(0)));
+}
+
 function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::lessThan::testLessThan_Date<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assert($f->eval(|%2012-10-01 < %2012-10-02));

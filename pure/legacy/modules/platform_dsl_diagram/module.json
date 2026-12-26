@@ -1,0 +1,7 @@
+{
+  "name": "platform_dsl_diagram",
+  "packagePattern": "(meta::pure::diagram)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform"],
+  "testDependencies": ["core-tests"],
+  "tests": []
+}

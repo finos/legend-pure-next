@@ -1,0 +1,10 @@
+{
+  "name": "core_functions_unclassified",
+  "packagePattern": "(meta::pure::functions|meta::pure|meta::core|meta::alloy|meta::legend|meta::vcs)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta"},
+    {"suite": "pct", "runner": "pct", "target": "meta"}
+  ]
+}
