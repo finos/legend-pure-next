@@ -219,7 +219,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 
 function <<test.TestDependency>> platform::extensions::language::java::translation::namedValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1]): String[1]
 {
-   let udfs     = $conv->collectReferencedUdfs($seed.expressionSequence, $seed);
+   let udfs     = $conv->platform::extensions::language::java::translation::withPropertyFunctions([], [], $conv->collectReferencedUdfs($seed.expressionSequence, $seed));
    let support  = $conv->supportClasses(
                      $udfs->map(u | $u.expressionSequence),
                      $udfs->map(u | $u.parameters->map(p | $p.genericType)->concatenate($u.returnGenericType)),

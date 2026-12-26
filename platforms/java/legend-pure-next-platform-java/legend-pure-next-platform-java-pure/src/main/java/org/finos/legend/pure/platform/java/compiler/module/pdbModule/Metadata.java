@@ -23,6 +23,7 @@ import org.eclipse.collections.api.factory.Sets;
 import org.eclipse.collections.api.map.MutableMap;
 import org.eclipse.collections.api.set.MutableSet;
 import org.eclipse.collections.impl.block.factory.HashingStrategies;
+import org.eclipse.collections.impl.list.fixed.ArrayAdapter;
 import org.eclipse.collections.impl.list.mutable.ListAdapter;
 
 import java.util.List;
@@ -579,7 +580,7 @@ public final class Metadata
             if (((PureObject) function)._purePath().endsWith("::QualifiedProperty"))
             {
                 int signature = name.indexOf('(');
-                return callQualifiedProperty(signature < 0 ? name : name.substring(0, signature), args);
+                return callQualifiedProperty(getterName(signature < 0 ? name : name.substring(0, signature)), args);
             }
             List<Object> read = ((PureObject) args.get(0)).__values(name);
             return read.size() == 1 ? read.get(0) : read;
@@ -1109,7 +1110,12 @@ public final class Metadata
         return instance;
     }
 
-    /** A property or qualified property, which is called by reading it. */
+    /** The method generated for a property: `_`-suffixed when java.lang.Object has one of its name (the translator's getterName). */
+    private static String getterName(String property)
+    {
+        return ArrayAdapter.adapt(Object.class.getDeclaredMethods()).anySatisfy(m -> m.getName().equals(property)) ? property + "_" : property;
+    }
+
     /** `$owner.<name>(rest...)` — the method the platform generated for a qualified property. */
     private static Object callQualifiedProperty(String name, List<Object> args)
     {

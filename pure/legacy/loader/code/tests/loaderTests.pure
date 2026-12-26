@@ -28,7 +28,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       keptLegacyClasses = set(['meta::pure::metamodel::type::Stats']),
       renamedProperties = newMap(pair('sourceInformation', 'legacySourceInformation')),
       typeWitnesses = set(['to#2#1', 'check#2#1']),
-      setAside = set(['a::skipped']),
+      notCompiling = set(['a::skipped']),
       nexts = newMap(pair('meta::pure::metamodel::type::Table', 'x::tds::Table')),
       nextSignatures = set(['platform::pure::functions::date::hour(DateTime[1])', 'platform::pure::functions::date::year(Date[1])', 'platform::pure::functions::meta::genericType(Any[*])',
          'platform::pure::metamodel::type::statsOf(Any[1])']),
@@ -411,15 +411,22 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testTheClassesKeptAreT
    assertEquals(['meta::pure::a::Rich'], $legacy->classesRicherThanNexts($next));
 }
 
-// The elements listed as set aside (natives/<module>.setAside: legacy features next lacks) are dropped.
-function <<test.Test>> meta::pure::bridge::loader::tests::testAnElementListedAsSetAsideIsDropped(): Boolean[1]
+// A function next cannot compile (notCompiling()) is kept, failing when called.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionNextCannotCompileFailsWhenCalled(): Boolean[1]
 {
    let printed = placed('function a::skipped(): Integer[1]\n{\n  1\n}\nfunction a::kept(): Integer[1]\n{\n  2\n}\n');
-   assert(!$printed->contains('a::skipped'), | $printed);
-   assert($printed->contains('a::kept'), | $printed);
+   assert($printed->contains('function a::skipped(): Integer[1]\n{\n  []->toOne(\'not compiled by next: a::skipped\')\n}'), | $printed);
+   assert($printed->contains('a::kept(): Integer[1]\n{\n  2\n}'), | $printed);
 }
 
-// A legacy element listed as next's at another path (natives/<module>.nexts: what next's grammar builds, a
+// A call with an inlined translation (inlines()) is its expression, its argument unevaluated.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACallIsInlined(): Boolean[1]
+{
+   let printed = placed('function a::f(x: Integer[1]): Any[*]\n{\n  meta::pure::functions::meta::deactivate($x + 1)\n}\n');
+   assert($printed->contains('meta::pure::bridge::functions::expressionOf({|$x + 1})'), | $printed);
+}
+
+// A legacy element routed to next's at another path (routes(): what next's grammar builds, a
 // #TDS literal's TDS) is dropped, and every reference to it, by its path or its name, is next's.
 function <<test.Test>> meta::pure::bridge::loader::tests::testAnElementListedAsNextsAtAnotherPathIsNexts(): Boolean[1]
 {
@@ -536,4 +543,38 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAnImportOfAPackage
    let printed = placed('import meta::pure::functions::lang::tests::letFn::*;\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n');
    assert($printed->contains('import meta::pure::functions::lang::tests::letFn::*;'), | $printed);
    assert(!$printed->contains('import platform::pure::functions::lang::tests::letFn::*;'), | $printed);
+}
+
+// The natives a load reports as not bridged: those it stubs, with their parameters; not a function with a body.
+function <<test.Test>> meta::pure::bridge::loader::tests::testTheNativesNotBridgedAreReported(): Boolean[1]
+{
+   let file = platform::pure::functions::meta::parse('test', 'native function a::lacking(x: Integer[1], s: String[*]): Integer[1];\nfunction a::bodied(): Integer[1]\n{\n  1\n}\n');
+   assertEquals(['a::lacking(Integer[1], String[*])'], $file->notBridged(context()));
+}
+
+// A function the bridge has under another name (redirected()) is called there; not where another imported package has
+// one of the name, which next's overloading tells apart.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACallIsRedirectedUnlessAnotherPackageHasTheName(): Boolean[1]
+{
+   let base = context();
+   let context = ^$base(legacySignatures = newMap(pair('r::slice#3', ^List<String>(values = '(Relation[1], Integer[1], Integer[1])'))));
+   let call = expression('slice($x, 1, 2)')->cast(@platform::pure::protocol::grammar::valuespecification::FunctionExpression);
+   assertEquals('meta::pure::bridge::functions::checkedSlice', $call->called('meta::pure::functions::collection', $context));
+   assertEquals('slice', $call->called(['meta::pure::functions::collection', 'r'], $context));
+}
+
+// A native next has a function of the same name for, with other parameters, is a decision to make: it stops the load.
+// One next has nothing of is not.
+function <<test.Test>> meta::pure::bridge::loader::tests::testANativeOfTheNameOfNextsIsUndecided(): Boolean[1]
+{
+   let file = platform::pure::functions::meta::parse('test', 'native function b::done(x: Integer[1], s: String[1]): Integer[1];\nnative function a::lacking(): Integer[1];\n');
+   assertEquals(['b::done#2'], $file->undecided(context()));
+}
+
+// An accumulator with bounds next's fold has no overload for is declared [*]; one it has is kept.
+function <<test.Test>> meta::pure::bridge::loader::tests::testABoundedAccumulatorIsWidened(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[*]\n{\n  [1, 2]->fold({x: Integer[1], y: Integer[1..3] | $y}, [0, 1]);\n  [1, 2]->fold({x: Integer[1], z: Integer[1] | $z}, 0);\n}\n');
+   assert($printed->contains('y: Integer[*]'), | $printed);
+   assert($printed->contains('z: Integer[1]'), | $printed);
 }

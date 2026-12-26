@@ -19,7 +19,7 @@ load("@aspect_rules_js//js:defs.bzl", "js_binary")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@npm//platforms/javascript/node:esbuild/package_json.bzl", esbuild = "bin")
-load("//tools/bazel:modules_ahead.bzl", "modules_ahead")
+load("//tools/bazel:modules_ahead.bzl", "modules_ahead", "modules_held")
 load("//tools/bazel:pure.bzl", "pure_generate")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
@@ -102,10 +102,24 @@ _TRANSLATED = {
 # 'generated/modules/<its name>.js' and '<its name>-tests.js', which the runtime loads with the PDB of that name
 # (load-runtime.js). Not one the platform translates above, nor one it cannot run (the Java language model and
 # its translator: no Java compiler).
+_OWN = ["javascript", "translation-shared", "javascript-translation", "relation"]
+
+_WITHOUT = ["java"]
+
 _MODULES_AHEAD = modules_ahead(
-    own = ["javascript", "translation-shared", "javascript-translation", "relation"],
-    without = ["java"],
+    own = _OWN,
+    without = _WITHOUT,
 )
+
+# A module translated with another (the legacy platform, with the bridge): the runtime loads it by its own PDB's name.
+_MODULES_HELD = {
+    "modules/%s%s.js" % (module, suffix): "%s%s.js" % (holder, suffix)
+    for module, holder in modules_held(
+        own = _OWN,
+        without = _WITHOUT,
+    ).items()
+    for suffix in ["", "-tests"]
+}
 
 _TRANSLATED_MODULES = dict([
     ("modules/%s%s.js" % (module, suffix), (ahead["package"], function))
@@ -140,6 +154,12 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
     pdbs = _EMIT_PDBS + [pdb for pdb in _MODULES_AHEAD[out.removeprefix("modules/").removesuffix(".js").removesuffix("-tests")]["pdbs"] if pdb not in _EMIT_PDBS],
 ) for out in _TRANSLATED_MODULES.keys()]
+
+[genrule(
+    name = "held_" + out.removesuffix(".js").replace("/", "_"),
+    outs = ["generated/" + out],
+    cmd = "echo 'export * from \"./%s\";' > $@" % holder,
+) for out, holder in _MODULES_HELD.items()]
 
 # The languages the platform knows, from the specification and extension manifests:
 # bin/generate-languages.mjs over a tree holding only what it reads, the manifests and the schemas they name.
@@ -220,7 +240,8 @@ genrule(
 # translator, at their repository-relative paths; tools copy them to the output tree, where they meet.
 filegroup(
     name = "generated",
-    srcs = [":languages", ":parsers"] + [":translate_" + out.removesuffix(".js").replace("/", "_") for out in (_TRANSLATED | _TRANSLATED_MODULES).keys()],
+    srcs = [":languages", ":parsers"] + [":translate_" + out.removesuffix(".js").replace("/", "_") for out in (_TRANSLATED | _TRANSLATED_MODULES).keys()] +
+           [":held_" + out.removesuffix(".js").replace("/", "_") for out in _MODULES_HELD.keys()],
 )
 
 _RUNTIME_SOURCES = glob(["src/**"]) + [

@@ -162,19 +162,11 @@ case "$command" in
         ;;
 
     # Regenerate code/m3/m3.pure (the legacy metamodel as wrappers over next's), from the m3.pure of the pinned
-    # legend-pure-m3-core jar, and by the loader natives/legacy_platform.pure (legend-pure's natives next lacks, as
-    # functions failing when called), natives/legacy_platform.adapters.pure (its functions taking legacy functions,
-    # overloaded for next's) and natives/legacy_platform.nextAdapters.pure (next's functions taking metamodel objects,
-    # overloaded for legacy's), all compiled with the loaded legacy_platform.
+    # legend-pure-m3-core jar.
     bridge_generate)
         fetch
         header bridge-generate
         node "$legacy_root/tools/generate-m3.mjs" "$legend_pure_version" "$legend_pure_dir/platform/pure/grammar/m3.pure"
-        node "$legacy_root/tools/load.mjs" "$legend_pure_dir/platform/pure" "$legend_engine_dir" "$loaded_out" legacy_platform
-        quiet "$loader" execute --root "$java_root" \
-            --pdb "$loader_pdb" \
-            --function "meta::pure::bridge::loader::generateStubs_String_1__String_1__String_1__String_1__String_1__String_1__String_1_" \
-            --args "$loaded_out/plan.txt" legacy_platform "$legacy_root/natives/legacy_platform.pure" "$legacy_root/natives/legacy_platform.adapters.pure" "$legacy_root/natives/legacy_platform.nextAdapters.pure" "legend-pure $legend_pure_version platform"
         ;;
 
     # Load legacy sources into build/loaded/<module>/: staged (tools/load.mjs), then parsed by next's parser and placed

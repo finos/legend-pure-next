@@ -1,0 +1,158 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's dates carry the parts they are written with (%2017 has no hour): asking one for a part it lacks is
+// an error. Next's carry them too, but its functions answer as if the date started the day.
+
+// A date as next prints it: its parts are the ones written.
+function meta::pure::bridge::functions::dateText(d: Date[1]): String[1]
+{
+   $d->platform::pure::functions::string::toString();
+}
+
+function meta::pure::functions::date::hasMonth(d: Date[1]): Boolean[1]
+{
+   $d->meta::pure::bridge::functions::dateText()->length() >= 7;
+}
+
+function meta::pure::functions::date::hasDay(d: Date[1]): Boolean[1]
+{
+   $d->meta::pure::bridge::functions::dateText()->length() >= 10;
+}
+
+function meta::pure::functions::date::hasHour(d: Date[1]): Boolean[1]
+{
+   $d->meta::pure::bridge::functions::dateText()->contains('T');
+}
+
+function meta::pure::functions::date::hasMinute(d: Date[1]): Boolean[1]
+{
+   $d->meta::pure::bridge::functions::dateText()->length() >= 16;
+}
+
+function meta::pure::functions::date::hasSecond(d: Date[1]): Boolean[1]
+{
+   $d->meta::pure::bridge::functions::dateText()->length() >= 19;
+}
+
+function meta::pure::functions::date::hasSubsecond(d: Date[1]): Boolean[1]
+{
+   $d->meta::pure::bridge::functions::dateText()->contains('.');
+}
+
+function meta::pure::functions::date::hasSubsecondWithAtLeastPrecision(d: Date[1], minPrecision: Integer[1]): Boolean[1]
+{
+   let text = $d->meta::pure::bridge::functions::dateText();
+   $text->contains('.') && $text->length() - $text->indexOf('.') - 1 >= $minPrecision;
+}
+
+function meta::pure::bridge::functions::checkHas(has: Boolean[1], part: String[1], d: Date[1]): Boolean[1]
+{
+   assert($has, | 'Cannot get ' + $part + ' for ' + $d->meta::pure::bridge::functions::dateText());
+}
+
+function meta::pure::functions::date::dayOfMonth(d: Date[1]): Integer[1]
+{
+   meta::pure::bridge::functions::checkHas(meta::pure::functions::date::hasDay($d), 'day of month', $d);
+   platform::pure::functions::date::dayOfMonth($d);
+}
+
+function meta::pure::functions::date::hour(d: Date[1]): Integer[1]
+{
+   meta::pure::bridge::functions::checkHas(meta::pure::functions::date::hasHour($d), 'hour', $d);
+   platform::pure::functions::date::hour($d->cast(@DateTime));
+}
+
+function meta::pure::functions::date::minute(d: Date[1]): Integer[1]
+{
+   meta::pure::bridge::functions::checkHas(meta::pure::functions::date::hasMinute($d), 'minute', $d);
+   platform::pure::functions::date::minute($d->cast(@DateTime));
+}
+
+function meta::pure::functions::date::second(d: Date[1]): Integer[1]
+{
+   meta::pure::bridge::functions::checkHas(meta::pure::functions::date::hasSecond($d), 'second', $d);
+   platform::pure::functions::date::second($d->cast(@DateTime));
+}
+
+// A date without a time is its own date part, whatever parts it has.
+function meta::pure::functions::date::datePart(d: Date[1]): Date[1]
+{
+   if(meta::pure::functions::date::hasHour($d), | platform::pure::functions::date::datePart($d), | $d);
+}
+
+function meta::pure::functions::date::datePart(d: Date[0..1]): Date[0..1]
+{
+   $d->map(x | meta::pure::functions::date::datePart($x));
+}
+
+// Legacy's adjusted date has the parts of the one adjusted: a month moved by months is a month.
+function meta::pure::functions::date::adjust(date: Date[1], number: Integer[1], unit: platform::pure::functions::date::DurationUnit[1]): Date[1]
+{
+   let adjusted = platform::pure::functions::date::adjust($date, $number, $unit);
+   let length = $date->meta::pure::bridge::functions::dateText()->length();
+   if($length >= 10, | $adjusted, | $adjusted->meta::pure::bridge::functions::dateText()->substring(0, $length)->parseDate());
+}
+
+function meta::pure::functions::date::date(year: Integer[1]): Date[1]
+{
+   format('%04d', $year)->parseDate();
+}
+
+function meta::pure::functions::date::date(year: Integer[1], month: Integer[1]): Date[1]
+{
+   assert($month >= 1 && $month <= 12, | 'Invalid month: ' + $month->toString());
+   format('%04d-%02d', [$year, $month])->parseDate();
+}
+
+function meta::pure::functions::date::date(year: Integer[1], month: Integer[1], day: Integer[1]): StrictDate[1]
+{
+   meta::pure::bridge::functions::dayText($year, $month, $day)->parseDate()->cast(@StrictDate);
+}
+
+function meta::pure::functions::date::date(year: Integer[1], month: Integer[1], day: Integer[1], hour: Integer[1]): DateTime[1]
+{
+   (meta::pure::bridge::functions::dayText($year, $month, $day) + 'T' + meta::pure::bridge::functions::timePart($hour, 23, 'hour'))->parseDate()->cast(@DateTime);
+}
+
+function meta::pure::functions::date::date(year: Integer[1], month: Integer[1], day: Integer[1], hour: Integer[1], minute: Integer[1]): DateTime[1]
+{
+   (meta::pure::bridge::functions::dayText($year, $month, $day) + 'T' + meta::pure::bridge::functions::timePart($hour, 23, 'hour')
+      + ':' + meta::pure::bridge::functions::timePart($minute, 59, 'minute'))->parseDate()->cast(@DateTime);
+}
+
+// The seconds with the digits they are given with: 11 has no subsecond, 11.0 has one digit of it.
+function meta::pure::functions::date::date(year: Integer[1], month: Integer[1], day: Integer[1], hour: Integer[1], minute: Integer[1], second: Number[1]): DateTime[1]
+{
+   assert($second >= 0 && $second < 60, | 'Invalid second: ' + $second->toString());
+   let seconds = $second->toString();
+   (meta::pure::bridge::functions::dayText($year, $month, $day) + 'T' + meta::pure::bridge::functions::timePart($hour, 23, 'hour')
+      + ':' + meta::pure::bridge::functions::timePart($minute, 59, 'minute') + ':' + if($second < 10, | '0', | '') + $seconds)->parseDate()->cast(@DateTime);
+}
+
+function meta::pure::bridge::functions::dayText(year: Integer[1], month: Integer[1], day: Integer[1]): String[1]
+{
+   assert($month >= 1 && $month <= 12, | 'Invalid month: ' + $month->toString());
+   let leap = rem($year, 4) == 0 && (rem($year, 100) != 0 || rem($year, 400) == 0);
+   let days = [31, if($leap, | 29, | 28), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]->at($month - 1);
+   let text = format('%04d-%02d-%02d', [$year, $month, $day]);
+   assert($day >= 1 && $day <= $days, | 'Invalid day: ' + $text);
+   $text;
+}
+
+function meta::pure::bridge::functions::timePart(value: Integer[1], max: Integer[1], part: String[1]): String[1]
+{
+   assert($value >= 0 && $value <= $max, | 'Invalid ' + $part + ': ' + $value->toString());
+   format('%02d', $value);
+}

@@ -12,11 +12,83 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Legacy shows an element by its name; any other value as next shows it.
+// Legacy shows an element by its name, a date with a time in UTC (+0000), and an instance of a class as the
+// toString() the class declares, or as anonymous; any other value as next shows it.
 function meta::pure::functions::string::toString(any: Any[1]): String[1]
 {
    $any->match([
       e: meta::pure::metamodel::PackageableElement[1] | $e.name->toOne(),
-      a: Any[1] | $a->platform::pure::functions::string::toString()
+      d: Date[1] | $d->platform::pure::functions::string::toString() + if(meta::pure::functions::date::hasHour($d), | '+0000', | ''),
+      a: Any[1] | $a->meta::pure::bridge::functions::instanceToString()
    ])
+}
+
+function meta::pure::bridge::functions::instanceToString(any: Any[1]): String[1]
+{
+   $any->type()->match([
+      c: platform::pure::metamodel::type::Class<Any>[1] |
+         let declared = $c->meta::pure::bridge::functions::toStringProperties();
+         if([pair(| $c->elementToPath()->startsWith('platform::'), | $any->platform::pure::functions::string::toString()),
+             pair(| $declared->isNotEmpty(), | $declared->at(0)->evaluate(^List<Any>(values = $any))->toOne()->cast(@String))],
+            | 'Anonymous_' + $any->platform::pure::functions::string::toString());,
+      t: Any[1] | $any->platform::pure::functions::string::toString()
+   ]);
+}
+
+// The toString() a class declares, its own then those it inherits.
+function meta::pure::bridge::functions::toStringProperties(c: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::QualifiedProperty<Any>[*]
+{
+   $c.qualifiedProperties->filter(q | $q.name == 'toString' && $q.parameters->size() == 1)
+      ->concatenate($c.generalizations->map(g | meta::pure::bridge::m3::typeValue($g.general))->map(t | $t->match([
+         s: platform::pure::metamodel::type::Class<Any>[1] | $s->meta::pure::bridge::functions::toStringProperties(),
+         a: Any[1] | []
+      ])));
+}
+
+// The last occurrence starting at or before fromIndex.
+function meta::pure::functions::string::lastIndexOf(str: String[1], toFind: String[1], fromIndex: Integer[1]): Integer[1]
+{
+   let end = $fromIndex + $toFind->length();
+   if($end >= $str->length(), | $str, | $str->substring(0, $end))->platform::pure::functions::string::lastIndexOf($toFind);
+}
+
+// Each directive of the format with its argument, shown as legacy does; the other directives are next's.
+function meta::pure::functions::string::format(format: String[1], args: Any[*]): String[1]
+{
+   let pieces = $format->meta::pure::bridge::functions::formatPieces();
+   let takesArgument = {p: String[1] | $p->startsWith('%') && $p != '%%'};
+   let expected = $pieces->filter($takesArgument)->size();
+   assert($args->size() >= $expected, | 'Too few arguments passed to format function. Format expression "' + $format + '", number of arguments [' + $args->size()->toString() + ']');
+   assert($args->size() <= $expected, | 'Unused format args. [' + $args->size()->toString() + '] arguments provided to expression "' + $format + '"');
+   range(0, $pieces->size())->map(i |
+      let piece = $pieces->at($i);
+      if([pair(| $piece == '%%', | '%'),
+          pair(| $takesArgument->eval($piece), | $piece->meta::pure::bridge::functions::formatArgument($args->at($pieces->take($i)->filter($takesArgument)->size())))],
+         | $piece);
+   )->joinStrings('');
+}
+
+// A format as its literal texts and its directives (%s, %.2f, %t{yyyy-MM-dd}, %%).
+function meta::pure::bridge::functions::formatPieces(format: String[1]): String[*]
+{
+   let at = $format->indexOf('%');
+   if([pair(| $format == '', | []),
+       pair(| $at < 0, | $format),
+       pair(| $at > 0, | $format->substring(0, $at)->concatenate($format->substring($at)->meta::pure::bridge::functions::formatPieces()))],
+      | let type = range(1, $format->length())->filter(i | !'0123456789.,+-# '->contains($format->substring($i, $i + 1)))->concatenate($format->length() - 1)->at(0);
+        let end = if($format->substring($type)->startsWith('t{'), | $format->indexOf('}') + 1, | $type + 1);
+        $format->substring(0, $end)->concatenate($format->substring($end)->meta::pure::bridge::functions::formatPieces()););
+}
+
+function meta::pure::bridge::functions::formatArgument(directive: String[1], arg: Any[1]): String[1]
+{
+   let next = {| platform::pure::functions::string::format($directive, $arg)};
+   if($directive == '%s' || $directive == '%t',
+      | $arg->meta::pure::functions::string::toString(),
+      | $arg->match([
+           d: Date[1] | $next->eval() + if($directive == '%r' && meta::pure::functions::date::hasHour($d), | '+0000', | ''),
+           // a negative number rounded to zero keeps its sign
+           n: Number[1] | let shown = $next->eval(); if($directive->endsWith('f') && $n < 0 && !$shown->startsWith('-'), | '-' + $shown, | $shown);,
+           a: Any[1] | $next->eval()
+        ]));
 }

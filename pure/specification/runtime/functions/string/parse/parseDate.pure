@@ -23,6 +23,14 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-2-27T10:01:35.231')));
 }
 
+// A date has the parts it is written with: an hour alone does not get minutes.
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithHourOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(%2014-02-27T10, $f->eval(|parseDate('2014-02-27T10')));
+    assertEquals('2014-02-27T10', $f->eval(|parseDate('2014-2-27T10')->toString()));
+    assertEquals('2014-02-27T10', $f->eval(|%2014-02-27T10->toString()));
+}
+
 function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithZ<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-02-27T10:01:35.231Z')));

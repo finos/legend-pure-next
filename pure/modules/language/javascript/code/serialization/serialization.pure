@@ -348,7 +348,7 @@ function platform::extensions::language::javascript::serialization::serializeExp
       i:    Identifier[1]                | $i.text,
       t:    ThisExpression[1]            | 'this',
       su:   SuperExpression[1]           | 'super',
-      p:    PropertyAccessExpression[1]  | $p.expression->serializeExpression() + if($p.isOptional == true, | '?.', | '.') + $p.name,
+      p:    PropertyAccessExpression[1]  | $p.expression->serializeCallee() + if($p.isOptional == true, | '?.', | '.') + $p.name,
       c:    CallExpression[1]            | $c.expression->serializeCallee() + if($c.isOptional == true, | '?.', | '') + '(' + $c.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
       n:    NewExpression[1]             | 'new ' + $n.expression->serializeExpression() + '(' + $n.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
       b:    BinaryExpression[1]          | $b.left->serializeBinaryOperand() + ' ' + $b.operatorToken + ' ' + if ($b.operatorToken == '=', | $b.right->serializeExpression(), | $b.right->serializeBinaryOperand()),
@@ -449,11 +449,12 @@ function platform::extensions::language::javascript::serialization::escapeJsStri
      ->replace('\t', '\\t');
 }
 
-// Callee position needs parens around forms whose unparenthesized rendering
+// Callee position, and the receiver of a property access, needs parens around forms whose unparenthesized rendering
 // would either reparse as part of the previous token or change precedence:
 //   - `() => 'x'()`  : without parens, parsed as the arrow returning the
 //                       result of calling `'x'`, not the result of calling
 //                       the arrow.
+//   - `(a ? b : c).d`: ternary needs grouping or `.d` is read of `c` alone.
 //   - `(a ? f : g)()`: ternary needs grouping or `f()` is invoked unconditionally.
 // Identifiers, property accesses, and other call expressions don't need wrapping.
 function platform::extensions::language::javascript::serialization::serializeCallee(e: Expression[1]): String[1]

@@ -1,0 +1,99 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// How legacy's functions and elements are translated to next's, beyond a path renamed (loader.pure). In order of
+// preference, a legacy function next has no equal of is:
+//   - routed to next's, when next's of another path or a wider signature answers the same (routes());
+//   - inlined where it is called, when it takes its argument unevaluated or is a short expression (inlines());
+//   - written in code/functions, at its legacy path: a call reaches it with nothing to declare here.
+// A native with none of these compiles to a function failing when called ('not bridged: <path>'), and the load
+// reports it; it stops when next has a function of the same name with another signature, unless it is pending().
+
+import meta::pure::bridge::loader::*;
+
+// Legacy elements and functions that are next's: a legacy path to next's.
+function meta::pure::bridge::loader::routes(): Pair<String, String>[*]
+{
+   [
+      // the window a window function gets ({p, w, r | ...}), which next's compiler builds as next's
+      pair('meta::pure::functions::relation::_Window', 'platform::pure::functions::relation::Window'),
+      // identity: next's takes collections too (Any[*]); on single values it is the same
+      pair('meta::pure::functions::boolean::is', 'platform::pure::functions::boolean::is'),
+      // what a #TDS literal builds, next's TDS extension's (pure/extensions/pure/tds)
+      pair('meta::pure::metamodel::relation::TDS', 'platform::extensions::pure::tds::metamodel::TDS')
+   ];
+}
+
+// Calls that are the bridge's function of another name: a legacy path#arity to its path. For a legacy function next has
+// with the same parameters, and another legacy package with others (called()).
+function meta::pure::bridge::loader::redirected(): Pair<String, String>[*]
+{
+   [
+      // slice of a collection refuses bounds the wrong way round; relations have a slice too
+      pair('meta::pure::functions::collection::slice#3', 'meta::pure::bridge::functions::checkedSlice')
+   ];
+}
+
+// Calls replaced by an expression of their argument, $__value: a legacy path#arity to the expression.
+function meta::pure::bridge::loader::inlines(): Pair<String, String>[*]
+{
+   [
+      // the expression of its argument, which it does not evaluate
+      pair('meta::pure::functions::meta::deactivate#1', 'meta::pure::bridge::functions::expressionOf({|$__value})')
+   ];
+}
+
+// Legacy natives next has a function of the same name for, with another signature, still to translate: a legacy
+// path#arity. They fail when called; the list only shrinks.
+function meta::pure::bridge::loader::pending(): String[*]
+{
+   [
+      'meta::pure::functions::asserts::assertError#2',
+      'meta::pure::functions::collection::fold#3',
+      'meta::pure::functions::collection::getAll#2',
+      'meta::pure::functions::collection::getAll#3',
+      'meta::pure::functions::collection::getMapStats#1',
+      'meta::pure::functions::collection::newMap#2',
+      'meta::pure::functions::lang::copy#2',
+      'meta::pure::functions::lang::copy#3',
+      'meta::pure::functions::lang::new#2',
+      'meta::pure::functions::lang::new#3',
+      'meta::pure::functions::lang::rawEvalProperty#2',
+      'meta::pure::functions::meta::elementPath#1',
+      'meta::pure::functions::meta::lenientPathToElement#2',
+      'meta::pure::functions::meta::openVariableValues#1',
+      'meta::pure::functions::meta::pathToElement#2',
+      // of the engine's modules
+      'meta::pure::functions::collection::get#2',
+      'meta::pure::functions::io::readFile#2',
+      'meta::pure::functions::variant::convert::to#2',
+      'meta::pure::functions::variant::convert::to#4',
+      'meta::pure::functions::variant::convert::toMany#2',
+      'meta::pure::functions::variant::convert::toMany#4'
+   ];
+}
+
+// Legacy functions whose bodies next cannot compile: kept, failing when called.
+function meta::pure::bridge::loader::notCompiling(): String[*]
+{
+   [
+      // eval of a [1] function on a [*] argument: next checks the multiplicity
+      'meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement',
+      // units (RomanLength), the Byte primitive: next has neither
+      'meta::pure::functions::meta::tests::pathToElement::testPathToElement',
+      'meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip',
+      // Root, legacy's root package name: next's is unnamed
+      'meta::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement'
+   ];
+}

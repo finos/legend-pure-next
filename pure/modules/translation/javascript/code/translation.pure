@@ -1389,7 +1389,16 @@ function platform::extensions::language::javascript::translation::orCoder(args: 
 
 function platform::extensions::language::javascript::translation::lessThanCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   binaryInfix($args, '<', $conv);
+   lessInfix($args, '<', '__lessThan', $conv);
+}
+
+// JavaScript's own operator on Integers and Floats. A Decimal is a Big, which `<` compares as text: a value that
+// can hold one (typed Decimal or Number) is compared by the runtime.
+function platform::extensions::language::javascript::translation::lessInfix(args: ValueSpecification[*], op: String[1], helper: String[1], conv: Convention[1]): Expression[1]
+{
+   if($args.genericType->map(g | $g->rawType())->exists(t | [platform::pure::metamodel::type::primitives::Number, platform::pure::metamodel::type::primitives::Decimal]->contains($t)),
+      | jsCall(jsId($helper), $args->map(a | $a->translateExpression($conv))),
+      | binaryInfix($args, $op, $conv));
 }
 
 function platform::extensions::language::javascript::translation::notCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -2659,7 +2668,7 @@ function platform::extensions::language::javascript::translation::modCoder(args:
 
 function platform::extensions::language::javascript::translation::lessThanEqualCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   binaryInfix($args, '<=', $conv);
+   lessInfix($args, '<=', '__lessThanEqual', $conv);
 }
 
 // is(a, b) -> __is: reference identity, a Pure element being the same whatever its JS shape.

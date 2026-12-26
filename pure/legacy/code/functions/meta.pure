@@ -74,3 +74,10 @@ function meta::pure::functions::meta::elementToPath(element: meta::pure::metamod
       | $path,
       | if($path == '', | 'Root', | if($next.package->isEmpty(), | $path, | 'Root' + $separator + $path)));
 }
+
+// The expression of a function of one, as legacy's: what deactivate(x) is, its call inlined as
+// expressionOf({|x}) (the loader's inlines()).
+function meta::pure::bridge::functions::expressionOf(f: platform::pure::metamodel::function::LambdaFunction<Any>[1]): meta::pure::metamodel::valuespecification::ValueSpecification[1]
+{
+   meta::pure::bridge::m3::adapt($f.expressionSequence->at(0))->cast(@meta::pure::metamodel::valuespecification::ValueSpecification);
+}

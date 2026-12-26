@@ -1,0 +1,123 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's sums, differences and products take a collection, where next's take two values. A call with two
+// values, or with one ([1]), is next's.
+
+function meta::pure::functions::math::plus(numbers: Integer[*]): Integer[1]
+{
+   if($numbers->isEmpty(), | 0, | $numbers->tail()->fold({n: Integer[1], result: Integer[1] | platform::pure::functions::math::plus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::times(numbers: Integer[*]): Integer[1]
+{
+   if($numbers->isEmpty(), | 1, | $numbers->tail()->fold({n: Integer[1], result: Integer[1] | platform::pure::functions::math::times($result, $n)}, $numbers->at(0)));
+}
+
+// The first less the others; one alone, negated.
+function meta::pure::functions::math::minus(numbers: Integer[*]): Integer[1]
+{
+   if([pair(| $numbers->isEmpty(), | 0),
+       pair(| $numbers->size() == 1, | platform::pure::functions::math::minus($numbers->at(0)))],
+      | $numbers->tail()->fold({n: Integer[1], result: Integer[1] | platform::pure::functions::math::minus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::plus(numbers: Float[*]): Float[1]
+{
+   if($numbers->isEmpty(), | 0.0, | $numbers->tail()->fold({n: Float[1], result: Float[1] | platform::pure::functions::math::plus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::times(numbers: Float[*]): Float[1]
+{
+   if($numbers->isEmpty(), | 1.0, | $numbers->tail()->fold({n: Float[1], result: Float[1] | platform::pure::functions::math::times($result, $n)}, $numbers->at(0)));
+}
+
+// The first less the others; one alone, negated.
+function meta::pure::functions::math::minus(numbers: Float[*]): Float[1]
+{
+   if([pair(| $numbers->isEmpty(), | 0.0),
+       pair(| $numbers->size() == 1, | platform::pure::functions::math::minus($numbers->at(0)))],
+      | $numbers->tail()->fold({n: Float[1], result: Float[1] | platform::pure::functions::math::minus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::plus(numbers: Decimal[*]): Decimal[1]
+{
+   if($numbers->isEmpty(), | 0.0d, | $numbers->tail()->fold({n: Decimal[1], result: Decimal[1] | platform::pure::functions::math::plus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::times(numbers: Decimal[*]): Decimal[1]
+{
+   if($numbers->isEmpty(), | 1.0d, | $numbers->tail()->fold({n: Decimal[1], result: Decimal[1] | platform::pure::functions::math::times($result, $n)}, $numbers->at(0)));
+}
+
+// The first less the others; one alone, negated.
+function meta::pure::functions::math::minus(numbers: Decimal[*]): Decimal[1]
+{
+   if([pair(| $numbers->isEmpty(), | 0.0d),
+       pair(| $numbers->size() == 1, | platform::pure::functions::math::minus($numbers->at(0)))],
+      | $numbers->tail()->fold({n: Decimal[1], result: Decimal[1] | platform::pure::functions::math::minus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::plus(numbers: Number[*]): Number[1]
+{
+   if($numbers->isEmpty(), | 0, | $numbers->tail()->fold({n: Number[1], result: Number[1] | platform::pure::functions::math::plus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::times(numbers: Number[*]): Number[1]
+{
+   if($numbers->isEmpty(), | 1, | $numbers->tail()->fold({n: Number[1], result: Number[1] | platform::pure::functions::math::times($result, $n)}, $numbers->at(0)));
+}
+
+// The first less the others; one alone, negated.
+function meta::pure::functions::math::minus(numbers: Number[*]): Number[1]
+{
+   if([pair(| $numbers->isEmpty(), | 0),
+       pair(| $numbers->size() == 1, | platform::pure::functions::math::minus($numbers->at(0)))],
+      | $numbers->tail()->fold({n: Number[1], result: Number[1] | platform::pure::functions::math::minus($result, $n)}, $numbers->at(0)));
+}
+
+function meta::pure::functions::math::toFloat(number: Number[1]): Float[1]
+{
+   $number->match([f: Float[1] | $f, n: Number[1] | $n->toString()->parseFloat()]);
+}
+
+function meta::pure::functions::math::toDecimal(number: Number[1]): Decimal[1]
+{
+   $number->match([d: Decimal[1] | $d, n: Number[1] | $n->toString()->parseDecimal()]);
+}
+
+// Legacy refuses what has no answer, where next gives NaN or the error of its host.
+function meta::pure::functions::math::rem(dividend: Number[1], divisor: Number[1]): Number[1]
+{
+   assert($divisor != 0, | 'Cannot divide ' + $dividend->toString() + ' by zero');
+   platform::pure::functions::math::rem($dividend, $divisor);
+}
+
+function meta::pure::functions::math::sqrt(number: Number[1]): Float[1]
+{
+   assert($number >= 0, | 'Unable to compute sqrt of ' + $number->toString());
+   platform::pure::functions::math::sqrt($number);
+}
+
+function meta::pure::functions::math::asin(number: Number[1]): Float[1]
+{
+   assert($number >= -1 && $number <= 1, | 'Unable to compute asin of ' + $number->toString());
+   platform::pure::functions::math::asin($number);
+}
+
+function meta::pure::functions::math::acos(number: Number[1]): Float[1]
+{
+   assert($number >= -1 && $number <= 1, | 'Unable to compute acos of ' + $number->toString());
+   platform::pure::functions::math::acos($number);
+}

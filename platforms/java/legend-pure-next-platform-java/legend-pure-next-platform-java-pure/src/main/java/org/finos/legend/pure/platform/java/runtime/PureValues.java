@@ -304,7 +304,7 @@ public final class PureValues
     }
 
     /**
-     * `a + b`, `a - b`, `a * b` on two values typed Number, by what they hold: two Integers give an Integer, a Decimal
+     * `a + b`, `a - b`, `a * b`, `a % b` on two values typed Number, by what they hold: two Integers give an Integer, a Decimal
      * makes it a Decimal, anything else a Float, as on every host. Java has no operator for two Numbers; the
      * translator calls these only then (primitiveInfix), concrete operands keeping their own operator.
      */
@@ -321,6 +321,11 @@ public final class PureValues
     public static Number times(Number a, Number b)
     {
         return arithmetic(a, b, (x, y) -> x * y, (x, y) -> x * y, BigDecimal::multiply);
+    }
+
+    public static Number rem(Number a, Number b)
+    {
+        return arithmetic(a, b, (x, y) -> x % y, (x, y) -> x % y, BigDecimal::remainder);
     }
 
     private static Number arithmetic(Number a, Number b, java.util.function.LongBinaryOperator integer,

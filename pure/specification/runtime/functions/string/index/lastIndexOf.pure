@@ -34,6 +34,12 @@ function <<PCT.test>> platform::pure::functions::string::tests::lastIndexOf::tes
     assertEquals(3, $f->eval(|$string->lastIndexOf('')));
 }
 
+// The function applies to the whole conditional, not to its last branch.
+function <<PCT.test>> platform::pure::functions::string::tests::lastIndexOf::testOfAConditional<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(3, $f->eval(|if('abca'->length() == 4, | 'abca', | 'a')->lastIndexOf('a')));
+}
+
 function <<PCT.test>> platform::pure::functions::string::tests::lastIndexOf::testSingleChar<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(6, $f->eval(|'meta::pure'->lastIndexOf('p')));

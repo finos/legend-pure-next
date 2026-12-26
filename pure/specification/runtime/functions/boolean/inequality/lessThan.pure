@@ -145,3 +145,13 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::l
     assertFalse($f->eval(|false < false));
     assertFalse($f->eval(|lessThan(false, false)));
 }
+
+// A Decimal is compared by its value, with a number of any kind.
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::lessThan::testLessThan_DecimalWithOthers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|9.5d < 10));
+    assert($f->eval(|9.5d < 10.0d));
+    assertFalse($f->eval(|10.5d < 9));
+    assert($f->eval(|9.5d <= 10));
+    assert($f->eval(|10 > 9.5d));
+}

@@ -764,7 +764,12 @@ public class StringNatives
 
             // Format with zero-padding, preserving original precision
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("%04d-%02d-%02dT%02d:%02d", year, month, day, hour, minute));
+            sb.append(String.format("%04d-%02d-%02dT%02d", year, month, day, hour));
+            // A date with an hour only keeps that precision, as its literal does
+            if (tp.length > 1)
+            {
+                sb.append(String.format(":%02d", minute));
+            }
             if (hasSeconds)
             {
                 sb.append(String.format(":%02d", second));

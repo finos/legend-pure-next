@@ -675,6 +675,13 @@ function __assertSize(coll, n) {
 function __compare(a, b) {
   return BigInt(__compareNumber(a, b));
 }
+// `a < b`, `a <= b` of two numbers of any kind: JavaScript's operators compare a Decimal (a Big) as text.
+function __lessThan(a, b) {
+  return a instanceof Big || b instanceof Big ? __dec(a).cmp(__dec(b)) < 0 : a < b;
+}
+function __lessThanEqual(a, b) {
+  return a instanceof Big || b instanceof Big ? __dec(a).cmp(__dec(b)) <= 0 : a <= b;
+}
 function __compareNumber(a, b) {
   const rank = (x) => {
     if (x === null || x === void 0) return 0;
@@ -2357,6 +2364,10 @@ function __eval(fn, ...args) {
     const clsPath = cls && (cls.__purePath !== void 0 ? cls.__purePath : cls.path);
     if (typeof fn.name === "string" && typeof clsPath === "string" && clsPath.endsWith("::property::Property")) {
       return __held(__pdo(args[0])[fn.name]);
+    }
+    // A qualified property is computed: the translated body of the receiver's class.
+    if (typeof clsPath === "string" && clsPath.endsWith("::property::QualifiedProperty")) {
+      return __qp(undefined, fn.id ?? fn.name, ...args);
     }
     if (typeof fn.__purePath === "string") {
       return __rewrapStubs(__metadataInvoke(fn.__purePath, args));

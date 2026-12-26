@@ -25,9 +25,7 @@
 // and in <out>:
 //   - plan.txt, what the loader follows: what each module sees (itself and all it depends on), legacy's default imports (the coreImport group of legacy's
 //     m3.pure), next's (TopLevelCompiler.DEFAULT_IMPORTS), where next's and the bridge's sources are, the
-//     modules, those with their natives and adapters committed (natives/<module>.pure, <module>.*.pure)
-//     their elements set aside (natives/<module>.setAside) and those that are next's at another path
-//     (natives/<module>.nexts),
+//     modules, the one whose adapters the loader writes (legend-pure's platform),
 //     and the legacy metamodel classes the bridge lays over next's;
 //   - modules.txt, the modules in order with their dependencies ("<module> <dependency>..."), for the
 //     build to compile one after the other.
@@ -150,15 +148,7 @@ for (const m of order)
          testDependencies: ['core-tests', ...m.dependencies.map((d) => `${d}-tests`)] }, null, 2)}\n`);
    plan.push(`module ${m.name} ${staged} ${path.join(dir, 'code')}`);
    plan.push(`visible ${visible(m.name).join(' ')}`);
-   const natives = path.join(root, 'natives', `${m.name}.pure`);
-   if (fs.existsSync(natives)) plan.push(`natives ${m.name} ${natives}`);
-   for (const extra of fs.existsSync(path.join(root, 'natives')) ? fs.readdirSync(path.join(root, 'natives')).sort() : [])
-   {
-      const file = path.join(root, 'natives', extra);
-      if (extra === `${m.name}.setAside`) plan.push(`setAside ${file}`);
-      else if (extra === `${m.name}.nexts`) plan.push(`nexts ${file}`);
-      else if (extra.startsWith(`${m.name}.`) && extra.endsWith('.pure') && extra !== `${m.name}.pure`) plan.push(`include ${m.name} ${file}`);
-   }
+   if (m.name === PLATFORM) plan.push(`adapters ${m.name}`);
    console.log(`  staged ${m.name}: ${m.files.length} sources`);
 }
 fs.writeFileSync(path.join(outDir, 'plan.txt'), `${plan.join('\n')}\n`);

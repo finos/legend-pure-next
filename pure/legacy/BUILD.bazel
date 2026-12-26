@@ -28,12 +28,11 @@ pure_module(
 )
 
 # What the loader places legacy sources among, and what stages them (//pure/legacy/platform generates the legacy
-# platform from them): the bridge, the natives and adapters committed, and the staging tools.
+# platform from them): the bridge and the staging tools.
 filegroup(
     name = "loader_inputs",
     srcs = glob([
         "code/**/*.pure",
-        "natives/**",
         "tools/load.mjs",
         "tools/preprocess.mjs",
         "tools/m3-mapping.json",
@@ -72,7 +71,7 @@ _TOOLS = {
 # {command: the tools it runs or reads, and whether it reads 'shared'}.
 _COMMANDS = {
     "legend_sources_fetch": ([], False),
-    "bridge_generate": (["loader", "loader_pdb"], True),
+    "bridge_generate": ([], False),
     "legend_modules_load": (["loader", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
     "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb"], True),
     "legacy_pure_expected_update": (["loader", "loader_pdb"], True),
