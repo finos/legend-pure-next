@@ -84,7 +84,7 @@ function readReports() {
         const report = JSON.parse(readFileSync(file, "utf8"));
         if (report.schema !== 1 || !Array.isArray(report.cases)) throw new Error("expected schema 1 with a cases array");
         const recordedAt = report.recordedAt ?? statSync(file).mtime.toISOString();
-        return [{ path, suite: report.suite ?? "", durationMs: report.durationMs ?? 0, recordedAt, cases: report.cases }];
+        return [{ path, suite: report.suite ?? "", durationMs: report.durationMs ?? 0, recordedAt, cases: report.cases, targets: report.targets ?? [], ...(report.manual ? { manual: true } : {}), ...(report.notApplicable ? { notApplicable: report.notApplicable } : {}) }];
       } catch (e) {
         console.warn(`skipped ${relative(process.cwd(), file)}: ${e.message}`);
         return [];
@@ -140,7 +140,10 @@ if (!process.argv.includes("--no-surefire")) {
   console.log(`imported ${imported.classes} JUnit classes from surefire, ${imported.specs.length} as specification runs`);
   for (const path of imported.kept) console.warn(`kept ${path}.json: it was written by another producer`);
 }
-const reports = readReports();
+const collected = readReports();
+// A suite a platform cannot run reports why, and no case: a cell of the board, not a report.
+const reports = collected.filter(r => !r.notApplicable);
+const notApplicable = Object.fromEntries(collected.filter(r => r.notApplicable).map(r => [r.path, r.notApplicable]));
 const meta = {
   branch: git("rev-parse", "--abbrev-ref", "HEAD"),
   commit: git("rev-parse", "--short", "HEAD"),
@@ -164,7 +167,7 @@ const galleries = Object.fromEntries(GALLERIES.flatMap(([run, built, site]) => {
   const target = published ? join(dirname(outFile), site) : join(repoRoot, built);
   return existsSync(target) ? [[run, relative(dirname(outFile), target).split(sep).join("/")]] : [];
 }));
-const data = JSON.stringify({ meta, reports, history, builds, galleries }).replace(/</g, "\\u003c");
+const data = JSON.stringify({ meta, reports, notApplicable, history, builds, galleries }).replace(/</g, "\\u003c");
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, pieces[0] + data + pieces[1]);
 

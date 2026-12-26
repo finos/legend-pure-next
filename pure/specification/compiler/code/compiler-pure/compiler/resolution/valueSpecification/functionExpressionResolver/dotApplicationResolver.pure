@@ -255,17 +255,27 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                 | findQualifiedProperties($resolvedOwner->cast(@Class<Any>), $functionName, $context)
                                       ->filter(qp | $qp.parameters->size() == $paramCount)
                             );
+                            // Several qualified properties of that name and arity: the ones whose parameters accept
+                            // the arguments, and of those the most specific (mirrors Java DotApplicationResolver).
+                            // None accepting them, all are kept and reported as before.
+                            let candidates = if($qps->size() <= 1,
+                                | $qps,
+                                | let argumentBindings = buildBindingsFromGenericType($resolvedOwner->cast(@Class<Any>), $receiver.genericType->toOne());
+                                  let accepting = $qps->filter(qp | $qp->acceptsArguments($resolvedParams->cast(@ValueSpecification), $argumentBindings, $context));
+                                  let mostSpecific = $accepting->filter(qp | $accepting->forAll(other | $qp->isAtLeastAsSpecificAs($other, $argumentBindings, $context)));
+                                  if([pair(| $accepting->isEmpty(), | $qps), pair(| $mostSpecific->isEmpty(), | $accepting)], | $mostSpecific);
+                            );
                             let foundFunc = if($simpleProp->isNotEmpty(),
                                 | $simpleProp->toOne(),
-                                | if($qps->size() == 1,
-                                      | $qps->at(0),
-                                      | if($qps->size() > 1,
+                                | if($candidates->size() == 1,
+                                      | $candidates->at(0),
+                                      | if($candidates->size() > 1,
                                             | // Multiple QPs match — check if first overrides all others (mirrors Java DotApplicationResolver)
                                               // classBindings is only needed in this branch — was previously
                                               // computed unconditionally above, wasting work on the qps.size==1 path.
                                               let classBindings = buildBindingsFromGenericType($resolvedOwner->cast(@Class<Any>), $receiver.genericType->toOne());
-                                              let mostSpecific = $qps->at(0);
-                                              let allOverridden = $qps->tail()->fold({other, ok |
+                                              let mostSpecific = $candidates->at(0);
+                                              let allOverridden = $candidates->tail()->fold({other, ok |
                                                   if(!$ok, | false,
                                                       | // Compare parameter types (skip receiver at index 0)
                                                         let paramsMatch = range(1, $paramCount)->fold({i, match |
@@ -395,6 +405,30 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                       ]); // end ownerType match
                 ); // end enum if
           );
+    );
+}
+
+// Whether a qualified property accepts the arguments given to it (its receiver, at 0, aside): each one
+// typed is compatible with the parameter at its position, in type and multiplicity. An argument not typed
+// yet (an untyped lambda) rules nothing out.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::acceptsArguments(qp:QualifiedProperty<Any>[1], arguments:ValueSpecification[*], bindings:ParametersBinding[1], context:CompilerContext[1]):Boolean[1]
+{
+    range(1, $arguments->size())->forAll(i |
+        let argument = $arguments->at($i);
+        let parameter = $qp.parameters->at($i);
+        $argument.genericType->isEmpty() || $argument.multiplicity->isEmpty() || $parameter.genericType->isEmpty()
+            || (isCompatibleGenericType(makeAsConcreteAsPossible($parameter.genericType->toOne(), $bindings, $context), $argument.genericType->toOne(), $context)
+                && multiplicitySubsumes(makeAsConcreteAsPossible($parameter.multiplicity->toOne(), $bindings), $argument.multiplicity->toOne()));
+    );
+}
+
+// Whether a qualified property is at least as specific as another of its name and arity: each of its
+// parameters (the receiver aside) is one the other's parameter at that position accepts.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::isAtLeastAsSpecificAs(qp:QualifiedProperty<Any>[1], other:QualifiedProperty<Any>[1], bindings:ParametersBinding[1], context:CompilerContext[1]):Boolean[1]
+{
+    range(1, $qp.parameters->size())->forAll(i |
+        isCompatibleGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $bindings, $context), makeAsConcreteAsPossible($qp.parameters->at($i).genericType->toOne(), $bindings, $context), $context)
+            && multiplicitySubsumes(makeAsConcreteAsPossible($other.parameters->at($i).multiplicity->toOne(), $bindings), makeAsConcreteAsPossible($qp.parameters->at($i).multiplicity->toOne(), $bindings));
     );
 }
 

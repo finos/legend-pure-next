@@ -435,4 +435,39 @@ public final class _Multiplicity
         }
         return result;
     }
+
+    /**
+     * The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
+     * accept, a function taking [*] taking [1] too. Null when they share none ([0] and [1]). One that is not
+     * concrete has no bounds to compare: the widest then.
+     */
+    public static Multiplicity findSharedMultiplicity(MutableList<Multiplicity> multiplicities, MetadataAccess model)
+    {
+        if (multiplicities == null || multiplicities.isEmpty())
+        {
+            return null;
+        }
+        if (multiplicities.size() == 1)
+        {
+            return multiplicities.getFirst();
+        }
+        if (!multiplicities.allSatisfy(_Multiplicity::isConcrete))
+        {
+            return findCommonMultiplicity(multiplicities, model);
+        }
+        long maxLower = multiplicities.collectLong(_Multiplicity::lowerBound).max();
+        MutableList<Long> uppers = multiplicities.collect(_Multiplicity::upperBound).select(java.util.Objects::nonNull);
+        Long minUpper = uppers.isEmpty() ? null : uppers.min();
+        if (minUpper != null && maxLower > minUpper)
+        {
+            return null;
+        }
+        InferredAdHocMultiplicityImpl result = new InferredAdHocMultiplicityImpl(model);
+        result._lowerBound(new MultiplicityValueImpl(model)._value(maxLower));
+        if (minUpper != null)
+        {
+            result._upperBound(new MultiplicityValueImpl(model)._value(minUpper));
+        }
+        return result;
+    }
 }

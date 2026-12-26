@@ -48,11 +48,11 @@ function test::untypedLambdaArgument_QPL_Holder_1__Float_1_(h:test::QPL_Holder[1
 
 ###ReverseIndex
 platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
-  test::QPL_Holder.applied
+  test::QPL_Holder.applied_Function_1_
 test::QPL_Holder:
-  test::QPL_Holder.applied
+  test::QPL_Holder.applied_Function_1_
   test::untypedLambdaArgument_QPL_Holder_1__Float_1_
-test::QPL_Holder.applied:
+test::QPL_Holder.applied_Function_1_:
   test::untypedLambdaArgument_QPL_Holder_1__Float_1_
 test::QPL_Holder.value:
   test::untypedLambdaArgument_QPL_Holder_1__Float_1_

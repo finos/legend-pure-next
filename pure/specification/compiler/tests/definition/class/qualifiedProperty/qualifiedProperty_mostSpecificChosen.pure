@@ -1,0 +1,62 @@
+###Pure
+import test::*;
+
+Class test::Base
+{
+  lookup(key: Any[1]) {'not found'}: String[1];
+}
+
+Class test::Derived extends Base
+{
+  lookup(key: String[1]) {'found: ' + $key}: String[1];
+}
+
+function test::use(): Any[*]
+{
+  let d = ^Derived();
+  $d.lookup('hello') + $d.lookup(1);
+}
+
+###CompiledGraph
+class test::Base extends Any  ~Class<test::Base>  @4:1-7:1
+  qualifiedProperty lookup(key:@Any@[1]) :@String@[1]
+    AtomicValue  'not found' :@String@[1]  ~@AtomicValue@  @6:24-6:34
+
+class test::Derived extends test::Base  ~Class<test::Derived>  @9:1-12:1
+  qualifiedProperty lookup(key:@String@[1]) :@String@[1]
+    FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @11:27-11:42
+      AtomicValue  'found: ' :@String@[1]  ~@AtomicValue@  @11:27-11:35
+      Variable key :#String##[1]#  ~@VariableExpression@  @11:39-11:42
+
+function test::use__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::Derived##[1]#  ~@FunctionInvocation@  @16:3-16:20
+    typeParam T -> #test::Derived#
+    mulParam m -> #[1]#
+    AtomicValue  'd' :@String@[1]  ~@AtomicValue@  @16:7-16:7
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#test::Derived##[1]#  ~@FunctionInvocation@  @16:11-16:20
+      typeParam T -> test::Derived
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::Derived|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::Derived|1>  @16:11-16:20
+  FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @17:5-17:35
+    DotApplication test::Derived.lookup(@String@[1]) :#String##[1]#  ~@DotApplication@  @17:5-17:20
+      Variable d :#test::Derived##[1]#  ~@VariableExpression@  @17:3-17:4
+      AtomicValue  'hello' :@String@[1]  ~@AtomicValue@  @17:13-17:19
+    DotApplication test::Base.lookup(@Any@[1]) :#String##[1]#  ~@DotApplication@  @17:26-17:35
+      Variable d :#test::Derived##[1]#  ~@VariableExpression@  @17:24-17:25
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @17:34-17:34
+
+###ReverseIndex
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::use__Any_MANY_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_:
+  test::use__Any_MANY_
+platform::pure::functions::string::plus_String_1__String_1__String_1_:
+  test::Derived.lookup_String_1_
+  test::use__Any_MANY_
+test::Base:
+  test::Derived
+test::Base.lookup_Any_1_:
+  test::use__Any_MANY_
+test::Derived:
+  test::use__Any_MANY_
+test::Derived.lookup_String_1_:
+  test::use__Any_MANY_

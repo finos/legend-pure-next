@@ -15,7 +15,9 @@
 # The Java platform runtime, translated from Pure on the Truffle CLI: the engine (types, the
 # PDB reader, the translator, the functions, the tests), and the diagram and TDS extensions.
 
+load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load(":translation.bzl", "java_translation_srcjar")
+load("//tools/bazel:modules_ahead.bzl", "modules_ahead")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
 _CORE = "//pure/specification:core.pdb"
@@ -89,6 +91,102 @@ java_translation_srcjar(
         "org/finos/legend/pure/m3/platform/extensions/pure/tds/",
     ),
 ]]
+
+# Every module of pure/modules and the legacy layer, from its manifest, translated ahead: one found untranslated
+# when its PDB is loaded is translated and compiled as it runs (Execute), which is minutes for a suite. Not the
+# Java language model and its translator, which the engine holds. The translator prints a module with all it
+# calls: what the engine and the extensions hold already is left out.
+# Not the legacy platform yet, translated as it runs: translated with the bridge it fails ('toOne expected exactly
+# 1 element, got 2', the element not named).
+_MODULES_AHEAD = modules_ahead(own = ["java", "java-translation", "legacy_platform"])
+
+java_translation_srcjar(
+    name = "modules_generated",
+    steps = [
+        step
+        for module, ahead in _MODULES_AHEAD.items()
+        for step in [
+            (_WITHOUT_COMPILER_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_COMPILER_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+            (_WITH_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITH_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+        ]
+    ],
+    without = [
+        ":engine_generated",
+        ":diagram_generated",
+        ":tds_generated",
+    ],
+)
+
+# The loader of legacy sources alone, translated ahead, and the CLI with it: what generates the legacy platform
+# (//pure/legacy/platform), which ':modules' is in turn translated from, so not the CLI itself.
+_LOADER_AHEAD = modules_ahead(only = ["legacy_loader"])
+
+java_translation_srcjar(
+    name = "loader_generated",
+    steps = [
+        step
+        for module, ahead in _LOADER_AHEAD.items()
+        for step in [
+            (_WITHOUT_COMPILER_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_COMPILER_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+        ]
+    ],
+    without = [
+        ":engine_generated",
+        ":diagram_generated",
+        ":tds_generated",
+    ],
+)
+
+java_import(
+    name = "loader_positions",
+    jars = [":loader_generated-positions.jar"],
+)
+
+java_library(
+    name = "loader",
+    srcs = [":loader_generated.srcjar"],
+    runtime_deps = [":loader_positions"],
+    deps = [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
+java_binary(
+    name = "pure-java-loader",
+    jvm_flags = [
+        "-Xmx4g",
+        "-Xss64m",
+    ],
+    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
+    visibility = ["//pure/legacy:__subpackages__"],
+    runtime_deps = [
+        ":loader",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
+    ],
+)
+
+java_import(
+    name = "modules_positions",
+    jars = [":modules_generated-positions.jar"],
+)
+
+java_library(
+    name = "modules",
+    srcs = [":modules_generated.srcjar"],
+    visibility = ["//platforms/java:__subpackages__"],
+    runtime_deps = [":modules_positions"],
+    deps = [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
 
 # What a run of the Java platform reads at its repository-relative paths (the root of its runfiles): the language
 # PDBs and schemas (//:shared, the extensions build/ and generated/), and the platform own modules (PlatformModules).

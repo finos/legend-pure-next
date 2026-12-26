@@ -314,7 +314,10 @@ public final class PdbRuntime
         if (element == null && path.lastIndexOf('.') > 0)
         {
             int dot = path.lastIndexOf('.');
-            element = member(element(path.substring(0, dot)), path.substring(dot + 1), "qualifiedProperties", "properties", "propertiesFromAssociations", "values");
+            // 'Owner.member': a qualified property by its id, or a member by its name
+            Object owner = element(path.substring(0, dot));
+            Object byId = member(owner, "id", path.substring(dot + 1), "qualifiedProperties");
+            element = byId != null ? byId : member(owner, "name", path.substring(dot + 1), "qualifiedProperties", "properties", "propertiesFromAssociations", "values");
         }
         elements.put(path, element);
         return element;
@@ -558,16 +561,17 @@ public final class PdbRuntime
         String name = (String) segs.get(1);
         return switch ((int) kind)
         {
-            case 1 -> member(owner, name, "properties", "propertiesFromAssociations", "values");
-            case 2 -> member(owner, name, "qualifiedProperties", "qualifiedPropertiesFromAssociations");
+            case 1 -> member(owner, "name", name, "properties", "propertiesFromAssociations", "values");
+            // a qualified property by its id: a class may hold several of one name
+            case 2 -> member(owner, "id", name, "qualifiedProperties", "qualifiedPropertiesFromAssociations");
             case 3 -> valued(owner, name, "p_stereotypes");
             case 4 -> valued(owner, name, "p_tags");
             default -> null;
         };
     }
 
-    /** The first value of `lists` on `owner` whose name is `name`. */
-    private static Object member(Object owner, String name, String... lists)
+    /** The first value of `lists` on `owner` whose `key` property is `name`. */
+    private static Object member(Object owner, String key, String name, String... lists)
     {
         if (!(owner instanceof BuiltObject lazy))
         {
@@ -577,7 +581,7 @@ public final class PdbRuntime
         {
             for (Object candidate : lazy.__values(list))
             {
-                if (candidate instanceof BuiltObject c && name.equals(c.one("name")))
+                if (candidate instanceof BuiltObject c && name.equals(c.one(key)))
                 {
                     return candidate;
                 }

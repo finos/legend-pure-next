@@ -75,10 +75,12 @@ platform::pure::functions::boolean::lessThan_Number_1__Number_1__Boolean_1_:
 platform::pure::functions::collection::size_Any_MANY__Integer_1_:
   platform::pure::test::MyClassWithTypeVariables.wx
 platform::pure::functions::string::plus_String_1__String_1__String_1_:
-  platform::pure::test::MyClassWithTypeVariables.res
+  platform::pure::test::MyClassWithTypeVariables.res_
+  platform::pure::test::MyClassWithTypeVariables.res_String_1_
   platform::pure::test::MyClassWithTypeVariables.wx
 platform::pure::functions::string::toString_Any_1__String_1_:
-  platform::pure::test::MyClassWithTypeVariables.res
+  platform::pure::test::MyClassWithTypeVariables.res_
+  platform::pure::test::MyClassWithTypeVariables.res_String_1_
   platform::pure::test::MyClassWithTypeVariables.wx
 platform::pure::test::MyClassWithTypeVariables.text:
   platform::pure::test::MyClassWithTypeVariables.wx

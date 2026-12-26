@@ -41,9 +41,12 @@ public class MathNatives
                 _E_ValueSpecification.wrap((Double) _E_ValueSpecification.unwrap(args.get(0)) + (Double) _E_ValueSpecification.unwrap(args.get(1)),
                         genericType, multiplicity, resolver));
 
+        // A Decimal operand makes a Decimal, with its scale: no detour through a double.
         natives.put("platform::pure::functions::math::plus_Number_1__Number_1__Number_1_", (args, eval, genericType, multiplicity) ->
-                _E_ValueSpecification.wrap(((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue()
-                                + ((Number) _E_ValueSpecification.unwrap(args.get(1))).doubleValue(),
+                _E_ValueSpecification.wrap(eitherIsDecimal(args)
+                                ? asBigDecimal(args.get(0)).add(asBigDecimal(args.get(1)))
+                                : (Object) (((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue()
+                                + ((Number) _E_ValueSpecification.unwrap(args.get(1))).doubleValue()),
                         genericType, multiplicity, resolver));
 
         // minus
@@ -60,8 +63,10 @@ public class MathNatives
                 _E_ValueSpecification.wrap(java.util.concurrent.ThreadLocalRandom.current().nextDouble(), genericType, multiplicity, resolver));
 
         natives.put("platform::pure::functions::math::minus_Number_1__Number_1__Number_1_", (args, eval, genericType, multiplicity) ->
-                _E_ValueSpecification.wrap(((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue()
-                                - ((Number) _E_ValueSpecification.unwrap(args.get(1))).doubleValue(),
+                _E_ValueSpecification.wrap(eitherIsDecimal(args)
+                                ? asBigDecimal(args.get(0)).subtract(asBigDecimal(args.get(1)))
+                                : (Object) (((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue()
+                                - ((Number) _E_ValueSpecification.unwrap(args.get(1))).doubleValue()),
                         genericType, multiplicity, resolver));
 
         // times
@@ -147,6 +152,11 @@ public class MathNatives
             if (a instanceof Long la && b instanceof Long lb)
             {
                 return _E_ValueSpecification.wrap(la * lb, genericType, multiplicity, resolver);
+            }
+            // A Decimal operand makes a Decimal, with its scale.
+            if (eitherIsDecimal(args))
+            {
+                return _E_ValueSpecification.wrap(asBigDecimal(args.get(0)).multiply(asBigDecimal(args.get(1))), genericType, multiplicity, resolver);
             }
             double d = java.math.BigDecimal.valueOf(a.doubleValue())
                     .multiply(java.math.BigDecimal.valueOf(b.doubleValue())).doubleValue();
@@ -335,6 +345,11 @@ public class MathNatives
      * carried by the input. Used by every Decimal arithmetic native so the
      * `0.1 + 0.2 == 0.3` family of identities holds.
      */
+    private static boolean eitherIsDecimal(java.util.List<ValueSpecification> args)
+    {
+        return org.eclipse.collections.impl.utility.ListIterate.anySatisfy(args, arg -> _E_ValueSpecification.unwrap(arg) instanceof java.math.BigDecimal);
+    }
+
     private static java.math.BigDecimal asBigDecimal(ValueSpecification vs)
     {
         Object v = _E_ValueSpecification.unwrap(vs);

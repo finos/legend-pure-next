@@ -104,7 +104,7 @@ public final class FunctionRefExtractor
         {
             // Qualified properties — each QP body's caller is {@code Class.qpName}
             cls._qualifiedProperties().forEach(qp ->
-                    walkExprs(qp._expressionSequence(), elementPath + "." + qp._name(), sink));
+                    walkExprs(qp._expressionSequence(), elementPath + "." + qp._id(), sink));
             // Constraints — caller is {@code Class.constraintName}; unnamed
             // constraints fall back to the class path so we still capture refs.
             for (Constraint c : cls._constraints())
@@ -129,7 +129,7 @@ public final class FunctionRefExtractor
             // Same shape as Class: walk QPs + property defaults (associations
             // don't have constraints).
             assoc._qualifiedProperties().forEach(qp ->
-                    walkExprs(qp._expressionSequence(), elementPath + "." + qp._name(), sink));
+                    walkExprs(qp._expressionSequence(), elementPath + "." + qp._id(), sink));
             assoc._properties().forEach(p ->
             {
                 LambdaFunction dv = p._defaultValue();
@@ -264,7 +264,7 @@ public final class FunctionRefExtractor
                 return null;
             }
             String ownerPath = _PackageableElement.path(ownerPE);
-            String propName = prop._name();
+            String propName = prop instanceof platform.pure.metamodel.function.property.QualifiedProperty qp ? qp._id() : prop._name();
             if (ownerPath == null || propName == null)
             {
                 return null;

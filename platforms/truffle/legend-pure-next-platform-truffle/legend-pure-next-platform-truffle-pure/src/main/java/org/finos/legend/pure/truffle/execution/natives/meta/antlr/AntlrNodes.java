@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * become {@link PureSequence#EMPTY} for {@code [*]} returns or {@code null}
  * for {@code [0..1]} returns.</p>
  *
- * <p>Mirrors {@code AntlrContextNativesExtension} on the bootstrap side —
+ * <p>Mirrors {@code AntlrNatives} on the bootstrap side —
  * same accessor semantics, different runtime plumbing.</p>
  */
 public final class AntlrNodes

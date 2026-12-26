@@ -78,8 +78,8 @@ final class Grammars
                 {
                     Lexer lexer = (Lexer) lexerCtor.newInstance(CharStreams.fromString(source));
                     Parser parser = (Parser) parserCtor.newInstance(new CommonTokenStream(lexer));
-                    parser.removeErrorListeners();
-                    parser.addErrorListener(new BaseErrorListener()
+                    // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
+                    BaseErrorListener errors = new BaseErrorListener()
                     {
                         @Override
                         public void syntaxError(Recognizer<?, ?> r, Object offending,
@@ -87,9 +87,13 @@ final class Grammars
                                                 String msg, RecognitionException e)
                         {
                             throw new RuntimeException("Parse error in " + sourceId
-                                    + " at line " + (line + lineOffset) + ":" + charPositionInLine + " - " + msg);
+                                    + " at line " + (line + lineOffset) + ":" + charPositionInLine + " - " + msg.replaceAll("(?s) expecting .*", ""));
                         }
-                    });
+                    };
+                    lexer.removeErrorListeners();
+                    lexer.addErrorListener(errors);
+                    parser.removeErrorListeners();
+                    parser.addErrorListener(errors);
                     return (ParserRuleContext) rule.invoke(parser);
                 }
                 catch (InvocationTargetException e)

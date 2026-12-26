@@ -1,0 +1,19 @@
+###Pure
+function test::tst(handlers: Function<{Nil[0..1]->String[1]}>[*]): Any[*]
+{
+  $handlers->concatenate([a:Any[1]|'unknown'])
+}
+
+###CompiledGraph
+function test::tst_Function_MANY__Any_MANY_(handlers:Function<{@Nil@[0..1]->@String@[1]}>[*]):@Any@[*]  ~UserDefinedFunction<{Function<{@Nil@[0..1]->@String@[1]}>[*]->@Any@[*]}>
+  resultUpdatableInPlace
+  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#Function<#{#Nil##[1]#->#String##[1]#}#>##[*]#  ~@ArrowInvocation@  @4:12-4:46
+    typeParam T -> #Function<#{#Nil##[1]#->#String##[1]#}#>#
+    Variable handlers :#Function<{@Nil@[0..1]->@String@[1]}>##[*]#  ~@VariableExpression@  @4:3-4:11  updatableInPlaceIf handlers
+    Collection :#LambdaFunction<#{@Any@[1]->@String@[1]}#>#[1]  ~@Collection@  @4:26-4:45
+      Lambda(a:@Any@[1]) :#LambdaFunction<#{@Any@[1]->@String@[1]}#>#[1]  ~@AtomicValue@  @4:27-4:44
+        AtomicValue  'unknown' :@String@[1]  ~@AtomicValue@  @4:36-4:44
+
+###ReverseIndex
+platform::pure::functions::collection::concatenate_T_MANY__T_MANY__T_MANY_:
+  test::tst_Function_MANY__Any_MANY_

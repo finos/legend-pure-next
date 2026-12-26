@@ -286,8 +286,20 @@ function meta::pure::bridge::loader::withLegacyFunctionResult(f: platform::pure:
    if(!$legacyClass || $f.expressionSequence->isEmpty(), | $f, |
       let last = $f.expressionSequence->size() - 1;
       ^$f(expressionSequence = $f.expressionSequence->take($last)
-         ->concatenate($f.expressionSequence->at($last)->adapted(printGenericType($f.returnGenericType->toOne()) + printMultiplicity($f.returnMultiplicity->toOne()))));
+         ->concatenate($f.expressionSequence->at($last)->adaptedResult(printGenericType($f.returnGenericType->toOne()) + printMultiplicity($f.returnMultiplicity->toOne()))));
    );
+}
+
+// The last expression of a function, adapted: a `let` (what it binds is what the function returns) by its value,
+// a statement not being a value to adapt.
+function meta::pure::bridge::loader::adaptedResult(last: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], type: String[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   $last->match([
+      f: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] | if($f.functionName == 'letFunction' && $f.parametersValues->size() == 2,
+         | ^$f(parametersValues = [$f.parametersValues->at(0), $f.parametersValues->at(1)->adapted($type)]),
+         | $f->adapted($type)),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o->adapted($type)
+   ]);
 }
 
 // A function's parameters as the values given to them are adapted: '(p1, ...)', a plain legacy function class
@@ -703,16 +715,35 @@ function meta::pure::bridge::loader::legacyReturn(f: platform::pure::protocol::g
    ]);
 }
 
+// The legacy classes as a class is looked up among them: by its path, by its simple name (the first of that
+// name), and the legacy metamodel classes the bridge wraps by theirs. Built once: every property of every class
+// names a class to find.
+Class meta::pure::bridge::loader::LegacyClasses
+{
+   byPath: Map<String, platform::pure::protocol::grammar::type::Class>[1];
+   pathByName: Map<String, String>[1];
+   wrappedByName: Map<String, String>[1];
+}
+
+function meta::pure::bridge::loader::legacyClasses(classes: platform::pure::protocol::grammar::type::Class[*], wraps: Map<String, String>[1]): LegacyClasses[1]
+{
+   ^LegacyClasses(
+      byPath = newMap($classes->map(k | pair($k->path(), $k))->removeDuplicatesBy(p | $p.first)),
+      pathByName = newMap($classes->map(k | pair($k.name, $k->path()))->removeDuplicatesBy(p | $p.first)),
+      wrappedByName = newMap($wraps->keys()->filter(k | $k->contains('::'))->map(k | pair($k->split('::')->last()->toOne(), $k))->removeDuplicatesBy(p | $p.first))
+   );
+}
+
 // A legacy class's properties, own and inherited, to their type: a legacy metamodel class by its path, with
 // Any for its type arguments ('path<Any>[m]'); others as written.
-function meta::pure::bridge::loader::propertiesOf(c: platform::pure::protocol::grammar::type::Class[1], classes: platform::pure::protocol::grammar::type::Class[*], wraps: Map<String, String>[1], depth: Integer[1]): Pair<String, String>[*]
+function meta::pure::bridge::loader::propertiesOf(c: platform::pure::protocol::grammar::type::Class[1], classes: LegacyClasses[1], depth: Integer[1]): Pair<String, String>[*]
 {
-   let typeOf = {name: String[1] | $name->legacyClassPath($c, $classes, $wraps)};
+   let typeOf = {name: String[1] | $name->legacyClassPath($c, $classes)};
    let own = $c.properties->map(p | pair($p.name, $p.genericType->match([
          v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
             t: platform::pure::protocol::grammar::type::Type_Pointer[1] |
                let path = $typeOf->eval($t.value);
-               let target = $classes->filter(k | $k->path() == $path);
+               let target = $classes.byPath->get($path);
                $path + if($target.typeParameters->isEmpty() && $target.multiplicityParameters->isEmpty(), | '', |
                   '<' + $target.typeParameters->map(x | 'Any')->joinStrings(', ') + if($target.multiplicityParameters->isEmpty(), | '', | '|' + $target.multiplicityParameters->map(x | '*')->joinStrings(', ')) + '>');,
             o: Any[1] | '?'
@@ -721,22 +752,22 @@ function meta::pure::bridge::loader::propertiesOf(c: platform::pure::protocol::g
       ]) + printMultiplicity($p.multiplicity)));
    let inherited = if($depth > 20, | [], | $c.generalizations.general->map(g | $g->match([
          v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
-            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $classes->filter(k | $k->path() == $typeOf->eval($t.value)),
+            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $classes.byPath->get($typeOf->eval($t.value)),
             o: Any[1] | []
          ]),
          o: Any[1] | []
-      ]))->map(s | $s->propertiesOf($classes, $wraps, $depth + 1)));
+      ]))->map(s | $s->propertiesOf($classes, $depth + 1)));
    $own->concatenate($inherited->filter(i | !$own.first->contains($i.first)));
 }
 
 // The path of the class a legacy class names: a path as it is; a simple name, a legacy metamodel class's, its
 // own package's, or any legacy class's of that name.
-function meta::pure::bridge::loader::legacyClassPath(name: String[1], from: platform::pure::protocol::grammar::type::Class[1], classes: platform::pure::protocol::grammar::type::Class[*], wraps: Map<String, String>[1]): String[1]
+function meta::pure::bridge::loader::legacyClassPath(name: String[1], from: platform::pure::protocol::grammar::type::Class[1], classes: LegacyClasses[1]): String[1]
 {
    if($name->contains('::'), | $name, |
-      let metamodel = $wraps->keys()->filter(k | $k->endsWith('::' + $name));
-      let ownPackage = $from.package->map(p | $p.value + '::' + $name)->filter(p | $classes->exists(k | $k->path() == $p));
-      let any = $classes->filter(k | $k.name == $name)->map(k | $k->path());
+      let metamodel = $classes.wrappedByName->get($name);
+      let ownPackage = $from.package->map(p | $p.value + '::' + $name)->filter(p | $classes.byPath->get($p)->isNotEmpty());
+      let any = $classes.pathByName->get($name);
       $metamodel->concatenate($ownPackage)->concatenate($any)->concatenate($name)->at(0);
    );
 }
@@ -1166,8 +1197,9 @@ function meta::pure::bridge::loader::stubbed(native: platform::pure::protocol::g
 //   setAside <file>        elements set aside, one path per line ('# ...' a reason): legacy features next lacks
 //   nexts <file>           legacy elements that are next's at another path, '<legacy path> <next path>' per line
 //                          ('# ...' a reason): what next's grammar builds
-// Each module's sources are placed among what next, the bridge and every module have, and written to its
-// output directory; a source next's parser cannot read is set aside. A module with its natives committed
+//   visible <name> <module>...  a module and the modules it depends on, itself first: what its sources see
+// Each module's sources are placed among what next, the bridge, the module and those it depends on have (a
+// name of its sources means no element of a module it cannot see), and written to its output directory; a source next's parser cannot read is set aside. A module with its natives committed
 // takes them from that file (natives.pure in its output) rather than from its sources. The report lists
 // what was done.
 function meta::pure::bridge::loader::load(plan: String[1]): String[1]
@@ -1176,6 +1208,10 @@ function meta::pure::bridge::loader::load(plan: String[1]): String[1]
    let modules = $lines->planned('module');
    let sources = $modules->map(m | $m->sourcesOf());
    let context = $lines->context($sources);
+   let names = $modules->map(m | $m->split(' ')->at(0));
+   let visible = $lines->planned('visible');
+   // A plan saying nothing of what a module sees: every module.
+   let contexts = newMap($names->map(m | pair($m, $lines->context($sources->filter(s | $visible->isEmpty() || $visible->exists(v | $v->split(' ')->at(0) == $m && $v->split(' ')->contains($s.module)))))));
    let natives = $lines->planned('natives')->map(n | pair($n->split(' ')->at(0), $n->split(' ')->at(1)));
    let outputOf = {module: String[1] | $modules->filter(m | $m->split(' ')->at(0) == $module)->toOne()->split(' ')->at(2)};
    $natives->map(n | writeFile($outputOf->eval($n.first) + '/natives.pure', readFile($n.second)));
@@ -1183,7 +1219,7 @@ function meta::pure::bridge::loader::load(plan: String[1]): String[1]
    $sources->map(s | $s.setAside->map(a | 'set aside in ' + $s.path + ' (next\'s parser cannot read it): ' + $a)->concatenate(if($s.file->isEmpty(),
          | 'set aside (next\'s parser cannot read it): ' + $s.path,
          | let own = if($natives.first->contains($s.module), | $s.file->toOne()->withoutNatives(), | $s.file->toOne());
-           let printed = printProtocolFile(placed($own, $context));
+           let printed = printProtocolFile(placed($own, $contexts->get($s.module)->toOne()));
            writeFile($s.to + $s.path->substring($s.from->length(), $s.path->length()), $printed);
            $printed->reprintedProblem($s.path);)))
       ->concatenate($context.setAside->keys()->sort()->map(p | 'set aside (listed): ' + $p))
@@ -1290,6 +1326,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
       ->cast(@platform::pure::protocol::grammar::extension::Profile);
    let classes = $legacy->filter(e | $e->instanceOf(platform::pure::protocol::grammar::type::Class))->cast(@platform::pure::protocol::grammar::type::Class);
    let legacyOf = newMap($wraps->keyValues()->map(p | pair($p.second, $p.first)));
+   let legacyClasses = $classes->legacyClasses($wraps);
    let nextFunctionsAll = $next->filter(e | $e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
    ^$base(
       elementTypes = newMap($next->concatenate($legacy)->map(e | $e->legacyElementType($legacyOf)->map(t | pair($e->path(), $t)))
@@ -1297,7 +1334,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
          ->concatenate($next->concatenate($legacy)->filter(e | !$e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))->map(e | $e->path())->packageTypes())),
       nextReturns = newMap($nextFunctionsAll->map(f | $f->legacyReturn($legacyOf, $nextImports, $base)->map(t | [pair($f->path() + '#' + $f.parameters->size()->toString(), $t)]
             ->concatenate(if($nextImports->contains($f.package.value->toOne()), | pair($f.functionName->toOne() + '#' + $f.parameters->size()->toString(), $t), | [])))) ),
-      legacyProperties = newMap($classes->map(c | $c->propertiesOf($classes, $wraps, 0)->map(p | pair($c->path() + '.' + $p.first, $p.second)))),
+      legacyProperties = newMap($classes->map(c | $c->propertiesOf($legacyClasses, 0)->map(p | pair($c->path() + '.' + $p.first, $p.second)))),
       nextProfiles = set($profiles->map(p | $p->path()->concatenate($p.p_stereotypes.value->concatenate($p.p_tags.value)->map(v | $p->path() + '.' + $v)))),
       legacy = set($legacy->filter(e | !$e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))->map(e | $e->path())),
       legacyFunctions = set($legacy->filter(e | $e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))->map(e | [$e->path(), $e->key()])),

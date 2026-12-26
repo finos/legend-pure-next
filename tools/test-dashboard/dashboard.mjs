@@ -13,12 +13,12 @@
 // See the License for the specific language governing permissions and
 
 // The test dashboard from the last test run (bazel run //:dashboard): the reports of the tests that ran
-// (tools/bazel/collect-reports.mjs, into test-results/ and <module>/target/surefire-reports), rendered into
+// (tools/bazel/collect-reports.mjs, into test-results/), rendered into
 // test-results/dashboard.html (tools/test-dashboard/build.mjs). Both run from the source tree, which build.mjs reads
-// the galleries and JUnit results from, with the Node Bazel runs this with.
+// the galleries from, with the Node Bazel runs this with.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,6 +32,20 @@ const testlogs = execFileSync("bazel", ["info", "bazel-testlogs"], { cwd: root, 
 const targets = join(mkdtempSync(join(tmpdir(), "dashboard-")), "targets.txt");
 writeFileSync(targets, execFileSync("bazel", ["query", "tests(//...)"], { cwd: root, encoding: "utf8" }));
 const run = (script, args) => execFileSync(process.execPath, [join(root, script), ...args], { cwd: root, stdio: "inherit" });
+
+// A collection removes only what the previous one wrote, so a report from anywhere else would stay for good and read as
+// a current result. The dashboard shows what Bazel's logs hold and nothing else: every report is removed first. The
+// files at the top of test-results (history, build times) are records, not reports, and stay.
+const files = dir => existsSync(dir) ? readdirSync(dir, { withFileTypes: true })
+    .filter(e => !e.name.startsWith(".") && e.name !== "node_modules")
+    .flatMap(e => e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]) : [];
+const results = join(root, "test-results");
+const reports = existsSync(results) ? readdirSync(results, { withFileTypes: true })
+    .filter(e => e.isDirectory() && !e.name.startsWith("."))
+    .flatMap(e => files(join(results, e.name)))
+    .filter(f => /\.json$|[\\/]TEST-.+\.xml$/.test(f)) : [];
+reports.forEach(f => rmSync(f, { force: true }));
+
 run("tools/bazel/collect-reports.mjs", [testlogs, root, "--targets", targets]);
 run("tools/test-dashboard/build.mjs", []);
 console.log(`  open ${join(root, "test-results", "dashboard.html")}`);

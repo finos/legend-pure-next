@@ -19,8 +19,12 @@ load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
 _CLI = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap"
 
+_INTERPRETED = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-interpreted"
+
 _TOOLS = {
+    # The bootstrap: the builder, which compiles with the compiler written in Java, and the interpreter, which runs Pure.
     "bootstrap": _CLI,
+    "interpreted": _INTERPRETED,
     "truffle": "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle",
     # The Java and JavaScript platforms, for their PDB checks.
     "java": "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:pure-java",
@@ -46,17 +50,19 @@ def pure_compile(name, srcs, source_dir, outs, base_pdbs = [], sources = ["."], 
       sources: the --source directories, relative to 'source_dir'.
       split_tests: true for '--tests split': the <<test.*>> elements in their own PDB.
       with_tests: true for '--tests with': one PDB holding them all, '<module>-with-tests.pdb'.
-      generated: generated sources: {label: path below source_dir}.
+      generated: generated sources: {label: path below source_dir}; a path ending in '/' is a directory, and its
+        label a zip of the sources below it.
       tool: 'truffle' (the Truffle CLI, which builds every module), 'bootstrap' (only what Truffle is built from),
         'truffle-native' (the native image, for its self-host check), or 'java' or 'javascript' (for their PDB checks).
-      command: the compile command: 'compile', or 'compile-via-pure' (the bootstrap running the compiler written
-        in Pure, for its self-host check).
+      command: the compile command.
       root_data: what the CLI reads below its --root, staged there at its repository paths (the Java platform).
       **kwargs: passed to the genrule.
     """
     cli = _TOOLS[tool]
+    # A path ending in '/' is a directory: its label is a zip of the sources below it.
     copies = " ".join([
-        "mkdir -p $$(dirname $$T/pkg/%s) && cp $(execpath %s) $$T/pkg/%s;" % (path, label, path)
+        ("mkdir -p $$T/pkg/%s && unzip -q $(execpath %s) -d $$T/pkg/%s;" % (path, label, path)) if path.endswith("/") else
+        ("mkdir -p $$(dirname $$T/pkg/%s) && cp $(execpath %s) $$T/pkg/%s;" % (path, label, path))
         for label, path in generated.items()
     ])
     stage = """
@@ -118,7 +124,7 @@ def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = Non
       args: its arguments (--args); '$(execpath …)' of a label in 'srcs' names an input.
       srcs: the inputs 'args' names.
       markers: (begin, end): only the lines between the two marker lines; None for the whole output.
-      tool: 'truffle' or 'bootstrap'.
+      tool: 'truffle' or 'interpreted'.
       **kwargs: passed to the genrule.
     """
     cli = _TOOLS[tool]
@@ -193,10 +199,10 @@ def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_pac
             package = metamodel_package,
             ids = ids,
             m3_fbs = _M3_FBS,
-            cli = _CLI,
+            cli = _INTERPRETED,
             pdbs = " ".join(["--pdb $(execpath %s)" % pdb for pdb in metamodel_pdbs]),
         ),
-        tools = [_CLI],
+        tools = [_INTERPRETED],
         visibility = ["//visibility:public"],
     )
     pure_generate(

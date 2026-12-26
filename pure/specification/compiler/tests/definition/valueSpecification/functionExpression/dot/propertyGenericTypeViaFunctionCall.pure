@@ -62,7 +62,7 @@ platform::pure::functions::string::plus_String_1__String_1__String_1_:
   test::use__Any_MANY_
 test::Box:
   test::use__Any_MANY_
-test::Box.get:
+test::Box.get_:
   test::use__Any_MANY_
 test::Box.value:
-  test::Box.get
+  test::Box.get_

@@ -143,7 +143,7 @@ function platform::extensions::language::javascript::translation::tests::collect
 function <<test.Test>> platform::extensions::language::javascript::translation::tests::testUpdatabilityPassesIntoAQualifiedProperty(): Boolean[1]
 {
    let js = platform::extensions::language::javascript::translation::tests::collectInto__Integer_MANY_->platform::extensions::language::javascript::translation::tests::compactTs();
-   assert($js->contains('\'withAll\',2,'), | 'expected the call to pass bit 1 (2) through __qpUpdatingInPlace in:\n' + $js);
+   assert($js->contains('\'withAll_Integer_MANY_\',2,'), | 'expected the call to pass bit 1 (2) through __qpUpdatingInPlace in:\n' + $js);
    assert($js->contains('pureUpdatableInPlace=0') && $js->contains('__updatableInPlaceBit(pureUpdatableInPlace,2)'), | 'expected the qualified property to take a defaulted mask and decode bit 1 in:\n' + $js);
 }
 

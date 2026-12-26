@@ -68,5 +68,5 @@ test::Animal:
   test::Dog
 test::Dog:
   test::use__Any_MANY_
-test::Dog.describe:
+test::Dog.describe_:
   test::use__Any_MANY_

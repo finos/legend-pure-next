@@ -1,0 +1,11 @@
+###Pure
+function test::primitive::testDecimalTrailingZero(): Any[*]
+{
+  3.10d
+}
+
+###CompiledGraph
+function test::primitive::testDecimalTrailingZero__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  AtomicValue  3.10 :Decimal[1]  ~@AtomicValue@  @4:3-4:7
+
+###ReverseIndex

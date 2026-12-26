@@ -26,6 +26,7 @@ import platform.pure.metamodel.valuespecification.FunctionInvocationImpl;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
 import platform.pure.metamodel.valuespecification.VariableExpressionImpl;
 import org.eclipse.collections.api.list.ListIterable;
+import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
@@ -233,12 +234,11 @@ public final class ValueSpecificationCompiler
         {
             return null;
         }
-        // Fold only Integer/Float-typed literals. Skip Decimal (BigDecimal encoding
-        // varies across compiler backends and folding it breaks PDB parity with
-        // the Truffle compiler) and any other Number subtype that doesn't come
-        // from a parser-produced literal token.
+        // Fold the literals a parser produces (Integer, Float, Decimal), as the compiler written in Pure does:
+        // not any other Number subtype.
         Object negated;
         if (num instanceof Long l) { negated = -l; }
+        else if (num instanceof java.math.BigDecimal decimal) { negated = decimal.negate(); }
         else if (num instanceof Double d) { negated = -d; }
         else if (num instanceof Integer i) { negated = -i; }
         else if (num instanceof Float f) { negated = -f; }
@@ -387,8 +387,12 @@ public final class ValueSpecificationCompiler
                 if (dateBody.contains("T") && hasTimezoneOffset(dateBody))
                 {
                     dateBody = normalizeToUTC(dateBody);
-                    result._value(dateBody);
                 }
+                // As the compiler written in Pure stores it (normalizeDateLiteral): each part on two digits, and
+                // no part added, so that a date keeps the precision it is written with (%2015-4-16T4 is
+                // 2015-04-16T04, to the hour).
+                dateBody = padDateLiteral(dateBody);
+                result._value(dateBody);
 
                 String dateTypePath;
                 if (dateBody.contains("T"))
@@ -539,6 +543,33 @@ public final class ValueSpecificationCompiler
         }
         String timePart = dateBody.substring(tPos + 1);
         return timePart.contains("+") || timePart.contains("-");
+    }
+
+    /** {@code 2014-1-1T0:00:00.0} is {@code 2014-01-01T00:00:00.0}: each part after the year on two digits, none added. */
+    private static String padDateLiteral(String dateBody)
+    {
+        // A year before 0 keeps its sign: it is no separator.
+        if (dateBody.startsWith("-"))
+        {
+            return "-" + padDateLiteral(dateBody.substring(1));
+        }
+        if (dateBody.isEmpty() || !Character.isDigit(dateBody.charAt(0)))
+        {
+            return dateBody;
+        }
+        int t = dateBody.indexOf('T');
+        MutableList<String> date = Lists.mutable.with((t < 0 ? dateBody : dateBody.substring(0, t)).split("-"));
+        String paddedDate = date.take(1).withAll(date.drop(1).collect(ValueSpecificationCompiler::onTwoDigits)).makeString("-");
+        return t < 0
+                ? paddedDate
+                : paddedDate + "T" + Lists.mutable.with(dateBody.substring(t + 1).split(":")).collect(ValueSpecificationCompiler::onTwoDigits).makeString(":");
+    }
+
+    /** {@code 4} is {@code 04}, {@code 5.25} (seconds and their fraction) {@code 05.25}. */
+    private static String onTwoDigits(String part)
+    {
+        int dot = part.indexOf('.');
+        return (dot < 0 ? part.length() : dot) < 2 ? "0" + part : part;
     }
 
     // Flexible formatter that handles single-digit months/days/hours (e.g. 2014-1-1T0:00:00.0+0000)

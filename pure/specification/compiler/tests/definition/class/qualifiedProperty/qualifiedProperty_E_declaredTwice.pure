@@ -1,0 +1,15 @@
+###Error
+Qualified property 'get' is declared more than once with the same parameters in class 'test::Row' (at class/qualifiedProperty/qualifiedProperty_E_declaredTwice:8c3-8c50)
+
+###Pure
+Class test::Row
+{
+  get(name: String[1]) {$name}: String[1];
+  get(other: String[1]) {$other + '!'}: String[1];
+}
+
+###CompilerStats
+inferenceRollbacks: 1
+candidateEvaluations: 1
+rollbackSites:
+  MULTI_CANDIDATE_PRE_RESOLVE = 1

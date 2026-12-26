@@ -14,7 +14,7 @@
 // limitations under the License.
 
 // tools/test-dashboard/surefire.mjs - turns the JUnit results collect-reports.mjs leaves in
-// <module>/target/surefire-reports/TEST-*.xml into dashboard reports (see README.md):
+// test-results/junit/<module>/TEST-*.xml into dashboard reports (see README.md):
 //   test-results/java/<module>/<class>.json   one per test class
 //   test-results/spec/<spec>/<run>.json             for the classes that run a specification corpus
 //
@@ -26,50 +26,24 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { basename, dirname, join, relative, sep } from "node:path";
 
 const PRODUCER = "surefire";
-const SCAN_ROOTS = ["bootstrap", "platforms"];
-const SKIP_DIRS = new Set([".git", "node_modules", "src", "generated"]);
 
 // JUnit classes that run a specification corpus. Their test names are corpus paths, the same ids the
 // Pure runners report, so these runs line up with the others in the specification matrix.
 const SPEC_RUNS = [
-  { spec: "grammar", run: "java", classes: ["org.finos.legend.pure.next.parser.PureToJsonRoundtripTest"] },
-  // The Pure grammar parser, run on bootstrap through JUnit, checked against the Java parser; its grammar-corpus cases are
-  // "grammar:<fixture>". "junit", as the PCT run through JUnit below: pure@cli-bootstrap is the bootstrap CLI's own run.
-  { spec: "grammar", run: "pure@junit-bootstrap", classes: ["org.finos.legend.pure.next.parser.mappings.PureParserMatchesJavaParserTest"], idPrefix: "grammar:" },
+  { spec: "grammar", run: "java", classes: ["org.finos.legend.pure.next.parser.PureToJsonRoundtripTest", "org.finos.legend.pure.next.parser.GrammarErrorTest"] },
   { spec: "compiler", run: "java", classes: ["org.finos.legend.pure.m3.specification.CompilerCompiledGraphTest", "org.finos.legend.pure.m3.specification.CompilerErrorTest"] },
   { spec: "pdb", run: "java", classes: ["org.finos.legend.pure.m3.specification.CompilerCompiledGraphPdbRoundTripTest"] },
-  // The PCT corpus as the bootstrap JUnit tests run it: in-process, rather than through the
-  // bootstrap CLI. 831 of its 833 ids are the `pure@cli-bootstrap` set, so the column is mostly a
-  // second view of that host — but it is the view the required tier runs, and it carries two rawType
-  // tests the corpus the other columns share does not. Its skipped ids arrive as
+  // The PCT corpus as the bootstrap JUnit tests run it, in-process. It verifies the Java platform (the interpreter and
+  // its natives), so it is filed with the Java implementation. Skipped ids arrive as
   // "<path> [skipped: <reason>]" and are normalised in caseOf, so rows line up with every other run.
-  { spec: "pct", run: "pure@junit-bootstrap", classes: ["org.finos.legend.pure.runtime.TestPCT"] },
+  { spec: "pct", run: "java", classes: ["org.finos.legend.pure.runtime.TestPCT"] },
 ];
 
-function surefireFiles(repoRoot) {
-  const files = [];
-  const visit = dir => {
-    let entries;
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const e of entries) {
-      if (!e.isDirectory() || SKIP_DIRS.has(e.name)) continue;
-      const path = join(dir, e.name);
-      if (e.name !== "target") {
-        visit(path);
-        continue;
-      }
-      const reports = join(path, "surefire-reports");
-      if (!existsSync(reports)) continue;
-      for (const f of readdirSync(reports)) if (/^TEST-.+\.xml$/.test(f)) files.push({ module: basename(dir), file: join(reports, f) });
-    }
-  };
-  for (const root of SCAN_ROOTS) visit(join(repoRoot, root));
-  return files.sort((a, b) => a.file.localeCompare(b.file));
-}
+// The XML of each class, with the module it is from: the last directory of its path below test-results/junit.
+const surefireFiles = resultsDir => filesBelow(join(resultsDir, "junit"))
+  .filter(file => /^TEST-.+\.xml$/.test(basename(file)))
+  .map(file => ({ module: basename(dirname(file)), file }))
+  .sort((a, b) => a.file.localeCompare(b.file));
 
 const ENTITIES = { lt: "<", gt: ">", amp: "&", quot: "\"", apos: "'" };
 const decode = s => s.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (m, e) =>
@@ -127,15 +101,18 @@ function readSuite({ module, file }, repoRoot) {
       durationMs: Math.round(Number(suite.time || 0) * 1000),
       recordedAt: statSync(file).mtime.toISOString(),
       source: relative(repoRoot, file).split(sep).join("/"),
+      targets: suite.targets ? [suite.targets] : [],
       cases
     }
   };
 }
 
-function jsonFiles(dir) {
+function filesBelow(dir) {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? jsonFiles(join(dir, e.name)) : e.name.endsWith(".json") ? [join(dir, e.name)] : []);
+  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? filesBelow(join(dir, e.name)) : [join(dir, e.name)]);
 }
+
+const jsonFiles = dir => filesBelow(dir).filter(file => file.endsWith(".json"));
 
 const producerOf = file => {
   try {
@@ -158,19 +135,18 @@ export function importSurefire(repoRoot, resultsDir) {
     writeFileSync(file, JSON.stringify(report) + "\n");
   };
 
-  const suites = surefireFiles(repoRoot).map(f => readSuite(f, repoRoot));
+  const suites = surefireFiles(resultsDir).map(f => readSuite(f, repoRoot));
   for (const s of suites) write(`java/${s.module}/${s.className.replace(/^org\.finos\.legend\.pure\./, "")}`, s.report);
 
   const specs = [];
-  for (const { spec, run, classes, idPrefix } of SPEC_RUNS) {
+  for (const { spec, run, classes } of SPEC_RUNS) {
     const parts = suites.filter(s => classes.includes(s.className));
     if (!parts.length) continue;
     // Corpus tests only: a class's plain @Test methods (such as a discovery check) are not fixtures.
-    const corpus = parts.flatMap(s => s.corpusCases);
-    const cases = idPrefix ? corpus.filter(c => c.id.startsWith(idPrefix)).map(c => ({ ...c, id: c.id.slice(idPrefix.length) })) : corpus;
+    const cases = parts.flatMap(s => s.corpusCases);
     if (!cases.length) continue;
     const recordedAt = parts.map(s => s.report.recordedAt).sort().at(-1);
-    write(`spec/${spec}/${run}`, { schema: 1, producer: PRODUCER, suite: "junit", durationMs: parts.reduce((a, s) => a + s.report.durationMs, 0), recordedAt, source: parts.map(s => s.report.source).join(", "), cases });
+    write(`spec/${spec}/${run}`, { schema: 1, producer: PRODUCER, suite: "junit", durationMs: parts.reduce((a, s) => a + s.report.durationMs, 0), recordedAt, source: parts.map(s => s.report.source).join(", "), targets: [...new Set(parts.flatMap(s => s.report.targets))], cases });
     specs.push(`spec/${spec}/${run}`);
   }
   return { classes: suites.length, specs, kept };

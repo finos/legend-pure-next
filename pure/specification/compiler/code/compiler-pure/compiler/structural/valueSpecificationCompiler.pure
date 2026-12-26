@@ -212,7 +212,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   // without distorting its own patterns under self-host).
                   platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString($rawValue->cast(@String)),
                 | if($isDate,
-                    | normalizeDateString($rawValue->toString()),
+                    | normalizeDateLiteral($rawValue->toString()),
                     | $rawValue
                 )
             );
@@ -611,6 +611,21 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::getGe
 }
 
 native function platform::pure::compiler::structural::valueSpecificationCompiler::normalizeDateString(dateStr:String[1]):String[1];
+
+// A date literal as the graph stores it: each part on two digits and a zone offset resolved to UTC (the native), and
+// no part added: one written to the hour stays to the hour (%2015-4-16T4 is 2015-04-16T04), which the native, giving
+// minutes to every time, does not keep — mirrors Java ValueSpecificationCompiler.padDateLiteral.
+function platform::pure::compiler::structural::valueSpecificationCompiler::normalizeDateLiteral(raw:String[1]):String[1]
+{
+    let t = $raw->indexOf('T');
+    let time = if($t < 0, | '', | $raw->substring($t + 1));
+    let toTheHour = $t >= 0 && !$time->contains(':') && !$time->contains('+') && !$time->contains('-');
+    let hour = if($time->length() < 2, | '0' + $time, | $time);
+    if($toTheHour,
+        | normalizeDateString($raw->substring(0, $t)) + 'T' + $hour,
+        | normalizeDateString($raw)
+    );
+}
 
 // Char-by-char unescape of Pure string-literal escape sequences. Implemented
 // as a native because the chained-replace alternative is not self-host stable —

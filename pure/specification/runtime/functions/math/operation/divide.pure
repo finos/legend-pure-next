@@ -70,3 +70,11 @@ function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecima
     assertEquals(1.0, $f->eval(|16d/8/2.0));
     assertEquals(-31.42d, $f->eval(|-3.1415d->divide(0.1d, 2)));
 }
+
+// A Decimal divided to a scale has that scale.
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('0.25', $f->eval(|1d->divide(4d, 2)->toString()));
+    assertEquals('0.50', $f->eval(|1d->divide(2d, 2)->toString()));
+    assertEquals('-31.42', $f->eval(|(-3.1415d)->divide(0.1d, 2)->toString()));
+}

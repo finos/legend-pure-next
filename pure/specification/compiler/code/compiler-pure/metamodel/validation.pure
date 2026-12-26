@@ -53,7 +53,7 @@ function platform::pure::compiler::metamodel::validation::noDefaultOnOptional(cl
                 + ': a metamodel property cannot have a default value on [0..1] or [*] (a PDB cannot record that it was set to empty): make it [1] or [1..*], or drop the default');
 }
 
-// Entry point for `pure-bootstrap execute`: fails, listing every violation, when a metamodel breaks a rule.
+// Entry point for `pure-interpreted execute`: fails, listing every violation, when a metamodel breaks a rule.
 function platform::pure::compiler::metamodel::validation::printMetamodelValidation(packagesCsv:String[1]):Boolean[1]
 {
    let violations = platform::pure::compiler::metamodel::validation::validatePackages($packagesCsv->split(','));

@@ -193,17 +193,20 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
               let paramMulsAtPos = $functionTypes
                   ->filter(ft | $ft.parameters->at($i).multiplicity->isNotEmpty())
                   ->map(ft | $ft.parameters->at($i).multiplicity);
-              let commonParamMul = if($paramMulsAtPos->isNotEmpty(),
-                  | findCommonMultiplicity($paramMulsAtPos),
-                  | []
-              );
+              // What all of them accept: a function standing for each of them is called with nothing else. When
+              // they accept nothing in common ([0] and [1], the arms of a match), no multiplicity says so: the
+              // widest then, the functions keeping a common type (their return is what a match is typed with).
+              let sharedParamMul = findSharedMultiplicity($paramMulsAtPos);
+              let commonParamMul = if($sharedParamMul->isEmpty(), | findCommonMultiplicity($paramMulsAtPos), | $sharedParamMul);
               let pName = $functionTypes->at(0).parameters->at($i).name;
               ^VariableExpression(
                   // Unnamed source params stay unnamed — signature-level
                   // VariableExpressions are never resolved by name, and the
                   // wire should reflect the source (no synthesized p<idx>).
                   name = if($pName->isEmpty(), | '', | $pName->toOne()),
-                  genericType = $commonParamType->toOne(),
+                  // No type the parameters at this position share (String and Integer have no common
+                  // subtype): undefined, as the return type below is when the functions share none.
+                  genericType = if($commonParamType->isEmpty(), | ^UndefinedGenericType(), | $commonParamType->toOne()),
                   multiplicity = if($commonParamMul->isEmpty(), | PureOne, | $commonParamMul->toOne())
               );
           }),

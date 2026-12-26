@@ -1,0 +1,14 @@
+###Pure
+function test::tst<K,V>(a: Function<{K[1]->Any[*]}>[1], b: Function<{V[1]->Any[*]}>[1]): Any[*]
+{
+  [$a, $b]
+}
+
+###CompiledGraph
+function test::tst_Function_1__Function_1__Any_MANY_(a:Function<{K~test::tst_Function_1__Function_1__Any_MANY_[1]->@Any@[*]}>[1], b:Function<{V~test::tst_Function_1__Function_1__Any_MANY_[1]->@Any@[*]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<{K~test::tst_Function_1__Function_1__Any_MANY_[1]->@Any@[*]}>[1], Function<{V~test::tst_Function_1__Function_1__Any_MANY_[1]->@Any@[*]}>[1]->@Any@[*]}>
+  resultUpdatableInPlace
+  Collection :#Function<#{?#[1]#->#Any##[*]#}#>#[2]  ~@Collection@  @4:3-4:10
+    Variable a :#Function<{K~test::tst_Function_1__Function_1__Any_MANY_[1]->@Any@[*]}>##[1]#  ~@VariableExpression@  @4:4-4:5
+    Variable b :#Function<{V~test::tst_Function_1__Function_1__Any_MANY_[1]->@Any@[*]}>##[1]#  ~@VariableExpression@  @4:8-4:9
+
+###ReverseIndex

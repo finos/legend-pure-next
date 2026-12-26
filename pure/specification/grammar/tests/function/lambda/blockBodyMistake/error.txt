@@ -1,7 +1,0 @@
-Parse error in file function platform::test::probe(xs: Integer[*]): Integer[*]
-{
-   $xs->map(d | {
-      let x = $d + 1;
-      $x * 2;
-   });
-} at line 24:6 - mismatched input '->' expecting {'}', ';', '&&', '||', '==', '!=', '+', '*', '-', '/', '<', '<=', '>', '>='}

@@ -352,6 +352,7 @@
             "value" : "protocol::support::AssociationClassB"
           }
         },
+        "id" : "q_",
         "multiplicity" : {
           "_type" : "UserDefinedAdHocMultiplicity",
           "lowerBound" : {

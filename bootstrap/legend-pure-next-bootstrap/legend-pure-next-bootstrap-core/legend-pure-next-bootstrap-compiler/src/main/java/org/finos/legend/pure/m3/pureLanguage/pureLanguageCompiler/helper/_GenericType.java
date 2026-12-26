@@ -767,8 +767,7 @@ public class _GenericType
                 // If this is a type parameter reference, substitute it
                 if (gtv._type() instanceof TypeParameter tp)
                 {
-                    String name = tp._name();
-                    MutableList<GenericType> boundTypes = bindings.typeBindings().get(name);
+                    MutableList<GenericType> boundTypes = bindings.typeBindingsOf(tp);
                     if (boundTypes != null && boundTypes.notEmpty())
                     {
                         // a type parameter it is bound to tells nothing of it: the others do (V bound to K and to

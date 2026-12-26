@@ -20,6 +20,6 @@ class pack::Box extends Any  ~Class<pack::Box<T~pack::Box>>  @4:1-8:1
 
 ###ReverseIndex
 pack::Box.value:
-  pack::Box.typed
+  pack::Box.typed_
 platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
-  pack::Box.typed
+  pack::Box.typed_

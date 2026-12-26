@@ -1,0 +1,1 @@
+Parse error in testFile at line 19:0 - missing ':' at '{'

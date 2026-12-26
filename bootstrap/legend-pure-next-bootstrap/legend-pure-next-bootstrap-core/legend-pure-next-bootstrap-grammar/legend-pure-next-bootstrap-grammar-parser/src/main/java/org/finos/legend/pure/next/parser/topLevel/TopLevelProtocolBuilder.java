@@ -17,8 +17,8 @@
 //
 // Canonical source of truth for the top-level visitor mapping is
 // pure/specification/grammar/mapping/mappings-pure/mapping_top.pure
-// (Pure code, compiled to shared/parser-mappings.pdb, validated continuously
-// by PureParserMatchesJavaParserTest against the output of this file).
+// (Pure code, compiled to shared/parser-mappings.pdb). Both are checked against
+// the protocol.json corpus of pure/specification/grammar/tests.
 //
 // Top-level parser visitor: reuses the bootstrap TopLexer/TopParser ANTLR
 // classes; build methods produce a PureFile PDO with its Sections.

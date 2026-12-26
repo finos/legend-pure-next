@@ -23,7 +23,7 @@
 //   - its module.json in <out>/<module>/, where the loader writes its placed sources (code/); its tests
 //     depend on next's and on its dependencies' tests;
 // and in <out>:
-//   - plan.txt, what the loader follows: legacy's default imports (the coreImport group of legacy's
+//   - plan.txt, what the loader follows: what each module sees (itself and all it depends on), legacy's default imports (the coreImport group of legacy's
 //     m3.pure), next's (TopLevelCompiler.DEFAULT_IMPORTS), where next's and the bridge's sources are, the
 //     modules, those with their natives and adapters committed (natives/<module>.pure, <module>.*.pure)
 //     their elements set aside (natives/<module>.setAside) and those that are next's at another path
@@ -92,6 +92,9 @@ const visit = (name, from) =>
 };
 wanted.forEach((name) => visit(name));
 
+// A module and all it depends on, itself first: what its sources see.
+const visible = (name) => [...new Set([name, ...modules.get(name).dependencies.flatMap(visible)])];
+
 // Next's default imports, as its compiler declares them.
 const compiler = read(path.join(repo, 'bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-compiler/src/main/java/org/finos/legend/pure/m3/module/sourceModule/topLevel/TopLevelCompiler.java'));
 const nextImports = [...compiler.match(/DEFAULT_IMPORTS = Lists\.mutable\.with\(([^)]*)\)/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
@@ -146,6 +149,7 @@ for (const m of order)
       `${JSON.stringify({ name: m.name, packagePattern: m.pattern, dependencies: ['core', 'compiler', 'tds', 'legacy', ...m.dependencies],
          testDependencies: ['core-tests', ...m.dependencies.map((d) => `${d}-tests`)] }, null, 2)}\n`);
    plan.push(`module ${m.name} ${staged} ${path.join(dir, 'code')}`);
+   plan.push(`visible ${visible(m.name).join(' ')}`);
    const natives = path.join(root, 'natives', `${m.name}.pure`);
    if (fs.existsSync(natives)) plan.push(`natives ${m.name} ${natives}`);
    for (const extra of fs.existsSync(path.join(root, 'natives')) ? fs.readdirSync(path.join(root, 'natives')).sort() : [])

@@ -21,15 +21,23 @@
 //   - a documentation literal, '''…''' at top level before an element, is the element's doc tag
 //     (meta::pure::profiles::doc.doc), its text dedented. A '''…''' string inside code is a string;
 //   - a Measure, which next has no units for, is set aside, a comment in its place;
+//   - a ###Mapping section, which next has no language for, is set aside the same way: the ###Pure sections
+//     of its file are still read;
+//   - a negated comparison, `!a == b`, which legacy reads as `!(a == b)` and next as `(!a) == b`, is given
+//     the parentheses legacy means;
 //   - a #TDS literal's quoted cells, '…' in legacy, are next's "…".
 
 export const DOC_TAG = 'meta::pure::profiles::doc.doc';
 
 const ELEMENT = /^(native\s+function|function|Class|Enum|Profile|Association|Measure|Primitive)\b/;
-// The source with its ###Pure sections rewritten; other sections are left as they are.
+export const MAPPING_SET_ASIDE = '###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n';
+
+// The source with its ###Pure sections rewritten and its ###Mapping ones set aside; other sections are left
+// as they are.
 export function preprocess(source)
 {
    return source.split(/(?=^###\w+[^\n]*$)/m)
+      .map((section) => (/^###Mapping\b/.test(section) ? MAPPING_SET_ASIDE : section))
       .map((section) => (/^###(?!Pure\b)\w/.test(section) ? section : withoutMeasures(preprocessPure(section))))
       .join('');
 }
@@ -39,9 +47,23 @@ function preprocessPure(text)
    let out = '';
    let depth = 0;
    let i = 0;
+   // where a parenthesis opened for a negated comparison closes, innermost last
+   const closings = [];
    while (i < text.length)
    {
-      if (text.startsWith('#TDS', i))
+      while (closings.at(-1) === i)
+      {
+         out += ')';
+         closings.pop();
+      }
+      const comparison = text[i] === '!' && text[i + 1] !== '=' ? negatedComparisonEnd(text, i + 1) : -1;
+      if (comparison >= 0)
+      {
+         out += '!(';
+         closings.push(comparison);
+         i++;
+      }
+      else if (text.startsWith('#TDS', i))
       {
          const island = tdsIsland(text, i);
          out += island.text;
@@ -79,7 +101,45 @@ function preprocessPure(text)
          out += text[i++];
       }
    }
-   return out;
+   return out + ')'.repeat(closings.length);
+}
+
+// The index just after the comparison a `!` negates in legacy, `start` being just after the `!`: its operand,
+// then == or != and what that compares to (arithmetic included). -1 when the operand is not compared.
+function negatedComparisonEnd(text, start)
+{
+   const left = skipSpace(text, operandEnd(text, start));
+   if (!(text.startsWith('==', left) || text.startsWith('!=', left))) return -1;
+   let end = operandEnd(text, left + 2);
+   while ('+-*/'.includes(text[skipSpace(text, end)]) && !text.startsWith('//', skipSpace(text, end)) && !text.startsWith('/*', skipSpace(text, end)))
+   {
+      end = operandEnd(text, skipSpace(text, end) + 1);
+   }
+   return end;
+}
+
+// The index just after the operand starting at `start` (spaces before it skipped): a value and the
+// properties and functions applied to it — names, strings, bracketed parts and arrows, up to the first
+// operator or separator outside them.
+function operandEnd(text, start)
+{
+   let i = skipSpace(text, start);
+   while (i < text.length)
+   {
+      if (text[i] === "'") i = stringEnd(text, i);
+      else if ('([{'.includes(text[i])) i = braceClose(text, i) + 1;
+      else if (text.startsWith('->', i)) i = skipSpace(text, i + 2);
+      else if (/[\w$:.@^%]/.test(text[i])) i++;
+      else break;
+   }
+   return i;
+}
+
+function skipSpace(text, start)
+{
+   let i = start;
+   while (i < text.length && /\s/.test(text[i])) i++;
+   return i;
 }
 
 // The #TDS literal starting at `start`, its body's quoted cells next's: legacy reads them as Pure strings

@@ -32,6 +32,6 @@ class test::ClassWithQualifiedProperty extends Any  ~Class<test::ClassWithQualif
 
 ###ReverseIndex
 platform::pure::functions::string::plus_String_1__String_1__String_1_:
-  test::ClassWithQualifiedProperty.qualifiedProp
+  test::ClassWithQualifiedProperty.qualifiedProp_String_1_
 test::ClassWithQualifiedProperty.name:
-  test::ClassWithQualifiedProperty.qualifiedProp
+  test::ClassWithQualifiedProperty.qualifiedProp_String_1_

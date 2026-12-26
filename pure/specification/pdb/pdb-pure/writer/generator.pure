@@ -712,7 +712,7 @@ function platform::pure::pdb::generator::printExtensionWriter(m3FbsPath:String[1
    true;
 }
 
-// Entry point for `pure-bootstrap execute` (run from the repo root):
+// Entry point for `pure-interpreted execute` (run from the repo root):
 // prints the generated writer between markers for extraction into
 // the pdb_writer module by its Bazel rule (//pure/specification:pdb_writer_generate), an output never written
 // to the source tree.

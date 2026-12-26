@@ -45,12 +45,12 @@ class protocol::MyClass extends Any  ~Class<protocol::MyClass>  @25:1-29:1
 
 ###ReverseIndex
 platform::pure::functions::string::plus_String_1__String_1__String_1_:
-  protocol::MyClass.displayName
+  protocol::MyClass.displayName_String_1_
 protocol::MyClass.name:
-  protocol::MyClass.displayName
+  protocol::MyClass.displayName_String_1_
 protocol::support::AProfile:
-  protocol::MyClass.displayName
+  protocol::MyClass.displayName_String_1_
 protocol::support::AProfile.flag:
-  protocol::MyClass.displayName
+  protocol::MyClass.displayName_String_1_
 protocol::support::AProfile.tag1:
-  protocol::MyClass.displayName
+  protocol::MyClass.displayName_String_1_

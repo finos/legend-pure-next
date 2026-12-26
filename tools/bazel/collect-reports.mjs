@@ -16,12 +16,16 @@
 // The reports of a Bazel test run, where the test dashboard (tools/test-dashboard) reads them:
 //   - every Pure report a test wrote among its outputs, at test-results/<its path>: the reports several tests write
 //     at one path are one report, with all their cases;
-//   - every JUnit report, which the console launcher writes one per engine, split into one per class, in the surefire layout
-//     (<module>/target/surefire-reports/TEST-<class>.xml), the module being the package of the test;
+//   - every JUnit report, which the console launcher writes one per engine, split into one per class, at
+//     test-results/junit/<module>/TEST-<class>.xml, the module being the package of the test;
 //   - for a test that ran without a report of its own (a PDB comparison, a registry check, a usage example), a
 //     check: test-results/checks/<package>/<name>.json, one case passed or failed as Bazel recorded it.
 // A collection replaces the previous one: the files it wrote (test-results/.collected.json) are removed first, so a
 // report of a test since removed or renamed does not stay; anything else there (history.json) is kept.
+//
+// Every report says which tests wrote it ("targets": their labels, an attribute of the testsuite in a JUnit one), for the
+// dashboard to give the command that runs them, and whether they are manual ("manual": true): `bazel test //...` leaves
+// those out.
 //
 //   node tools/bazel/collect-reports.mjs [<testlogs>] [<repository root>] [--targets <file>]
 //
@@ -121,12 +125,15 @@ const checkReport = (testlogs, dir) => {
     return { schema: 1, producer: "bazel", suite: "check", durationMs, recordedAt: statSync(join(dir, "test.xml")).mtime.toISOString(), source: label, cases: [testCase] };
 };
 
-/** Several reports at one path as one: every case, the durations added, the latest time. */
+/** Several reports at one path as one: every case, the durations added, the latest time; manual when each is. */
 const merged = (texts) => {
     if (texts.length === 1) return texts[0];
     const reports = texts.map((text) => JSON.parse(text));
+    const { manual, ...first } = reports[0];
     return JSON.stringify({
-        ...reports[0],
+        ...first,
+        targets: [...new Set(reports.flatMap((r) => r.targets))].sort(),
+        ...(reports.every((r) => r.manual) ? { manual: true } : {}),
         durationMs: reports.reduce((sum, r) => sum + (r.durationMs ?? 0), 0),
         recordedAt: reports.map((r) => r.recordedAt ?? "").sort().at(-1),
         cases: reports.flatMap((r) => r.cases ?? []),
@@ -134,8 +141,8 @@ const merged = (texts) => {
 };
 
 /** Copy every report below 'testlogs' into 'root' (of the tests in 'live', a set of labels, when given), in place of
- * what the previous collection wrote; how many Pure reports, JUnit classes and checks it wrote. */
-export function collectReports(testlogs, root, live) {
+ * what the previous collection wrote, those of the tests in 'manual' (labels) marked; how many Pure reports, JUnit classes and checks it wrote. */
+export function collectReports(testlogs, root, live, manual = new Set()) {
     const manifest = join(root, "test-results", ".collected.json");
     if (existsSync(manifest)) JSON.parse(readFileSync(manifest, "utf8")).forEach((f) => rmSync(join(root, f), { force: true }));
     const written = [];
@@ -143,12 +150,12 @@ export function collectReports(testlogs, root, live) {
         put(join(root, path), text);
         written.push(path);
     };
-    const result = collectInto(testlogs, root, live, record);
+    const result = collectInto(testlogs, root, live, manual, record);
     put(manifest, JSON.stringify(written));
     return result;
 }
 
-function collectInto(testlogs, root, live, record) {
+function collectInto(testlogs, root, live, manual, record) {
     // No test ran (a step skipped, or a build that failed first): nothing to collect, and nothing to fail on here.
     if (!existsSync(testlogs)) return { reports: 0, classes: 0, checks: 0 };
     const files = walk(testlogs).filter((f) => !live || live.has(labelOf(testlogs, testDirOf(f))));
@@ -157,10 +164,14 @@ function collectInto(testlogs, root, live, record) {
         const parts = f.split(sep);
         return parts.slice(parts.indexOf("test.outputs") + 1).join("/");
     };
+    const stamped = (dir, text) => {
+        const label = labelOf(testlogs, dir);
+        return JSON.stringify({ ...JSON.parse(text), targets: [label], ...(manual.has(label) ? { manual: true } : {}) });
+    };
     const pure = outputs.filter((f) => f.endsWith(".json") && !relativeToOutputs(f).startsWith("junit/"));
     const byPath = pure.reduce((acc, f) => {
         const path = reportPath(relativeToOutputs(f));
-        return { ...acc, [path]: [...(acc[path] ?? []), readFileSync(f, "utf8")] };
+        return { ...acc, [path]: [...(acc[path] ?? []), stamped(testDirOf(f), readFileSync(f, "utf8"))] };
     }, {});
     Object.entries(byPath).forEach(([path, texts]) => record(join("test-results", path), merged(texts)));
     const junit = outputs.filter((f) => relativeToOutputs(f).startsWith("junit/") && /TEST-.*\.xml$/.test(f));
@@ -168,14 +179,14 @@ function collectInto(testlogs, root, live, record) {
         // junit/<package>/<test name>/TEST-junit-jupiter.xml: the module is the package.
         const module = relativeToOutputs(f).split("/").slice(1, -2).join("/");
         return Object.entries(splitJUnit(readFileSync(f, "utf8"))).map(([name, xml]) => {
-            record(join(module, "target", "surefire-reports", name), xml);
+            record(join("test-results", "junit", module, name), xml.replace("<testsuite ", `<testsuite targets="${escapeAttr(labelOf(testlogs, testDirOf(f)))}" `));
             return name;
         });
     });
     const reported = new Set([...pure, ...junit].map(testDirOf));
     const checks = files.filter((f) => f.endsWith(`${sep}test.xml`)).map(testDirOf).filter((dir) => !reported.has(dir));
     checks.forEach((dir) => record(join("test-results", "checks", `${relative(testlogs, dir).split(sep).join("/")}.json`),
-        JSON.stringify(checkReport(testlogs, dir))));
+        stamped(dir, JSON.stringify(checkReport(testlogs, dir)))));
     return { reports: Object.keys(byPath).length, classes: classes.length, checks: checks.length };
 }
 
@@ -185,6 +196,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const args = process.argv.slice(2).filter((_, i, all) => all[i] !== "--targets" && all[i - 1] !== "--targets");
     const testlogs = args[0] ?? execFileSync("bazel", ["info", "bazel-testlogs"]).toString().trim();
     const root = args[1] ?? process.cwd();
-    const { reports, classes, checks } = collectReports(testlogs, root, live);
-    console.log(`  ${reports} Pure reports and ${checks} checks into ${relative(process.cwd(), join(root, "test-results")) || "test-results"}, ${classes} JUnit classes into <module>/target/surefire-reports`);
+    const manual = new Set(execFileSync("bazel", ["query", "--noshow_progress", "attr(tags, '\\bmanual\\b', tests(//...))"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+        .split("\n").filter((l) => l));
+    const { reports, classes, checks } = collectReports(testlogs, root, live, manual);
+    console.log(`  ${reports} Pure reports, ${checks} checks and ${classes} JUnit classes into ${relative(process.cwd(), join(root, "test-results")) || "test-results"}`);
 }

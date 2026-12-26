@@ -1,0 +1,16 @@
+###Pure
+import pack::*;
+
+Class pack::Box<T>
+{
+  value: T[1];
+  orElse(other: T[1]) {$other}: T[1];
+}
+
+###CompiledGraph
+class pack::Box extends Any  ~Class<pack::Box<T~pack::Box>>  @4:1-8:1
+  property value :T~pack::Box[1]  ~Property<pack::Box<T~pack::Box>, T~pack::Box|1>
+  qualifiedProperty orElse(other:T~pack::Box[1]) :T~pack::Box[1]
+    Variable other :#T~pack::Box##[1]#  ~@VariableExpression@  @7:24-7:29
+
+###ReverseIndex

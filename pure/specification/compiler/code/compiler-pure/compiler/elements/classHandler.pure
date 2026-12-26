@@ -81,11 +81,16 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
     // Compile qualified properties — sub-element caller scope so refs inside
     // each QP's type attribute to {@code Class.qpName}.
     let qpAccum = $protocolClass.qualifiedProperties->fold({qp, acc |
-        let result = $acc.context->withCallerSubElement($qp.name, {ctx | $qp->compileQualifiedProperty($ctx, $packagePath, $skeleton)});
+        let result = $acc.context->withCallerSubElement($qp.id->toOne(), {ctx | $qp->compileQualifiedProperty($ctx, $packagePath, $skeleton)});
         ^$acc(values += $result.value, context = $result.context);
     }, ^CompilerListResult<QualifiedProperty<Any>>(context = $ctx5));
     let compiledQPs = $qpAccum.values;
-    let ctx6 = $qpAccum.context;
+    // A qualified property declared again with the same parameters has the id of the first: nothing could
+    // tell one from the other.
+    let declared = $protocolClass.qualifiedProperties;
+    let ctx6 = range(0, $declared->size())
+        ->filter(i | $declared->take($i)->exists(earlier | $earlier.id == $declared->at($i).id))
+        ->fold({i, c | ^$c(errors += 'Qualified property \'' + $declared->at($i).name + '\' is declared more than once with the same parameters in class \'' + $className + '\'' + platform::pure::compiler::structural::sourceInformationCompiler::formatSourceInfo($declared->at($i).p_sourceInformation, $c))}, $qpAccum.context);
 
     ^CompilerResult<Class<Any>>(
         value = ^$skeleton(

@@ -132,17 +132,21 @@ public final class TrufflePureParser
         TopLexer lexer = new TopLexer(CharStreams.fromString(content));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         TopParser parser = new TopParser(tokens);
-        parser.removeErrorListeners();
-        parser.addErrorListener(new BaseErrorListener()
+        // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
+        BaseErrorListener errors = new BaseErrorListener()
         {
             @Override
             public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol,
                                     int line, int charPositionInLine, String msg, RecognitionException e)
             {
-                throw new RuntimeException("Top-level parse error in file " + sourceId + " at line "
-                        + line + ":" + charPositionInLine + " - " + msg);
+                throw new RuntimeException("Top-level parse error in " + sourceId + " at line "
+                        + line + ":" + charPositionInLine + " - " + msg.replaceAll("(?s) expecting .*", ""));
             }
-        });
+        };
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(errors);
+        parser.removeErrorListeners();
+        parser.addErrorListener(errors);
 
         TopParser.DocumentContext document = parser.document();
         // Whole parse is Pure-driven: parseDocument walks the top tree,

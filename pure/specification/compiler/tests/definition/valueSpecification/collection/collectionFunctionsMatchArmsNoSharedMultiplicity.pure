@@ -1,0 +1,25 @@
+###Pure
+function test::tst(v: String[*]): String[0..1]
+{
+  $v->match([a:String[0]|[], b:String[1]|$b, c:String[*]|'many'])
+}
+
+###CompiledGraph
+function test::tst_String_MANY__String_$0_1$_(v:@String@[*]):@String@[0..1]  ~UserDefinedFunction<{@String@[*]->@String@[0..1]}>
+  ArrowInvocation match_Any_MANY__Function_$1_MANY$__T_m_ :#String##[0..1]#  ~@ArrowInvocation@  @4:5-4:65
+    typeParam T -> #String#
+    mulParam m -> #[0..1]#
+    mulParam n -> #[*]#
+    Variable v :#String##[*]#  ~@VariableExpression@  @4:3-4:4  updatableInPlaceIf v
+    Collection :#LambdaFunction<#{#String##[*]#->#String##[0..1]#}#>#[3]  ~@Collection@  @4:13-4:64
+      Lambda(a:@String@[0]) :#LambdaFunction<#{@String@[0]->#Nil#[0]}#>#[1]  ~@AtomicValue@  @4:14-4:27
+        resultUpdatableInPlace
+        Collection :#Nil#[0]  ~@Collection@  @4:26-4:27
+      Lambda(b:@String@[1]) :#LambdaFunction<#{@String@[1]->#String##[1]#}#>#[1]  ~@AtomicValue@  @4:30-4:43
+        Variable b :#String##[1]#  ~@VariableExpression@  @4:42-4:43
+      Lambda(c:@String@[*]) :#LambdaFunction<#{@String@[*]->@String@[1]}#>#[1]  ~@AtomicValue@  @4:46-4:63
+        AtomicValue  'many' :@String@[1]  ~@AtomicValue@  @4:58-4:63
+
+###ReverseIndex
+platform::pure::functions::lang::match_Any_MANY__Function_$1_MANY$__T_m_:
+  test::tst_String_MANY__String_$0_1$_

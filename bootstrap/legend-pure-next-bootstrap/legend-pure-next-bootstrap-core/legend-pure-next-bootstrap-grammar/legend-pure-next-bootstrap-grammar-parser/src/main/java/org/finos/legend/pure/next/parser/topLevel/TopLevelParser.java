@@ -71,8 +71,8 @@ public final class TopLevelParser
         TopLexer lexer = new TopLexer(CharStreams.fromString(source));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         TopParser parser = new TopParser(tokens);
-        parser.removeErrorListeners();
-        parser.addErrorListener(new org.antlr.v4.runtime.BaseErrorListener()
+        // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
+        org.antlr.v4.runtime.BaseErrorListener errors = new org.antlr.v4.runtime.BaseErrorListener()
         {
             @Override
             public void syntaxError(
@@ -83,10 +83,14 @@ public final class TopLevelParser
                     org.antlr.v4.runtime.RecognitionException e)
             {
                 throw new RuntimeException(
-                        "Top-level parse error in file " + sourceId + " at line " + line + ":"
-                                + charPositionInLine + " - " + msg);
+                        "Top-level parse error in " + sourceId + " at line " + line + ":"
+                                + charPositionInLine + " - " + msg.replaceAll("(?s) expecting .*", ""));
             }
-        });
+        };
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(errors);
+        parser.removeErrorListeners();
+        parser.addErrorListener(errors);
 
         TopParser.DocumentContext document = parser.document();
         return new TopLevelProtocolBuilder(parsers, sourceId).buildDocument(document);

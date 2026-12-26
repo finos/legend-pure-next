@@ -20,7 +20,7 @@ load("//tools/bazel:antlr.bzl", "antlr_srcjar")
 load("//tools/bazel:junit5.bzl", "junit5_test")
 load("//tools/bazel:srcjar.bzl", "generated_srcjar")
 
-_CLI = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-bootstrap"
+_CLI = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:pure-interpreted"
 
 _CORE = "//pure/specification"
 
@@ -169,7 +169,6 @@ junit5_test(
         ":truffle-pure",
         "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-compiler:compiler",
         "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-execution:execution",
-        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:cli",
         "@maven//:org_eclipse_collections_eclipse_collections",
         "@maven//:org_eclipse_collections_eclipse_collections_api",
         "@maven//:org_graalvm_polyglot_polyglot",

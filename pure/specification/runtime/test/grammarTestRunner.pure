@@ -28,6 +28,7 @@ import platform::pure::ui::progress::*;
 //   - an object held by AtomicValue.value carries no "_type"
 // protocol.json files are written with sorted keys, so both sides compare as compact JSON strings.
 // A fixture without protocol.json only has to parse.
+// A fixture with a grammar_error.pure must fail to parse, with exactly the message of its error.txt.
 // ---------------------------------------------------------------------------
 
 function <<test.TestDependency>> platform::pure::test::grammar::runGrammarCorpus(testDir:String[1]):String[1]
@@ -46,17 +47,19 @@ function <<test.TestDependency>> platform::pure::test::grammar::runGrammarCorpus
     let start = platform::pure::functions::date::currentTimeMillis();
     let files = $testDir->directoryTree();
     let fixtures = $files->filter(f | $f->endsWith('/grammar.pure'));
-    let total = $fixtures->size();
+    let errorFixtures = $files->filter(f | $f->endsWith('/grammar_error.pure'));
+    let total = $fixtures->size() + $errorFixtures->size();
     startProgress('Running ' + $total->toString() + ' grammar corpus checks from ' + $testDir + '...');
     let prefixLen = $testDir->length() + 1;
-    let cases = range(0, $total)->map(i | grammarCase($fixtures->at($i), $files, $prefixLen, $i + 1, $total));
+    let cases = range(0, $fixtures->size())->map(i | grammarCase($fixtures->at($i), $files, $prefixLen, $i + 1, $total))
+        ->concatenate(range(0, $errorFixtures->size())->map(i | grammarErrorCase($errorFixtures->at($i), $prefixLen, $fixtures->size() + $i + 1, $total)));
     finishProgress();
     let mismatches = $cases->filter(c | $c.error->isNotEmpty());
 
     $mismatches->map(c | println('  MISMATCH: ' + $c.id + ' — ' + $c.error->toOne().message));
 
     let passed = $total - $mismatches->size();
-    let summary = 'Grammar corpus: ' + $passed->toString() + ' / ' + $total->toString() + ' match protocol.json';
+    let summary = 'Grammar corpus: ' + $passed->toString() + ' / ' + $total->toString() + ' match protocol.json or error.txt';
     if ($reportPath->isEmpty(), | [], | writeSuiteReport($reportPath->toOne(), 'grammar', platform::pure::functions::date::currentTimeMillis() - $start, $cases));
     // Throw on any mismatch so the CLI's exit code reflects corpus status.
     assert($mismatches->isEmpty(), $summary);
@@ -77,6 +80,36 @@ function <<test.TestDependency>> platform::pure::test::grammar::grammarCase(file
         durationMs = platform::pure::functions::date::currentTimeMillis() - $started,
         error = if ($failure->isEmpty(), | [], | ^platform::pure::functions::lang::Error(message = $failure->toOne(), stack = []))
     );
+}
+
+// An error fixture as a report case: parsing its source fails with the message of error.txt. The source is a ###Pure
+// section, unless it starts with a section of its own.
+function <<test.TestDependency>> platform::pure::test::grammar::grammarErrorCase(file:String[1], prefixLen:Integer[1], index:Integer[1], total:Integer[1]):TestCaseReport[1]
+{
+    let rel = if ($file->length() > $prefixLen, | $file->substring($prefixLen, $file->length()), | $file);
+    let id = $rel->substring(0, $rel->length() - '/grammar_error.pure'->length());
+    tickProgress($index, $total, $id);
+    let started = platform::pure::functions::date::currentTimeMillis();
+    let failure = withSilencedPrint(| checkGrammarError($file));
+    ^TestCaseReport(
+        id = $id,
+        durationMs = platform::pure::functions::date::currentTimeMillis() - $started,
+        error = if ($failure->isEmpty(), | [], | ^platform::pure::functions::lang::Error(message = $failure->toOne(), stack = []))
+    );
+}
+
+function <<test.TestDependency>> platform::pure::test::grammar::checkGrammarError(file:String[1]):String[0..1]
+{
+    let errorFile = $file->substring(0, $file->length() - 'grammar_error.pure'->length()) + 'error.txt';
+    let text = readFile($errorFile);
+    let expected = if ($text->endsWith('\n'), | $text->substring(0, $text->length() - 1), | $text);
+    let source = readFile($file);
+    let document = if ($source->startsWith('###'), | $source, | '###Pure\n' + $source);
+    let parsed = tryEval(| platform::pure::functions::meta::parse('testFile', $document));
+    if ($parsed.failure->isEmpty(),
+        | 'expected a parse error, but parsing succeeded',
+        | let actual = $parsed.failure->toOne().message;
+          if ($actual == $expected, | [], | 'error.txt mismatch ' + firstDifference($actual, $expected)););
 }
 
 // The failure for one fixture, if any: the parse failed, or its protocol JSON differs from protocol.json.

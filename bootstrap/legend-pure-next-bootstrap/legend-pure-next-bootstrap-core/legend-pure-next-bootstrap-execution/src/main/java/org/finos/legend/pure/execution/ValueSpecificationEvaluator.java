@@ -806,9 +806,13 @@ public class ValueSpecificationEvaluator
             {
                 for (var candidateQP : cls._qualifiedProperties())
                 {
-                    if (qpName.equals(candidateQP._name())
-                            && candidateQP._parameters() != null
-                            && candidateQP._parameters().size() == argCount)
+                    // The one overriding the static one: the same id (name and parameters), a class holding
+                    // several qualified properties of one name. One built without an id is matched as it was,
+                    // by name and number of parameters.
+                    boolean overrides = staticQP._id() != null
+                            ? staticQP._id().equals(candidateQP._id())
+                            : qpName.equals(candidateQP._name()) && candidateQP._parameters() != null && candidateQP._parameters().size() == argCount;
+                    if (overrides)
                     {
                         return candidateQP;
                     }

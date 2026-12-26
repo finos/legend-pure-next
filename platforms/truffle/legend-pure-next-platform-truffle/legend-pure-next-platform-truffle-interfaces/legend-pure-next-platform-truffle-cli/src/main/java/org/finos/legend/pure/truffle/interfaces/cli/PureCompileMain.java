@@ -36,7 +36,7 @@ import java.util.Map;
  * Standalone entry point for running Pure functions through the Truffle
  * interpreter. JVM-mode today; Native Image packaging comes in Phase F.
  *
- * <p>Mirrors the {@code execute} subcommand of {@code pure-bootstrap}:</p>
+ * <p>Mirrors the {@code execute} subcommand of {@code pure-interpreted}:</p>
  * <pre>
  *   pure-truffle execute --pdb core.pdb --pdb compiler.pdb \
  *       --function platform::pure::some::fn_... \

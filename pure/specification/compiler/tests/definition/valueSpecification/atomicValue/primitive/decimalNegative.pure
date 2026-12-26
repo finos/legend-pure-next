@@ -1,0 +1,11 @@
+###Pure
+function test::primitive::testNegativeDecimal(): Any[*]
+{
+  -3.0d
+}
+
+###CompiledGraph
+function test::primitive::testNegativeDecimal__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  AtomicValue  -3.0 :Decimal[1]  ~@AtomicValue@  @4:3-4:7
+
+###ReverseIndex

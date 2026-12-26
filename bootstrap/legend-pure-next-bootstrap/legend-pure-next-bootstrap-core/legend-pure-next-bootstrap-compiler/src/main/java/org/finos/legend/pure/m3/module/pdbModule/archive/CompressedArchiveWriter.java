@@ -69,7 +69,7 @@ public class CompressedArchiveWriter
      * @param extensions         PDB extensions providing serialization and archive sections
      * @param module             the module driving extension-contributed sections (e.g. function index)
      * @param manifest           the manifest embedded in the archive — its name/pattern/deps may
-     *                           differ from {@code module}'s identity (e.g. compile-via-pure runs
+     *                           differ from {@code module}'s identity (e.g. pure-interpreted compile runs
      *                           against base PDB modules but tags the output with the source manifest)
      * @param additionalSections caller-provided archive sections, written after extension sections
      * @param outputPath         the output archive path

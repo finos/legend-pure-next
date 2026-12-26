@@ -104,6 +104,14 @@ function <<PCT.test>> platform::pure::functions::math::tests::minus::testSingleE
     assertEquals(-1, $f->eval(|-(3 - 2)));
 }
 
+// A Decimal negated is a Decimal: one held in a variable, which no compiler folds into a literal.
+function <<PCT.test>> platform::pure::functions::math::tests::minus::testSingleMinusOfADecimal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let val = 3.0d;
+    assertEquals(-3.0d, $f->eval(|-$val));
+    assertIs(Decimal, $f->eval(|type(-$val)->toOne()));
+}
+
 // Operands typed Number hold what they hold: two Integers give an Integer, a Float a Float (a function
 // of Number parameters, as a native called by reference is typed by its signature).
 function <<test.TestDependency>> platform::pure::functions::math::tests::minus::minusNumbers(a:Number[1], b:Number[1]):Number[1]
@@ -115,4 +123,13 @@ function <<PCT.test>> platform::pure::functions::math::tests::minus::testMinusOf
 {
     assertEquals(22, $f->eval(|platform::pure::functions::math::tests::minus::minusNumbers(55, 33)));
     assertEquals(1.5, $f->eval(|platform::pure::functions::math::tests::minus::minusNumbers(2.5, 1.0)));
+}
+
+// The scale of a difference is the larger scale of its operands; a Decimal negated keeps its scale.
+function <<PCT.test>> platform::pure::functions::math::tests::minus::testDecimalMinusScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let val = 3.10d;
+    assertEquals('2.20', $f->eval(|(3.30d - 1.1d)->toString()));
+    assertEquals('1.0', $f->eval(|(1.5d - 0.5d)->toString()));
+    assertEquals('-3.10', $f->eval(|(-$val)->toString()));
 }

@@ -3,6 +3,6 @@
   "packagePattern": "(platform::pure::pdb)(::.*)?",
   "dependencies": ["core", "pdb"],
   "tests": [
-    {"suite": "pdb-format", "runner": "tests", "target": "platform::pure::pdb"}
+    {"suite": "pdb-writer", "runner": "tests", "target": "platform::pure::pdb"}
   ]
 }

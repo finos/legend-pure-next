@@ -113,3 +113,9 @@ junit5_test(
         "@maven//:org_eclipse_collections_eclipse_collections_api",
     ],
 )
+
+# The default imports of the compiler, which the loader of legacy sources reads from its source (//pure/legacy/platform).
+exports_files(
+    ["src/main/java/org/finos/legend/pure/m3/module/sourceModule/topLevel/TopLevelCompiler.java"],
+    visibility = ["//pure/legacy:__subpackages__"],
+)

@@ -22,7 +22,7 @@ _TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pur
 # run is appended to. With KEEP set, only the files below that prefix are written.
 _SPLIT = """awk -v root="$$OUT_DIR" -v keep="$$KEEP" '/^\\/\\/\\/\\/ FILE /{ if (file != "") close(file); if (keep == "" || index($$3, keep) == 1) { file = root "/" $$3; dir = file; sub(/\\/[^\\/]*$$/, "", dir); system("mkdir -p \\"" dir "\\"") } else { file = "" } next } file != "" { if (file in seen) print >> file; else { print > file; seen[file] = 1 } }'"""
 
-def java_translation_srcjar(name, steps):
+def java_translation_srcjar(name, steps, without = []):
     """'<name>.srcjar', the Java the steps print, and '<name>-positions.jar', the source position tables (.pos) the
     translator writes beside it, which the runtime reads from the class path.
 
@@ -33,7 +33,10 @@ def java_translation_srcjar(name, steps):
       name: the rule.
       steps: [(pdbs, function, args, keep)]: the PDBs loaded, in order; the translator function, by full id; its
         arguments; and only the files below the 'keep' path prefix ('' for every file).
+      without: the rules of this kind whose files are left out of this one: what a step prints that another
+        library holds already. The translator writes whole classes, the same in every step reaching them.
     """
+    held = [rule + suffix for rule in without for suffix in [".srcjar", "-positions.jar"]]
     pdbs = {pdb: True for step in steps for pdb in step[0]}.keys()
     runs = "\n".join([
         "KEEP=\"%s\"; $(execpath %s) execute %s --function \"%s\" --args %s 2> $$T/stderr | grep -v '^\\[graal-tripwire\\]' | %s || { cat $$T/stderr >&2; exit 1; }" % (
@@ -48,7 +51,7 @@ def java_translation_srcjar(name, steps):
     ])
     target_genrule(
         name = name,
-        srcs = list(pdbs),
+        srcs = list(pdbs) + held,
         outs = [name + ".srcjar", name + "-positions.jar"],
         cmd = """
             set -eo pipefail
@@ -59,12 +62,13 @@ def java_translation_srcjar(name, steps):
             SRCJAR=$$PWD/$(execpath %s.srcjar)
             POSITIONS=$$PWD/$(execpath %s-positions.jar)
             %s
+            for jar in %s; do unzip -Z1 $$jar | grep -v '/$$' | (cd $$OUT_DIR && xargs rm -f); done
             cd $$OUT_DIR
             $$ZIPPER c $$SRCJAR $$(find . -name '*.java' | sed 's|^\\./||' | sort)
             # by an argument file: one small file for each function is more than a command line holds
             find . -name '*.pos' -o -name '*.target' | sed 's|^\\./||' | sort > $$T/positions.txt
             if [ -s $$T/positions.txt ]; then $$ZIPPER c $$POSITIONS @$$T/positions.txt; else $$ZIPPER c $$POSITIONS; fi
-        """ % (name, name, runs),
+        """ % (name, name, runs, " ".join(["$(execpath %s)" % jar for jar in held])),
         tools = [_TRUFFLE_CLI],
         exec_tools = ["@bazel_tools//tools/zip:zipper"],
         visibility = ["//platforms/java:__subpackages__"],

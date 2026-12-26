@@ -58,7 +58,7 @@ platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_:
   test::myFunc__Any_MANY_
 test::SubClass:
   test::myFunc__Any_MANY_
-test::SubClass.demo:
+test::SubClass.demo_:
   test::myFunc__Any_MANY_
 test::SuperClass:
   test::SubClass

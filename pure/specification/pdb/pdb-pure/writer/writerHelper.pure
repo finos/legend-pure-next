@@ -125,7 +125,7 @@ function platform::pure::pdb::writerHelper::pointerKindAndSegs(v:Any[1]):platfor
       // (its root reference is the live Package, path '::'). Same
       // normalization fullPath applies for display.
       tcp : TempCompilerPointer[1]           | ^platform::pure::pdb::writerHelper::KindAndSegs(kind = 0, segs = if($tcp.path == '', | ['::'], | [$tcp.path])),
-      qp  : QualifiedProperty<Any>[1]        | ^platform::pure::pdb::writerHelper::KindAndSegs(kind = 2, segs = [$qp.owner->toOne()->cast(@platform::pure::metamodel::PackageableElement)->fullPath(), $qp.name->toOne()]),
+      qp  : QualifiedProperty<Any>[1]        | ^platform::pure::pdb::writerHelper::KindAndSegs(kind = 2, segs = [$qp.owner->toOne()->cast(@platform::pure::metamodel::PackageableElement)->fullPath(), $qp.id->toOne()]),
       ap  : AbstractProperty<Any>[1]         | ^platform::pure::pdb::writerHelper::KindAndSegs(kind = 1, segs = [$ap.owner->toOne()->cast(@platform::pure::metamodel::PackageableElement)->fullPath(), $ap.name->toOne()]),
       s   : Stereotype[1]                    | ^platform::pure::pdb::writerHelper::KindAndSegs(kind = 3, segs = [$s.profile->toOne()->fullPath(), $s.value->toOne()]),
       t   : Tag[1]                           | ^platform::pure::pdb::writerHelper::KindAndSegs(kind = 4, segs = [$t.profile->toOne()->fullPath(), $t.value->toOne()]),
@@ -315,7 +315,7 @@ function platform::pure::pdb::writerHelper::pointerPath(obj:Any[1]):String[1]
       pe : platform::pure::metamodel::PackageableElement[1] | $pe->fullPath(),
       qp : QualifiedProperty<Any>[1] |
          if($qp.owner->isNotEmpty() && $qp.owner->toOne()->instanceOf(platform::pure::metamodel::PackageableElement),
-            | $qp.owner->toOne()->cast(@platform::pure::metamodel::PackageableElement)->fullPath() + '.qp:' + $qp.name->joinStrings(''),
+            | $qp.owner->toOne()->cast(@platform::pure::metamodel::PackageableElement)->fullPath() + '.qp:' + $qp.id->joinStrings(''),
             | $qp->toString()),
       ap : AbstractProperty<Any>[1] |
          if($ap.owner->isNotEmpty() && $ap.owner->toOne()->instanceOf(platform::pure::metamodel::PackageableElement),

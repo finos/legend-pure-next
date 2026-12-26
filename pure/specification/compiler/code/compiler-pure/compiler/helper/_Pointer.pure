@@ -110,7 +110,8 @@ function platform::pure::compiler::helper::pointer::toQualifiedPropertyPointer<T
 {
     ^QualifiedPropertyPointer<T>(
         path = $qp.owner->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath(),
-        element = $qp.name->toOne()
+        // its id, not its name: a class may hold several qualified properties of one name
+        element = $qp.id->toOne()
     );
 }
 
@@ -246,7 +247,7 @@ function platform::pure::compiler::helper::pointer::dereferencePointer(ptr:TempC
         qpp : QualifiedPropertyPointer<Any>[1] |
             let owner = $context->resolveElement($qpp.path);
             assert($owner->isNotEmpty(), 'QualifiedPropertyPointer owner not found in registry: ' + $qpp.path);
-            let qps = findQualifiedProperties($owner->toOne()->cast(@Class<Any>), $qpp.element, $context);
+            let qps = findQualifiedPropertiesById($owner->toOne()->cast(@Class<Any>), $qpp.element, $context);
             assert($qps->isNotEmpty(), 'QualifiedPropertyPointer element \'' + $qpp.element + '\' not found on owner ' + $qpp.path);
             $qps->at(0);,
         sp : StereotypePointer[1] |

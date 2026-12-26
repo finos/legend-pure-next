@@ -489,13 +489,47 @@ Big.RM = 2;
 function __isDec(x) {
   return x instanceof Big;
 }
+// A Decimal has a scale, the count of its digits after the point: `3.10d` has two, and prints them. A Big keeps
+// its digits with no trailing zero, so the scale sits beside it (`sc`), set where a Decimal is made: read from a
+// text (the digits written), or computed (the rule of the operation). A Big with none has the scale of its digits.
+function __digitsScale(b) {
+  return Math.max(0, b.c.length - b.e - 1);
+}
+function __scaleOf(b) {
+  return b.sc !== void 0 ? b.sc : __digitsScale(b);
+}
+// `b` is a Big just made, which nothing else holds: no Decimal a program can see is changed.
+function __scaled(b, scale) {
+  b.sc = Math.max(scale, __digitsScale(b));
+  return b;
+}
+const __bigToString = Big.prototype.toString;
+Big.prototype.toJSON = Big.prototype.toString = function() {
+  return this.sc !== void 0 && this.sc > __digitsScale(this) ? this.toFixed(this.sc) : __bigToString.call(this);
+};
 function __dec(x) {
   if (x instanceof Big) return x;
   if (typeof x === "bigint") return new Big(x.toString());
+  if (typeof x === "string") return __parseDec(x);
   return new Big(x);
 }
 function __parseDec(x) {
-  return new Big(String(x).trim().replace(/[dD]$/, "").replace(/^\+/, ""));
+  const text = String(x).trim().replace(/[dD]$/, "").replace(/^\+/, "");
+  const fraction = /^[^eE]*\.(\d*)$/.exec(text);
+  return __scaled(new Big(text), fraction ? fraction[1].length : 0);
+}
+// The scale of a sum or a difference is the larger of its operands; of a product, their sum.
+function __decPlus(a, b) {
+  const A = __dec(a), B = __dec(b);
+  return __scaled(A.plus(B), Math.max(__scaleOf(A), __scaleOf(B)));
+}
+function __decMinus(a, b) {
+  const A = __dec(a), B = __dec(b);
+  return __scaled(A.minus(B), Math.max(__scaleOf(A), __scaleOf(B)));
+}
+function __decTimes(a, b) {
+  const A = __dec(a), B = __dec(b);
+  return __scaled(A.times(B), __scaleOf(A) + __scaleOf(B));
 }
 function __assert(c, m) {
   if (!c) {
@@ -681,16 +715,19 @@ function __bi(x) {
   return typeof x === "bigint" ? x : BigInt(Math.trunc(Number(x)));
 }
 function __add(a, b) {
-  if (a instanceof Big || b instanceof Big) return __dec(a).plus(__dec(b));
+  if (a instanceof Big || b instanceof Big) return __decPlus(a, b);
   if (typeof a === "bigint" && typeof b === "bigint") return a + b;
   if (typeof a === "string" || typeof b === "string") return a + b;
   return __num(a) + __num(b);
 }
 function __sub(a, b) {
-  return a instanceof Big || b instanceof Big ? __dec(a).minus(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a - b : __num(a) - __num(b);
+  return a instanceof Big || b instanceof Big ? __decMinus(a, b) : typeof a === "bigint" && typeof b === "bigint" ? a - b : __num(a) - __num(b);
+}
+function __neg(a) {
+  return a instanceof Big ? __scaled(a.neg(), __scaleOf(a)) : -a;
 }
 function __mul(a, b) {
-  return a instanceof Big || b instanceof Big ? __dec(a).times(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a * b : __num(a) * __num(b);
+  return a instanceof Big || b instanceof Big ? __decTimes(a, b) : typeof a === "bigint" && typeof b === "bigint" ? a * b : __num(a) * __num(b);
 }
 function __rem(a, b) {
   return a instanceof Big || b instanceof Big ? __dec(a).mod(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a % b : __num(a) % __num(b);
@@ -708,10 +745,10 @@ function __div(a, b) {
   return __num(a) / __num(b);
 }
 function __divScale(a, b, scale) {
-  return __dec(a).div(__dec(b)).round(Number(scale));
+  return __scaled(__dec(a).div(__dec(b)).round(Number(scale)), Number(scale));
 }
 function __abs(x) {
-  return x instanceof Big ? x.abs() : typeof x === "bigint" ? x < 0n ? -x : x : Math.abs(x);
+  return x instanceof Big ? __scaled(x.abs(), __scaleOf(x)) : typeof x === "bigint" ? x < 0n ? -x : x : Math.abs(x);
 }
 function __sign(x) {
   return x > 0 ? 1n : x < 0 ? -1n : 0n;
@@ -726,7 +763,7 @@ function __round1(x) {
   return typeof x === "bigint" ? x : BigInt(__dec(x).round(0).toString());
 }
 function __round2(x, scale) {
-  return x instanceof Big ? x.round(Number(scale)) : Number(__dec(x).round(Number(scale)).toString());
+  return x instanceof Big ? __scaled(x.round(Number(scale)), Number(scale)) : Number(__dec(x).round(Number(scale)).toString());
 }
 function __floorI(x) {
   return typeof x === "bigint" ? x : BigInt(Math.floor(__num(x)));
@@ -821,6 +858,15 @@ function __eq(a, b) {
   seenB.add(b);
   try {
     const cgtA = a.classifierGenericType, cgtB = b.classifierGenericType;
+    // Two values of an enumeration are one value when they have one name and one enumeration: a copy of a value
+    // (out of a resolved graph, out of an archive) is that value. Each is classified by its own generic type,
+    // so it is the enumerations those name that are compared; a value that names none is told by its name.
+    const enumA = __isEnumValue(a, cgtA), enumB = __isEnumValue(b, cgtB);
+    if (enumA || enumB) {
+      if (!enumA || !enumB || a.name !== b.name) return false;
+      const ofA = cgtA && cgtA.type, ofB = cgtB && cgtB.type;
+      return ofA == null || ofB == null || __eq(ofA, ofB);
+    }
     const eqKeysA = cgtA && cgtA.__equalityKeys, eqKeysB = cgtB && cgtB.__equalityKeys;
     const eqKeys = Array.isArray(eqKeysA) ? eqKeysA : Array.isArray(eqKeysB) ? eqKeysB : void 0;
     if (eqKeys !== void 0) {
@@ -833,6 +879,10 @@ function __eq(a, b) {
       }
       return true;
     }
+    // An instance of a metamodel class is classified by the shared generic type of its class, which carries no
+    // keys: no metamodel class declares an <<equality.Key>>, and an instance of a class with none equals itself
+    // only. `a` and `b` are two instances here. (The compiler asks whether a type it rebuilt is the one it had.)
+    if (__isClassGenericType(cgtA) || __isClassGenericType(cgtB)) return false;
     // What a value is classified as is compared as what it SAYS it is (its own slot, or what its class says:
     // translateClassDecl), not as a key it may or may not own.
     if (!__eq(cgtA, cgtB)) return false;
@@ -849,6 +899,23 @@ function __eq(a, b) {
   }
 }
 const __EQ_IN_PROGRESS = new WeakMap();
+// Whether `o`, classified by `cgt`, is a value of an enumeration: an instance of Enum, or classified by an
+// enumeration (whose global is the object of its values, where a class has a constructor: __newByType).
+function __isEnumValue(o, cgt) {
+  const Enum = globalThis["platform$pure$metamodel$type$Enum"];
+  if (typeof Enum === "function" && o instanceof Enum) return true;
+  const t = cgt && cgt.type;
+  if (t == null) return false;
+  const path = typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : void 0;
+  const global = typeof path === "string" ? globalThis[path.split("::").join("$")] : void 0;
+  if (global != null && typeof global === "object") return true;
+  const ofType = t.classifierGenericType && t.classifierGenericType.type;
+  return ofType != null && (ofType.__purePath ?? ofType.path) === "platform::pure::metamodel::type::Enumeration";
+}
+// Whether `cgt` is the generic type every instance of a metamodel class shares (`GenericType_<class>`).
+function __isClassGenericType(cgt) {
+  return cgt != null && typeof cgt.__purePath === "string" && cgt.__purePath.startsWith("platform::pure::metamodel::type::generics::optimization::GenericType_");
+}
 function __formatDatePattern(d, pattern) {
   if (!(d instanceof Date)) return __toString(d);
   let offMin = 0, pat = pattern;
@@ -1148,7 +1215,7 @@ function __leBytesToFloat(b) {
   return new DataView(b.buffer, b.byteOffset, 8).getFloat64(0, true);
 }
 // A class's translated qualified properties, read off the generated class itself (`static
-// qualifiedProperties`): `{ name, eval }` pairs, what `__qp` dispatches through. Empty when that
+// qualifiedProperties`): `{ name, id, eval }` entries, what `__qp` dispatches through. Empty when that
 // class is not loaded in this host, or declares none.
 //
 // This replaced a path-keyed side registry filled by `__registerClass` statements. That registry also
@@ -1162,21 +1229,22 @@ function __qpEvalsOf(path) {
 }
 // `<Class>.qualifiedProperties`: the class's QualifiedProperty elements from the pdb — owner,
 // parameters and the rest, as reflection reads them — each carrying its translated body as `eval`
-// (matched by name and arity, the receiver counted) so `$qp->eval(...)` runs it. Non-enumerable,
+// (matched by id, or by name and arity, the receiver counted, for one without an id) so `$qp->eval(...)` runs it. Non-enumerable,
 // so the element prints and compares as it is.
 function __qpsOf(path) {
   const evals = __qpEvalsOf(path);
   return __asArr(__pureResolve(path).qualifiedProperties).map((q) => {
     if (q === null || typeof q !== "object" || typeof q.eval === "function") return q;
-    const entry = evals.find((e) => __eq(e.name, q.name) && e.eval.length === __asArr(q.parameters).length);
+    const entry = evals.find((e) => (e.id !== void 0 && q.id != null ? e.id === q.id : __eq(e.name, q.name) && e.eval.length === __asArr(q.parameters).length));
     if (entry !== void 0) Object.defineProperty(q, "eval", { value: entry.eval, enumerable: false, configurable: true });
     return q;
   });
 }
 // Qualified-property call dispatched on the receiver's RUNTIME class: walk from
 // its class up the generalizations (breadth-first) to the first class
-// declaring `name` at this arity — the eval arrow's `.length` counts the
-// receiver plus supplied args — and fall back to the static owner.
+// declaring the qualified property — `name` is its id (name and parameters, a class holding
+// several of one name), or its name for one without an id, then matched at this arity: the eval
+// arrow's `.length` counts the receiver plus supplied args — and fall back to the static owner.
 // A qualified-property call telling the override that runs which arguments it passed updatable in place (bit i for argument i):
 // matched on the arguments alone, the mask passed after them (its parameter is defaulted, so not counted in .length).
 function __qpUpdatingInPlace(ownerPath, name, mask, recv, ...rest) {
@@ -1189,7 +1257,7 @@ function __qp(ownerPath, name, recv, ...args) {
   const rest = masked ? args.slice(0, -1) : args;
   const tail = masked ? [args[args.length - 1].bits] : [];
   const arity = rest.length + 1;
-  const declared = (qps) => __asArr(qps).find((q) => __eq(q.name, name) && q.eval.length === arity);
+  const declared = (qps) => __asArr(qps).find((q) => q.id === name || (__eq(q.name, name) && q.eval.length === arity));
   const pathOf = (t) => t && (t.__purePath !== void 0 ? t.__purePath : t.path);
   const cgt = recv !== null && typeof recv === "object" ? __pdo(recv).classifierGenericType : undefined;
   const queue = [pathOf(cgt && cgt.type)].filter((p) => typeof p === "string");
@@ -2882,6 +2950,8 @@ function __unescapePureString(s) {
 // Normalize a Pure date literal (mirrors StringNatives.normalizePureDate):
 // zero-pad components; for DateTimes with a timezone offset, convert to UTC.
 function __zeroPadDate(datePart) {
+  // A year before 0 keeps its sign: it is no separator.
+  if (datePart.startsWith("-")) return "-" + __zeroPadDate(datePart.slice(1));
   const p = datePart.split("-");
   const pad = (x) => x.length < 2 ? "0" + x : x;
   if (p.length >= 3) return p[0] + "-" + pad(p[1]) + "-" + pad(p[2]);
@@ -2892,6 +2962,7 @@ function __normalizePureDate(dateStr) {
   if (dateStr == null) return dateStr;
   const tIdx = dateStr.indexOf("T");
   if (tIdx < 0) return __zeroPadDate(dateStr);
+  if (dateStr.startsWith("-")) return "-" + __normalizePureDate(dateStr.slice(1));
   try {
     const datePart = dateStr.slice(0, tIdx);
     const timeAndTz = dateStr.slice(tIdx + 1);
@@ -4171,4 +4242,38 @@ function __println(v) {
   const s = __pureFormat(v, 0) + "\n";
   __writeOut(s);
   return s;
+}
+// -- relations --------------------------------------------------------------------------------------------------------
+// The text of a TDS literal, as the TDS extension keeps it (`csv`): a line of column names, then one line per row. A
+// cell is separated from the next by `,`; one that holds a `,` is quoted with `"` (`""` inside for a `"`); spaces around
+// a cell are not part of it; an empty cell or `null` holds no value (null here).
+function __tdsCell(text) {
+  const trimmed = text.trim();
+  if (trimmed === "" || trimmed === "null") return null;
+  return trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
+    ? trimmed.slice(1, -1).replaceAll('""', '"')
+    : trimmed;
+}
+function __tdsTable(csv) {
+  const lines = csv.split(/\r?\n/)
+    .filter((line) => line.trim() !== "")
+    // a `,` outside quotes: followed by an even number of `"` up to the end of the line
+    .map((line) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(__tdsCell));
+  if (lines.length === 0) throw new Error("a TDS without a header: '" + csv + "'");
+  const columnNames = lines[0].map((name) => name ?? "");
+  const rows = lines.slice(1);
+  const wrong = rows.findIndex((row) => row.length !== columnNames.length);
+  if (wrong >= 0) {
+    throw new Error("a TDS row has " + rows[wrong].length + " cells for " + columnNames.length + " columns ("
+      + columnNames.join(", ") + "): row " + (wrong + 1));
+  }
+  return { columnNames, rows };
+}
+// The table a relation is: a TDS literal's, read from its text.
+function __relationTable(relation) {
+  if (__isA(relation, "platform::extensions::pure::tds::metamodel::TDS")) return __tdsTable(relation.csv);
+  throw new Error("not a relation the relation natives can run: " + (relation?.__purePath ?? typeof relation));
+}
+function __relationSize(relation) {
+  return BigInt(__relationTable(relation).rows.length);
 }

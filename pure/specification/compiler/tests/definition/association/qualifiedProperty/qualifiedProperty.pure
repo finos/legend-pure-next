@@ -30,9 +30,9 @@ association test::Employment  ~@Association@  @12:1-17:1
 
 ###ReverseIndex
 test::Employment.employees:
-  test::Employment.activeEmployees
+  test::Employment.activeEmployees_String_1_
 test::Firm:
   test::Employment.employer
 test::Person:
-  test::Employment.activeEmployees
+  test::Employment.activeEmployees_String_1_
   test::Employment.employees

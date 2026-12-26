@@ -80,7 +80,7 @@ platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpr
   test::use__Any_MANY_
 test::Animal:
   test::Dog
-test::Animal.sound:
+test::Animal.sound_:
   test::use__Any_MANY_
 test::Dog:
   test::use__Any_MANY_

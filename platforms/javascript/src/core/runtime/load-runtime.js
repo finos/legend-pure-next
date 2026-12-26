@@ -26,7 +26,8 @@
 // translated code IS the runtime.
 
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { ModuleRegistry, PdbModule } from "../compiler/module/ModuleRegistry.js";
 import { InMemoryModule } from "../compiler/module/inMemoryModule/InMemoryModule.js";
 import { loadBundle, loadPdbReader } from "../grammar/load-parser.js";
@@ -80,6 +81,15 @@ export async function loadTranslatedCode(modules = GEN_MODULES) {
     }, Promise.resolve());
 }
 
+/**
+ * The translated code of the modules among `pdbs`: a module of pure/modules, or the legacy layer, is translated
+ * ahead into `generated/modules/<its PDB's name>.js` (platforms/javascript/BUILD.bazel: _MODULES_AHEAD), and is
+ * loaded with its PDB, in the order the PDBs were given, which is the order of their dependencies.
+ */
+const translatedModulesOf = (pdbs) => pdbs
+    .map((pdb) => `modules/${basename(pdb, ".pdb")}.js`)
+    .filter((m) => existsSync(join(GEN, m)));
+
 let loaded = null;
 
 /**
@@ -118,7 +128,7 @@ export async function loadRuntime({ pdbs, extraPdbs = [] } = {}) {
         if (pdbs) {
             registry.validate();
             runtime = builder.build();
-            await loadTranslatedCode();
+            await loadTranslatedCode([...GEN_MODULES, ...translatedModulesOf(pdbs)]);
             runtimeModule.invalidate();
         } else {
             // What the languages declare, the platform's own modules and every extension on disk — all

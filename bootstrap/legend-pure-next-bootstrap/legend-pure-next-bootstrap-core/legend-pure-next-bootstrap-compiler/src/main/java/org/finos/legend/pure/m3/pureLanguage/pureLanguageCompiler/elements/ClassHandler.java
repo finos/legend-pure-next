@@ -108,10 +108,21 @@ public final class ClassHandler
         properties.forEach(p -> ((platform.pure.metamodel.function.property.PropertyImpl) p)._owner(result));
 
         MutableList<platform.pure.metamodel.function.property.QualifiedProperty> qualifiedProperties = grammar._qualifiedProperties()
-                .collect(qp -> context.withCallerSubElement(qp._name(),
+                .collect(qp -> context.withCallerSubElement(qp._id(),
                         () -> QualifiedPropertyCompiler.compile(qp, ownerGenericType, imports, model, context)))
                 .select(Objects::nonNull);
         qualifiedProperties.forEach(qp -> ((platform.pure.metamodel.function.property.QualifiedPropertyImpl) qp)._owner(result));
+        // A qualified property declared again with the same parameters has the id of the first: nothing could
+        // tell one from the other.
+        grammar._qualifiedProperties().forEachWithIndex((qp, i) ->
+        {
+            if (grammar._qualifiedProperties().take(i).anySatisfy(earlier -> earlier._id().equals(qp._id())))
+            {
+                context.addError(new CompilationError(
+                        "Qualified property '" + qp._name() + "' is declared more than once with the same parameters",
+                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler.compile(qp._p_sourceInformation(), context.getSourceId(), model)));
+            }
+        });
 
         result._properties(properties)
                 ._qualifiedProperties(qualifiedProperties)
@@ -297,8 +308,10 @@ public final class ClassHandler
 
                         try
                         {
-                            // Resolve expression sequence through the third-pass compiler
-                            lambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(lambda._expressionSequence(), model, context));
+                            // Resolve expression sequence through the third-pass compiler: what the default refers
+                            // to is referred to by the property (MyClass.bar), as in its compilation, not by the class.
+                            lambda._expressionSequence(context.withCallerSubElement(prop._name(),
+                                    () -> FunctionDefinitionResolver.resolveExpressionSequence(lambda._expressionSequence(), model, context)));
                             // A default is a function of the object it is read on: `this` is its parameter, so
                             // its type is {Owner[1]->V[1]} (Property.defaultValue in m3).
                             lambda._parameters(Lists.mutable.with(thisVar));

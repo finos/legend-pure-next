@@ -24,7 +24,7 @@ java_library(
     visibility = ["//visibility:public"],
     deps = [
         "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-runtime:runtime",
-        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:cli",
+        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-interfaces/legend-pure-next-bootstrap-cli:interpreted",
         "@maven//:com_google_code_gson_gson",
         "@maven//:org_eclipse_collections_eclipse_collections",
         "@maven//:org_eclipse_collections_eclipse_collections_api",
@@ -35,8 +35,19 @@ java_library(
     ],
 )
 
+# The scratch-pad the IDE opens on, found by its path from the root of the runfiles (PureIDEMain).
+filegroup(
+    name = "welcome",
+    srcs = glob(["src/main/resources/welcome/**"]),
+    visibility = ["//visibility:public"],
+)
+
 java_binary(
     name = "pure-ide",
+    data = [
+        ":welcome",
+        "//:shared",
+    ],
     main_class = "org.finos.legend.pure.ide.PureIDEMain",
     runtime_deps = [
         ":ide",

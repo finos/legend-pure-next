@@ -281,11 +281,14 @@ function platform::extensions::language::java::translation::platform::withMapEnt
                   j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string('A Pure Pair is immutable')])))));
 }
 
-// Every qualified property of `cls` and of its generalizations, each name once.
+// Every qualified property of `cls` and of its generalizations, each once: an override, which has the id
+// (name and parameters) of the one it overrides, counts with it; two of one name with other parameters are
+// two — two Java methods of that name, told apart by their parameter types. One built without an id is
+// taken by its name and number of parameters.
 function platform::extensions::language::java::translation::platform::allPlatformQualifiedProperties(cls: Class<Any>[1]): platform::pure::metamodel::function::property::QualifiedProperty<Any>[*]
 {
    $cls->generalizationClosure()->map(c | $c.qualifiedProperties->concatenate($c.qualifiedPropertiesFromAssociations))
-      ->removeDuplicatesBy(qp | $qp->qualifiedPropertyName() + '/' + $qp.parameters->size()->toString());
+      ->removeDuplicatesBy(qp | if ($qp.id->isEmpty(), | $qp->qualifiedPropertyName() + '/' + $qp.parameters->size()->toString(), | $qp.id->toOne()));
 }
 
 // The method name of a qualified property: its name without the signature

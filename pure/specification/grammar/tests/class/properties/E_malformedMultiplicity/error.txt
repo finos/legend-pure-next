@@ -1,0 +1,1 @@
+Parse error in testFile at line 20:18 - missing {INTEGER, '*'} at ']'

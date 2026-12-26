@@ -314,7 +314,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewNested
 // Platform-level invariant: ^Type(...) with no <> type-args anchors the new
 // instance's classifierGenericType at the canonical GenericType_<TypeName>
 // UDPGT-PE from core.pdb (when one exists). This keeps PDB output byte-equivalent
-// across Java direct, Truffle, and compile-via-pure platforms.
+// across Java direct, Truffle, and platforms that compile through Pure.
 function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewAnchorsAtCanonicalUDPGT<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
@@ -362,7 +362,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGeneri
 // `Nil` PackageableElement (via processPackagePointer), the lambda's classifier
 // hierarchy should bottom out at the canonical GenericType_Nil UDPGT-PE for the
 // inner Nil_GT typeArg. This is the platform-divergent case observed in
-// findCommonType's nested `if([pair, pair], ...)` structure: compile-via-pure
+// findCommonType's nested `if([pair, pair], ...)` structure: compiling in Pure
 // preserves canonical UDPGT-PE here, but Java direct's `_GenericType.reconcileInferred`
 // converts the canonical reference to a fresh inline UDGT during type
 // reconciliation. This test pins down the canonical-preservation expectation.

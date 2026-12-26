@@ -186,3 +186,17 @@ Enum <<test.TestDependency>> platform::pure::functions::string::tests::toString:
     <<doc.deprecated>> COUNTRY,
     {doc.doc = 'Any geographic entity other than a city or country.'} REGION
 }
+
+// A Decimal has a scale, the count of its digits after the point, and its text has every one of them: a trailing
+// zero is a digit. Two decimals of one value and two scales are equal, and print differently.
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testDecimalToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('3.14', $f->eval(|3.14d->toString()));
+    assertEquals('3.0', $f->eval(|3.0d->toString()));
+    assertEquals('3.10', $f->eval(|3.10d->toString()));
+    assertEquals('353791.470', $f->eval(|353791.470d->toString()));
+    assertEquals('0.000', $f->eval(|0.000d->toString()));
+    assertEquals('10', $f->eval(|10d->toString()));
+    assertEquals('-3.0', $f->eval(|(-3.0d)->toString()));
+    assertEquals(3.0d, $f->eval(|3.10d - 0.10d));
+}

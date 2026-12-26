@@ -53,8 +53,8 @@ import platform::pure::protocol::grammar::*;
 // the `1`. Avro, protobuf and GraphQL declare the same names.
 //
 // Kept in step with PureLanguageProtocolBuilder's literal builders, which emit the same paths;
-// PureParserMatchesJavaParserTest compares the two parsers slot-for-slot, and the protocol.json corpus
-// is re-minted from them by RegenerateProtocolJson.
+// the protocol.json corpus, which RegenerateProtocolJson re-mints from the Java one, checks both
+// slot-for-slot.
 function platform::pure::parser::mappings::primitiveType(name: String[1]): platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]
 {
    ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(

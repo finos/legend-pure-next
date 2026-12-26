@@ -585,7 +585,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyClea
 // from core.pdb, the copy's classifier must still point to the same canonical PE
 // (i.e. must be a PackageableElement, not a freshly-built inline UDGT).
 // This frames the copy native's behavior across Java direct, Truffle, and
-// compile-via-pure platforms.
+// platforms that compile through Pure.
 function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyPreservesCanonicalClassifierAnchor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|

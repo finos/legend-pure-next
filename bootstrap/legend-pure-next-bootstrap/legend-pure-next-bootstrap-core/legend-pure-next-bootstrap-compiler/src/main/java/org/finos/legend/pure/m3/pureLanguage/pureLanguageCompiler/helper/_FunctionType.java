@@ -139,21 +139,22 @@ public final class _FunctionType
                         ? _GenericType.findCommonGenericType(paramTypesAtPosition, true, model)
                         : null;
 
-                // Use covariant for multiplicity (widest = LCA)
+                // What all of them accept (the narrowest): a function standing for each of them is called with nothing
+                // else. When they accept nothing in common ([0] and [1], the arms of a match), no multiplicity says so:
+                // the widest then, the functions keeping a common type (their return is what a match is typed with).
                 MutableList<Multiplicity> paramMulsAtPosition = functionTypes
                         .select(ft -> ft._parameters().get(idx) != null && ft._parameters().get(idx)._multiplicity() != null)
                         .collect(ft -> ft._parameters().get(idx)._multiplicity());
-                Multiplicity commonParamMul = paramMulsAtPosition.notEmpty()
-                        ? _Multiplicity.findCommonMultiplicity(paramMulsAtPosition, model)
-                        : null;
+                Multiplicity sharedParamMul = _Multiplicity.findSharedMultiplicity(paramMulsAtPosition, model);
+                Multiplicity commonParamMul = sharedParamMul != null
+                        ? sharedParamMul
+                        : _Multiplicity.findCommonMultiplicity(paramMulsAtPosition, model);
 
                 String pName = functionTypes.getFirst()._parameters().get(idx) != null ? functionTypes.getFirst()._parameters().get(idx)._name() : null;
                 VariableExpressionImpl param = _VariableExpression.newVariableExpression(model)
                         ._name(pName == null ? "" : pName); // unnamed source params stay unnamed on the wire
-                if (commonParamType != null)
-                {
-                    param._genericType(commonParamType);
-                }
+                // No type the parameters at this position share: undefined, a parameter being always typed.
+                param._genericType(commonParamType != null ? commonParamType : new platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl(model));
                 if (commonParamMul != null)
                 {
                     param._multiplicity(commonParamMul);

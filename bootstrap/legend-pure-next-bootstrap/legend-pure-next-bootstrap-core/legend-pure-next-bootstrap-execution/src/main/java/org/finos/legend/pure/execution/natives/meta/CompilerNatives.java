@@ -421,7 +421,7 @@ public class CompilerNatives implements NativesExtension
         }
         if (pointer instanceof platform.pure.metamodel.pointer.QualifiedPropertyPointer)
         {
-            return memberOf(owner, "qualifiedProperties", "name", name);
+            return memberOf(owner, "qualifiedProperties", "id", name);
         }
         if (pointer instanceof platform.pure.metamodel.pointer.StereotypePointer)
         {

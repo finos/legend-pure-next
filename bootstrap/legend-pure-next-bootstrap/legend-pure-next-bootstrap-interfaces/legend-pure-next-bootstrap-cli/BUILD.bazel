@@ -12,16 +12,47 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# The bootstrap CLI, pure-bootstrap. 'pure-bootstrap_deploy.jar' is the fat jar.
+# The two CLIs of the bootstrap. 'pure-bootstrap', the builder, compiles with the parser, compiler and PDB writer written
+# in Java, and makes the first PDBs. 'pure-interpreted' runs Pure on the interpreter, and compiles with the ones written
+# in Pure, from those PDBs. 'pure-bootstrap_deploy.jar' and 'pure-interpreted_deploy.jar' are the fat jars.
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+_SOURCES = "src/main/java/org/finos/legend/pure/cli/"
+
+# What the interpreted CLI compiles with: core first.
+_COMPILER_PDBS = [
+    "//pure/specification:core.pdb",
+    "//pure/specification:parser-mappings.pdb",
+    "//pure/specification:pdb.pdb",
+    "//pure/specification:pdb_writer.pdb",
+    "//pure/specification:compiler.pdb",
+]
 
 java_library(
-    name = "cli",
-    srcs = glob(["src/main/java/**/*.java"]),
+    name = "builder",
+    srcs = [
+        _SOURCES + "CompilerBinaryBuilder.java",
+        _SOURCES + "PureCLI.java",
+    ],
     visibility = ["//visibility:public"],
     deps = [
         "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-compiler:compiler",
+        "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-runtime:runtime",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
+java_library(
+    name = "interpreted",
+    srcs = [
+        _SOURCES + "CompilerNatives.java",
+        _SOURCES + "PureInterpretedCLI.java",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
         "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-execution:execution",
         "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-runtime:runtime",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -29,13 +60,34 @@ java_library(
     ],
 )
 
-java_binary(
-    name = "pure-bootstrap",
-    main_class = "org.finos.legend.pure.cli.PureCLI",
+[java_binary(
+    name = name,
+    main_class = main_class,
     visibility = ["//visibility:public"],
     runtime_deps = [
-        ":cli",
+        library,
         # The no-op SLF4J binding: Jena logs through SLF4J, and the CLI stays quiet.
         "@maven//:org_slf4j_slf4j_nop",
     ],
+) for name, main_class, library in [
+    ("pure-bootstrap", "org.finos.legend.pure.cli.PureCLI", ":builder"),
+    ("pure-interpreted", "org.finos.legend.pure.cli.PureInterpretedCLI", ":interpreted"),
+]]
+
+# The interpreted CLI never runs the parser, compiler or PDB writer written in Java.
+sh_test(
+    name = "test_interpreted_runs_pure_only",
+    srcs = ["src/test/interpreted-runs-pure-only.sh"],
+    args = [
+        "$(rootpath :pure-interpreted)",
+        "$(rootpath :pure-bootstrap)",
+        "$(rootpath src/test/pure/interpreted-check/module.json)",
+    ] + ["$(rootpath %s)" % pdb for pdb in _COMPILER_PDBS],
+    data = _COMPILER_PDBS + [
+        ":pure-bootstrap",
+        ":pure-interpreted",
+        "src/test/pure/interpreted-check/a.pure",
+        "src/test/pure/interpreted-check/module.json",
+    ],
+    tags = ["bootstrap", "job:bootstrap"],
 )

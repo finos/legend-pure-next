@@ -57,6 +57,8 @@ def _module_of(mctx, tag):
         "sourceDirs": tag.source_dirs,
         "generated": tag.generated,
         "testsMode": tag.tests_mode or "split",
+        # The packages it may define, as its manifest gives them: what a platform translates ahead for it.
+        "packagePattern": manifest.get("packagePattern", ""),
     })
 
 def _impl(mctx):

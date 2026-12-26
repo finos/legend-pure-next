@@ -115,6 +115,21 @@ function platform::pure::compiler::helper::parametersBinding::isEnclosingOwners(
     $fcpb.enclosingOwner->isNotEmpty() && $owner->isNotEmpty() && ownersMatch($owner->toOne(), $fcpb.enclosingOwner->toOne().owner)
 }
 
+// What a type parameter is bound to, where it lives: one of the function/class enclosing the call in the enclosing
+// owner, never taken for the callee's own of the same name (a caller's T inside the type the callee's T is bound to
+// is not that T again) — mirrors Java ParametersBinding.typeBindingsOf.
+function platform::pure::compiler::helper::parametersBinding::typeBindingsOf(pb:ParametersBinding[1], typeParam:TypeParameter[1]):List<GenericType>[0..1]
+{
+    $pb->match([
+        fcpb : FunctionCallParametersBinding[1] |
+            if($fcpb->isEnclosingOwners($typeParam.owner),
+                | $fcpb.enclosingOwner->toOne().typeBindings->get($typeParam.name),
+                | $fcpb.typeBindings->get($typeParam.name)
+            ),
+        other : ParametersBinding[1] | $other.typeBindings->get($typeParam.name)
+    ])
+}
+
 function platform::pure::compiler::helper::parametersBinding::putMapList<K,V>(map:Map<K,List<V>>[1], key:K[1], value:V[1]):Map<K,List<V>>[1]
 {
     let currentList = $map->get($key);

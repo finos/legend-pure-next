@@ -25,7 +25,7 @@ import platform::pure::ui::progress::*;
 // Pure-native test runner.
 //
 // Exposed to the CLI as:
-//   pure-bootstrap execute \
+//   pure-interpreted execute \
 //       --pdb shared/core.pdb \
 //       --pdb shared/compiler.pdb \
 //       --function "platform::pure::compiler::test::runCompiledGraphTests" \

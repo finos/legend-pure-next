@@ -1,0 +1,12 @@
+###Error
+No matching function 'eval' found for argument types (Function<{String[1]->String[1]}>[1], String[2]) (at valueSpecification/collection/collectionFunctions_E_calledWithMoreThanAllAccept:7c11-7c39)
+
+###Pure
+function test::tst(a: Function<{String[1]->String[1]}>[1], b: Function<{String[*]->String[1]}>[1]): String[1]
+{
+  [$a, $b]->at(0)->eval(['one', 'two'])
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2

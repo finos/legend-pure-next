@@ -1,0 +1,66 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Qualified properties of one name in a class: told apart by their parameters, the call running the one the
+// arguments choose, and an override the one of the instance's class.
+
+import platform::pure::test::pct::*;
+import platform::pure::functions::lang::tests::qualifiedProperty::*;
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::qualifiedProperty::QP_Shelf
+{
+    labels: String[*];
+    get(label: String[1]) {'by label ' + $label}: String[1];
+    get(index: Integer[1]) {'by index ' + $index->toString()}: String[1];
+    describe(value: String[1]) {'shelf text ' + $value}: String[1];
+    describe(value: Integer[1]) {'shelf number ' + $value->toString()}: String[1];
+    lookup(key: Any[1]) {'any'}: String[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::qualifiedProperty::QP_LabelledShelf extends QP_Shelf
+{
+    describe(value: String[1]) {'labelled text ' + $value}: String[1];
+    lookup(key: String[1]) {'text ' + $key}: String[1];
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testChosenByArgumentType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('by label a', $f->eval(|^QP_Shelf().get('a')));
+    assertEquals('by index 2', $f->eval(|^QP_Shelf().get(2)));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testMostSpecificChosenAcrossAHierarchy<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('text a', $f->eval(|^QP_LabelledShelf().lookup('a')));
+    assertEquals('any', $f->eval(|^QP_LabelledShelf().lookup(1)));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testAnOverrideRunsForItsOwnParametersOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    // typed as the superclass: the instance's class decides, for the one it overrides and no other
+    assertEquals('labelled text a', $f->eval(|^QP_LabelledShelf()->cast(@QP_Shelf).describe('a')));
+    assertEquals('shelf number 3', $f->eval(|^QP_LabelledShelf()->cast(@QP_Shelf).describe(3)));
+    assertEquals('shelf text a', $f->eval(|^QP_Shelf().describe('a')));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testEachHasItsOwnId<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['get_Integer_1_', 'get_String_1_'], $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.name == 'get').id->sort()));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testEvaluatedByReflection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('by index 4', $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.id == 'get_Integer_1_')->toOne()->evaluate([^List<Any>(values=^QP_Shelf()), ^List<Any>(values=4)])));
+    assertEquals('by label b', $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.id == 'get_String_1_')->toOne()->evaluate([^List<Any>(values=^QP_Shelf()), ^List<Any>(values='b')])));
+}

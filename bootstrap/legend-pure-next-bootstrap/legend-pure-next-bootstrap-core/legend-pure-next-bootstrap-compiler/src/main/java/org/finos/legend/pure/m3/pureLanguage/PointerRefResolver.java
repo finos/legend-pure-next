@@ -60,8 +60,9 @@ public final class PointerRefResolver
                 platform.pure.metamodel.PackageableElement owner = resolver.getElement(ref.path(0));
                 if (owner instanceof platform.pure.metamodel.PropertyOwner po && ref.pathLength() > 1)
                 {
-                    String qpName = ref.path(1);
-                    yield po._qualifiedProperties().detect(p -> qpName.equals(p._name()));
+                    // its id: a class may hold several qualified properties of one name
+                    String qpId = ref.path(1);
+                    yield po._qualifiedProperties().detect(p -> qpId.equals(p._id()));
                 }
                 yield null;
             }

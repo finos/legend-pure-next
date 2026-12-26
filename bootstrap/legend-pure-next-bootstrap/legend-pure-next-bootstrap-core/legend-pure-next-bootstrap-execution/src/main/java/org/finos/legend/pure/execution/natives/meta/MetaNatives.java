@@ -234,7 +234,7 @@ public class MetaNatives
             // compiler-pure's functionTypeCompiler leave classifier as a fresh inline
             // UDGT, while Java direct's `new FunctionTypeImpl(model)` ctor anchors at
             // the canonical UDPGT. Aligning the platform-level new() native here keeps
-            // compile-via-pure output byte-equivalent to Java direct + Truffle.
+            // pure-interpreted compile output byte-equivalent to Java direct + Truffle.
             platform.pure.metamodel.type.generics.GenericType anchoredGt = preferCanonicalAnchor(gt, resolver);
             if (instance instanceof Any any)
             {

@@ -95,6 +95,7 @@ genrule(
     outs = ["generated-specification/m3.pure"],
     cmd = "$(location :RdfPureGenerator) $(location //pure/specification:m3.ttl) $@ > /dev/null",
     tools = [":RdfPureGenerator"],
+    visibility = ["//visibility:public"],
 )
 
 # The schema, and the field-ID registry it was generated with: the tracked registry is an input, never written.

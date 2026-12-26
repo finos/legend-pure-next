@@ -518,6 +518,12 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionReturning
    assert($printed->contains('meta::pure::bridge::m3::adapt(a::Person)->cast(@meta::pure::metamodel::type::Class<Any>)'), | $printed);
 }
 
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionEndingWithALetHasTheValueItBindsAdapted(): Boolean[1]
+{
+   let printed = placed('function a::kind(): meta::pure::metamodel::type::Class<Any>[1]\n{\n  let k = a::Person;\n}\n');
+   assert($printed->contains('let k = meta::pure::bridge::m3::adapt(') && $printed->contains(')->cast(@meta::pure::metamodel::type::Class<Any>)') && !$printed->contains('adapt(let'), | $printed);
+}
+
 function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionTypeIsNotALegacyFunctionClassHoweverItIsNamed(): Boolean[1]
 {
    let f = platform::pure::functions::meta::parse('test', 'function a::f(g: meta::pure::metamodel::function::Function<{String[1]->String[1]}>[1], h: Function<Any>[1], l: meta::pure::metamodel::function::LambdaFunction<Any>[*], s: String[1]): Any[*]\n{\n  []\n}\n')

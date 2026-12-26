@@ -19,6 +19,7 @@ load("@aspect_rules_js//js:defs.bzl", "js_binary")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@npm//platforms/javascript/node:esbuild/package_json.bzl", esbuild = "bin")
+load("//tools/bazel:modules_ahead.bzl", "modules_ahead")
 load("//tools/bazel:pure.bzl", "pure_generate")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
@@ -96,6 +97,22 @@ _TRANSLATED = {
     "extensions/pure/tds/tests.js": ("platform::extensions::pure::tds::tests", _ALL),
 }
 
+# Every other module of pure/modules and the legacy layer, from its manifest: translated ahead as the platform's own
+# are, so that none is found untranslated when its PDB is loaded ('no translated function'). A module is in
+# 'generated/modules/<its name>.js' and '<its name>-tests.js', which the runtime loads with the PDB of that name
+# (load-runtime.js). Not one the platform translates above, nor one it cannot run (the Java language model and
+# its translator: no Java compiler).
+_MODULES_AHEAD = modules_ahead(
+    own = ["javascript", "translation-shared", "javascript-translation", "relation"],
+    without = ["java"],
+)
+
+_TRANSLATED_MODULES = dict([
+    ("modules/%s%s.js" % (module, suffix), (ahead["package"], function))
+    for module, ahead in _MODULES_AHEAD.items()
+    for suffix, function in [("", _CODE), ("-tests", _TESTS)]
+])
+
 # The relation extension is translated from its own PDBs, which _EMIT_PDBS leaves out (its translation was
 # then empty: 'no translated function' for every relation test).
 _RELATION_PDBS = [
@@ -106,7 +123,7 @@ _RELATION_PDBS = [
 # The layout handed to every translation that imports: each file with the package tree and the half of it it holds.
 _HALVES = {_CODE: "code", _TESTS: "tests", _ALL: "all"}
 
-_LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (package, function) in _TRANSLATED.items()])
+_LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (package, function) in (_TRANSLATED | _TRANSLATED_MODULES).items()])
 
 [pure_generate(
     name = "translate_" + out.removesuffix(".js").replace("/", "_"),
@@ -115,6 +132,14 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
     pdbs = _EMIT_PDBS + (_RELATION_PDBS if out.startswith("extensions/functions/relation/") else []),
 ) for out, (package, function) in _TRANSLATED.items()]
+
+[pure_generate(
+    name = "translate_" + out.removesuffix(".js").replace("/", "_"),
+    out = "generated/" + out,
+    args = [out, _LAYOUT],
+    function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
+    pdbs = _EMIT_PDBS + [pdb for pdb in _MODULES_AHEAD[out.removeprefix("modules/").removesuffix(".js").removesuffix("-tests")]["pdbs"] if pdb not in _EMIT_PDBS],
+) for out in _TRANSLATED_MODULES.keys()]
 
 # The languages the platform knows, from the specification and extension manifests:
 # bin/generate-languages.mjs over a tree holding only what it reads, the manifests and the schemas they name.
@@ -195,7 +220,7 @@ genrule(
 # translator, at their repository-relative paths; tools copy them to the output tree, where they meet.
 filegroup(
     name = "generated",
-    srcs = [":languages", ":parsers"] + [":translate_" + out.removesuffix(".js").replace("/", "_") for out in _TRANSLATED.keys()],
+    srcs = [":languages", ":parsers"] + [":translate_" + out.removesuffix(".js").replace("/", "_") for out in (_TRANSLATED | _TRANSLATED_MODULES).keys()],
 )
 
 _RUNTIME_SOURCES = glob(["src/**"]) + [

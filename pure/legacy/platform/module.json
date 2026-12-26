@@ -1,0 +1,10 @@
+{
+  "name": "legacy_platform",
+  "packagePattern": "(meta)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "platform", "runner": "tests", "target": "meta"},
+    {"suite": "platform-pct", "runner": "pct", "target": "meta"}
+  ]
+}

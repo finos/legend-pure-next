@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-The TDS header is not a column specification: extraneous input ':' expecting {']', ','} (at tds/tds_E_badHeader:21c5-21c9)
+The TDS header is not a column specification: extraneous input ':' (at tds/tds_E_badHeader:21c5-21c9)
 
 ###Pure
 function test::tds::badHeader(): Any[*]

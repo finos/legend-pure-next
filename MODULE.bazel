@@ -169,12 +169,14 @@ pure_suites.module(
     data = ["//pure/specification:specification_files"],
     manifest = "//pure/specification:pdb/pdb-pure/module.json",
     compile_srcs = ["//pure/specification:pdb_sources"],
+    report_dir = "spec",
 )
 pure_suites.module(
     data = ["//pure/specification:specification_files"],
     manifest = "//pure/specification:pdb/pdb-writer/module.json",
     compile_srcs = ["//pure/specification:pdb_writer_sources"],
     generated = {"//pure/specification:pdb/generated/generatedWriter.pure": "generated/writer.pure"},
+    report_dir = "spec",
 )
 pure_suites.module(
     data = ["//pure/specification:specification_files"],
@@ -257,6 +259,12 @@ pure_suites.module(
 )
 pure_suites.module(
     manifest = "//pure/legacy/loader:module.json",
+    report_dir = "spec/legacy",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/platform:module.json",
+    generated = {"//pure/legacy/platform:sources.zip": "code/"},
+    source_dirs = ["code"],
     report_dir = "spec/legacy",
 )
 use_repo(pure_suites, "pure_suites")
