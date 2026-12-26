@@ -858,6 +858,15 @@ function __eq(a, b) {
   seenB.add(b);
   try {
     const cgtA = a.classifierGenericType, cgtB = b.classifierGenericType;
+    // Two values of an enumeration are one value when they have one name and one enumeration: a copy of a value
+    // (out of a resolved graph, out of an archive) is that value. Each is classified by its own generic type,
+    // so it is the enumerations those name that are compared; a value that names none is told by its name.
+    const enumA = __isEnumValue(a, cgtA), enumB = __isEnumValue(b, cgtB);
+    if (enumA || enumB) {
+      if (!enumA || !enumB || a.name !== b.name) return false;
+      const ofA = cgtA && cgtA.type, ofB = cgtB && cgtB.type;
+      return ofA == null || ofB == null || __eq(ofA, ofB);
+    }
     const eqKeysA = cgtA && cgtA.__equalityKeys, eqKeysB = cgtB && cgtB.__equalityKeys;
     const eqKeys = Array.isArray(eqKeysA) ? eqKeysA : Array.isArray(eqKeysB) ? eqKeysB : void 0;
     if (eqKeys !== void 0) {
@@ -873,9 +882,7 @@ function __eq(a, b) {
     // An instance of a metamodel class is classified by the shared generic type of its class, which carries no
     // keys: no metamodel class declares an <<equality.Key>>, and an instance of a class with none equals itself
     // only. `a` and `b` are two instances here. (The compiler asks whether a type it rebuilt is the one it had.)
-    // A value of an enumeration is not such an instance: two copies of it are one value, compared below by what
-    // they hold (its name, its enumeration).
-    if ((__isClassGenericType(cgtA) || __isClassGenericType(cgtB)) && !__isEnumValue(a) && !__isEnumValue(b)) return false;
+    if (__isClassGenericType(cgtA) || __isClassGenericType(cgtB)) return false;
     // What a value is classified as is compared as what it SAYS it is (its own slot, or what its class says:
     // translateClassDecl), not as a key it may or may not own.
     if (!__eq(cgtA, cgtB)) return false;
@@ -892,9 +899,18 @@ function __eq(a, b) {
   }
 }
 const __EQ_IN_PROGRESS = new WeakMap();
-function __isEnumValue(o) {
+// Whether `o`, classified by `cgt`, is a value of an enumeration: an instance of Enum, or classified by an
+// enumeration (whose global is the object of its values, where a class has a constructor: __newByType).
+function __isEnumValue(o, cgt) {
   const Enum = globalThis["platform$pure$metamodel$type$Enum"];
-  return typeof Enum === "function" && o instanceof Enum;
+  if (typeof Enum === "function" && o instanceof Enum) return true;
+  const t = cgt && cgt.type;
+  if (t == null) return false;
+  const path = typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : void 0;
+  const global = typeof path === "string" ? globalThis[path.split("::").join("$")] : void 0;
+  if (global != null && typeof global === "object") return true;
+  const ofType = t.classifierGenericType && t.classifierGenericType.type;
+  return ofType != null && (ofType.__purePath ?? ofType.path) === "platform::pure::metamodel::type::Enumeration";
 }
 // Whether `cgt` is the generic type every instance of a metamodel class shares (`GenericType_<class>`).
 function __isClassGenericType(cgt) {
