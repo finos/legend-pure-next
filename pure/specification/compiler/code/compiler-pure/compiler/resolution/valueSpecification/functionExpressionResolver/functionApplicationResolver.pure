@@ -229,7 +229,11 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                     && isConcreteInContext($fe.genericType, $fe.multiplicity, $context),
             a  : Any[1]                | false
         ]);
-        let nextCtx = if($isSurfaceResolved, | $pvRes.context, | $acc.context);
+        // An argument that is no function expression (an element given as a value) is resolved here once and for
+        // all: no candidate resolves it again, so the references it recorded are kept with it.
+        let nextCtx = if([pair(| $isSurfaceResolved, | $pvRes.context),
+                          pair(| !$resolvedValue->instanceOf(FunctionExpression), | $acc.context->keepingReferencesOf($pvRes.context))],
+                         | $acc.context);
         ^$acc(values = $acc.values->concatenate($resolvedValue), context = $nextCtx);
     }, ^CompilerListResult<ValueSpecification>(context = $context, values = []->cast(@ValueSpecification)));
     let preResolvedParams = $preResolvedAcc.values;

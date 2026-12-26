@@ -489,13 +489,47 @@ Big.RM = 2;
 function __isDec(x) {
   return x instanceof Big;
 }
+// A Decimal has a scale, the count of its digits after the point: `3.10d` has two, and prints them. A Big keeps
+// its digits with no trailing zero, so the scale sits beside it (`sc`), set where a Decimal is made: read from a
+// text (the digits written), or computed (the rule of the operation). A Big with none has the scale of its digits.
+function __digitsScale(b) {
+  return Math.max(0, b.c.length - b.e - 1);
+}
+function __scaleOf(b) {
+  return b.sc !== void 0 ? b.sc : __digitsScale(b);
+}
+// `b` is a Big just made, which nothing else holds: no Decimal a program can see is changed.
+function __scaled(b, scale) {
+  b.sc = Math.max(scale, __digitsScale(b));
+  return b;
+}
+const __bigToString = Big.prototype.toString;
+Big.prototype.toJSON = Big.prototype.toString = function() {
+  return this.sc !== void 0 && this.sc > __digitsScale(this) ? this.toFixed(this.sc) : __bigToString.call(this);
+};
 function __dec(x) {
   if (x instanceof Big) return x;
   if (typeof x === "bigint") return new Big(x.toString());
+  if (typeof x === "string") return __parseDec(x);
   return new Big(x);
 }
 function __parseDec(x) {
-  return new Big(String(x).trim().replace(/[dD]$/, "").replace(/^\+/, ""));
+  const text = String(x).trim().replace(/[dD]$/, "").replace(/^\+/, "");
+  const fraction = /^[^eE]*\.(\d*)$/.exec(text);
+  return __scaled(new Big(text), fraction ? fraction[1].length : 0);
+}
+// The scale of a sum or a difference is the larger of its operands; of a product, their sum.
+function __decPlus(a, b) {
+  const A = __dec(a), B = __dec(b);
+  return __scaled(A.plus(B), Math.max(__scaleOf(A), __scaleOf(B)));
+}
+function __decMinus(a, b) {
+  const A = __dec(a), B = __dec(b);
+  return __scaled(A.minus(B), Math.max(__scaleOf(A), __scaleOf(B)));
+}
+function __decTimes(a, b) {
+  const A = __dec(a), B = __dec(b);
+  return __scaled(A.times(B), __scaleOf(A) + __scaleOf(B));
 }
 function __assert(c, m) {
   if (!c) {
@@ -681,16 +715,19 @@ function __bi(x) {
   return typeof x === "bigint" ? x : BigInt(Math.trunc(Number(x)));
 }
 function __add(a, b) {
-  if (a instanceof Big || b instanceof Big) return __dec(a).plus(__dec(b));
+  if (a instanceof Big || b instanceof Big) return __decPlus(a, b);
   if (typeof a === "bigint" && typeof b === "bigint") return a + b;
   if (typeof a === "string" || typeof b === "string") return a + b;
   return __num(a) + __num(b);
 }
 function __sub(a, b) {
-  return a instanceof Big || b instanceof Big ? __dec(a).minus(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a - b : __num(a) - __num(b);
+  return a instanceof Big || b instanceof Big ? __decMinus(a, b) : typeof a === "bigint" && typeof b === "bigint" ? a - b : __num(a) - __num(b);
+}
+function __neg(a) {
+  return a instanceof Big ? __scaled(a.neg(), __scaleOf(a)) : -a;
 }
 function __mul(a, b) {
-  return a instanceof Big || b instanceof Big ? __dec(a).times(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a * b : __num(a) * __num(b);
+  return a instanceof Big || b instanceof Big ? __decTimes(a, b) : typeof a === "bigint" && typeof b === "bigint" ? a * b : __num(a) * __num(b);
 }
 function __rem(a, b) {
   return a instanceof Big || b instanceof Big ? __dec(a).mod(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a % b : __num(a) % __num(b);
@@ -708,10 +745,10 @@ function __div(a, b) {
   return __num(a) / __num(b);
 }
 function __divScale(a, b, scale) {
-  return __dec(a).div(__dec(b)).round(Number(scale));
+  return __scaled(__dec(a).div(__dec(b)).round(Number(scale)), Number(scale));
 }
 function __abs(x) {
-  return x instanceof Big ? x.abs() : typeof x === "bigint" ? x < 0n ? -x : x : Math.abs(x);
+  return x instanceof Big ? __scaled(x.abs(), __scaleOf(x)) : typeof x === "bigint" ? x < 0n ? -x : x : Math.abs(x);
 }
 function __sign(x) {
   return x > 0 ? 1n : x < 0 ? -1n : 0n;
@@ -726,7 +763,7 @@ function __round1(x) {
   return typeof x === "bigint" ? x : BigInt(__dec(x).round(0).toString());
 }
 function __round2(x, scale) {
-  return x instanceof Big ? x.round(Number(scale)) : Number(__dec(x).round(Number(scale)).toString());
+  return x instanceof Big ? __scaled(x.round(Number(scale)), Number(scale)) : Number(__dec(x).round(Number(scale)).toString());
 }
 function __floorI(x) {
   return typeof x === "bigint" ? x : BigInt(Math.floor(__num(x)));
@@ -833,6 +870,12 @@ function __eq(a, b) {
       }
       return true;
     }
+    // An instance of a metamodel class is classified by the shared generic type of its class, which carries no
+    // keys: no metamodel class declares an <<equality.Key>>, and an instance of a class with none equals itself
+    // only. `a` and `b` are two instances here. (The compiler asks whether a type it rebuilt is the one it had.)
+    // A value of an enumeration is not such an instance: two copies of it are one value, compared below by what
+    // they hold (its name, its enumeration).
+    if ((__isClassGenericType(cgtA) || __isClassGenericType(cgtB)) && !__isEnumValue(a) && !__isEnumValue(b)) return false;
     // What a value is classified as is compared as what it SAYS it is (its own slot, or what its class says:
     // translateClassDecl), not as a key it may or may not own.
     if (!__eq(cgtA, cgtB)) return false;
@@ -849,6 +892,14 @@ function __eq(a, b) {
   }
 }
 const __EQ_IN_PROGRESS = new WeakMap();
+function __isEnumValue(o) {
+  const Enum = globalThis["platform$pure$metamodel$type$Enum"];
+  return typeof Enum === "function" && o instanceof Enum;
+}
+// Whether `cgt` is the generic type every instance of a metamodel class shares (`GenericType_<class>`).
+function __isClassGenericType(cgt) {
+  return cgt != null && typeof cgt.__purePath === "string" && cgt.__purePath.startsWith("platform::pure::metamodel::type::generics::optimization::GenericType_");
+}
 function __formatDatePattern(d, pattern) {
   if (!(d instanceof Date)) return __toString(d);
   let offMin = 0, pat = pattern;
@@ -2883,6 +2934,8 @@ function __unescapePureString(s) {
 // Normalize a Pure date literal (mirrors StringNatives.normalizePureDate):
 // zero-pad components; for DateTimes with a timezone offset, convert to UTC.
 function __zeroPadDate(datePart) {
+  // A year before 0 keeps its sign: it is no separator.
+  if (datePart.startsWith("-")) return "-" + __zeroPadDate(datePart.slice(1));
   const p = datePart.split("-");
   const pad = (x) => x.length < 2 ? "0" + x : x;
   if (p.length >= 3) return p[0] + "-" + pad(p[1]) + "-" + pad(p[2]);
@@ -2893,6 +2946,7 @@ function __normalizePureDate(dateStr) {
   if (dateStr == null) return dateStr;
   const tIdx = dateStr.indexOf("T");
   if (tIdx < 0) return __zeroPadDate(dateStr);
+  if (dateStr.startsWith("-")) return "-" + __normalizePureDate(dateStr.slice(1));
   try {
     const datePart = dateStr.slice(0, tIdx);
     const timeAndTz = dateStr.slice(tIdx + 1);

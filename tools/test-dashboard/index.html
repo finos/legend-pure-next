@@ -638,7 +638,8 @@ const SPECS = [
 // Each gets its own grid (rows: [group, label, note, kind]); a module's rows sit with the modules.
 const SUITE_LABEL = { grammar: ["grammar", "grammar corpus"], compiler: ["compiler", "compiled graph fixtures"], pdb: ["PDB", "archives against the goldens"],
   "read-back": ["read back", "archives read back and compiled against"], printer: ["compiled printer", "compiler corpus"],
-  unit: ["tests", "<<test.Test>> suite"], pct: ["PCT", "<<PCT.test>>"], loader: ["loader", "<<test.Test>> suite"] };
+  unit: ["tests", "<<test.Test>> suite"], pct: ["PCT", "<<PCT.test>>"], loader: ["loader", "<<test.Test>> suite"],
+  platform: ["platform tests", "legend-pure <<test.Test>>, through the bridge"], "platform-pct": ["platform PCT", "legend-pure <<PCT.test>>, through the bridge"] };
 const OWNERS = {
   extensions: { diagram: "Diagram", tds: "TDS" },
   legacy: { legacy: "Legacy bridge" },

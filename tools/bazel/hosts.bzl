@@ -299,11 +299,22 @@ PENDING = {
     ("java", "platform", "legacy", "unit"): "5 of 35 bridge tests fail on the Java platform: 'No coder for Pure function: platform::pure::functions::lang::keyExpr' (newWithValues, 2), a lambda and a FastList cast to a metamodel class, and one Java compilation",
     ("javascript", "cli", "legacy", "unit"): "4 of 35 bridge tests fail on the JavaScript platform: 'match: no arm matched value' for one, and three assertions with no message",
     ("javascript", "cli", "legacy_loader", "loader"): "31 of 57 loader tests fail on the JavaScript platform, as on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
+    # The legacy platform: legend-pure's own tests, on next through the bridge. What passes is how far the bridge goes.
+    ("truffle", "jit", "legacy_platform", "platform"): "197 of 441 legacy platform tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::meta::deactivate', subTypeOf, genericTypeClass, generalizations, pathToElement, reactivate, collection::first), casts between a legacy metamodel class and next's ('GenericType cannot be cast to GenericType'), and error messages that differ",
+    ("truffle", "native", "legacy_platform", "platform"): "197 of 441 legacy platform tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::meta::deactivate', subTypeOf, genericTypeClass, generalizations, pathToElement, reactivate, collection::first), casts between a legacy metamodel class and next's ('GenericType cannot be cast to GenericType'), and error messages that differ",
+    ("truffle", "jit", "legacy_platform", "platform-pct"): "58 of 485 legacy platform PCT tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::date::date', hour, minute, second) and error messages that differ ('Cannot divide 5 by zero')",
+    ("truffle", "native", "legacy_platform", "platform-pct"): "58 of 485 legacy platform PCT tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::date::date', hour, minute, second) and error messages that differ ('Cannot divide 5 by zero')",
+    ("java", "platform", "legacy_platform", "platform"): "205 of 441 legacy platform tests fail on the Java platform: as on Truffle (functions with no bridge yet, casts between a legacy metamodel class and next's), and 8 more",
+    ("java", "platform", "legacy_platform", "platform-pct"): "58 of 485 legacy platform PCT tests fail on the Java platform, as on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::date::date', hour, minute, second) and error messages that differ ('Cannot divide 5 by zero', actual '/ by zero')",
+    ("javascript", "cli", "legacy_platform", "platform"): "0 of 441 legacy platform tests pass on the JavaScript platform: none runs (the suite ends in 60 ms), not looked into yet",
+    ("javascript", "cli", "legacy_platform", "platform-pct"): "0 of 485 legacy platform PCT tests pass on the JavaScript platform: none runs (the suite ends in 60 ms), not looked into yet",
+    ("javascript", "translated", "legacy_platform", "platform-pct"): "0 of 485 legacy platform PCT tests pass through the JavaScript translator: none runs (the suite ends in 60 ms), not looked into yet",
 }
 
 # The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'). A manual suite has
 # none: tools/bazel/check-job-coverage.sh checks every other test has one.
 _MODULES_DIR = "pure/modules/"
+_LEGACY_DIR = "pure/legacy"
 
 def job_of(host, variant, owner, suite):
     """The CI job that runs a suite of 'owner' on a variant of 'host': 'modules-<platform>/<module>' for a module under
@@ -319,8 +330,8 @@ def job_of(host, variant, owner, suite):
 SELF_HOST_PART = "self-host"
 
 # The parts of the specification, the same on every platform (the matrix of each specification-<platform> job, and
-# the rows of the dashboard): {suite: part}. What is built on the specification (an extension, the legacy layer) is
-# one part.
+# the rows of the dashboard): {suite: part}. What is built on the specification is a part of its own: the extensions
+# one, the legacy layer (pure/legacy: the bridge, its loader, the legacy platform) another.
 _PARTS = {
     "grammar": "grammar",
     "compiler": "compiler",
@@ -335,6 +346,8 @@ _PARTS = {
 }
 
 def _part(owner, suite):
+    if MODULES[owner]["dir"].startswith(_LEGACY_DIR):
+        return "legacy"
     if not MODULES[owner]["dir"].startswith("pure/specification"):
         return "extensions"
     if suite not in _PARTS:

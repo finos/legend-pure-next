@@ -112,3 +112,11 @@ function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfNu
     assertEquals(88, $f->eval(|platform::pure::functions::math::tests::plus::plusNumbers(55, 33)));
     assertEquals(3.5, $f->eval(|platform::pure::functions::math::tests::plus::plusNumbers(2.5, 1.0)));
 }
+
+// The scale of a sum is the larger scale of its operands; an Integer operand has none.
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('3.30', $f->eval(|(1.10d + 2.2d)->toString()));
+    assertEquals('3.0', $f->eval(|(1.5d + 1.5d)->toString()));
+    assertEquals('2.50', $f->eval(|(1.50d + 1)->toString()));
+}

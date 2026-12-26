@@ -48,6 +48,15 @@ public abstract class ParametersBinding
     protected final MutableMap<String, MutableList<GenericType>> typeBindings = MapAdapter.adapt(new LinkedHashMap<>());
     protected final MutableMap<String, MutableList<Multiplicity>> multiplicityBindings = MapAdapter.adapt(new LinkedHashMap<>());
 
+    /**
+     * What a type parameter is bound to, where it lives: here, by its name. A call routes one of the
+     * function/class enclosing it to the enclosing owner ({@link FunctionCallParametersBinding}).
+     */
+    public MutableList<GenericType> typeBindingsOf(TypeParameter typeParam)
+    {
+        return this.typeBindings.get(typeParam._name());
+    }
+
     public MutableMap<String, MutableList<GenericType>> typeBindings()
     {
         return this.typeBindings;

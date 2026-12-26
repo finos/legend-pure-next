@@ -220,9 +220,13 @@ public final class Compilation
         return sign * (hours * 60 + minutes);
     }
 
-    /** `2015-3-4` is `2015-03-04`; a year or year-month date keeps its shape. */
+    /** `2015-3-4` is `2015-03-04`; a year or year-month date keeps its shape, and a year before 0 its sign. */
     private static String zeroPadDate(String datePart)
     {
+        if (datePart.startsWith("-"))
+        {
+            return "-" + zeroPadDate(datePart.substring(1));
+        }
         String[] parts = datePart.split("-");
         if (parts.length >= 3)
         {

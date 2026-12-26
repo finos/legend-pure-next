@@ -96,6 +96,8 @@ target_genrule(
     """ % (_JAVA_DATA, _JAVA_DATA, _JAVA),
     exec_tools = ["@bazel_tools//tools/zip:zipper"],
     tools = [_JAVA],
+    # Each chain that compiles the module again (its 'recompile', below its own test package) reads the sources.
+    visibility = ["//visibility:public"],
 )
 
 pure_module(

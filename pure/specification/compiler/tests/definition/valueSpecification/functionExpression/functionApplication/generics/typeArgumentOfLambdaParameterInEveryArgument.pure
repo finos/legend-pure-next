@@ -1,0 +1,78 @@
+###Pure
+import test::*;
+
+Class test::Wrapper<W>
+{
+}
+
+function test::unwrap(x: Any[1]): Any[1]
+{
+  $x
+}
+
+function test::two<T,U>(key: Function<{T[1]->U[1]}>[0..1], comp: Function<{U[1],U[1]->Integer[1]}>[0..1]): Any[*]
+{
+  []
+}
+
+function test::adapt<T,U>(key: Wrapper<{T[1]->U[1]}>[0..1], comp: Wrapper<{U[1],U[1]->Integer[1]}>[0..1]): Any[*]
+{
+  two($key->map(x|unwrap($x))->cast(@Function<{T[1]->U[1]}>), $comp->map(x|unwrap($x))->cast(@Function<{U[1],U[1]->Integer[1]}>))
+}
+
+###CompiledGraph
+class test::Wrapper extends Any  ~Class<test::Wrapper<W~test::Wrapper>>  @4:1-6:1
+
+function test::unwrap_Any_1__Any_1_(x:@Any@[1]):@Any@[1]  ~UserDefinedFunction<{@Any@[1]->@Any@[1]}>
+  resultUpdatableInPlaceIf x
+  Variable x :#Any##[1]#  ~@VariableExpression@  @10:3-10:4
+
+function test::two_Function_$0_1$__Function_$0_1$__Any_MANY_(key:Function<{T~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1]->U~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1]}>[0..1], comp:Function<{U~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1], U~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1]->@Integer@[1]}>[0..1]):@Any@[*]  ~UserDefinedFunction<{Function<{T~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1]->U~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1]}>[0..1], Function<{U~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1], U~test::two_Function_$0_1$__Function_$0_1$__Any_MANY_[1]->@Integer@[1]}>[0..1]->@Any@[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  callsLambdaAtMostOnce key, comp
+  Collection :#Nil#[0]  ~@Collection@  @15:3-15:4
+
+function test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_(key:test::Wrapper<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>[0..1], comp:test::Wrapper<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>[0..1]):@Any@[*]  ~UserDefinedFunction<{test::Wrapper<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>[0..1], test::Wrapper<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>[0..1]->@Any@[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  resultMayHoldElementsOf key, comp
+  FunctionInvocation test::two_Function_$0_1$__Function_$0_1$__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @20:3-20:129
+    typeParam T -> T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_
+    typeParam U -> U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Function<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>##[0..1]#  ~@ArrowInvocation@  @20:11-20:60
+      typeParam T -> Function<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>
+      mulParam m -> #[0..1]#
+      ArrowInvocation map_T_$0_1$__Function_1__V_$0_1$_ :#Any##[0..1]#  ~@ArrowInvocation@  @20:11-20:60
+        typeParam T -> #test::Wrapper<#{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_#[1]#->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_#[1]#}#>#
+        typeParam V -> #Any#
+        Variable key :#test::Wrapper<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>##[0..1]#  ~@VariableExpression@  @20:7-20:10  updatableInPlaceIf key
+        Lambda(x:#test::Wrapper<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>##[1]#) :#LambdaFunction<#{#test::Wrapper<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>##[1]#->#Any##[1]#}#>#[1]  ~@AtomicValue@  @20:17-20:28
+          resultUpdatableInPlaceIf x
+          FunctionInvocation test::unwrap_Any_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @20:19-20:28
+            Variable x :#test::Wrapper<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>##[1]#  ~@VariableExpression@  @20:26-20:27  updatableInPlaceIf x
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Function<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Function<{T~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]}>|?>  @20:37-20:59
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Function<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>##[0..1]#  ~@ArrowInvocation@  @20:68-20:128
+      typeParam T -> Function<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>
+      mulParam m -> #[0..1]#
+      ArrowInvocation map_T_$0_1$__Function_1__V_$0_1$_ :#Any##[0..1]#  ~@ArrowInvocation@  @20:68-20:128
+        typeParam T -> #test::Wrapper<#{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_#[1]#, U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_#[1]#->#Integer##[1]#}#>#
+        typeParam V -> #Any#
+        Variable comp :#test::Wrapper<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>##[0..1]#  ~@VariableExpression@  @20:63-20:67  updatableInPlaceIf comp
+        Lambda(x:#test::Wrapper<#{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}#>##[1]#) :#LambdaFunction<#{#test::Wrapper<#{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}#>##[1]#->#Any##[1]#}#>#[1]  ~@AtomicValue@  @20:74-20:85
+          resultUpdatableInPlaceIf x
+          FunctionInvocation test::unwrap_Any_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @20:76-20:85
+            Variable x :#test::Wrapper<#{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}#>##[1]#  ~@VariableExpression@  @20:83-20:84  updatableInPlaceIf x
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Function<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Function<{U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1], U~test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_[1]->@Integer@[1]}>|?>  @20:94-20:127
+
+###ReverseIndex
+platform::pure::functions::collection::map_T_$0_1$__Function_1__V_$0_1$_:
+  test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_
+platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
+  test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_
+test::Wrapper:
+  test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_
+test::two_Function_$0_1$__Function_$0_1$__Any_MANY_:
+  test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_
+test::unwrap_Any_1__Any_1_:
+  test::adapt_Wrapper_$0_1$__Wrapper_$0_1$__Any_MANY_

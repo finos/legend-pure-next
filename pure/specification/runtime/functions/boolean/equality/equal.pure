@@ -334,6 +334,25 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     ));
 }
 
+// A metamodel class declares no <<equality.Key>> either: two generic types of one content are two generic types.
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualMetamodelInstancesNotEqual<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertFalse($f->eval(|
+        let a = ^platform::pure::metamodel::type::generics::InferredGenericType(type = String);
+        let b = ^platform::pure::metamodel::type::generics::InferredGenericType(type = String);
+        $a == $b;
+    ));
+    assert($f->eval(|
+        let a = ^platform::pure::metamodel::type::generics::InferredGenericType(type = String);
+        $a == $a;
+    ));
+    assertFalse($f->eval(|
+        let a = ^platform::pure::metamodel::type::generics::InferredGenericType(type = String);
+        let b = ^platform::pure::metamodel::type::generics::InferredGenericType(type = String);
+        [$a] == [$b];
+    ));
+}
+
 function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualPrimitiveExtension<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|equal(1, 1->cast(@ExtendedInteger))));

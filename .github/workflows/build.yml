@@ -18,10 +18,10 @@
 #   guard
 #   └── bootstrap                       the bootstrap, its PDBs, the field-ID registry checks
 #       ├── specification-bootstrap     the specification on the bootstrap interpreter (tagged manual), in parts:
-#       │                               [grammar | compiler | functions | pdb | printers | extensions]
+#       │                               [grammar | compiler | functions | pdb | printers | legacy]
 #       └── truffle                     Truffle: its build
 #           ├── truffle-junit               its JUnit tests, the usage example, the gallery of its translator
-#           │   └── specification-truffle       the specification on Truffle, in the same parts
+#           │   └── specification-truffle       the specification on Truffle, in the same parts, and: extensions | self-host
 #           │       └── modules-truffle         the suites of pure/modules on Truffle, one job per module
 #           ├── truffle-native              the native image: its build
 #           │   └── specification-truffle-native   the specification on the native image, in the same parts
@@ -152,13 +152,13 @@ jobs:
     name: "${{ matrix.part }} on Bootstrap"
     needs: bootstrap
     runs-on: ubuntu-24.04
-    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), but no self-host:
-    # the platforms compile every module again, with the same compiler. Interpreted, and tagged manual: not in //...,
-    # so selected by a query.
+    # The parts of the specification, the same on every platform (tools/bazel/hosts.bzl: _PARTS), but no extensions
+    # (the bootstrap runs none) and no self-host: the platforms compile every module again, with the same compiler.
+    # Interpreted, and tagged manual: not in //..., so selected by a query.
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions]
+        part: [grammar, compiler, functions, pdb, printers, legacy]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -298,7 +298,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
+        part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -336,7 +336,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
+        part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -502,7 +502,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
+        part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -540,7 +540,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [grammar, compiler, functions, pdb, printers, extensions, self-host]
+        part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6

@@ -781,6 +781,11 @@ public class StringNatives
 
     private static String zeroPadDate(String datePart)
     {
+        // A year before 0 keeps its sign: it is no separator.
+        if (datePart.startsWith("-"))
+        {
+            return "-" + zeroPadDate(datePart.substring(1));
+        }
         String[] parts = datePart.split("-");
         if (parts.length >= 3)
         {

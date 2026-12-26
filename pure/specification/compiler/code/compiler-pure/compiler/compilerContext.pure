@@ -281,6 +281,15 @@ function platform::pure::compiler::recordReference(context:CompilerContext[1], r
     );
 }
 
+// `context` with the references `recorded`, a context made from it, holds: what a compilation whose context is
+// dropped recorded stays in the index, as in the Java compiler, which records on every lookup.
+function platform::pure::compiler::keepingReferencesOf(context:CompilerContext[1], recorded:CompilerContext[1]):CompilerContext[1]
+{
+    ^$context(referencedBy = $recorded.referencedBy,
+              referenceLog = $recorded.referenceLog,
+              referenceLogSize = $recorded.referenceLogSize);
+}
+
 // `caller` among the callers of `target`: added to the index, and to the log of what was added, if it is not one
 // already. The ONE place an edge enters the index, so the log misses none.
 function platform::pure::compiler::addReference(context:CompilerContext[1], target:String[1], caller:String[1]):CompilerContext[1]

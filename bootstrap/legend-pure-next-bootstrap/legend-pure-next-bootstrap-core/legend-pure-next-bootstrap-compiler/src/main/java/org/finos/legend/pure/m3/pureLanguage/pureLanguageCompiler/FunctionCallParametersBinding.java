@@ -135,6 +135,17 @@ public class FunctionCallParametersBinding extends ParametersBinding
         super.addMultiplicityBinding(mulParam, argMul);
     }
 
+    /**
+     * One owned by the enclosing function/class is bound in {@link #enclosingOwner}, never taken for the
+     * callee's own of the same name (a caller's {@code T} inside the type the callee's {@code T} is bound to
+     * is not that {@code T} again).
+     */
+    @Override
+    public MutableList<GenericType> typeBindingsOf(TypeParameter typeParam)
+    {
+        return isEnclosingOwners(typeParam._owner()) ? enclosingOwner.typeBindings().get(typeParam._name()) : super.typeBindingsOf(typeParam);
+    }
+
     private boolean isEnclosingOwners(Object owner)
     {
         return enclosingOwner != null && owner != null && owner == enclosingOwner.owner();

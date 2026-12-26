@@ -1,0 +1,71 @@
+###Pure
+import test::*;
+
+Class test::Wrapper<W>
+{
+}
+
+function test::unwrap(x: Any[1]): Any[1]
+{
+  $x
+}
+
+function test::firstOf<T>(thunks: Function<{->T[*]}>[*]): T[*]
+{
+  $thunks->at(0)->eval()
+}
+
+function test::adapt<T>(thunks: Wrapper<{->T[*]}>[*]): T[*]
+{
+  firstOf($thunks->map(x|unwrap($x))->cast(@Function<{->T[*]}>))
+}
+
+###CompiledGraph
+class test::Wrapper extends Any  ~Class<test::Wrapper<W~test::Wrapper>>  @4:1-6:1
+
+function test::unwrap_Any_1__Any_1_(x:@Any@[1]):@Any@[1]  ~UserDefinedFunction<{@Any@[1]->@Any@[1]}>
+  resultUpdatableInPlaceIf x
+  Variable x :#Any##[1]#  ~@VariableExpression@  @10:3-10:4
+
+function test::firstOf_Function_MANY__T_MANY_(thunks:Function<{->T~test::firstOf_Function_MANY__T_MANY_[*]}>[*]):T~test::firstOf_Function_MANY__T_MANY_[*]  ~UserDefinedFunction<{Function<{->T~test::firstOf_Function_MANY__T_MANY_[*]}>[*]->T~test::firstOf_Function_MANY__T_MANY_[*]}>
+  ArrowInvocation eval_Function_1__V_m_ :#T~test::firstOf_Function_MANY__T_MANY_##[*]#  ~@ArrowInvocation@  @15:10-15:24
+    typeParam V -> T~test::firstOf_Function_MANY__T_MANY_
+    mulParam m -> [*]
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#Function<{->T~test::firstOf_Function_MANY__T_MANY_[*]}>##[1]#  ~@ArrowInvocation@  @15:10-15:24
+      typeParam T -> #Function<{->T~test::firstOf_Function_MANY__T_MANY_[*]}>#
+      Variable thunks :#Function<{->T~test::firstOf_Function_MANY__T_MANY_[*]}>##[*]#  ~@VariableExpression@  @15:3-15:9  updatableInPlaceIf thunks
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @15:15-15:15
+
+function test::adapt_Wrapper_MANY__T_MANY_(thunks:test::Wrapper<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>[*]):T~test::adapt_Wrapper_MANY__T_MANY_[*]  ~UserDefinedFunction<{test::Wrapper<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>[*]->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>
+  resultMayHoldElementsOf thunks
+  FunctionInvocation test::firstOf_Function_MANY__T_MANY_ :#T~test::adapt_Wrapper_MANY__T_MANY_##[*]#  ~@FunctionInvocation@  @20:3-20:64
+    typeParam T -> T~test::adapt_Wrapper_MANY__T_MANY_
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Function<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>##[*]#  ~@ArrowInvocation@  @20:18-20:63
+      typeParam T -> Function<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>
+      mulParam m -> #[*]#
+      ArrowInvocation map_T_m__Function_1__V_m_ :#Any##[*]#  ~@ArrowInvocation@  @20:18-20:63
+        typeParam T -> #test::Wrapper<#{->T~test::adapt_Wrapper_MANY__T_MANY_#[*]#}#>#
+        typeParam V -> #Any#
+        mulParam m -> #[*]#
+        Variable thunks :#test::Wrapper<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>##[*]#  ~@VariableExpression@  @20:11-20:17  updatableInPlaceIf thunks
+        Lambda(x:#test::Wrapper<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>##[1]#) :#LambdaFunction<#{#test::Wrapper<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>##[1]#->#Any##[1]#}#>#[1]  ~@AtomicValue@  @20:24-20:35
+          resultUpdatableInPlaceIf x
+          FunctionInvocation test::unwrap_Any_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @20:26-20:35
+            Variable x :#test::Wrapper<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>##[1]#  ~@VariableExpression@  @20:33-20:34  updatableInPlaceIf x
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Function<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Function<{->T~test::adapt_Wrapper_MANY__T_MANY_[*]}>|?>  @20:44-20:62
+
+###ReverseIndex
+platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_:
+  test::firstOf_Function_MANY__T_MANY_
+platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+  test::adapt_Wrapper_MANY__T_MANY_
+platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
+  test::adapt_Wrapper_MANY__T_MANY_
+platform::pure::functions::lang::eval_Function_1__V_m_:
+  test::firstOf_Function_MANY__T_MANY_
+test::Wrapper:
+  test::adapt_Wrapper_MANY__T_MANY_
+test::firstOf_Function_MANY__T_MANY_:
+  test::adapt_Wrapper_MANY__T_MANY_
+test::unwrap_Any_1__Any_1_:
+  test::adapt_Wrapper_MANY__T_MANY_

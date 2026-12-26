@@ -1,0 +1,21 @@
+###Pure
+function test::primitive::testDateAsWritten(): Any[*]
+{
+  %2014-1-1;
+  %2014-1;
+  %2014-1-1T0:00:00.0;
+  %2014-1-1T0:00:00;
+  %1973-11-13T23;
+  %2015-4-16T4;
+}
+
+###CompiledGraph
+function test::primitive::testDateAsWritten__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  AtomicValue  '2014-01-01' :StrictDate[1]  ~@AtomicValue@  @4:3-4:11
+  AtomicValue  '2014-01' :Date[1]  ~@AtomicValue@  @5:3-5:9
+  AtomicValue  '2014-01-01T00:00:00.0' :DateTime[1]  ~@AtomicValue@  @6:3-6:21
+  AtomicValue  '2014-01-01T00:00:00' :DateTime[1]  ~@AtomicValue@  @7:3-7:19
+  AtomicValue  '1973-11-13T23' :DateTime[1]  ~@AtomicValue@  @8:3-8:16
+  AtomicValue  '2015-04-16T04' :DateTime[1]  ~@AtomicValue@  @9:3-9:14
+
+###ReverseIndex

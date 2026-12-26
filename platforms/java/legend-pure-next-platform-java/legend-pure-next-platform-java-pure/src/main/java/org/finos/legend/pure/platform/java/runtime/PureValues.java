@@ -72,6 +72,12 @@ public final class PureValues
         {
             return true;
         }
+        // Two Decimals are equal by value: `3.0d` and `3.00d` differ by their scale only, which BigDecimal.equals
+        // tells apart.
+        if (x instanceof java.math.BigDecimal && y instanceof java.math.BigDecimal)
+        {
+            return ((java.math.BigDecimal) x).compareTo((java.math.BigDecimal) y) == 0;
+        }
         // A function reference and the element it names are one Pure element.
         if (same(x, y))
         {

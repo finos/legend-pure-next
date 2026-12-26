@@ -351,6 +351,11 @@ public final class ToStringNode extends PureNode
     {
         // Strip leading + for large years
         String input = s.startsWith("+") ? s.substring(1) : s;
+        // A year before 0 keeps its sign: it is no separator.
+        if (input.startsWith("-"))
+        {
+            return "-" + normalizeStrictDate(input.substring(1));
+        }
         // Parse yyyy-M-d with lenient handling
         String[] parts = input.split("-");
         if (parts.length >= 3)

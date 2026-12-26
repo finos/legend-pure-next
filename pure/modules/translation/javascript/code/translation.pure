@@ -1340,11 +1340,12 @@ function platform::extensions::language::javascript::translation::plusCoder(args
 }
 
 // minus is overloaded: binary `a - b` and unary `-a`. Dispatch on arity.
-// Unary `-x` works for both bigint and number; binary routes through __sub.
+// Unary `-x` works for both bigint and number, not for a Decimal (a Big, which `-` would turn into a number): one
+// not known to be an Integer or a Float routes through __neg, as binary does through __sub.
 function platform::extensions::language::javascript::translation::minusCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   if ($args->size() == 1,
-      | jsNeg(translateExpression($args->at(0), $conv)),
+   if ([pair(| $args->size() == 1 && $args->at(0)->primitiveOne()->filter(kind | ['Integer', 'Float']->contains($kind))->isNotEmpty(), | jsNeg(translateExpression($args->at(0), $conv))),
+        pair(| $args->size() == 1, | jsCall(jsId('__neg'), [translateExpression($args->at(0), $conv)]))],
       | $args->operatorOrHelper(['Integer', 'Float'], '-', '__sub', $conv));
 }
 
