@@ -140,7 +140,7 @@ target_genrule(
         EXEC=($(execpaths %s))
         REPO=($(rootpaths %s))
         for i in "$${!EXEC[@]}"; do mkdir -p "$$T/root/$$(dirname "$${REPO[$$i]}")"; cp "$${EXEC[$$i]}" "$$T/root/$${REPO[$$i]}"; done
-        $(execpath %s) execute --root $$T/root --pdb $(execpath //pure/legacy/loader:build/legacy_loader.pdb) \\
+        $(execpath %s) execute --no-generate --root $$T/root --pdb $(execpath //pure/legacy/loader:build/legacy_loader.pdb) \\
             --function "meta::pure::bridge::loader::load_String_1__String_1_" --args $$T/plan.txt > $$T/log 2>&1 || { cat $$T/log >&2; exit 1; }
         OUT=$$(cd $$(dirname $(execpath legacy_platform.zip)) && pwd)
         ZIPPER=$$PWD/$(execpath @bazel_tools//tools/zip:zipper)

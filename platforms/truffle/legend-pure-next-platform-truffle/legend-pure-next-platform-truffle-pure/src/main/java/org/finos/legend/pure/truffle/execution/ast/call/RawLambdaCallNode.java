@@ -215,7 +215,7 @@ public final class RawLambdaCallNode extends Node
                 "platform::pure::metamodel::function::FunctionDefinition", resolver))
         {
             Object[] rawArgs = extractArgs(args);
-            return getContext().executeFunction(lambdaOrClosure, rawArgs);
+            return getContext().executeFunction(lambdaOrClosure, rawArgs, this);
         }
         if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(lambdaOrClosure,
                 "platform::pure::metamodel::function::NativeFunction"))

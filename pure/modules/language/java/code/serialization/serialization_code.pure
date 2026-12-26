@@ -31,24 +31,49 @@ function <<access.private>> platform::extensions::language::java::serialization:
 // classToString collects these into the class's position table and strips them.
 function <<access.private>> platform::extensions::language::java::serialization::positionMarker(sfer:Stringifier[1], code: Code[1]): Stringifier[1]
 {
-   // `/*@<lambdaDepth>@<sourceId>:<line>:<column>*/`
+   $sfer->platform::extensions::language::java::serialization::positionMarker($code, '');
+}
+
+// The same, before the name of the method the code calls: Java places a call at the line of its arguments, not at the
+// line its code starts on, and the frame it gives names the method called — so the marker does too.
+function <<access.private>> platform::extensions::language::java::serialization::callMarker(sfer:Stringifier[1], call: Code[1], methodName: String[1]): Stringifier[1]
+{
+   $sfer->platform::extensions::language::java::serialization::positionMarker($call, '@' + $methodName);
+}
+
+function <<access.private>> platform::extensions::language::java::serialization::positionMarker(sfer:Stringifier[1], code: Code[1], called: String[1]): Stringifier[1]
+{
+   // `/*@<lambdaDepth>@<sourceId>:<line>:<column>[<<line>:<column>...][@<method called>]*/`: after the position, those
+   // of the calls whose lambda, written in place, it is in.
    $code.sourceInformation->fold({si, s |
       $s->addText(platform::extensions::language::java::serialization::markerOpen() + $sfer.lambdaDepth->orElse(0)->toString() + '@'
-                  + $si.sourceId->joinStrings('') + ':' + $si.startLine->toString() + ':' + $si.startColumn->toString() + '*/')},
+                  + $si.sourceId->joinStrings('') + ':' + $si.startLine->toString() + ':' + $si.startColumn->toString()
+                  + $sfer.inlinedLambdas->filter(l | $l.lambda->forAll(in | $in->platform::extensions::language::java::serialization::encloses($si)))
+                       ->map(l | '<' + $l.call.startLine->toString() + ':' + $l.call.startColumn->toString())->joinStrings('')
+                  + $called + '*/')},
       $sfer);
 }
 
-// `sfer` back at a lambda depth once the lambda's body is written.
-function <<access.private>> platform::extensions::language::java::serialization::withLambdaDepth(sfer:Stringifier[1], depth: Integer[0..1]): Stringifier[1]
+function <<access.private>> platform::extensions::language::java::serialization::encloses(outer: platform::pure::metamodel::SourceInformation[1], inner: platform::pure::metamodel::SourceInformation[1]): Boolean[1]
 {
-   ^$sfer(lambdaDepth = $depth);
+   ($outer.sourceId == $inner.sourceId)
+      && (($outer.startLine < $inner.startLine) || (($outer.startLine == $inner.startLine) && ($outer.startColumn <= $inner.startColumn)))
+      && (($outer.endLine > $inner.startLine) || (($outer.endLine == $inner.startLine) && ($outer.endColumn >= $inner.startColumn)));
+}
+
+// `sfer` back where `before` was, once the body of a lambda or of a method is written.
+function <<access.private>> platform::extensions::language::java::serialization::backIn(sfer:Stringifier[1], before: Stringifier[1]): Stringifier[1]
+{
+   ^$sfer(lambdaDepth = $before.lambdaDepth, inlinedLambdas = $before.inlinedLambdas);
 }
 
 function <<access.private>> platform::extensions::language::java::serialization::doCode(sfer:Stringifier[1], code: Code[1]) :Stringifier[1]
 {
    let resolved = $code->resolveDeferred();
-   $sfer->platform::extensions::language::java::serialization::positionMarker($resolved)
-        ->platform::extensions::language::java::serialization::doCodeNode($resolved);
+   if ($resolved.inlinedLambdas->isEmpty(),
+      | $sfer->platform::extensions::language::java::serialization::positionMarker($resolved)->platform::extensions::language::java::serialization::doCodeNode($resolved),
+      | ^$sfer(inlinedLambdas = $resolved.inlinedLambdas->concatenate($sfer.inlinedLambdas))
+           ->platform::extensions::language::java::serialization::positionMarker($resolved)->platform::extensions::language::java::serialization::doCodeNode($resolved)->platform::extensions::language::java::serialization::backIn($sfer));
 }
 
 function <<access.private>> platform::extensions::language::java::serialization::doCodeNode(sfer:Stringifier[1], code: Code[1]) :Stringifier[1]
@@ -88,7 +113,7 @@ function <<access.private>> platform::extensions::language::java::serialization:
       c:Throw[1]                    | $sfer->addWord('throw')->doCode($c.expression)->semicolon(),
       c:New[1]                      | $sfer->doCodeNew($c),
       c:NewArray[1]                 | $sfer->doCodeNewArray($c),
-      c:CodeMethod[1]               | $sfer->doModifiers($c.modifiers)->doType($c.type)->space()->addText($c.name)->doParameters($c.parameters)->newLine()->doCode($c.body),
+      c:CodeMethod[1]               | ^$sfer(inlinedLambdas = [])->doModifiers($c.modifiers)->doType($c.type)->space()->addText($c.name)->doParameters($c.parameters)->newLine()->doCode($c.body)->backIn($sfer),
       c:CastProxy[1]                | $sfer->doCode($c.proxy),
       // `(Object) -1L` parses as a subtraction, not a cast: a negative literal
       // (or any unary +/-) after a cast has to be parenthesised.
@@ -98,13 +123,13 @@ function <<access.private>> platform::extensions::language::java::serialization:
                                                                                 | $s->maybeParentheses($e->toOne(), $c))}),
       c:ThisConstructorCall[1]      | $sfer->addText('this')->doArguments($c.arguments)->semicolon(),
       c:SuperConstructorCall[1]     | $sfer->addText('super')->doArguments($c.arguments)->semicolon(),
-      c:MethodCall[1]               | $sfer->maybeInstanceParentheses($c.instance)->foldable()->addText('.')->doTypeArguments($c.typeArguments)->addText($c.methodName)->doArguments($c.arguments),
+      c:MethodCall[1]               | $sfer->maybeInstanceParentheses($c.instance)->foldable()->platform::extensions::language::java::serialization::callMarker($c, $c.methodName)->addText('.')->doTypeArguments($c.typeArguments)->addText($c.methodName)->doArguments($c.arguments),
       c:FieldAccess[1]              | $sfer->maybeInstanceParentheses($c.instance)->foldable()->addText('.')->addText($c.fieldName),
       c:MethodReference[1]          | $sfer->maybeInstanceParentheses($c.instance)->addText('::')->addText($c.methodName),
-      c:StaticMethodCall[1]         | $sfer->doType($c.class)->foldable()->addText('.')->doTypeArguments($c.typeArguments)->addText($c.methodName)->doArguments($c.arguments),
+      c:StaticMethodCall[1]         | $sfer->doType($c.class)->foldable()->platform::extensions::language::java::serialization::callMarker($c, $c.methodName)->addText('.')->doTypeArguments($c.typeArguments)->addText($c.methodName)->doArguments($c.arguments),
       c:StaticFieldAccess[1]        | $sfer->doType($c.class)->foldable()->addText('.')->addText($c.fieldName),
       c:StaticMethodReference[1]    | $sfer->doType($c.class)->addText('::')->addText($c.methodName),
-      c:Lambda[1]                   | ^$sfer(lambdaDepth = $sfer.lambdaDepth->orElse(0) + 1)->doParametersWithoutFolds($c.parameters)->addText(' -> ')->doLambdaExpression($c.expression)->withLambdaDepth($sfer.lambdaDepth)
+      c:Lambda[1]                   | ^$sfer(lambdaDepth = $sfer.lambdaDepth->orElse(0) + 1, inlinedLambdas = [])->doParametersWithoutFolds($c.parameters)->addText(' -> ')->doLambdaExpression($c.expression)->backIn($sfer)
    ]);
 }
 

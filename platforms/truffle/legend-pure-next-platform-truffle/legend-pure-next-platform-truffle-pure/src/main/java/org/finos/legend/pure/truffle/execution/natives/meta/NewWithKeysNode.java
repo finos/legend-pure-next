@@ -63,6 +63,10 @@ public final class NewWithKeysNode extends PureNode
     @Child
     private PureNode keysNode;
 
+    /** The getter override of the instance ({@code new} with one), or null. */
+    @Child
+    private PureNode overrideNode;
+
     @Child
     private org.finos.legend.pure.truffle.execution.ast.property.PropertyWriteNode dynamicKeyWriter = new org.finos.legend.pure.truffle.execution.ast.property.PropertyWriteNode();
 
@@ -82,7 +86,13 @@ public final class NewWithKeysNode extends PureNode
 
     public NewWithKeysNode(String signature, PureNode typeHolderNode, org.finos.legend.pure.truffle.execution.ast.property.PropertyAssignNode[] assignments, PureNode keysNode)
     {
+        this(signature, typeHolderNode, assignments, keysNode, null);
+    }
+
+    public NewWithKeysNode(String signature, PureNode typeHolderNode, org.finos.legend.pure.truffle.execution.ast.property.PropertyAssignNode[] assignments, PureNode keysNode, PureNode overrideNode)
+    {
         this.signature = signature;
+        this.overrideNode = overrideNode;
         this.typeHolderNode = typeHolderNode;
         this.assignments = assignments;
         this.keysNode = keysNode;
@@ -116,6 +126,10 @@ public final class NewWithKeysNode extends PureNode
         Object[] holder = createAndInitInstance(typeHolder, eval);
         Object instance = holder[0];
         String classPath = (String) holder[1];
+        if (overrideNode != null)
+        {
+            holdOverride(instance, overrideNode.executeGeneric(frame));
+        }
 
         // Push onto construction stack for parentReference() access across call boundaries
         var ctx = org.finos.legend.pure.truffle.execution.PureLanguage.get(this);
@@ -174,6 +188,22 @@ public final class NewWithKeysNode extends PureNode
             ctx.popConstruction();
             eval.popFreshScopeAndRegister(newResult);
         }
+    }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private static void holdOverride(Object instance, Object override)
+    {
+        org.finos.legend.pure.truffle.compiler.helper._Any.write(instance, "elementOverride", override);
+    }
+
+    /** The constraints manager an object was made with, null for any other: its constraints are the manager's to check. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    static Object constraintsManager(Object object, MetadataAccess resolver)
+    {
+        Object override = object instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject
+                ? org.finos.legend.pure.truffle.compiler.helper._Any.read(object, "elementOverride") : null;
+        return override != null && org.finos.legend.pure.truffle.compiler.helper._Any.isType(override, "platform::pure::metamodel::type::ConstraintsOverride", resolver)
+                ? org.finos.legend.pure.truffle.compiler.helper._Any.read(override, "constraintsManager") : null;
     }
 
     /**

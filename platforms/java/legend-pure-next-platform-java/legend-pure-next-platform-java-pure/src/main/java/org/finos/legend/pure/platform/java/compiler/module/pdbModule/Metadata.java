@@ -40,8 +40,6 @@ public final class Metadata
     private static final String POINTER_PACKAGE = "platform::pure::metamodel::pointer::";
     private static final String HOLDER = "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder";
     private static final String VALUE_SPECIFICATION = "platform::pure::metamodel::valuespecification::";
-    private static final String TRANSLATE_PATH =
-            "platform::extensions::language::java::translation::translateFunctionProgram_String_1__String_1_";
     private static final String TRANSLATE_VALUE =
             "platform::extensions::language::java::translation::translateFunctionValueProgram_UserDefinedFunction_1__String_1_";
     /** The Java of each dynamically compiled function, by identity. */
@@ -618,13 +616,13 @@ public final class Metadata
             }
             catch (ClassNotFoundException e)
             {
-                // Not part of the platform (a test, say): the platform translates
-                // it with its own transform, compiles it, and calls it. An element
-                // the metadata doesn't hold — freshly compiled — translates from
-                // the value, since there is nothing to look its path up in.
-                return lenientElement(path) == function
-                        ? translateAndInvoke(path, args)
-                        : translateAndInvokeValue(function, path, args);
+                // A function the program built has no class: it is translated from the
+                // value. One of a loaded module is generated before the program starts.
+                if (lenientElement(path) == function && !runtime().isDefined(path))
+                {
+                    throw notGenerated(path);
+                }
+                return translateAndInvokeValue(function, path, args);
             }
             catch (RuntimeException e)
             {
@@ -670,7 +668,35 @@ public final class Metadata
         // Only here: a List is `evaluate`'s envelope around one argument. It is
         // an ordinary value everywhere else, and unwrapping it there would take
         // a genuine List away from the function being called.
+        int taken = parameterCount(function, wrappers.size());
+        if (taken != wrappers.size())
+        {
+            throw new IllegalArgumentException("The function takes " + taken + " argument(s), got " + wrappers.size());
+        }
         return invoke(function, unwrapArguments(wrappers, function));
+    }
+
+    /** How many arguments {@code function} takes, {@code given} when it does not tell (a property). */
+    private static int parameterCount(Object function, int given)
+    {
+        if (function instanceof PureLambda0)
+        {
+            return 0;
+        }
+        if (function instanceof java.util.function.Function)
+        {
+            return 1;
+        }
+        if (function instanceof java.util.function.BiFunction)
+        {
+            return 2;
+        }
+        if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction3)
+        {
+            return 3;
+        }
+        boolean declares = function instanceof PureObject && !((PureObject) function)._purePath().endsWith("::property::Property");
+        return declares ? values(function, "parameters").size() : given;
     }
 
     /**
@@ -967,6 +993,23 @@ public final class Metadata
         return target == lenientElement("platform::pure::metamodel::type::Any");
     }
 
+    /** `^$x()` where the class of `x` is known only at run time (a T[1]). */
+    public static Object copyOf(Object object)
+    {
+        if (!(object instanceof PureObject))
+        {
+            return object;
+        }
+        try
+        {
+            return object.getClass().getMethod("_copy").invoke(object);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new RuntimeException("Cannot copy an instance of " + ((PureObject) object)._purePath() + ": " + e.getMessage(), e);
+        }
+    }
+
     /**
      * `new(genericType)` where the class is known only at run time: the
      * instance of the class the generic type names, carrying it as its
@@ -1013,7 +1056,7 @@ public final class Metadata
     {
         try
         {
-            Class<?> implementation = Class.forName(org.finos.legend.pure.platform.java.execution.Execute.className(path) + "Impl");
+            Class<?> implementation = org.finos.legend.pure.platform.java.execution.GeneratedClasses.load(org.finos.legend.pure.platform.java.execution.Execute.className(path) + "Impl");
             return (PureObject) implementation.getDeclaredConstructor().newInstance();
         }
         catch (ClassNotFoundException e)
@@ -1127,6 +1170,33 @@ public final class Metadata
         return expression;
     }
 
+    /** An object just built holds the override it is made with. */
+    public static Object withOverride(Object instance, Object override)
+    {
+        return set(instance, "elementOverride", override);
+    }
+
+    /**
+     * An object just built whose class is known only at run time, its constraints checked (those of a class written in
+     * the code are checked there).
+     */
+    public static Object checked(Object instance)
+    {
+        if (instance instanceof BuiltObject built && !hasConstraintsManager(built))
+        {
+            built.__checkConstraints();
+        }
+        return instance;
+    }
+
+    /** Whether an object was made with a constraints manager: its constraints are the manager's to check. */
+    public static boolean hasConstraintsManager(Object object)
+    {
+        return object instanceof BuiltObject built
+                && built.elementOverride instanceof org.finos.legend.pure.m3.platform.pure.metamodel.type.ConstraintsOverride override
+                && !((PureObject) override).__values("constraintsManager").isEmpty();
+    }
+
     /** Sets a property on an instance whose class is known only at run time. */
     public static Object set(Object instance, String property, Object value)
     {
@@ -1232,21 +1302,18 @@ public final class Metadata
     }
 
     /**
-     * Translated sources by path. This route is taken only when the path
-     * resolves to exactly the function being called (see the caller), so the
-     * translation is a pure function of the path and safe to keep.
+     * What a call of a function of a loaded module fails with when the platform has no class for it. Java is generated
+     * before a program starts, never as it runs, but for a function the program itself built.
      */
-    private static final java.util.Map<String, String> TRANSLATED_BY_PATH = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** Translates the function at `path` with the platform's own transform, compiles it, and calls it. */
-    public static Object translateAndInvoke(String path, List<Object> args)
+    public static RuntimeException notGenerated(String path)
     {
-        return invokeTranslated(TRANSLATED_BY_PATH.computeIfAbsent(path, p -> translate(TRANSLATE_PATH, p, p)), path, null, args);
+        return new RuntimeException("No Java was generated for '" + path + "': generate that of its module first ('pure-java generate'), or"
+                + " add it to those the build generates (platforms/java/BUILD.bazel)");
     }
 
     /**
-     * The same for a function the metadata does NOT hold — one `compileSource`
-     * just built. It has a path, but nothing to look that path up in: the
+     * Translates, compiles and calls a function the metadata does NOT hold — one `compileSource`
+     * just built, or a lambda the program assembled. It has a path, but nothing to look that path up in: the
      * translation runs from the function VALUE.
      */
     static Object translateAndInvokeValue(Object function, String path, List<Object> args)
@@ -1256,24 +1323,22 @@ public final class Metadata
         {
             // By identity, not by path: compiling the same source twice gives
             // two independent functions, and each must translate on its own.
-            source = translate(TRANSLATE_VALUE, function, path);
+            source = translate(function, path);
             TRANSLATED.put(function, source);
         }
         return invokeTranslated(source, path, function, args);
     }
 
-    private static String translate(String translator, Object argument, String path)
+    private static String translate(Object function, String path)
     {
         if (System.getenv("PURE_DIAG_TRANSLATE") != null)
         {
-            // Every line here is a function the build did NOT pre-generate, so
-            // it costs a translation plus a javac at run time. An empty log is
-            // the goal; see `generate-functions`/`generate-tests`.
+            // Each costs a translation and a javac.
             System.err.println("[DIAG] runtime translation: " + path);
         }
         try
         {
-            return (String) org.finos.legend.pure.platform.java.execution.Execute.invoke(translator, argument);
+            return (String) org.finos.legend.pure.platform.java.execution.Execute.invoke(TRANSLATE_VALUE, function);
         }
         catch (Exception e)
         {
@@ -1418,6 +1483,54 @@ public final class Metadata
         return found;
     }
 
+    // A class's own and inherited properties by name (not those of Any), Optional.empty() for none.
+    private static final java.util.Map<String, java.util.Optional<PureObject>> DECLARED_PROPERTIES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** What the getter override an object was made with gives for a property it holds nothing for, or null when it has no say. */
+    static List<Object> overriddenValue(PureObject object, Object override, String property)
+    {
+        if (!(override instanceof org.finos.legend.pure.m3.platform.pure.metamodel.type.GetterOverride))
+        {
+            return null;
+        }
+        String classPath = object._purePath();
+        String key = classPath + "." + property;
+        java.util.Optional<PureObject> declared = DECLARED_PROPERTIES.get(key);
+        if (declared == null)
+        {
+            declared = java.util.Optional.ofNullable(findDeclaredProperty(lenientElement(classPath), property, HashingStrategySets.mutable.of(HashingStrategies.identityStrategy())));
+            DECLARED_PROPERTIES.put(key, declared);
+        }
+        if (declared.isEmpty())
+        {
+            return null;
+        }
+        long upperBound = bound(first(declared.get().__values("multiplicity")), "upperBound", -1L);
+        Object getter = first(((PureObject) override).__values(upperBound == 0L || upperBound == 1L ? "getterOverrideToOne" : "getterOverrideToMany"));
+        if (getter == null)
+        {
+            return null;
+        }
+        Object result = invoke(getter, Lists.fixedSize.with(object, declared.get()));
+        return result == null ? Lists.fixedSize.empty() : result instanceof List<?> list ? Lists.immutable.<Object>withAll(list).castToList() : Lists.fixedSize.with(result);
+    }
+
+    private static PureObject findDeclaredProperty(Object type, String property, MutableSet<Object> seen)
+    {
+        if (!(type instanceof PureObject cls) || !seen.add(type) || "platform::pure::metamodel::type::Any".equals(path(type, "::")))
+        {
+            return null;
+        }
+        return (PureObject) Lists.mutable.<Object>withAll(cls.__values("properties"))
+                .withAll(cls.__values("propertiesFromAssociations"))
+                .detectOptional(p -> p instanceof PureObject prop && property.equals(first(prop.__values("name"))))
+                .orElseGet(() -> ListAdapter.adapt(cls.__values("generalizations"))
+                        .asLazy()
+                        .collect(g -> first(((PureObject) g).__values("general")))
+                        .collect(general -> (Object) findDeclaredProperty(general instanceof PureObject lgt ? first(lgt.__values("type")) : null, property, seen))
+                        .detect(java.util.Objects::nonNull));
+    }
+
     private static Object findDefaultValue(Object type, String property, MutableSet<Object> seen)
     {
         if (!(type instanceof PureObject cls) || !seen.add(type))
@@ -1440,6 +1553,13 @@ public final class Metadata
     private static final java.util.Map<String, java.util.Optional<Class<?>>> ENUM_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
 
 
+    /** Classes were added: an enumeration that had none may have one. */
+    public static void forgetClasses()
+    {
+        ENUM_CLASSES.clear();
+        ENUM_VALUE_OBJECTS.clear();
+    }
+
     /**
      * The constant of the class generated for the enumeration at `enumerationPath` whose name (its Pure
      * name) is `name`, or null when the enumeration has no generated class (one compiled at run time) or
@@ -1456,7 +1576,7 @@ public final class Metadata
         {
             try
             {
-                Class<?> c = Class.forName(org.finos.legend.pure.platform.java.execution.Execute.className(p));
+                Class<?> c = org.finos.legend.pure.platform.java.execution.GeneratedClasses.load(org.finos.legend.pure.platform.java.execution.Execute.className(p));
                 return PureEnumConstant.class.isAssignableFrom(c) ? java.util.Optional.of(c) : java.util.Optional.empty();
             }
             catch (ClassNotFoundException | LinkageError e)

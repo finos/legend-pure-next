@@ -39,9 +39,9 @@ native function filter_Relation_1__Function_1__Relation_1_(rel:Relation<T~filter
 native function total_Integer_MANY__Integer_1_(v:@Integer@[*]):@Integer@[1]  ~NativeFunction<{@Integer@[*]->@Integer@[1]}>
 
 function f_Relation_1__Any_MANY_(rel:Relation<(id:@Integer@[1], grp:@Integer@[1])>[1]):@Any@[*]  ~UserDefinedFunction<{Relation<(id:@Integer@[1], grp:@Integer@[1])>[1]->@Any@[*]}>
-  ArrowInvocation filter_Relation_1__Function_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:7-29:94
+  ArrowInvocation filter_Relation_1__Function_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:70-29:94
     typeParam T -> #(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#
-    ArrowInvocation extend_Relation_1__Window_1__AggColSpec_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:7-29:94
+    ArrowInvocation extend_Relation_1__Window_1__AggColSpec_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:7-29:69
       typeParam K -> #Integer#
       typeParam R -> #(newCol:#Integer##[1]#)#
       typeParam T -> #(id:#Integer##[1]#, grp:#Integer##[1]#)#

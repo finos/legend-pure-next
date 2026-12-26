@@ -52,11 +52,21 @@ public final class RemNumberNode extends PureNode
         Long lb = asLongOrNull(rawB);
         if (la != null && lb != null)
         {
+            if (lb == 0)
+            {
+                com.oracle.truffle.api.CompilerDirectives.transferToInterpreter();
+                throw FloatHelper.divisionByZero(rawA);
+            }
             return la % lb;
         }
         double a = FloatHelper.asDouble(rawA, SIG);
         double b = FloatHelper.asDouble(rawB, SIG);
-        return bigDecimalRemainder(a, b);
+        if (b == 0)
+        {
+            com.oracle.truffle.api.CompilerDirectives.transferToInterpreter();
+            throw FloatHelper.divisionByZero(rawA);
+        }
+        return Double.isFinite(a) && Double.isFinite(b) ? bigDecimalRemainder(a, b) : a % b;
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary

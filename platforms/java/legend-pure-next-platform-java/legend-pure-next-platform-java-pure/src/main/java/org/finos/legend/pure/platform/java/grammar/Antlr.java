@@ -153,6 +153,12 @@ public final class Antlr
         return children == null || index >= children.size() ? null : children.get((int) index).getText();
     }
 
+    /** The source identifier the text of the context was parsed with. */
+    public static String getSourceId(Object context)
+    {
+        return ((ParserRuleContext) context).getStart().getInputStream().getSourceName();
+    }
+
     public static long getStartLine(Object context)
     {
         return ((ParserRuleContext) context).getStart().getLine();

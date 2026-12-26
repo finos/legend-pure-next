@@ -31,6 +31,8 @@ Class platform::extensions::language::java::serialization::Stringifier
    // How many lambda bodies the code being written sits in: a position marker carries it, so a stack frame that
    // runs in a lambda's body picks that body's position on a line it shares with the call taking the lambda.
    lambdaDepth      : Integer[0..1];
+   // The lambdas whose body the code being written is in, within the Java method it runs in (Code.inlinedLambdas).
+   inlinedLambdas   : platform::extensions::language::java::metamodel::InlinedLambda[*];
    scope            : Scope[1];
    foldLevel        : Integer[1];
    wipLine          : String[*];

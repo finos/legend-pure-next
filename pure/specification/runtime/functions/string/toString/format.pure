@@ -126,3 +126,60 @@ function <<PCT.test>> platform::pure::functions::string::tests::format::testForm
 {
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|format_String_1__Any_MANY__String_1_->evaluate([^List<String>(values='the quick brown %s jumps over the lazy %s'), ^List<Any>(values=['fox', 'dog'])])));
 }
+
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatWithTooFewValuesFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|format('%s %s', ['x'])), 'Too few arguments passed to format function. Format expression "%s %s", number of arguments [1]');
+    assertError(|$f->eval(|format('%d', [])), 'Too few arguments passed to format function. Format expression "%d", number of arguments [0]');
+}
+
+// More values than formats are left out.
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatWithMoreValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('x', $f->eval(|format('%s', ['x', 'y'])));
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatOfNoNumberFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|format('%d', ['x'])), '%d takes a number, got x');
+    assertError(|$f->eval(|format('%05d', ['x'])), '%05d takes a number, got x');
+    assertError(|$f->eval(|format('%f', ['x'])), '%f takes a number, got x');
+    assertError(|$f->eval(|format('%.2f', [true])), '%.2f takes a number, got true');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::format::testUnknownFormatFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|format('a %q', ['x'])), '%q is not a format, in "a %q"');
+    assertError(|$f->eval(|format('%5d', [1])), '%5 is not a format, in "%5d"');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatPercent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('100% of x', $f->eval(|format('100%% of %s', ['x'])));
+    assertEquals('100%', $f->eval(|format('100%', [])));
+}
+
+// A half is rounded down.
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithHalf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('0.2', $f->eval(|format('%.1f', [0.25])));
+    assertEquals('-0.2', $f->eval(|format('%.1f', [-0.25])));
+    assertEquals('0.3', $f->eval(|format('%.1f', [0.251])));
+    assertEquals('1.00', $f->eval(|format('%.2f', [1.005])));
+    assertEquals('2', $f->eval(|format('%.0f', [2.5])));
+}
+
+// An Integer is written as a Float where one is asked for, and the other way round.
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatOfTheOtherNumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('3.0', $f->eval(|format('%f', [3])));
+    assertEquals('3.00', $f->eval(|format('%.2f', [3])));
+    assertEquals('1', $f->eval(|format('%d', [1.7])));
+    assertEquals('-01', $f->eval(|format('%02d', [-1.7])));
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::string::tests::format::testFormatFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| length(format('%d', ['x'])), '%d takes a number, got x\nPure stack trace:\n    at lambda (string/toString/format.pure:184c26)');
+}

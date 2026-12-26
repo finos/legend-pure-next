@@ -62,6 +62,19 @@ def _pdb(module, overrides = {}):
     base = module.removesuffix("-tests")
     return "//%s:build/%s.pdb" % (MODULES[base]["dir"], module)
 
+def _tool_of(host, variant, owner):
+    """The CLI that runs the suites of 'owner': its host's for it, when it has several ("tool_of"), its variant's or its
+    host's."""
+    return host["tool_of"](owner) if "tool_of" in host else variant.get("tool", host["tool"])
+
+def _java_cli_of(owner):
+    """The Java CLI holding what the suites of 'owner' run, generated ahead, and little else: a suite does not wait for
+    the generation of modules it does not run."""
+    directory = MODULES[owner]["dir"]
+    if directory.startswith("pure/specification") or directory.startswith("pure/extensions"):
+        return _JAVA_CLI + "-language"
+    return "//platforms/java:pure-java-legacy" if owner in ["legacy", "legacy_platform"] else _JAVA_CLI
+
 def _closure(names):
     """The modules 'names' need, dependencies first, each once (Starlark has no recursion: a fixed point)."""
     order = []
@@ -233,6 +246,8 @@ HOSTS = {
                 "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
                 # Interpreted: its PDB goldens take over 15 minutes (Bazel's large timeout) on a CI runner.
                 "timeout": "eternal",
+                # So they run in parts, at the same time (run-suite.sh, PURE_SHARDED).
+                "shards": {"compiler/pdb": 6},
                 "tags": ["manual", "bootstrap"],
                 # And the legacy layer, which passes only on the bootstrap.
                 # The PCT too, with the parser written in Pure: TestPCT runs it from JUnit with the Java parser.
@@ -281,11 +296,13 @@ HOSTS = {
     # modules (PlatformModules), below --root: it is given the others.
     "java": {
         "tool": _JAVA_CLI,
+        "tool_of": _java_cli_of,
         "default": "platform",
         "variants": {
             "platform": {
                 "report": "java@platform",
-                "command": ["execute", "--root", "."],
+                # The build generates the Java of its modules: one it has none for has to fail.
+                "command": ["execute", "--no-generate", "--root", "."],
                 "prelude": ["core-tests"],
                 # The PDBs it loads itself: the languages (language_*.json) and its own modules.
                 "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "java", "translation-shared", "java-translation"],
@@ -395,7 +412,7 @@ def _test_name(test, variant):
 
 def _suite_test(host_name, host, variant_name, variant, owner, test):
     manifest = MODULES[owner]
-    tool = variant.get("tool", host["tool"])
+    tool = _tool_of(host, variant, owner)
     target = test["target"] if test["runner"] in _PACKAGE_RUNNERS else _normalize(manifest["dir"] + "/" + test["target"])
     function, template = variant.get("runners", {}).get(test["runner"]) or _runner(owner, test["runner"])
     owner_fbs = [_owner_fbs(owner)] if [arg for arg in template if "{owner_fbs}" in arg] else []
@@ -418,6 +435,9 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
     # In the environment: Bazel splits args as a shell would, and a reason has spaces and quotes.
     known_env, known_data = _expected_failures(host_name, variant_name, owner, test["suite"])
     env = {"PURE_PENDING": reason} if reason else known_env
+    shards = variant.get("shards", {}).get("%s/%s" % (owner, test["suite"]))
+    if shards:
+        env = env | {"PURE_SHARDED": _goldens(target)}
     sh_test(
         name = _test_name(test, variant),
         srcs = ["//tools/bazel:run-suite.sh"],
@@ -427,6 +447,7 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
         data = [tool, "//:shared", _M3_FBS] + pdbs + owner_fbs + known_data + manifest["data"] + variant.get("data", []),
         env = env,
         size = "large",
+        shard_count = shards,
         timeout = variant.get("timeout"),
         tags = ["host:" + host_name, "kind:" + _KINDS[test["runner"]]] + variant.get("tags", []) + (["pending"] if reason else []) +
                _job_tags(host_name, variant_name, variant, owner, test["suite"]),
@@ -527,7 +548,7 @@ def _read_backs(chain, owner):
     function, fixtures = _READ_BACKS[owner]
     variant_name = chain["variants"][0]
     variant = description["variants"][variant_name]
-    tool = variant.get("tool", description["tool"])
+    tool = _tool_of(description, variant, owner)
     manifest = MODULES[owner]
     pdbs = _variant_loads(owner, variant)
     reason = PENDING.get((host, variant_name, owner, "read-back"))

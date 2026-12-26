@@ -78,7 +78,7 @@ function platform::pure::parser::mappings::buildVariable(ctx: AntlrContext[1], l
 function platform::pure::parser::mappings::buildInstanceLiteralToken(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::AtomicValue[1]
 {
    if($ctx->hasToken('INTEGER'),
-      | atomic($ctx, parseInteger($ctx->getTokenText('INTEGER')->toOne()), 'Integer', $lineOffset),
+      | atomic($ctx, integerOf($ctx->getTokenText('INTEGER')->toOne(), $ctx, $lineOffset), 'Integer', $lineOffset),
    | if($ctx->hasToken('STRING'),
       | atomic($ctx, stripQuotes($ctx->getTokenText('STRING')->toOne()), 'String', $lineOffset),
    | if($ctx->hasToken('STRING_TRIPLE'),
@@ -443,12 +443,12 @@ function platform::pure::parser::mappings::buildPropertyExpression(receiver: pla
    );
 }
 
-// `receiver->fn(args)` (one or more arrow steps) → ArrowInvocation chain.
+// `receiver->fn(args)` (one or more arrow steps) → ArrowInvocation chain: each is where its own arrow is.
 function platform::pure::parser::mappings::buildFunctionExpression(receiver: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    $ctx->getChildren('arrowStep')->fold(
       {step, acc | ^platform::pure::protocol::grammar::valuespecification::ArrowInvocation(
-         p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+         p_sourceInformation = buildSourceInfo($step, $lineOffset),
          functionName        = $step->getChild('qualifiedName')->toOne()->getText(),
          parametersValues    = $acc->concatenate(
             $step->getChild('functionExpressionParameters')
@@ -529,9 +529,9 @@ function platform::pure::parser::mappings::buildAtomicTypeRef(ctx: AntlrContext[
                                | buildGenericType($typeCtx->toOne(), $lineOffset),
                                | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType()),
       multiplicity        = if($mulArg->isNotEmpty(),
-                               | parseMultiplicityArgument($mulArg->toOne()),
+                               | parseMultiplicityArgument($mulArg->toOne(), $lineOffset),
                             | if($mul->isNotEmpty(),
-                                 | buildMultiplicity($mul->toOne()),
+                                 | buildMultiplicity($mul->toOne(), $lineOffset),
                                  | ^platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity()))
    );
 }
@@ -596,7 +596,7 @@ function platform::pure::parser::mappings::buildExpressionInstanceNew(ctx: Antlr
          typeArguments         = $ctx->getChild('typeArguments')
                                        ->map(t | $t->getChildren('typeOrUndefined')->map(c | buildTypeOrUndefined($c, $lineOffset))),
          multiplicityArguments = $ctx->getChild('multiplicityArguments')
-                                       ->map(m | $m->getChildren('multiplicityArgument')->map(a | parseMultiplicityArgument($a))),
+                                       ->map(m | $m->getChildren('multiplicityArgument')->map(a | parseMultiplicityArgument($a, $lineOffset))),
          typeVariableValues    = $ctx->getChild('typeVariableValues')
                                        ->map(t | $t->getChildren('instanceLiteral')->map(l | buildInstanceLiteral($l, $lineOffset)))
       ),
@@ -715,7 +715,7 @@ function platform::pure::parser::mappings::buildLambdaParam(ctx: AntlrContext[1]
            p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
            name                = $ctx->getChild('identifier')->toOne()->getText(),
            genericType         = buildGenericType($typedCtx->toOne()->getChild('type')->toOne(), $lineOffset),
-           multiplicity        = buildMultiplicity($typedCtx->toOne()->getChild('multiplicity')->toOne())),
+           multiplicity        = buildMultiplicity($typedCtx->toOne()->getChild('multiplicity')->toOne(), $lineOffset)),
       | ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
            name = $ctx->getChild('identifier')->toOne()->getText()));
 }

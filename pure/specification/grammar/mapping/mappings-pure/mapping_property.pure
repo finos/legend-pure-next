@@ -40,7 +40,7 @@ function platform::pure::parser::mappings::buildProperty(ctx: AntlrContext[1], l
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       name                = $ctx->getChild('propertyName')->toOne()->getText(),
       genericType         = buildGenericType($returnTypeCtx->getChild('type')->toOne(), $lineOffset),
-      multiplicity        = buildMultiplicity($returnTypeCtx->getChild('multiplicity')->toOne()),
+      multiplicity        = buildMultiplicity($returnTypeCtx->getChild('multiplicity')->toOne(), $lineOffset),
       aggregation         = buildAggregation($aggCtx),
       defaultValue        = if($dvCtx->isNotEmpty(),
          | ^platform::pure::protocol::grammar::function::LambdaFunction(
@@ -88,7 +88,7 @@ function platform::pure::parser::mappings::buildQualifiedProperty(ctx: AntlrCont
       name                = $ctx->getChild('identifier')->toOne()->getText(),
       id                  = qualifiedPropertyId($ctx),
       genericType         = buildGenericType($returnTypeCtx->getChild('type')->toOne(), $lineOffset),
-      multiplicity        = buildMultiplicity($returnTypeCtx->getChild('multiplicity')->toOne()),
+      multiplicity        = buildMultiplicity($returnTypeCtx->getChild('multiplicity')->toOne(), $lineOffset),
       parameters          = $body->getChildren('functionVariableExpression')->map(p | buildFunctionVariableExpression($p, $lineOffset)),
       expressionSequence  = buildCodeBlock($body->getChild('codeBlock')->toOne(), $lineOffset),
       stereotypes         = collectStereotypes($ctx, $lineOffset),

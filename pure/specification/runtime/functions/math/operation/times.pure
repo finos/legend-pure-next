@@ -101,3 +101,9 @@ function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimal
     assertEquals('353791.470', $f->eval(|(19.905d * 17774)->toString()));
     assertEquals('0.02', $f->eval(|(0.1d * 0.2d)->toString()));
 }
+
+// An Integer has 64 bits: beyond them it wraps, without a failure.
+function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(-2, $f->eval(|9223372036854775807 * 2));
+}

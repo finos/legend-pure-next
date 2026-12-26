@@ -172,3 +172,8 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
         assertError(| memoize(selfReferencing_String_1__String_1_, 'x'), 'memoize cycle: platform::pure::functions::lang::tests::memoize::selfReferencing_String_1__String_1_ is already being computed for these arguments');
     ));
 }
+
+function <<test.Test>> platform::pure::functions::lang::tests::memoize::testMemoizeFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| memoize(selfReferencing_String_1__String_1_, 'x'), 'memoize cycle: platform::pure::functions::lang::tests::memoize::selfReferencing_String_1__String_1_ is already being computed for these arguments\nPure stack trace:\n    at platform::pure::functions::lang::tests::memoize::selfReferencing (lang/eval/memoize.pure:87c5)\n    at lambda (lang/eval/memoize.pure:178c19)');
+}

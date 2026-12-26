@@ -36,3 +36,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::exists::test
     assertEquals('f2', $f->eval(|$s->filter(v|$v.employees->exists(e|$e.lastName == 'p4')).legalName));
     assertEmpty($f->eval(|$s->filter(v|$v.employees->exists(e|$e.lastName == 'p32'))));
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::exists::testExistsFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| [1, 2]->exists(x | [3, 4]->at($x + 5) == 1), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/boolean/quantification/exists.pure:42c44)\n    at lambda (collection/boolean/quantification/exists.pure:42c25)');
+}

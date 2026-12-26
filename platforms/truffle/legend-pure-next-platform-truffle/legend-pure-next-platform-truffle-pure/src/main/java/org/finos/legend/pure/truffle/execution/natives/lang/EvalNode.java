@@ -95,7 +95,7 @@ public final class EvalNode extends PureNode
                 Object[] fullArgs = new Object[args.length + 1];
                 fullArgs[0] = rc;
                 System.arraycopy(args, 0, fullArgs, 1, args.length);
-                return ct.call(fullArgs);
+                return ct.call(propertyReader, fullArgs);
             }
             throw new RuntimeException("Cannot compile lambda CallTarget");
         }
@@ -109,7 +109,7 @@ public final class EvalNode extends PureNode
                 Object[] fullArgs = new Object[args.length + 1];
                 fullArgs[0] = closure;
                 System.arraycopy(args, 0, fullArgs, 1, args.length);
-                return ct.call(fullArgs);
+                return ct.call(propertyReader, fullArgs);
             }
             throw new RuntimeException("Cannot compile lambda CallTarget");
         }
@@ -129,7 +129,7 @@ public final class EvalNode extends PureNode
         if (org.finos.legend.pure.truffle.compiler.helper._Any.isType(fn,
                 "platform::pure::metamodel::function::FunctionDefinition", resolver))
         {
-            return evaluator.executeFunction(fn, args);
+            return evaluator.executeFunction(fn, args, propertyReader);
         }
         // NativeFunction (leaf concrete type) — match via Pure path.
         if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(fn,

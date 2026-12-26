@@ -1,3 +1,18 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // A call to a user function takes its summary: a function returning a fresh list gives a value updatable in place, and one
 // returning its parameter gives a value as updatable in place as its argument was.
 // A function calling itself has no summary while it is analysed: its recursive call gives a shared value, so its
@@ -43,124 +58,124 @@ function test::updatableInPlace::countAll(): Counter[1]
   [1, 2, 3]->fold({e, acc|^$acc(count = $acc.count + $e)}, ^Counter(count = 0));
 }
 ###CompiledGraph
-class test::updatableInPlace::Counter extends Any  ~Class<test::updatableInPlace::Counter>  @12:1-15:1
+class test::updatableInPlace::Counter extends Any  ~Class<test::updatableInPlace::Counter>  @27:1-30:1
   property count :@Integer@[1]  ~Property<test::updatableInPlace::Counter, @Integer@|1>
 
 function test::updatableInPlace::addItsSize__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
   resultUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @19:3-19:28
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @34:3-34:28
     typeParam T -> #Integer#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @19:7-19:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @19:18-19:28
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @34:7-34:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @34:18-34:28
       typeParam T -> #Integer#
       typeParam V -> #Integer#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @19:12-19:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @19:13-19:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @19:16-19:16
-      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @19:24-19:27
-        Variable x :#Integer##[1]#  ~@VariableExpression@  @19:26-19:27
-  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @20:6-20:23
+      Collection :#Integer#[2]  ~@Collection@  @34:12-34:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @34:13-34:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @34:16-34:16
+      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @34:24-34:27
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @34:26-34:27
+  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @35:6-35:23
     typeParam T -> #Integer#
-    Variable xs :#Integer##[2]#  ~@VariableExpression@  @20:3-20:5  updatableInPlace
-    ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @20:15-20:22
-      Variable xs :#Integer##[2]#  ~@VariableExpression@  @20:12-20:14
+    Variable xs :#Integer##[2]#  ~@VariableExpression@  @35:3-35:5  updatableInPlace
+    ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @35:15-35:22
+      Variable xs :#Integer##[2]#  ~@VariableExpression@  @35:12-35:14
 
 function test::updatableInPlace::copyReadingItsSource__Counter_1_():test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{->test::updatableInPlace::Counter[1]}>
   resultUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @25:3-25:29
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @40:3-40:29
     typeParam T -> #test::updatableInPlace::Counter#
     mulParam m -> #[1]#
-    AtomicValue  'c' :@String@[1]  ~@AtomicValue@  @25:7-25:7
-    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @25:11-25:29
+    AtomicValue  'c' :@String@[1]  ~@AtomicValue@  @40:7-40:7
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @40:11-40:29
       typeParam T -> test::updatableInPlace::Counter
-      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>  @25:11-25:29
-      Collection :#KeyExpression#[1]  ~@Collection@  @25:11-25:29
-        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:20-25:28
-          AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @25:20-25:28
-          AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @25:28-25:28
-  FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @26:3-26:27
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>  @40:11-40:29
+      Collection :#KeyExpression#[1]  ~@Collection@  @40:11-40:29
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @40:20-40:28
+          AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @40:20-40:28
+          AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @40:28-40:28
+  FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @41:3-41:27
     typeParam T -> #test::updatableInPlace::Counter#
-    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @26:4-26:5  updatableInPlace
-    Collection :#KeyExpression#[1]  ~@Collection@  @26:3-26:27
-      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @26:7-26:26
-        AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @26:7-26:26
-        FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @26:17-26:26
-          DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @26:17-26:22
-            Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @26:15-26:16
-          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @26:26-26:26
+    Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @41:4-41:5  updatableInPlace
+    Collection :#KeyExpression#[1]  ~@Collection@  @41:3-41:27
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @41:7-41:26
+        AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @41:7-41:26
+        FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @41:17-41:26
+          DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @41:17-41:22
+            Variable c :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @41:15-41:16
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @41:26-41:26
 
 function test::updatableInPlace::concatenateToItself__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
   resultUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @31:3-31:28
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @46:3-46:28
     typeParam T -> #Integer#
     mulParam m -> #[2]#
-    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @31:7-31:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @31:18-31:28
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @46:7-46:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @46:18-46:28
       typeParam T -> #Integer#
       typeParam V -> #Integer#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @31:12-31:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @31:13-31:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @31:16-31:16
-      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @31:24-31:27
-        Variable x :#Integer##[1]#  ~@VariableExpression@  @31:26-31:27
-  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @32:6-32:23
+      Collection :#Integer#[2]  ~@Collection@  @46:12-46:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @46:13-46:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @46:16-46:16
+      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @46:24-46:27
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @46:26-46:27
+  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @47:6-47:23
     typeParam T -> #Integer#
-    Variable ys :#Integer##[2]#  ~@VariableExpression@  @32:3-32:5
-    Variable ys :#Integer##[2]#  ~@VariableExpression@  @32:20-32:22
+    Variable ys :#Integer##[2]#  ~@VariableExpression@  @47:3-47:5
+    Variable ys :#Integer##[2]#  ~@VariableExpression@  @47:20-47:22
 
 function test::updatableInPlace::reverseThenConcatenate__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
   resultUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @37:3-37:28
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @52:3-52:28
     typeParam T -> #Integer#
     mulParam m -> #[2]#
-    AtomicValue  'zs' :@String@[1]  ~@AtomicValue@  @37:7-37:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @37:18-37:28
+    AtomicValue  'zs' :@String@[1]  ~@AtomicValue@  @52:7-52:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @52:18-52:28
       typeParam T -> #Integer#
       typeParam V -> #Integer#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @37:12-37:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @37:13-37:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @37:16-37:16
-      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @37:24-37:27
-        Variable x :#Integer##[1]#  ~@VariableExpression@  @37:26-37:27
-  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @38:6-38:34
+      Collection :#Integer#[2]  ~@Collection@  @52:12-52:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @52:13-52:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @52:16-52:16
+      Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @52:24-52:27
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @52:26-52:27
+  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @53:17-53:34
     typeParam T -> #Integer#
-    ArrowInvocation reverse_T_m__T_m_ :#Integer##[2]#  ~@ArrowInvocation@  @38:6-38:34
+    ArrowInvocation reverse_T_m__T_m_ :#Integer##[2]#  ~@ArrowInvocation@  @53:6-53:16
       typeParam T -> #Integer#
       mulParam m -> #[2]#
-      Variable zs :#Integer##[2]#  ~@VariableExpression@  @38:3-38:5
-    Variable zs :#Integer##[2]#  ~@VariableExpression@  @38:31-38:33  updatableInPlace
+      Variable zs :#Integer##[2]#  ~@VariableExpression@  @53:3-53:5
+    Variable zs :#Integer##[2]#  ~@VariableExpression@  @53:31-53:33  updatableInPlace
 
 function test::updatableInPlace::countAll__Counter_1_():test::updatableInPlace::Counter[1]  ~UserDefinedFunction<{->test::updatableInPlace::Counter[1]}>
-  ArrowInvocation fold_T_MANY__Function_1__V_1__V_1_ :#test::updatableInPlace::Counter##[1]#  ~@ArrowInvocation@  @43:12-43:79
+  ArrowInvocation fold_T_MANY__Function_1__V_1__V_1_ :#test::updatableInPlace::Counter##[1]#  ~@ArrowInvocation@  @58:12-58:79
     typeParam T -> #Integer#
     typeParam V -> #test::updatableInPlace::Counter#
-    Collection :#Integer#[3]  ~@Collection@  @43:3-43:11
-      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @43:4-43:4
-      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @43:7-43:7
-      AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @43:10-43:10
-    Lambda(e:#Integer##[1]#, acc:#test::updatableInPlace::Counter##[1]#) :#LambdaFunction<#{#Integer##[1]#, #test::updatableInPlace::Counter##[1]#->#test::updatableInPlace::Counter##[1]#}#>#[1]  ~@AtomicValue@  @43:19-43:57
+    Collection :#Integer#[3]  ~@Collection@  @58:3-58:11
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @58:4-58:4
+      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @58:7-58:7
+      AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @58:10-58:10
+    Lambda(e:#Integer##[1]#, acc:#test::updatableInPlace::Counter##[1]#) :#LambdaFunction<#{#Integer##[1]#, #test::updatableInPlace::Counter##[1]#->#test::updatableInPlace::Counter##[1]#}#>#[1]  ~@AtomicValue@  @58:19-58:57
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @43:27-43:56
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @58:27-58:56
         typeParam T -> #test::updatableInPlace::Counter#
-        Variable acc :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @43:28-43:31  updatableInPlaceIf acc
-        Collection :#KeyExpression#[1]  ~@Collection@  @43:27-43:56
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @43:33-43:55
-            AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @43:33-43:55
-            FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @43:45-43:55
-              DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @43:45-43:50
-                Variable acc :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @43:41-43:44
-              Variable e :#Integer##[1]#  ~@VariableExpression@  @43:54-43:55
-    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @43:60-43:78
+        Variable acc :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @58:28-58:31  updatableInPlaceIf acc
+        Collection :#KeyExpression#[1]  ~@Collection@  @58:27-58:56
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @58:33-58:55
+            AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @58:33-58:55
+            FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @58:45-58:55
+              DotApplication test::updatableInPlace::Counter.count :#Integer##[1]#  ~@DotApplication@  @58:45-58:50
+                Variable acc :#test::updatableInPlace::Counter##[1]#  ~@VariableExpression@  @58:41-58:44
+              Variable e :#Integer##[1]#  ~@VariableExpression@  @58:54-58:55
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Counter##[1]#  ~@FunctionInvocation@  @58:60-58:78
       typeParam T -> test::updatableInPlace::Counter
-      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>  @43:60-43:78
-      Collection :#KeyExpression#[1]  ~@Collection@  @43:60-43:78
-        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @43:69-43:77
-          AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @43:69-43:77
-          AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @43:77-43:77
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Counter|1>  @58:60-58:78
+      Collection :#KeyExpression#[1]  ~@Collection@  @58:60-58:78
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @58:69-58:77
+          AtomicValue  'count' :@String@[1]  ~@AtomicValue@  @58:69-58:77
+          AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @58:77-58:77
 
 ###ReverseIndex
 platform::pure::functions::collection::add_T_MANY__T_1__T_$1_MANY$_:

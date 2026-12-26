@@ -18,6 +18,9 @@ package org.finos.legend.pure.platform.java.compiler.module.pdbModule;
 import org.finos.legend.pure.platform.java.compiler.module.Module;
 import org.finos.legend.pure.platform.java.compiler.module.pdbModule.archive.Zip;
 
+import org.eclipse.collections.api.factory.Lists;
+import org.eclipse.collections.api.list.ListIterable;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -39,12 +42,14 @@ public final class PdbModule implements Module
     private final Path path;
     private final String name;
     private final List<String> dependencies;
+    private final ListIterable<String> entries;
 
-    private PdbModule(Path path, String name, List<String> dependencies)
+    private PdbModule(Path path, String name, List<String> dependencies, ListIterable<String> entries)
     {
         this.path = path;
         this.name = name;
         this.dependencies = List.copyOf(dependencies);
+        this.entries = entries;
     }
 
     /** Read {@code path}'s manifest for its name and dependencies. */
@@ -62,12 +67,19 @@ public final class PdbModule implements Module
         {
             throw new IOException("PDB manifest has no name: " + path);
         }
-        return new PdbModule(path, name, jsonStrings(json, "dependencies"));
+        return new PdbModule(path, name, jsonStrings(json, "dependencies"),
+                Lists.immutable.withAll(zip.entries().keySet()).toSortedList());
     }
 
     public Path path()
     {
         return path;
+    }
+
+    /** The names of the archive's entries: `elements/<package>/<name>.<kind>` for each element. */
+    public ListIterable<String> entries()
+    {
+        return entries;
     }
 
     @Override

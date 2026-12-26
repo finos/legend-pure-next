@@ -75,3 +75,11 @@ function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpt
     let empty = []->cast(@String);
     assertEquals('third', $f->eval(|firstNonEmpty([| $empty, | $empty, | 'third'])->toOne()));
 }
+
+// Thunks held as a collection of functions, not written in the call.
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testThunksHeld<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let empty = []->cast(@String);
+    let thunks = [{| $empty}, {| 'second'}]->reverse()->reverse();
+    assertEquals('second', $f->eval(|$thunks->firstNonEmpty()->toOne()));
+}

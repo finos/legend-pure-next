@@ -153,3 +153,8 @@ Enum <<test.TestDependency>> platform::pure::functions::collection::tests::map::
     <<doc.deprecated>> COUNTRY,
     {doc.doc = 'Any geographic entity other than a city or country.'} REGION
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::map::testMapFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| [1, 2]->map(x | [3, 4]->at($x + 5)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/iteration/map.pure:159c41)\n    at lambda (collection/iteration/map.pure:159c25)');
+}

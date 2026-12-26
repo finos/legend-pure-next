@@ -57,3 +57,11 @@ function <<PCT.test>> platform::pure::functions::lang::tests::tryEval::testTryEv
    let err = $result.failure->toOne();
    assert($err.stack->size() > 0, 'expected at least one Pure stack frame; got ' + $err.stack->size()->toString());
 }
+
+// The stack is the one of the failure, down to the call of tryEval: one frame for each function running, at the call
+// it is making.
+function <<test.Test>> platform::pure::functions::lang::tests::tryEval::testTryEvalStackStartsWhereItFails(): Boolean[1]
+{
+   let stack = tryEval(| 1 + [1, 2]->at(5)).failure->toOne().stack;
+   assertEquals(['lambda (lang/eval/tryEval.pure:65c36)', 'platform::pure::functions::lang::tests::tryEval::testTryEvalStackStartsWhereItFails (lang/eval/tryEval.pure:65c16)'], $stack->take(2));
+}

@@ -49,17 +49,17 @@ public final class ParseNode extends PureNode
     {
         String sourceId = StringHelper.asString(sourceIdNode.executeGeneric(frame), "parse");
         String content = StringHelper.asString(contentNode.executeGeneric(frame), "parse");
-        return doParse(getContext(), sourceId, content);
+        return doParse(getContext(), sourceId, content, this);
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static Object doParse(PureContext eval, String sourceId, String content)
+    private static Object doParse(PureContext eval, String sourceId, String content, com.oracle.truffle.api.nodes.Node location)
     {
         TrufflePureParser parser = eval.pureParser();
         if (parser == null)
         {
             throw new RuntimeException("parse native: no TrufflePureParser configured on PureContext");
         }
-        return parser.parse(sourceId, content);
+        return parser.parse(sourceId, content, location);
     }
 }

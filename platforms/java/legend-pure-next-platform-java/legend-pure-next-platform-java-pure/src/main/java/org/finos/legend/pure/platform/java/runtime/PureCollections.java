@@ -139,10 +139,10 @@ public final class PureCollections
      * {@code firstNonEmpty(thunks)}: the first non-empty result of the 0-argument suppliers, or empty if all
      * are. Null and an empty collection are empty; a scalar is always a value.
      */
-    public static MutableList firstNonEmpty(List<?> thunks)
+    public static MutableList firstNonEmpty(RichIterable<?> thunks)
     {
         // Lazy: a thunk after the first that gives a value is never called.
-        return PureValues.list(ListAdapter.adapt((List<Object>) thunks).asLazy()
+        return PureValues.list(((RichIterable<Object>) thunks).asLazy()
                 .collect(thunk -> ((Supplier<?>) thunk).get())
                 .detect(r -> r != null && !(r instanceof Collection && ((Collection<?>) r).isEmpty())));
     }

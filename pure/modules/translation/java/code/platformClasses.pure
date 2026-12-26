@@ -37,7 +37,7 @@ import platform::pure::metamodel::type::*;
 // build splits into a source tree.
 // ============================================================================
 
-function <<test.TestDependency>> platform::extensions::language::java::translation::platform::generatePlatformTypes(rootPackagePaths: String[1], javaRoot: String[1]): String[1]
+function platform::extensions::language::java::translation::platform::generatePlatformTypes(rootPackagePaths: String[1], javaRoot: String[1]): String[1]
 {
    platform::extensions::language::java::translation::platform::generatePlatformTypesFor($rootPackagePaths, $javaRoot,
       platform::extensions::language::java::translation::defaultPlatformPackage());
@@ -51,7 +51,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // platform::pure::metamodel::relation but stored with the functions, which is why
 // the package walk misses them) never gets emitted. Feed the same generator the
 // tests-including walk and it finds them.
-function <<test.TestDependency>> platform::extensions::language::java::translation::platform::generatePlatformTypesWithTests(rootPackagePaths: String[1], javaRoot: String[1]): String[1]
+function platform::extensions::language::java::translation::platform::generatePlatformTypesWithTests(rootPackagePaths: String[1], javaRoot: String[1]): String[1]
 {
    let elements = $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)
                      ->platform::extensions::language::java::translation::translatableElementsWithTests());
@@ -75,14 +75,14 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 }
 
 // The same generation, emitted for a NAMED host — see translatePackagesToJavaFor.
-function <<test.TestDependency>> platform::extensions::language::java::translation::platform::generatePlatformTypesFor(rootPackagePaths: String[1], javaRoot: String[1], platformPackage: String[1]): String[1]
+function platform::extensions::language::java::translation::platform::generatePlatformTypesFor(rootPackagePaths: String[1], javaRoot: String[1], platformPackage: String[1]): String[1]
 {
    platform::extensions::language::java::translation::platform::generatePlatformTypesForHost($rootPackagePaths, $javaRoot, $platformPackage, platform::extensions::language::java::translation::defaultPdbPackage($platformPackage), platform::extensions::language::java::translation::defaultRuntimePackage($platformPackage));
 }
 
 // The same, for a host that keeps its support classes in ONE package: `hooksPackage` is
 // where the generated types look for both the metadata hooks and the runtime helpers.
-function <<test.TestDependency>> platform::extensions::language::java::translation::platform::generatePlatformTypesFor(rootPackagePaths: String[1], javaRoot: String[1], platformPackage: String[1], hooksPackage: String[1]): String[1]
+function platform::extensions::language::java::translation::platform::generatePlatformTypesFor(rootPackagePaths: String[1], javaRoot: String[1], platformPackage: String[1], hooksPackage: String[1]): String[1]
 {
    platform::extensions::language::java::translation::platform::generatePlatformTypesForHost($rootPackagePaths, $javaRoot, $platformPackage, $hooksPackage, $hooksPackage);
 }
@@ -92,7 +92,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // PdbTypes for a table m3 does not have, so a PDB holding ###Diagram elements decodes to DiagramImpl
 // & co. rather than UntypedObject. Only the metamodel package: the protocol package has classes with
 // the same simple names (`Diagram`), and a PDB names its tables by simple name.
-function <<test.TestDependency>> platform::extensions::language::java::translation::platform::generateExtensionTypeFactory(packagePath: String[1], javaRoot: String[1], factoryName: String[1]): String[1]
+function platform::extensions::language::java::translation::platform::generateExtensionTypeFactory(packagePath: String[1], javaRoot: String[1], factoryName: String[1]): String[1]
 {
    let pkg     = platform::extensions::language::java::translation::defaultPlatformPackage();
    let conv    = ^(platform::extensions::language::java::translation::conventionsFor($javaRoot, $pkg))(metadataElements = true,
@@ -108,7 +108,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 }
 
 // The two support packages, separately — see translatePackagesToJavaForHost.
-function <<test.TestDependency>> platform::extensions::language::java::translation::platform::generatePlatformTypesForHost(rootPackagePaths: String[1], javaRoot: String[1], platformPackage: String[1], hooksPackage: String[1], runtimePackage: String[1]): String[1]
+function platform::extensions::language::java::translation::platform::generatePlatformTypesForHost(rootPackagePaths: String[1], javaRoot: String[1], platformPackage: String[1], hooksPackage: String[1], runtimePackage: String[1]): String[1]
 {
    let elements = $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElements());
    // A package walk misses types stored in another archive than their package
@@ -466,6 +466,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
          $base->addMethod(javaMethod(['public'], javaClass($implName), '_copy', [],
             j_return(j_this(javaClass($implName))->j_invoke('copyInto', [j_new(javaClass($implName), [])], javaClass($implName)))))))
       ->withAssociationFinish($cls, $javaRoot, $conv, javaClass($implName))
+      ->withClassConstraintChecks($cls, $javaRoot, $conv, $fields && !$lazy)
       ->platform::extensions::language::java::translation::platform::withKeyEquality($cls, $conv)
       ->withPureToString($cls)
       ->withPropertyFields($cls, $javaRoot, $fields, javaClass($implName), javaClass($conv->platform::extensions::language::java::translation::pdbClass('BuiltObject')), $lazy)
@@ -667,6 +668,13 @@ function platform::extensions::language::java::translation::platform::withAssoci
         $impl->addMethod(javaMethod(['public'], $implType, '_pureFinish', [],
            $checks->concatenate($links)->concatenate(j_return($self))));
    );
+}
+
+// The class's constraints, for an object built of a class known only at run time (BuiltObject.__checkConstraints).
+function <<access.private>> platform::extensions::language::java::translation::platform::withClassConstraintChecks(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], conv: platform::extensions::language::java::translation::Conventions[1], built: Boolean[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   if ($built, | $conv->platform::extensions::language::java::translation::classConstraintsMethod($cls, $javaRoot), | [])
+      ->fold({m, c | $c->addMethod($m)}, $impl);
 }
 
 // equals/hashCode over the `<<equality.Key>>` properties (inherited ones

@@ -50,6 +50,11 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::te
     assertError(|$f->eval(|fromJson('"1.25"')->to(@Integer)), 'For input string: "1.25"');
 }
 
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromStringBeyond64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|fromJson('"9223372036854775808"')->to(@Integer)), 'For input string: "9223372036854775808"');
+}
+
 function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1.25, $f->eval(|fromJson('1.25')->to(@Float)));
@@ -169,4 +174,15 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::te
 function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"hello"')->to(@Any)), 'Any is not managed yet!');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::variant::convert::tests::to::testToFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(to(fromJson('[1]'), @Integer)->toOne()), 'Variant of type \'ARRAY\' cannot be converted to Integer\nPure stack trace:\n    at lambda (variant/convert/to.pure:182c28)');
+}
+
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testIntegerBeyond64BitsFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|fromJson('12345678901234567890')->to(@Integer)), 'For input string: "12345678901234567890"');
 }

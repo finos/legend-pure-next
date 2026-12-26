@@ -110,11 +110,13 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     protected final MutableList<PackageableElement> elements = Lists.mutable.empty();
 
     protected int lineOffset = 0;
+    protected String sourceId = "<source>";
 
     /** Parse Pure source and return the list of top-level packageable elements. */
     public java.util.List<PackageableElement> parseElements(final String source, final String sourceId, final int lineOffsetIn)
     {
         this.lineOffset = lineOffsetIn;
+        this.sourceId = sourceId;
         org.finos.legend.pure.next.parser.m3.M3Lexer lexer = new org.finos.legend.pure.next.parser.m3.M3Lexer(org.antlr.v4.runtime.CharStreams.fromString(source));
         org.antlr.v4.runtime.CommonTokenStream tokens = new org.antlr.v4.runtime.CommonTokenStream(lexer);
         org.finos.legend.pure.next.parser.m3.M3Parser parser = new org.finos.legend.pure.next.parser.m3.M3Parser(tokens);
@@ -142,6 +144,20 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         return parseElements(source, "<source>", 0);
     }
 
+    /** The Integer {@code text}, digits only, is. Kept in step with mapping_shared.pure's {@code integerOf}. */
+    protected long integerOf(final String text, final ParserRuleContext ctx)
+    {
+        try
+        {
+            return Long.parseLong(text);
+        }
+        catch (NumberFormatException e)
+        {
+            throw new RuntimeException("Parse error in " + sourceId + " at line " + (ctx.getStart().getLine() + lineOffset) + ":" + ctx.getStart().getCharPositionInLine()
+                    + " - '" + text + "' is not an Integer: it is beyond 64 bits");
+        }
+    }
+
     /** Operator token between the i-th and (i-1)-th operand in a left-fold context. */
     protected Token operatorTokenAt(final ParserRuleContext ctx, final int operandIndex)
     {
@@ -157,7 +173,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     {
         if (ctx.INTEGER() != null)
         {
-            return new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._value(Long.parseLong(ctx.INTEGER().getText()))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "Integer")));
+            return new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._value(integerOf(ctx.INTEGER().getText(), ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "Integer")));
         }
         if (ctx.STRING() != null)
         {
@@ -309,8 +325,8 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
             return new UserDefinedMultiplicityParameterImpl()._name(ctx.identifier().getText());
         }
         String __t = ctx.toMultiplicity().getText();
-        UserDefinedAdHocMultiplicityImpl __result = new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((ctx.fromMultiplicity() != null ? Long.parseLong(ctx.fromMultiplicity().getText()) : (ctx.toMultiplicity() != null && ctx.toMultiplicity().STAR() != null ? Long.parseLong("0") : Long.parseLong(__t)))));
-        if (ctx.toMultiplicity() != null && ctx.toMultiplicity().INTEGER() != null) __result._upperBound(new MultiplicityValueImpl()._value(Long.parseLong(__t)));
+        UserDefinedAdHocMultiplicityImpl __result = new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((ctx.fromMultiplicity() != null ? integerOf(ctx.fromMultiplicity().getText(), ctx.fromMultiplicity()) : (ctx.toMultiplicity() != null && ctx.toMultiplicity().STAR() != null ? 0L : integerOf(__t, ctx.toMultiplicity())))));
+        if (ctx.toMultiplicity() != null && ctx.toMultiplicity().INTEGER() != null) __result._upperBound(new MultiplicityValueImpl()._value(integerOf(__t, ctx.toMultiplicity())));
         return __result;
     }
 
@@ -565,7 +581,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         return ListAdapter.adapt(ctx.arrowStep())
                 .injectInto(receiver, (ValueSpecification acc, M3Parser.ArrowStepContext it) ->
                 {
-                    return new ArrowInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName(it.qualifiedName().getText())._parametersValues(Lists.mutable.<ValueSpecification>with(acc).withAll(ListAdapter.adapt(it.functionExpressionParameters().combinedExpression()).collect(this::buildCombinedExpression)));
+                    return new ArrowInvocationImpl()._p_sourceInformation(buildSourceInfo(it))._functionName(it.qualifiedName().getText())._parametersValues(Lists.mutable.<ValueSpecification>with(acc).withAll(ListAdapter.adapt(it.functionExpressionParameters().combinedExpression()).collect(this::buildCombinedExpression)));
                 });
     }
 
@@ -1113,7 +1129,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         }
         if (ctx.INTEGER() != null)
         {
-            return new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._value((ctx.MINUS() != null ? -Long.parseLong(ctx.INTEGER().getText()) : Long.parseLong(ctx.INTEGER().getText())))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "Integer")));
+            return new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._value((ctx.MINUS() != null ? -integerOf(ctx.INTEGER().getText(), ctx) : integerOf(ctx.INTEGER().getText(), ctx)))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "Integer")));
         }
         if (ctx.FLOAT() != null)
         {

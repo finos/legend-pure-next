@@ -21,6 +21,13 @@ package org.finos.legend.pure.truffle.execution.natives.math;
  */
 final class FloatHelper
 {
+    /** The failure of a division that has no result: a zero divisor, where the type has no infinity. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static ArithmeticException divisionByZero(Object dividend)
+    {
+        return new ArithmeticException("Cannot divide " + org.finos.legend.pure.truffle.execution.natives.string.ToStringNode.pureToString(dividend) + " by zero");
+    }
+
     private FloatHelper()
     {
     }

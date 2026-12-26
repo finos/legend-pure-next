@@ -70,7 +70,8 @@ def _held_by(module, candidates):
     return [m for m in _closure(module) if m != module and m in candidates and _package_of(m) == _package_of(module)]
 
 def modules_ahead(own = [], without = [], only = None):
-    """{module: {"package": the root of its package tree, "pdbs": its PDBs after those of its dependencies}}.
+    """{module: {"package": the root of its package tree, "pdbs": its PDBs after those of its dependencies, "tests": the
+    language's own tests PDBs its tests need ('core-tests', 'compiler-tests')}}.
 
     A module defining the package tree of one it depends on (the legacy platform, on the bridge) is translated
     with it: its PDBs are among those of that one, and it has no entry (modules_held says which).
@@ -86,6 +87,12 @@ def modules_ahead(own = [], without = [], only = None):
         module: {
             "package": _package_of(module),
             "pdbs": _unique([pdb for m in [module] + [c for c in candidates if module in _held_by(c, candidates)] for pdb in _pdbs(m)]),
+            "tests": _unique([
+                name
+                for m in [module] + [c for c in candidates if module in _held_by(c, candidates)]
+                for name in ["core-tests"] + MODULES[m]["testDependencies"]
+                if name.endswith("-tests") and not _built(name.removesuffix("-tests"))
+            ]),
         }
         for module in holders
     }

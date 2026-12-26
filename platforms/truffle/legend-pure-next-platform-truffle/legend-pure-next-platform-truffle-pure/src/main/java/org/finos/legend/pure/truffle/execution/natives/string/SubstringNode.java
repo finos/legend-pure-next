@@ -46,24 +46,22 @@ public final class SubstringNode extends PureNode
     public Object executeGeneric(VirtualFrame frame)
     {
         String s = StringHelper.asString(strArg.executeGeneric(frame), sig);
-        int start = (int) IntegerHelper.asLong(startArg.executeGeneric(frame), sig);
+        long start = IntegerHelper.asLong(startArg.executeGeneric(frame), sig);
         if (endArg != null)
         {
-            int end = (int) IntegerHelper.asLong(endArg.executeGeneric(frame), sig);
+            long end = IntegerHelper.asLong(endArg.executeGeneric(frame), sig);
             return doSubstring(s, start, end);
         }
-        return doSubstring(s, start);
+        return doSubstring(s, start, s.length());
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static String doSubstring(String s, int start, int end)
+    private static String doSubstring(String s, long start, long end)
     {
-        return s.substring(start, end);
-    }
-
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static String doSubstring(String s, int start)
-    {
-        return s.substring(start);
+        if (start < 0 || start > end || end > s.length())
+        {
+            throw new IndexOutOfBoundsException("substring [" + start + ", " + end + ") out of bounds for a String of " + s.length() + " character(s)");
+        }
+        return s.substring((int) start, (int) end);
     }
 }

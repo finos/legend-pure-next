@@ -181,7 +181,7 @@ public class MathNatives
         {
             int scale = ((Number) _E_ValueSpecification.unwrap(args.get(2))).intValue();
             return _E_ValueSpecification.wrap(
-                    asBigDecimal(args.get(0)).divide(asBigDecimal(args.get(1)), scale, java.math.RoundingMode.HALF_UP),
+                    asBigDecimal(args.get(0)).divide(nonZero(args.get(0), asBigDecimal(args.get(1))), scale, java.math.RoundingMode.HALF_UP),
                     genericType, multiplicity, resolver);
         });
 
@@ -203,8 +203,8 @@ public class MathNatives
         natives.put("platform::pure::functions::math::round_Number_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
             double v = ((Number) _E_ValueSpecification.unwrap(args.get(0))).doubleValue();
-            long result = java.math.BigDecimal.valueOf(v)
-                    .setScale(0, java.math.RoundingMode.HALF_EVEN).longValue();
+            // Beyond 64 bits, the largest Integer or the smallest, as floor and ceiling
+            long result = (long) Math.rint(v);
             return _E_ValueSpecification.wrap(result, genericType, multiplicity, resolver);
         });
 
@@ -250,7 +250,7 @@ public class MathNatives
         {
             long a = (Long) _E_ValueSpecification.unwrap(args.get(0));
             long b = (Long) _E_ValueSpecification.unwrap(args.get(1));
-            long result = a % b;
+            long result = a % nonZero(args.get(0), b);
             if (result < 0) { result += Math.abs(b); }
             return _E_ValueSpecification.wrap(result, genericType, multiplicity, resolver);
         });
@@ -260,9 +260,14 @@ public class MathNatives
         {
             Number a = (Number) _E_ValueSpecification.unwrap(args.get(0));
             Number b = (Number) _E_ValueSpecification.unwrap(args.get(1));
+            nonZero(args.get(0), b);
             if (a instanceof Long la && b instanceof Long lb)
             {
                 return _E_ValueSpecification.wrap(la % lb, genericType, multiplicity, resolver);
+            }
+            if (a instanceof Double da && !Double.isFinite(da) || b instanceof Double db && !Double.isFinite(db))
+            {
+                return _E_ValueSpecification.wrap(a.doubleValue() % b.doubleValue(), genericType, multiplicity, resolver);
             }
             // Use BigDecimal to avoid float precision errors (e.g. 3.14 % 1.5)
             java.math.BigDecimal bdA = a instanceof java.math.BigDecimal bda ? bda : new java.math.BigDecimal(a.toString());
@@ -369,5 +374,15 @@ public class MathNatives
         if (v instanceof java.math.BigDecimal bd) return bd;
         if (v instanceof Number n) return new java.math.BigDecimal(n.toString());
         return new java.math.BigDecimal(v.toString());
+    }
+
+    /** The divisor, when it is not zero: only a Float has a result for that. */
+    private static <T extends Number> T nonZero(ValueSpecification dividend, T divisor)
+    {
+        if (divisor.doubleValue() == 0 && !(divisor instanceof java.math.BigDecimal d && d.signum() != 0))
+        {
+            throw new ArithmeticException("Cannot divide " + _E_ValueSpecification.unwrap(dividend) + " by zero");
+        }
+        return divisor;
     }
 }

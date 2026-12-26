@@ -26,3 +26,9 @@ function <<PCT.test>> platform::pure::functions::string::tests::replace::testRep
 {
     assertEquals('fgcde', $f->eval(|'abcde'->replace('ab', 'fg')));
 }
+
+// Nothing is found before each character, and at the end.
+function <<PCT.test>> platform::pure::functions::string::tests::replace::testReplaceNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('xaxbxcx', $f->eval(|'abc'->replace('', 'x')));
+}

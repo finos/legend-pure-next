@@ -71,20 +71,32 @@ public final class AdjustDateNode extends PureNode
 
         LocalDateTime ldt = DateHelper.parseDate(dateStr);
 
-        LocalDateTime adjusted = switch (unitName)
+        if (dateStr.indexOf('T') < 0 && java.util.Set.of("HOURS", "MINUTES", "SECONDS", "MILLISECONDS", "MICROSECONDS", "NANOSECONDS").contains(unitName))
         {
-            case "YEARS" -> ldt.plusYears(amt);
-            case "MONTHS" -> ldt.plusMonths(amt);
-            case "WEEKS" -> ldt.plusWeeks(amt);
-            case "DAYS" -> ldt.plusDays(amt);
-            case "HOURS" -> ldt.plusHours(amt);
-            case "MINUTES" -> ldt.plusMinutes(amt);
-            case "SECONDS" -> ldt.plusSeconds(amt);
-            case "MILLISECONDS" -> ldt.plusNanos(amt * 1_000_000);
-            case "MICROSECONDS" -> ldt.plusNanos(amt * 1_000);
-            case "NANOSECONDS" -> ldt.plusNanos(amt);
-            default -> throw new RuntimeException("Unknown duration unit: " + unitName);
-        };
+            throw new IllegalArgumentException("Cannot adjust " + dateStr + " by " + unitName + ": it has no time");
+        }
+        LocalDateTime adjusted;
+        try
+        {
+            adjusted = switch (unitName)
+            {
+                case "YEARS" -> ldt.plusYears(amt);
+                case "MONTHS" -> ldt.plusMonths(amt);
+                case "WEEKS" -> ldt.plusWeeks(amt);
+                case "DAYS" -> ldt.plusDays(amt);
+                case "HOURS" -> ldt.plusHours(amt);
+                case "MINUTES" -> ldt.plusMinutes(amt);
+                case "SECONDS" -> ldt.plusSeconds(amt);
+                case "MILLISECONDS" -> ldt.plus(amt, java.time.temporal.ChronoUnit.MILLIS);
+                case "MICROSECONDS" -> ldt.plus(amt, java.time.temporal.ChronoUnit.MICROS);
+                case "NANOSECONDS" -> ldt.plusNanos(amt);
+                default -> throw new RuntimeException("Unknown duration unit: " + unitName);
+            };
+        }
+        catch (java.time.DateTimeException | ArithmeticException e)
+        {
+            throw new IllegalArgumentException("Cannot adjust " + dateStr + " by " + amt + " " + unitName + ": the year is out of range");
+        }
 
         // Format back to Pure date format — preserve input granularity
         if (dateStr.contains("T"))

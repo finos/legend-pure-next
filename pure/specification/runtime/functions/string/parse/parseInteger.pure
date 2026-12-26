@@ -25,3 +25,28 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::te
 
     assertEquals(9999999999999992, $f->eval(|parseInteger('9999999999999992')));
 }
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerOfTheBounds<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('9223372036854775807', $f->eval(|parseInteger('9223372036854775807')->toString()));
+    assertEquals('-9223372036854775808', $f->eval(|parseInteger('-9223372036854775808')->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerBeyond64BitsFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|parseInteger('9223372036854775808')), 'For input string: "9223372036854775808"');
+    assertError(|$f->eval(|parseInteger('-9223372036854775809')), 'For input string: "-9223372036854775809"');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|parseInteger('')), 'For input string: ""');
+    assertError(|$f->eval(|parseInteger('1.5')), 'For input string: "1.5"');
+    assertError(|$f->eval(|parseInteger('0x10')), 'For input string: "0x10"');
+}
+
+// The trace starts at the call of the native, not at the function making it.
+function <<test.Test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| parseInteger('x'), 'For input string: "x"\nPure stack trace:\n    at lambda (string/parse/parseInteger.pure:51c19)');
+}

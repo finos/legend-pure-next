@@ -885,7 +885,9 @@ public final class PureASTBuilder
             {
                 key.updatableInPlace(updatabilityOf(keyArgs.getBoxed(1)));
             }
-            return created;
+            // A key is data of the 'new' or 'copy' it is given to, which reads the node itself.
+            return created instanceof org.finos.legend.pure.truffle.execution.natives.meta.KeyExpressionNode ? created
+                    : new org.finos.legend.pure.truffle.execution.ast.call.NativeCallNode(created);
         }
         String id = org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(nf,
                 org.finos.legend.pure.truffle.execution.PureLanguage.get(null).resolver());

@@ -124,8 +124,12 @@ public final class BinaryNodes
         public Object executeGeneric(VirtualFrame frame)
         {
             byte[] b = buffer(frame);
+            if (b.length != 8)
+            {
+                throw PureBinary.notEightBytes(b.length);
+            }
             long bits = 0;
-            for (int i = 0; i < b.length && i < 8; i++)
+            for (int i = 0; i < 8; i++)
             {
                 bits |= (b[i] & 0xFFL) << (8 * i);
             }
@@ -231,7 +235,14 @@ public final class BinaryNodes
         @CompilerDirectives.TruffleBoundary
         private static String decode(byte[] b, int pos, int len)
         {
-            return new String(b, pos, len, StandardCharsets.UTF_8);
+            try
+            {
+                return new String(b, pos, len, StandardCharsets.UTF_8);
+            }
+            catch (IndexOutOfBoundsException e)
+            {
+                throw PureBinary.rangeOutOfBounds("binaryUtf8", pos, len, b.length);
+            }
         }
     }
 

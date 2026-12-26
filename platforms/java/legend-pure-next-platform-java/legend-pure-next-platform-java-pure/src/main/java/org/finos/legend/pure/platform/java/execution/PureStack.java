@@ -52,8 +52,8 @@ public final class PureStack
      */
     private static final Map<String, Map<Integer, List<Position>>> TABLES = new ConcurrentHashMap<>();
 
-    /** One marker of a table row: a Pure position, and how many lambda bodies its code sits in. */
-    private record Position(String at, int lambdaDepth)
+    /** A table row: a Pure position, how many lambda bodies its code sits in, and the Java method it calls, if it is a call. */
+    private record Position(String at, int lambdaDepth, String called)
     {
     }
 
@@ -99,26 +99,33 @@ public final class PureStack
         {
             inner = inner.getCause();
         }
+        String called = null;
         for (StackTraceElement element : inner.getStackTrace())
         {
-            String frame = pureFrame(element);
-            // A single Pure call can leave several host frames (a bridge method,
-            // a lambda body and its enclosing function), so collapse repeats.
-            if (frame != null && (frames.isEmpty() || !frames.get(frames.size() - 1).equals(frame)))
+            for (String frame : pureFrames(element, called))
             {
-                frames.add(frame);
+                // A single Pure call can leave several host frames (a bridge method,
+                // a lambda body and its enclosing function), so collapse repeats.
+                if (frames.isEmpty() || !frames.get(frames.size() - 1).equals(frame))
+                {
+                    frames.add(frame);
+                }
             }
+            called = element.getMethodName();
         }
         return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(frames);
     }
 
-    /** The Pure function a host frame belongs to, or null when it is not one. */
-    private static String pureFrame(StackTraceElement element)
+    /**
+     * The Pure function a host frame belongs to, none when it is not one: after a line for each lambda the translator
+     * wrote in place whose body the frame was in. {@code called}: the method it was calling.
+     */
+    private static List<String> pureFrames(StackTraceElement element, String called)
     {
         String className = element.getClassName();
         if (!className.startsWith(GENERATED_PREFIX))
         {
-            return null;
+            return List.of();
         }
         int lastDot = className.lastIndexOf('.');
         String simpleName = className.substring(lastDot + 1);
@@ -126,55 +133,87 @@ public final class PureStack
         String outer = nested < 0 ? simpleName : simpleName.substring(0, nested);
         // The functions of a file are the methods of ONE class, named `_<file>`: the function is the method. A
         // function with a class of its own (a native) is told from the generated classes and interfaces of Pure
-        // TYPES, whose property accessors would otherwise bury the call stack, by its mangled signature: its
-        // parameter and return parts are always separated by `__`.
+        // TYPES by its mangled signature: its parameter and return parts are always separated by `__`. Of the methods
+        // of a type, a qualified property, named by its name, is what has Pure code: the property accessors would
+        // otherwise bury the call stack.
         boolean ofAFile = outer.startsWith("_");
-        if (!ofAFile && !outer.contains("__"))
-        {
-            return null;
-        }
-        String function = ofAFile ? functionName(methodOfFunction(element.getMethodName())) : functionName(outer);
-        String path = className.substring(GENERATED_PREFIX.length(), lastDot + 1).replace(".", "::") + function;
+        boolean ofAType = !ofAFile && !outer.contains("__");
+        String function = pureName(functionName(ofAFile || ofAType ? methodOfFunction(element.getMethodName()) : outer));
+        String path = ofAType ? function : packageOf(className) + function;
         // A lambda frame is named just `lambda`, as the other three hosts name it:
         // the enclosing function is the frame below it, so repeating it here would
         // diverge from the text they all emit.
         // A lambda body is a Java lambda's method, or a method of the class nested in the function's for a lambda
         // that is a value (PureLambdaValue): the translator nests nothing else in a function's class.
+        // The constraints of a type are lambdas too, written in one method.
+        boolean checksConstraints = ofAType && element.getMethodName().equals("__checkConstraints");
         boolean lambda = element.getMethodName().startsWith("lambda$") || nested >= 0;
-        String named = lambda ? "lambda" : path;
-        String position = positionOf(className.substring(0, lastDot + 1) + outer, element.getLineNumber(), lambda);
-        return position == null ? named : named + " (" + position + ")";
+        String named = lambda || checksConstraints ? "lambda" : path;
+        String position = positionOf(className.substring(0, lastDot + 1) + outer, element.getLineNumber(), lambda, called);
+        // Every Pure call has a position: a Java lambda running none is one the translator put in the function (the
+        // checks of an object being built), which is the frame below.
+        if (position == null && element.getMethodName().startsWith("lambda$") && !TABLES.get(className.substring(0, lastDot + 1) + outer).isEmpty())
+        {
+            return List.of();
+        }
+        if (position == null)
+        {
+            return ofAType ? List.of() : List.of(named);
+        }
+        // `file.pure:84:43<84:25`: at 84:43, in a lambda written in place of the call at 84:25
+        String[] places = position.split("<");
+        String file = places[0].substring(0, places[0].lastIndexOf(':', places[0].lastIndexOf(':') - 1) + 1);
+        List<String> lines = new ArrayList<>(places.length);
+        for (int i = 0; i < places.length; i++)
+        {
+            String place = i == 0 ? places[0].substring(file.length()) : places[i];
+            lines.add((i == places.length - 1 ? named : "lambda") + " (" + file + place.replace(':', 'c') + ")");
+        }
+        return lines;
+    }
+
+    /** The Pure package of a generated class, ending with `::`. */
+    private static String packageOf(String className)
+    {
+        String[] packages = className.substring(GENERATED_PREFIX.length(), className.lastIndexOf('.') + 1).split("\\.");
+        return org.eclipse.collections.impl.factory.Lists.fixedSize.with(packages).select(p -> !p.isEmpty()).collect(p -> pureName(p) + "::").makeString("");
+    }
+
+    /** The Pure name of a Java one: the translator writes a word Java reserves with a `_` after it. */
+    private static String pureName(String javaName)
+    {
+        String name = javaName.endsWith("_") ? javaName.substring(0, javaName.length() - 1) : javaName;
+        return javax.lang.model.SourceVersion.isKeyword(name) ? name : javaName;
     }
 
     /**
-     * The Pure position the given line of a generated class came from, as
-     * {@code file.pure:61c7}, or null when it is not recorded.
+     * The Pure position the given line of a generated class came from, as its table
+     * has it ({@code file.pure:61:7}), or null when it is not recorded.
      */
-    private static String positionOf(String className, int javaLine, boolean inLambda)
+    private static String positionOf(String className, int javaLine, boolean inLambda, String called)
     {
         // A line can hold a call taking a lambda and that lambda's body: a lambda's frame takes the deepest marker,
         // a method's the outermost (the first, left to right).
-        List<Position> positions = TABLES.computeIfAbsent(className, PureStack::readTable).get(javaLine);
-        if (positions == null || positions.isEmpty())
+        List<Position> onLine = TABLES.computeIfAbsent(className, PureStack::readTable).get(javaLine);
+        if (onLine == null || onLine.isEmpty())
         {
             return null;
         }
+        // The line can hold several calls: those of the method the frame was calling, when there are.
+        List<Position> calls = org.eclipse.collections.impl.factory.Lists.adapt(onLine).select(p -> p.called() != null && p.called().equals(called));
+        List<Position> positions = calls.isEmpty() ? onLine : calls;
         // maxBy and minBy keep the first of equals: left to right on the line
-        String raw = (inLambda
+        return (inLambda
                 ? org.eclipse.collections.impl.factory.Lists.adapt(positions).maxBy(Position::lambdaDepth)
                 : org.eclipse.collections.impl.factory.Lists.adapt(positions).minBy(Position::lambdaDepth)).at();
-        // The table stores `sourceId:line:column`; a frame reads `sourceId:lineCcolumn`.
-        // Split from the RIGHT, because a sourceId is a path and may hold a colon.
-        int column = raw.lastIndexOf(':');
-        return column <= 0 ? raw : raw.substring(0, column) + 'c' + raw.substring(column + 1);
     }
 
     /** One class's table, empty when it has none. */
     private static Map<Integer, List<Position>> readTable(String className)
     {
         Map<Integer, List<Position>> table = new HashMap<>();
-        String resource = '/' + className.replace('.', '/') + ".java.pos";
-        try (InputStream in = PureStack.class.getResourceAsStream(resource))
+        String resource = className.replace('.', '/') + ".java.pos";
+        try (InputStream in = GeneratedClasses.resource(resource))
         {
             if (in == null)
             {
@@ -183,12 +222,12 @@ public final class PureStack
             BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line = lines.readLine(); line != null; line = lines.readLine())
             {
-                // `<javaLine>\t<position>\t<lambdaDepth>`; a row without a depth is at depth 0
+                // `<javaLine>\t<position>[<<line>:<column>...]\t<lambdaDepth>[\t<method called>]`; a row without a depth is at depth 0
                 String[] cells = line.split("\t");
                 if (cells.length >= 2)
                 {
                     table.computeIfAbsent(Integer.parseInt(cells[0]), k -> new ArrayList<>())
-                            .add(new Position(cells[1], cells.length > 2 ? Integer.parseInt(cells[2]) : 0));
+                            .add(new Position(cells[1], cells.length > 2 ? Integer.parseInt(cells[2]) : 0, cells.length > 3 ? cells[3] : null));
                 }
             }
         }

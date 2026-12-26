@@ -54,10 +54,10 @@ function test::tst__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
       AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @26:4-26:6
       AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @26:9-26:11
     TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<?|1..*>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<?|1..*>  @26:21-26:26
-  ArrowInvocation _cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Integer##[1]#  ~@ArrowInvocation@  @27:4-27:35
+  ArrowInvocation _cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Integer##[1]#  ~@ArrowInvocation@  @27:19-27:35
     typeParam T -> @Integer@
     mulParam m -> #[1]#
-    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Number##[1]#  ~@ArrowInvocation@  @27:4-27:35
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Number##[1]#  ~@ArrowInvocation@  @27:4-27:18
       typeParam T -> @Number@
       mulParam m -> [1]
       AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @27:3-27:3

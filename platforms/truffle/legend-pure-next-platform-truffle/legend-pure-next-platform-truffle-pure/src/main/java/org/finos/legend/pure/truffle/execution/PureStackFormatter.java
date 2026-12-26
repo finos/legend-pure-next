@@ -1,4 +1,5 @@
 // Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,6 +20,7 @@ import com.oracle.truffle.api.TruffleStackTraceElement;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.SourceSection;
+import org.finos.legend.pure.truffle.execution.ast.InlinesLambdas;
 
 import java.util.List;
 
@@ -48,7 +50,13 @@ public final class PureStackFormatter
      */
     public static String format(Throwable e)
     {
-        java.util.List<String> frames = frames(e);
+        return format(e, null);
+    }
+
+    /** Same as {@link #format(Throwable)}, for an exception {@code catching} caught: see {@link #frames(Throwable, Node)}. */
+    public static String format(Throwable e, Node catching)
+    {
+        java.util.List<String> frames = frames(e, catching);
         if (frames.isEmpty()) return "";
         StringBuilder sb = new StringBuilder("\nPure stack trace:");
         for (String frame : frames)
@@ -60,7 +68,7 @@ public final class PureStackFormatter
 
     /**
      * Same as {@link #format} but returns the frames as a list — one entry
-     * per frame, formatted as {@code "<fnName> (<sourceId>:<line>c<col>)"}.
+     * per Pure function or lambda, formatted as {@code "<fnName> (<sourceId>:<line>c<col>)"}.
      * Innermost-first. Empty list when no Truffle frames are recorded.
      *
      * <p>Used by {@code tryEval} to populate {@code Error.stack} as
@@ -68,8 +76,18 @@ public final class PureStackFormatter
      */
     public static java.util.List<String> frames(Throwable e)
     {
+        return frames(e, null);
+    }
+
+    /**
+     * Same as {@link #frames(Throwable)}, for an exception {@code catching} caught: the frame of the function it is in
+     * is still running, so Truffle has no call to place it at. It is placed at {@code catching}.
+     */
+    public static java.util.List<String> frames(Throwable e, Node catching)
+    {
         Throwable inner = e;
-        while (inner.getCause() != null && inner.getCause() != inner)
+        // a PureException knows its place, its cause does not
+        while (!(inner instanceof org.finos.legend.pure.truffle.execution.ast.PureException) && inner.getCause() != null && inner.getCause() != inner)
         {
             inner = inner.getCause();
         }
@@ -78,9 +96,12 @@ public final class PureStackFormatter
             List<TruffleStackTraceElement> rawFrames = TruffleStackTrace.getStackTrace(inner);
             if (rawFrames == null || rawFrames.isEmpty()) return java.util.List.of();
             java.util.List<String> out = new java.util.ArrayList<>(rawFrames.size());
+            RootNode running = catching == null ? null : catching.getRootNode();
             for (TruffleStackTraceElement frame : rawFrames)
             {
-                out.add(formatFrame(frame));
+                boolean caught = running != null && !out.isEmpty() && frame.getLocation() == null && frame.getTarget().getRootNode() == running;
+                addFrame(out, frame, caught ? catching : frame.getLocation());
+                running = caught ? null : running;
             }
             return out;
         }
@@ -90,48 +111,35 @@ public final class PureStackFormatter
         }
     }
 
-    private static String formatFrame(TruffleStackTraceElement frame)
+    /**
+     * The lines of one Truffle frame, innermost first: the function's, after one for each lambda the failure was in
+     * whose body runs within it (see {@link InlinesLambdas}).
+     */
+    private static void addFrame(java.util.List<String> out, TruffleStackTraceElement frame, Node location)
     {
         RootNode rootNode = frame.getTarget().getRootNode();
-        String name = rootNode != null ? rootNode.getName() : "?";
-        // Normalize anonymous-lambda names. Truffle's RootNode for a lambda
-        // is auto-named `lambda@<sourceId>:<line>:<col>` — bootstrap renders
-        // the same frame as just `lambda`. Strip the synthetic suffix so the
-        // two engines emit identical names; the per-frame location (rendered
-        // separately below) still pins where the lambda lives.
-        if (name != null && name.startsWith("lambda@"))
+        // The nearest position from the failure up to the lambda or the function it is written in
+        SourceSection section = null;
+        for (Node node = location; node != null && node != rootNode; node = node.getParent())
         {
-            name = "lambda";
-        }
-        // Prefer the location node's source section (the actual call site or
-        // expression), walking up the AST until we hit one; fall back to the
-        // root node's section if none is found.
-        SourceSection sourceSection = null;
-        Node location = frame.getLocation();
-        if (location != null)
-        {
-            sourceSection = location.getSourceSection();
-            Node node = location;
-            while (sourceSection == null && node != null)
+            section = section == null ? node.getSourceSection() : section;
+            if (node.getParent() instanceof InlinesLambdas owner && owner.isLambdaBody(node))
             {
-                sourceSection = node.getSourceSection();
-                node = node.getParent();
+                out.add(line("lambda", section));
+                section = null;
             }
         }
-        if (sourceSection == null && rootNode != null)
-        {
-            sourceSection = rootNode.getSourceSection();
-        }
+        String name = rootNode == null || rootNode.getName() == null ? "?" : rootNode.getName();
+        // A lambda's RootNode is named `lambda@<sourceId>:<line>:<col>`: the other hosts write `lambda`, and the
+        // position says where it is.
+        out.add(line(name.startsWith("lambda@") ? "lambda" : name, section == null && rootNode != null ? rootNode.getSourceSection() : section));
+    }
 
-        StringBuilder sb = new StringBuilder(name != null ? name : "?");
-        if (sourceSection != null && sourceSection.getSource() != null)
-        {
-            // Column separator `c` matches both bootstrap's format and the
-            // IDE's stack-link regex (`at <fn> (<sourceId>:<line>c<col>)`).
-            sb.append(" (").append(sourceSection.getSource().getName())
-                    .append(":").append(sourceSection.getStartLine())
-                    .append("c").append(sourceSection.getStartColumn()).append(")");
-        }
-        return sb.toString();
+    // Column separator `c`: what every host writes, and the IDE's stack-link regex (`at <fn> (<sourceId>:<line>c<col>)`) reads.
+    private static String line(String name, SourceSection section)
+    {
+        return section == null || section.getSource() == null
+                ? name
+                : name + " (" + section.getSource().getName() + ":" + section.getStartLine() + "c" + section.getStartColumn() + ")";
     }
 }

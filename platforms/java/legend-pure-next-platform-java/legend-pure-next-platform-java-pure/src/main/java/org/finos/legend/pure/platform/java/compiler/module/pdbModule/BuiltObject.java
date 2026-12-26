@@ -197,6 +197,11 @@ public abstract class BuiltObject extends PureObject
     {
     }
 
+    /** Check the constraints of the object's class and of every class it extends: generated for a class that has some. */
+    protected void __checkConstraints()
+    {
+    }
+
     /** Give {@code target}, an object of this class, what the fields hold; a growable list is read-only for both from then on. */
     protected void __copyFieldsInto(BuiltObject target)
     {
@@ -344,6 +349,12 @@ public abstract class BuiltObject extends PureObject
                         }
                         defaults.put(property, computed);
                     }
+                }
+                if (computed == null && elementOverride != null)
+                {
+                    // Not kept: the getter override is asked at each read.
+                    List<Object> overridden = Metadata.overriddenValue(this, elementOverride, property);
+                    computed = overridden == null ? null : org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(overridden);
                 }
                 if (computed != null)
                 {

@@ -88,11 +88,11 @@ function test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__
 
 function go__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
   resultUpdatableInPlace
-  ArrowInvocation test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_ :#test::TabularDataSet##[1]#  ~@ArrowInvocation@  @50:8-50:142
+  ArrowInvocation test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_ :#test::TabularDataSet##[1]#  ~@ArrowInvocation@  @50:18-50:142
     typeParam T -> #Trade#
     typeParam U -> #Number#
     typeParam V -> #Number#
-    ArrowInvocation getAll_Class_1__T_MANY_ :#Trade##[*]#  ~@ArrowInvocation@  @50:8-50:142
+    ArrowInvocation getAll_Class_1__T_MANY_ :#Trade##[*]#  ~@ArrowInvocation@  @50:8-50:17
       typeParam T -> Trade
       AtomicValue  Trade :#Class<Trade>#[1]  ~@AtomicValue@  @50:3-50:7
     Collection :#LambdaFunction<#{#Trade##[1]#->#Float##[1]#}#>#[1]  ~@Collection@  @50:28-50:42

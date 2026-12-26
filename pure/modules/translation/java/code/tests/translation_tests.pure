@@ -57,11 +57,11 @@ function <<access.private>> platform::extensions::language::java::translation::t
    defaultConventions('org.finos.test')->translateFunction($f).class->classToString();
 }
 
-// The function's class and every class and file it needs (one per user function it calls), as one string.
+// The function's class and every class and file it needs (one per user function it calls), as one string: as emitted, without the position markers.
 function <<access.private>> platform::extensions::language::java::translation::tests::translateAllAndStringify(f: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): String[1]
 {
    let signature = defaultConventions('org.finos.test')->translateFunction($f);
-   $signature.class->concatenate($signature.extraClasses)->map(c | $c->classToString())->concatenate($signature.files)->joinStrings('\n');
+   $signature.class->concatenate($signature.extraClasses)->map(c | $c->classToString())->concatenate($signature.files)->joinStrings('\n')->platform::extensions::language::java::serialization::withoutMarkers();
 }
 
 function <<test.Test>> platform::extensions::language::java::translation::tests::testTranslateAdd(): Boolean[1]

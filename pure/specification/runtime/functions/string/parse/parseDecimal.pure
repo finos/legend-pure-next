@@ -78,3 +78,23 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::te
     assertEquals('123.12300', $f->eval(|parseDecimal('123.123', 10, 5)->toString()));
     assertEquals('123.13', $f->eval(|parseDecimal('123.126', 5, 2)->toString()));
 }
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|parseDecimal('x')), 'For input string: "x"');
+    assertError(|$f->eval(|parseDecimal('')), 'For input string: ""');
+    assertError(|$f->eval(|parseDecimal('1.5abc')), 'For input string: "1.5abc"');
+    assertError(|$f->eval(|parseDecimal('NaN')), 'For input string: "NaN"');
+    assertError(|$f->eval(|parseDecimal('x', 5, 2)), 'For input string: "x"');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(parseDecimal('x')), 'For input string: "x"\nPure stack trace:\n    at lambda (string/parse/parseDecimal.pure:94c28)');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalHalf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(0.13d, $f->eval(|parseDecimal('0.125', 5, 2)));
+}

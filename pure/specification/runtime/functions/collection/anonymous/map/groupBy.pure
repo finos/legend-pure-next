@@ -38,3 +38,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::groupBy::tes
        $set->groupBy(p|$p.address->toOne())->keys().name->sort();
    ));
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::groupBy::testGroupByFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| [1, 2]->groupBy(x | [3, 4]->at($x + 5)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/anonymous/map/groupBy.pure:44c45)\n    at lambda (collection/anonymous/map/groupBy.pure:44c25)');
+}

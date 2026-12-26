@@ -70,6 +70,8 @@ Class platform::extensions::language::javascript::translation::Convention
    // The names the body being translated gives to its own variables: a function of the module called there by one
    // of them would be that variable, so it is called by its global name (jsCallName).
    hiddenNames : String[*];
+   // Where the `if` or the `match` being translated is written: what its lambdas, written in place, stand for (Node.inlinedAt).
+   callSite : platform::pure::metamodel::SourceInformation[0..1];
 }
 
 // A translated function's updatability: its parameters plus the mask it takes, the statements decoding the mask's bits
@@ -285,6 +287,7 @@ function platform::extensions::language::javascript::translation::assertionAndTy
       pair('platform::pure::functions::lang::eval_Function_1__T_n__V_m_', evalCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::eval_Function_1__V_m_', evalCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__GetterOverride_1__T_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::new_GenericType_1__Any_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::tryEval_Function_1__TryResult_1_', tryEvalCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -398,6 +401,7 @@ function platform::extensions::language::javascript::translation::antlrCoders():
       pair('platform::pure::functions::meta::antlr::hasChild_AntlrContext_1__String_1__Boolean_1_', hasChildCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::antlr::hasToken_AntlrContext_1__String_1__Boolean_1_', hasTokenCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::antlr::getStartLine_AntlrContext_1__Integer_1_', getStartLineCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::meta::antlr::getSourceId_AntlrContext_1__String_1_', getSourceIdCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::antlr::getStartColumn_AntlrContext_1__Integer_1_', getStartColumnCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::antlr::getStopLine_AntlrContext_1__Integer_1_', getStopLineCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::antlr::getStopColumn_AntlrContext_1__Integer_1_', getStopColumnCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -768,11 +772,26 @@ function platform::extensions::language::javascript::translation::namesGivenIn(v
    ]);
 }
 
+// The convention `vs` is translated with: an `if` and a `match` say where they are (callSite).
+function platform::extensions::language::javascript::translation::calledFrom(conv: Convention[1], vs: ValueSpecification[1]): Convention[1]
+{
+   let name = $vs->filter(v | $v->instanceOf(FunctionExpression))->cast(@FunctionExpression).functionName;
+   if ($name->exists(n | $n->endsWith('if') || $n->endsWith('match')) && ($vs->isIfCall() || $vs->isMatchCall()),
+      | ^$conv(callSite = $vs.sourceInformation),
+      | $conv);
+}
+
+// The body of a lambda written in place of the call being translated (callSite). A literal and a variable make no call.
+function platform::extensions::language::javascript::translation::writtenInPlace(js: Expression[1], body: ValueSpecification[1], conv: Convention[1]): Expression[1]
+{
+   if ($body->instanceOf(AtomicValue) || $body->instanceOf(VariableExpression), | $js, | ^$js(inlinedAt = $conv.callSite));
+}
+
 function platform::extensions::language::javascript::translation::translateExpression(expr: ValueSpecification[1], conv: Convention[1]): Expression[1]
 {
    // Every translated Pure call carries its source position into the JS AST;
    // the serializer turns it into a call-site marker for Pure stack traces.
-   let js = $expr->translateExpressionNode($conv);
+   let js = $expr->translateExpressionNode($conv->calledFrom($expr));
    if ($expr->instanceOf(FunctionExpression), | $js->withSourceInformation($expr.sourceInformation), | $js);
 }
 
@@ -1052,10 +1071,10 @@ function platform::extensions::language::javascript::translation::thunkValue(vs:
 {
    let lam = $vs->lambdaWrittenInPlace();
    if([pair(| $lam->isEmpty(),
-            | jsCall($vs->translateExpression($conv), [])),
+            | jsCall($vs->translateExpression($conv), [])->withSourceInformation($conv.callSite)),
        pair(| $lam.parameters->isEmpty() && ($lam.expressionSequence->size() == 1),
-            | translateExpression($lam.expressionSequence->toOne(), $conv->insideLambda($lam->toOne())))],
-      | jsCall($lam->toOne()->lambdaArrow($conv), []));
+            | translateExpression($lam.expressionSequence->toOne(), $conv->insideLambda($lam->toOne()))->writtenInPlace($lam.expressionSequence->toOne(), $conv))],
+      | jsCall($lam->toOne()->lambdaArrow($conv), [])->withSourceInformation($conv.callSite));
 }
 
 // ----------------------------------------------------------------------------
@@ -1333,12 +1352,20 @@ function platform::extensions::language::javascript::translation::operatorOrHelp
       | jsCall(jsId($helper), $args->map(a | $a->translateExpression($conv))));
 }
 
+// `a op b` on numbers. An Integer has 64 bits, which a JavaScript bigint has not: its result is wrapped to them.
+function platform::extensions::language::javascript::translation::arithmetic(args: ValueSpecification[*], types: String[*], op: String[1], helper: String[1], conv: Convention[1]): Expression[1]
+{
+   if ($args->operandsAre(['Integer']),
+      | jsCall(jsAccess(jsId('BigInt'), 'asIntN'), [jsNumLit('64'), binaryInfix($args, $op, $conv)]),
+      | $args->operatorOrHelper($types, $op, $helper, $conv));
+}
+
 // Pure Integer is a JS bigint. Operands of one known primitive type take the JS operator (operatorOrHelper); any
 // other pair routes through runtime helpers that keep Integer+Integer exact (bigint) and coerce to Number when a
 // Float is involved (`bigint <op> number` would throw). `__add` also does Pure string `+`.
 function platform::extensions::language::javascript::translation::plusCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   $args->operatorOrHelper(['Integer', 'Float', 'String'], '+', '__add', $conv);
+   $args->arithmetic(['Float', 'String'], '+', '__add', $conv);
 }
 
 // minus is overloaded: binary `a - b` and unary `-a`. Dispatch on arity.
@@ -1346,14 +1373,14 @@ function platform::extensions::language::javascript::translation::plusCoder(args
 // not known to be an Integer or a Float routes through __neg, as binary does through __sub.
 function platform::extensions::language::javascript::translation::minusCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   if ([pair(| $args->size() == 1 && $args->at(0)->primitiveOne()->filter(kind | ['Integer', 'Float']->contains($kind))->isNotEmpty(), | jsNeg(translateExpression($args->at(0), $conv))),
+   if ([pair(| $args->size() == 1 && $args->at(0)->primitiveOne()->filter(kind | $kind == 'Float')->isNotEmpty(), | jsNeg(translateExpression($args->at(0), $conv))),
         pair(| $args->size() == 1, | jsCall(jsId('__neg'), [translateExpression($args->at(0), $conv)]))],
-      | $args->operatorOrHelper(['Integer', 'Float'], '-', '__sub', $conv));
+      | $args->arithmetic(['Float'], '-', '__sub', $conv));
 }
 
 function platform::extensions::language::javascript::translation::timesCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   $args->operatorOrHelper(['Integer', 'Float'], '*', '__mul', $conv);
+   $args->arithmetic(['Float'], '*', '__mul', $conv);
 }
 
 function platform::extensions::language::javascript::translation::divideCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -1367,7 +1394,8 @@ function platform::extensions::language::javascript::translation::divideCoder(ar
 
 function platform::extensions::language::javascript::translation::remCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   $args->operatorOrHelper(['Integer', 'Float'], '%', '__rem', $conv);
+   // Always the helper: a zero divisor fails, which JavaScript's own operator answers with a NaN for a Float.
+   jsCall(jsId('__rem'), $args->map(a | $a->translateExpression($conv)));
 }
 
 function platform::extensions::language::javascript::translation::equalCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -1719,10 +1747,11 @@ function platform::extensions::language::javascript::translation::newCoder(args:
         let classifier = jsCall(jsId('__toCanonicalCgt'), [translateExpression($args->at(0), $conv)]);
         if ($args->size() < 2,
            | jsCall(jsId('__newByType'), [$classifier]),
-           | jsCall(jsId('__newByTypeWithKeys'), [$classifier, translateExpression($args->at(1), $conv)]));,
-      | let keyExprs = if ($args->size() >= 2,
-           | $args->at(1)->cast(@platform::pure::metamodel::valuespecification::Collection).values,
-           | []->cast(@ValueSpecification));
+           | jsCall(jsId('__checked'), [jsCall(jsId('__newByTypeWithKeys'), [$classifier, translateExpression($args->at(1), $conv)])->withOverride($args, $conv)]));,
+      | let keyExprs = $args->slice(1, 2)->map(keys | $keys->match([
+           c: platform::pure::metamodel::valuespecification::Collection[1] | $c.values,
+           v: ValueSpecification[1]                                        | $v
+        ]));
         // Compute target class up-front so we can validate association keys
         // (must-be-inline-construction) at this layer instead of threading
         // the class through every helper.
@@ -1829,14 +1858,21 @@ function platform::extensions::language::javascript::translation::newCoder(args:
         // on the supplied other instance so e.g. `firm.employees` reaches back
         // to the new Person. Runs BEFORE the constraint check so the
         // constraint sees the fully-wired instance.
+        let overridden = $instExpr->withOverride($args, $conv);
         let withBinds = if ($target->isEmpty() || !$target->toOne()->instanceOf(platform::pure::metamodel::type::Class),
-           | $instExpr,
-           | $instExpr->wrapWithAssociationBinds($target->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>), $allEntries, $conv));
+           | $overridden,
+           | $overridden->wrapWithAssociationBinds($target->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>), $allEntries, $conv));
         let withConstraints = if ($target->isEmpty(),
-           | $withBinds,
-           | $withBinds->wrapWithConstraintChecks($target->toOne(), $siteTypeVarValues, $conv));
+           | jsCall(jsId('__checked'), [$withBinds]),
+           | $withBinds->wrapWithConstraintChecks($target->toOne(), $siteTypeVarValues, $args->size() > 2, $conv));
         if ($target->constructionNeedsItsScope($keyExprs), | $withConstraints->wrapInCtorScope(), | $withConstraints);
    );
+}
+
+// `new(@X|1, keys, override)`: the instance holds the override it is made with (__withOverride).
+function platform::extensions::language::javascript::translation::withOverride(instance: Expression[1], args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   if ($args->size() < 3, | $instance, | jsCall(jsId('__withOverride'), [$instance, translateExpression($args->at(2), $conv)]));
 }
 
 // The classifier of the instances of `cls` when it takes no type argument: what classifierGenericTypeEntry gives a
@@ -2341,6 +2377,7 @@ function platform::extensions::language::javascript::translation::getTokenTextsC
 function platform::extensions::language::javascript::translation::hasChildCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'hasChild', $conv); }
 function platform::extensions::language::javascript::translation::hasTokenCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'hasToken', $conv); }
 function platform::extensions::language::javascript::translation::getStartLineCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'getStartLine', $conv); }
+function platform::extensions::language::javascript::translation::getSourceIdCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'getSourceId', $conv); }
 function platform::extensions::language::javascript::translation::getStartColumnCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'getStartColumn', $conv); }
 function platform::extensions::language::javascript::translation::getStopLineCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'getStopLine', $conv); }
 function platform::extensions::language::javascript::translation::getStopColumnCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1] { antlrCall($args, 'getStopColumn', $conv); }
@@ -2556,11 +2593,8 @@ function platform::extensions::language::javascript::translation::joinStringsCod
 
 function platform::extensions::language::javascript::translation::substringCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   // start/end are Pure Integers (bigint); `String.substring` does ToNumber on
-   // its args and throws on a bigint, so coerce them via __num.
-   let recv = translateExpression($args->at(0), $conv);
-   let idxs = $args->slice(1, $args->size())->map(a | jsCall(jsId('__num'), [$a->translateExpression($conv)]));
-   jsCall(jsAccess($recv, 'substring'), $idxs);
+   // The helper checks the bounds: JavaScript's own substring clamps and swaps them.
+   jsCall(jsId('__substring'), $args->map(a | $a->translateExpression($conv)));
 }
 
 function platform::extensions::language::javascript::translation::startsWithCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -2603,14 +2637,14 @@ function platform::extensions::language::javascript::translation::parseIntegerCo
 {
    // Pure Integer is BigInt in this runtime — parseInt would produce a JS
    // number, which downstream Integer-vs-Float dispatch (e.g. the pdb writer's
-   // writeAtomicValueContent) misreads as Float. __parseInteger wraps BigInt
-   // with parseLong-compatible tolerance ('+5', surrounding whitespace).
+   // writeAtomicValueContent) misreads as Float. __parseInteger gives
+   // a BigInt within 64 bits, reading what parseLong reads ('+5') and surrounding whitespace.
    jsCall(jsId('__parseInteger'), [translateExpression($args->at(0), $conv)]);
 }
 
 function platform::extensions::language::javascript::translation::parseFloatCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   jsCall(jsId('parseFloat'), [translateExpression($args->at(0), $conv)]);
+   jsCall(jsId('__parseFloat'), [translateExpression($args->at(0), $conv)]);
 }
 
 function platform::extensions::language::javascript::translation::parseDecimalCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -2826,7 +2860,8 @@ function platform::extensions::language::javascript::translation::ifStatements(a
 
 function platform::extensions::language::javascript::translation::thunkBlock(conv: Convention[1], thunk: LambdaFunction<Any>[1]): platform::extensions::language::javascript::metamodel::Block[1]
 {
-   $thunk.expressionSequence->buildJsFunctionBody($conv->insideLambda($thunk));
+   let block = $thunk.expressionSequence->buildJsFunctionBody($conv->insideLambda($thunk));
+   ^$block(inlinedAt = $conv.callSite);
 }
 
 function platform::extensions::language::javascript::translation::ifArmStatement(conv: Convention[1], arm: ValueSpecification[1], rest: platform::extensions::language::javascript::metamodel::Statement[1]): platform::extensions::language::javascript::metamodel::Statement[1]
@@ -2994,14 +3029,30 @@ function platform::extensions::language::javascript::translation::castCoder(args
          // witness binding's `mulParamName`, validate the source's count
          // against the witness's runtime length. Pure's `cast(@T|m)` rejects a
          // count mismatch with a "multiplicity" error.
-         let mulChecked = $holder->castMulCheckWrap($typed, $conv);
+         let mulChecked = $holder->castMulCheckWrap($typed, $conv)->castCountCheck($holder, $args->at(0).multiplicity);
          let gt    = $holder->holderUserGenericType();
          let siteTypeVarValues = $gt->match([
             gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.typeVariableValues,
             e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)
          ]);
-         $mulChecked->wrapWithConstraintChecks($tgt->toOne(), $siteTypeVarValues, $conv);
+         $mulChecked->wrapWithConstraintChecks($tgt->toOne(), $siteTypeVarValues, $tgt->toOne()->instanceOf(platform::pure::metamodel::type::Class), $conv);
       );
+   );
+}
+
+// `cast(@Integer|1)`: the count the cast asks for, checked at run time where the source's own does not say it.
+function platform::extensions::language::javascript::translation::castCountCheck(value: Expression[1], holder: platform::pure::metamodel::valuespecification::ValueSpecification[1], source: platform::pure::metamodel::multiplicity::Multiplicity[1]): Expression[1]
+{
+   let asked = $holder.genericType->match([
+      gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.multiplicityArguments,
+      e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::multiplicity::Multiplicity)
+   ])->filter(m | $m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity) && $m != $source)
+     ->cast(@platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
+   if ($asked->isEmpty(),
+      | $value,
+      | let upper = $asked->at(0).upperBound;
+        jsCall(jsId('__castCount'), [$value, jsNumLit($asked->at(0).lowerBound.value->toOne()->toString())]
+           ->concatenate($upper->map(u | jsNumLit($u.value->toOne()->toString()))));
    );
 }
 
@@ -3112,10 +3163,15 @@ function platform::extensions::language::javascript::translation::wrapWithConstr
    instExpr: Expression[1],
    t: platform::pure::metamodel::type::Type[1],
    siteTypeVarValues: platform::pure::metamodel::valuespecification::ValueSpecification[*],
+   mayBeManaged: Boolean[1],
    conv: Convention[1]
 ): Expression[1]
 {
    let stmts = emitConstraintsForType($t, $siteTypeVarValues, $conv);
+   // an object made with a constraints manager is not checked: its constraints are the manager's
+   let unlessManaged = if ($mayBeManaged,
+      | jsIfStmt(jsCall(jsId('__hasConstraintsManager'), [jsId('__this')]), jsReturn(jsId('__this')), [])->cast(@platform::extensions::language::javascript::metamodel::Statement),
+      | []);
    if ($stmts->isEmpty(),
       | $instExpr,
       | // `((__this) => { <checks>; return __this; })(<instExpr>)`. `__this`
@@ -3123,9 +3179,10 @@ function platform::extensions::language::javascript::translation::wrapWithConstr
         // (via safeJsName), so the predicate's `$this` resolves to the
         // IIFE's param without any extra binding plumbing.
         jsCall(
-           jsArrowBlock(
-              [jsParam('__this')],
-              jsBlock($stmts->concatenate([jsReturn(jsId('__this'))->cast(@platform::extensions::language::javascript::metamodel::Statement)]))
+           ^platform::extensions::language::javascript::metamodel::ArrowFunction(
+              parameters = jsParam('__this'),
+              body = jsBlock($unlessManaged->concatenate($stmts)->concatenate([jsReturn(jsId('__this'))->cast(@platform::extensions::language::javascript::metamodel::Statement)])),
+              isWrittenInPlace = true
            ),
            [$instExpr]
         )
@@ -3219,9 +3276,10 @@ function platform::extensions::language::javascript::translation::emitOneConstra
    // multi-expr (shouldn't happen for a predicate, but be defensive) wraps
    // in an IIFE.
    let fd = $c.functionDefinition->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>);
-   let predExpr = if ($fd.expressionSequence->size() == 1,
+   let written  = if ($fd.expressionSequence->size() == 1,
                       | translateExpression($fd.expressionSequence->toOne(), $conv),
-                      | jsCall(jsArrowBlock([], $fd.expressionSequence->buildJsFunctionBody($conv)), []));
+                      | jsCall(^platform::extensions::language::javascript::metamodel::ArrowFunction(body = $fd.expressionSequence->buildJsFunctionBody($conv), isWrittenInPlace = true), []));
+   let predExpr = ^$written(inlinedFrom = $fd.sourceInformation);
    // Optional message lambda — emit as `() => <msg>` so it's only evaluated
    // on violation, matching Pure's semantics.
    let msgFd = $c.messageFunction;
@@ -3231,7 +3289,7 @@ function platform::extensions::language::javascript::translation::emitOneConstra
                       let mbody = if ($mfd.expressionSequence->size() == 1,
                                       | translateExpression($mfd.expressionSequence->toOne(), $conv),
                                       | jsCall(jsArrowBlock([], $mfd.expressionSequence->buildJsFunctionBody($conv)), []));
-                      jsArrowExpr([], $mbody);
+                      jsArrowExpr([], $mbody)->withSourceInformation($mfd.sourceInformation);
                  );
    let callExpr = jsCall(jsId('__checkConstraint'), [$predExpr, jsStrLit($nameStr), jsStrLit($owner), $msgArg]);
    // do-block IIFE: `(() => { let x = ...; __checkConstraint(...); })()` —
@@ -3240,19 +3298,19 @@ function platform::extensions::language::javascript::translation::emitOneConstra
    if ($bindings->isEmpty(),
       | jsExprStmt($callExpr),
       | jsExprStmt(jsCall(
-           jsArrowBlock([], jsBlock($bindings->concatenate([jsExprStmt($callExpr)->cast(@platform::extensions::language::javascript::metamodel::Statement)]))),
+           ^platform::extensions::language::javascript::metamodel::ArrowFunction(body = jsBlock($bindings->concatenate([jsExprStmt($callExpr)->cast(@platform::extensions::language::javascript::metamodel::Statement)])), isWrittenInPlace = true),
            []
         )));
 }
 
 // A concrete (non-type-parameter) cast target: emit a runtime type-check for a
-// user type; pass through for metamodel targets (`@Type`/`@Any`/… reflection).
+// user or primitive type; pass through for metamodel targets (`@Type`/`@Any`/… reflection).
 function platform::extensions::language::javascript::translation::castConcreteExpr(t: platform::pure::metamodel::type::Type[1], src: Expression[1]): Expression[1]
 {
    if (!$t->instanceOf(platform::pure::metamodel::PackageableElement),
       | $src,
       | let p = $t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath();
-        if ($p == '' || $p->startsWith('platform::pure::metamodel::'),
+        if ($p == '' || ($p->startsWith('platform::pure::metamodel::') && !$p->startsWith('platform::pure::metamodel::type::primitives::')),
            | $src,
            | jsCall(jsId('__cast'), [$src, jsStrLit($p)])););
 }
@@ -3474,7 +3532,7 @@ function platform::extensions::language::javascript::translation::regexpLikeCode
    // Delegate to a runtime helper that maps flags → JS regex flags.
    assert($args->size() >= 2, | 'regexpLikeCoder expects at least 2 args');
    if ($args->size() == 2,
-      | jsCall(jsAccess(jsNew(jsId('RegExp'), [translateExpression($args->at(1), $conv)]), 'test'),
+      | jsCall(jsAccess(jsCall(jsId('__regexp'), [translateExpression($args->at(1), $conv)]), 'test'),
                [translateExpression($args->at(0), $conv)]),
       | jsCall(jsId('__regexpLike'), $args->map(a | $a->translateExpression($conv)))
    );
@@ -3501,15 +3559,8 @@ function platform::extensions::language::javascript::translation::assertErrorCod
    assert($args->size() >= 2, | 'assertErrorCoder expects 2+ args');
    let thunk = translateExpression($args->at(0), $conv);
    let msg   = translateExpression($args->at(1), $conv);
-   // Inline an IIFE that wraps the call in try/catch.
-   let arrow = jsArrowBlock(
-      [jsParam('__t'), jsParam('__m')],
-      jsBlock([
-         jsExprStmt(jsCall(jsId('__assertError'), [jsId('__t'), jsId('__m')])),
-         jsReturn(jsBoolLit(true))
-      ])
-   );
-   jsCall($arrow, [$thunk, $msg]);
+   let at    = $args->slice(2, $args->size())->map(a | translateExpression($a, $conv));
+   jsCall(jsId('__assertError'), [$thunk, $msg]->concatenate($at));
 }
 
 // chunk(coll, n) -> [coll.slice(0,n), coll.slice(n,2n), ...]. Use runtime helper.
@@ -3570,7 +3621,7 @@ function platform::extensions::language::javascript::translation::matchCoder(arg
    // inline lambda) keep the static `__match` path with build-time type checks.
    let statements = $args->matchStatements($conv);
    if ([pair(| $statements->isNotEmpty(),
-             | jsCall(jsArrowBlock([], jsBlock($statements)), [])),
+             | jsCall(^platform::extensions::language::javascript::metamodel::ArrowFunction(body = jsBlock($statements), isWrittenInPlace = true), [])),
         pair(| $armsValue->instanceOf(platform::pure::metamodel::valuespecification::VariableExpression),
              | jsCall(jsId('__matchDynamic'), [$value, translateExpression($armsValue, $conv), $withArg]))],
       | let armSpecs = if ($armsValue->instanceOf(platform::pure::metamodel::valuespecification::Collection),
@@ -3643,7 +3694,7 @@ function platform::extensions::language::javascript::translation::matchStatement
       | []->cast(@platform::extensions::language::javascript::metamodel::Statement),
       | if ($isVariable, | []->cast(@platform::extensions::language::javascript::metamodel::Statement), | jsConst($name, translateExpression($matched, $conv))->cast(@platform::extensions::language::javascript::metamodel::Statement))
            ->concatenate($arms->map(a | $conv->matchArmStatement($a, $matched, $name)->cast(@platform::extensions::language::javascript::metamodel::Statement)))
-           ->concatenate(jsThrow(jsCall(jsId('__matchFailure'), [jsId($name)]))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
+           ->concatenate(jsThrow(jsCall(jsId('__matchFailure'), [jsId($name)])->withSourceInformation($conv.callSite))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
 }
 
 // The class an arm tests what is matched against with `instanceof`, when it does: one value against a class that
@@ -3681,7 +3732,8 @@ function platform::extensions::language::javascript::translation::matchArmStatem
    let binding  = if ($asItIs && ($bound == $name),
                       | []->cast(@platform::extensions::language::javascript::metamodel::Statement),
                       | jsConst($bound, if ($asItIs, | jsId($name), | jsCall(jsId('__matchedOne'), [jsId($name)])))->cast(@platform::extensions::language::javascript::metamodel::Statement));
-   jsIfStmt($test, jsBlock($binding->concatenate($arm.expressionSequence->buildJsFunctionBody($conv->insideLambda($arm)).statements)), []);
+   let block    = jsBlock($binding->concatenate($arm.expressionSequence->buildJsFunctionBody($conv->insideLambda($arm)).statements));
+   jsIfStmt($test, ^$block(inlinedAt = $conv.callSite), []);
 }
 
 // Build the { check, run } object for one match arm. Arms typically appear
@@ -5259,6 +5311,25 @@ function platform::extensions::language::javascript::translation::defaultAccesso
    ];
 }
 
+// The constraints of a class and of every class it extends, checked on an instance, said by the class: what a `new` of a
+// class known only at run time calls (__checked). None when there is no constraint.
+function platform::extensions::language::javascript::translation::constraintChecksOf(
+   cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1],
+   conv: Convention[1]): platform::extensions::language::javascript::metamodel::ClassMember[*]
+{
+   let checks = emitConstraintsForType($cls, [], $conv);
+   let typeVariables = range(0, $cls.typeVariables->size())->map(i |
+      jsLet(safeJsName($cls.typeVariables->at($i).name->toOne()), jsCall(jsId('__readTypeVar'), [jsId('__this'), jsNumLit($i->toString())]))
+         ->cast(@platform::extensions::language::javascript::metamodel::Statement));
+   if ($checks->isEmpty(),
+      | []->cast(@platform::extensions::language::javascript::metamodel::ClassMember),
+      | ^platform::extensions::language::javascript::metamodel::PropertyDeclaration(
+           name = '__checkConstraints',
+           modifiers = [platform::extensions::language::javascript::metamodel::ModifierFlag.Static],
+           initializer = ^platform::extensions::language::javascript::metamodel::ArrowFunction(parameters = jsParam('__this'), body = jsBlock($typeVariables->concatenate($checks)), isWrittenInPlace = true))
+        ->cast(@platform::extensions::language::javascript::metamodel::ClassMember));
+}
+
 // The accessor for one property: `_<name>()` reads the slot, `_<name>(value)` writes it and returns
 // the receiver.
 //
@@ -5389,7 +5460,7 @@ function platform::extensions::language::javascript::translation::translateClass
    let classTest = jsExprStmt(jsCall(jsId('__classTest'), [jsId($name),
                       jsArrowExpr([jsParam('v')], jsBinary($builtByIt, '||', jsCall(jsId('__isA'), [jsId('v'), jsStrLit($cls->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())])))]));
    jsIfStmt(jsBinary(jsTypeof(jsAccess(jsId('globalThis'), $name)), '===', jsStrLit('undefined')),
-            jsBlock([jsClass($name, $statics->concatenate($whatItIs)->concatenate($zeroOrOne)->concatenate($cls->constructorOf())->concatenate($classifier)->concatenate($accessors))->cast(@platform::extensions::language::javascript::metamodel::Statement),
+            jsBlock([jsClass($name, $statics->concatenate($whatItIs)->concatenate($zeroOrOne)->concatenate($cls->constraintChecksOf($conv))->concatenate($cls->constructorOf())->concatenate($classifier)->concatenate($accessors))->cast(@platform::extensions::language::javascript::metamodel::Statement),
                      $classTest->cast(@platform::extensions::language::javascript::metamodel::Statement),
                      $publish->cast(@platform::extensions::language::javascript::metamodel::Statement)]),
             [])->cast(@platform::extensions::language::javascript::metamodel::Statement);
@@ -5429,10 +5500,10 @@ function platform::extensions::language::javascript::translation::translateQpEnt
    let qpArrow  = if ($tvBindings->isEmpty() && $updatableInPlace.prologue->isEmpty() && $qpBody->size() == 1,
                        | jsArrowExpr($qpParams, translateExpression($qpBody->toOne(), $bodyConv)),
                        | jsArrowBlock($qpParams,
-                            jsBlock($tvBindings->concatenate($updatableInPlace.prologue)->concatenate($qpBody->buildJsFunctionBody($bodyConv).statements))));
+                            jsBlock($tvBindings->concatenate($updatableInPlace.prologue)->concatenate($qpBody->buildJsFunctionBody($bodyConv).statements))))->cast(@platform::extensions::language::javascript::metamodel::ArrowFunction);
    jsObject([jsEntry('name', jsStrLit($qpName))]
       ->concatenate($q.id->map(id | jsEntry('id', jsStrLit($id))))
-      ->concatenate(jsEntry('eval', $qpArrow)));
+      ->concatenate(jsEntry('eval', ^$qpArrow(pureName = $qpName, sourceInformation = $q.sourceInformation->concatenate($qpBody.sourceInformation)->head()))));
 }
 
 // Emit `const <ShortName> = { VALUE: {name:'VALUE', classifierGenericType:
@@ -5503,8 +5574,8 @@ function platform::extensions::language::javascript::translation::buildJsFunctio
         let cst  = jsConst($name, translateExpression($fe.parametersValues->at(1), $conv));
         [$cst->cast(@Statement), jsReturn(jsId($name))->cast(@Statement)];,
       | // a match, or an if whose arms are several statements, as the last expression: its statements are the end of this body
-        let written = if ([pair(| $last->isMatchCall(), | $last->cast(@FunctionExpression).parametersValues->matchStatements($conv)),
-                           pair(| $last->isIfCall(),    | $last->cast(@FunctionExpression).parametersValues->ifStatements($conv)),
+        let written = if ([pair(| $last->isMatchCall(), | $last->cast(@FunctionExpression).parametersValues->matchStatements($conv->calledFrom($last))),
+                           pair(| $last->isIfCall(),    | $last->cast(@FunctionExpression).parametersValues->ifStatements($conv->calledFrom($last))),
                            pair(| $last->isCopyCall(),  | $last->cast(@FunctionExpression).parametersValues->copyStatements($conv))],
                           | []->cast(@Statement));
         if ($written->isEmpty(), | [jsReturn(translateExpression($last, $conv))->cast(@Statement)], | $written);

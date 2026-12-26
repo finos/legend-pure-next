@@ -54,6 +54,10 @@ public final class MetaNodeFactories
                 (args, gt, mul, fe) -> new NewWithKeysNode(
                         "new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_",
                         args[0], decomposeAssignments(args[1]), args[1]));
+        registry.register("platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__GetterOverride_1__T_1_",
+                (args, gt, mul, fe) -> new NewWithKeysNode(
+                        "new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__GetterOverride_1__T_1_",
+                        args[0], decomposeAssignments(args[1]), args[1], args[2]));
         registry.register("platform::pure::functions::lang::copy_T_1__KeyExpression_MANY__T_1_",
                 (args, gt, mul, fe) -> new CopyWithKeysNode(
                         "copy_T_1__KeyExpression_MANY__T_1_",

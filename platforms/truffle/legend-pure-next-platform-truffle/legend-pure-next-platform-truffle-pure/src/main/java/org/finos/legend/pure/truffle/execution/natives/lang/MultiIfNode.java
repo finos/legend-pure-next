@@ -51,7 +51,7 @@ import org.finos.legend.pure.truffle.execution.natives.collection.CollectionHelp
  * already short-circuits, so semantics are unchanged.</p>
  */
 @NodeInfo(shortName = "multiIf")
-public final class MultiIfNode extends PureNode
+public final class MultiIfNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
 
     private static final int SLOT_FIRST = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("first");
@@ -158,5 +158,12 @@ public final class MultiIfNode extends PureNode
             }
         }
         return bodyCallNode != null ? bodyCallNode.call(defaultFn) : defaultFn;
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        // A LambdaCallNoArgNode calls the lambda, which then has a frame of its own
+        return conditions != null && !(child instanceof LambdaCallNoArgNode);
     }
 }

@@ -200,3 +200,12 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testDe
     assertEquals('-3.0', $f->eval(|(-3.0d)->toString()));
     assertEquals(3.0d, $f->eval(|3.10d - 0.10d));
 }
+
+// By what the value holds, not by its declared type: pow gives a Number.
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testNumberToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('1000000000000000000000000000000.0', $f->eval(|pow(10, 30)->toString()));
+    assertEquals('1024.0', $f->eval(|pow(2, 10)->toString()));
+    assertEquals('NaN', $f->eval(|sqrt(-1)->toString()));
+    assertEquals('-Infinity', $f->eval(|log(0)->toString()));
+}

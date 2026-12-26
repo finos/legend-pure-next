@@ -1,3 +1,18 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // A constraint never owns what it checks, which is used again once it passes: its parameters are shared. Neither
 // `$this` handed to a function in a class constraint nor a function's argument in its precondition is marked, while
 // the function's body may take that argument over.
@@ -26,37 +41,37 @@ function test::updatableInPlace::grow(xs: Integer[*]): Integer[*]
 }
 
 ###CompiledGraph
-class test::updatableInPlace::Basket extends Any  ~Class<test::updatableInPlace::Basket>  @7:1-13:1
+class test::updatableInPlace::Basket extends Any  ~Class<test::updatableInPlace::Basket>  @22:1-28:1
   property items :@Integer@[*]  ~Property<test::updatableInPlace::Basket, @Integer@|*>
   constraint
     Lambda(this:test::updatableInPlace::Basket[1])  ~#LambdaFunction<#{test::updatableInPlace::Basket[1]->#Boolean##[1]#}#>#
-      FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @9:8-9:20
-        ArrowInvocation test::updatableInPlace::count_Basket_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @9:8-9:16
-          Variable this :#test::updatableInPlace::Basket##[1]#  ~@VariableExpression@  @9:3-9:7
-        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @9:20-9:20
+      FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @24:8-24:20
+        ArrowInvocation test::updatableInPlace::count_Basket_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @24:8-24:16
+          Variable this :#test::updatableInPlace::Basket##[1]#  ~@VariableExpression@  @24:3-24:7
+        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @24:20-24:20
 
 function test::updatableInPlace::count_Basket_1__Integer_1_(b:test::updatableInPlace::Basket[1]):@Integer@[1]  ~UserDefinedFunction<{test::updatableInPlace::Basket[1]->@Integer@[1]}>
   doesNotKeep b
-  ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @17:11-17:18
-    DotApplication test::updatableInPlace::Basket.items :#Integer##[*]#  ~@DotApplication@  @17:5-17:10
-      Variable b :#test::updatableInPlace::Basket##[1]#  ~@VariableExpression@  @17:3-17:4
+  ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @32:11-32:18
+    DotApplication test::updatableInPlace::Basket.items :#Integer##[*]#  ~@DotApplication@  @32:5-32:10
+      Variable b :#test::updatableInPlace::Basket##[1]#  ~@VariableExpression@  @32:3-32:4
 
 function test::updatableInPlace::grow_Integer_MANY__Integer_MANY_(xs:@Integer@[*]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*]->@Integer@[*]}>
   preConstraint
     Lambda(xs:@Integer@[*])  ~#LambdaFunction<#{@Integer@[*]->#Boolean##[1]#}#>#
-      FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @22:6-22:25
-        ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @22:6-22:21
-          ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @22:6-22:21
+      FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @37:14-37:25
+        ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @37:14-37:21
+          ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @37:6-37:13
             typeParam T -> #Integer#
-            Variable xs :#Integer##[*]#  ~@VariableExpression@  @22:3-22:5
-            AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @22:12-22:12
-        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @22:25-22:25
+            Variable xs :#Integer##[*]#  ~@VariableExpression@  @37:3-37:5
+            AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @37:12-37:12
+        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @37:25-37:25
   resultUpdatableInPlace
   resultMayHoldElementsOf xs
-  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @25:6-25:13
+  ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @40:6-40:13
     typeParam T -> #Integer#
-    Variable xs :#Integer##[*]#  ~@VariableExpression@  @25:3-25:5  updatableInPlaceIf xs
-    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @25:12-25:12
+    Variable xs :#Integer##[*]#  ~@VariableExpression@  @40:3-40:5  updatableInPlaceIf xs
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @40:12-40:12
 
 ###ReverseIndex
 platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_:

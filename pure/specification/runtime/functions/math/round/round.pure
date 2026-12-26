@@ -106,3 +106,25 @@ function <<PCT.test>> platform::pure::functions::math::tests::round::testDecimal
     assertEquals('3.1', $f->eval(|3.10d->round(1)->toString()));
     assertEquals('3.100', $f->eval(|3.1d->round(3)->toString()));
 }
+
+// A value known only as a Number: an Integer, a Float and a Decimal.
+function <<PCT.test>> platform::pure::functions::math::tests::round::testNumberRound<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let numbers = [17, 3.14, 3.64]->cast(@Number);
+    assertEquals([17, 3, 4], $f->eval(|$numbers->map(n | $n->round())));
+}
+
+// Beyond 64 bits, the largest Integer or the smallest.
+function <<PCT.test>> platform::pure::functions::math::tests::round::testRoundBeyond64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(9223372036854775807, $f->eval(|round(pow(10, 30))));
+    assertEquals('-9223372036854775808', $f->eval(|round(-pow(10, 30))->toString()));
+}
+
+// To a scale, a half is rounded away from zero.
+function <<PCT.test>> platform::pure::functions::math::tests::round::testRoundHalfToAScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(0.13, $f->eval(|round(0.125, 2)));
+    assertEquals(-0.13, $f->eval(|round(-0.125, 2)));
+    assertEquals(0.13d, $f->eval(|round(0.125d, 2)));
+}

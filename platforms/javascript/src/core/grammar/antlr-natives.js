@@ -72,7 +72,7 @@ function parseWith(LexerClass, ParserClass, rule, errorKind, source, sourceId, l
     parser.removeErrorListeners();
     parser.addErrorListener(listener);
     const ctx = parser[rule]();
-    rememberRuleNames(ctx, parser.ruleNames);
+    rememberRoot(ctx, { ruleNames: parser.ruleNames, sourceId });
     if (parseErrors.length > 0) {
         const [{ line, column, msg }] = parseErrors;
         const err = new Error(`${errorKind} in ${sourceId} at line ${line}:${column} - ${msg.replace(/ expecting .*/s, "")}`);
@@ -109,22 +109,22 @@ const GRAMMARS = {
 };
 
 // Each root context is registered with the ruleNames array of the parser that
-// produced it. `__grammarRuleName` walks `ctx.parentCtx` up to the root to find
+// produced it and the identifier of its source. `__grammarRuleName` walks `ctx.parentCtx` up to the root to find
 // the matching ruleNames. antlr4 contexts don't carry a `.parser` reference
 // directly (the Lexer/Parser instance is short-lived once parse returns), so we
 // keep a side table keyed by the root.
-const ROOT_RULE_NAMES = new WeakMap();
-function rememberRuleNames(root, ruleNames) {
-    ROOT_RULE_NAMES.set(root, ruleNames);
+const ROOTS = new WeakMap();
+function rememberRoot(root, of) {
+    ROOTS.set(root, of);
 }
-function ruleNamesOf(ctx) {
+function rootOf(ctx) {
     let cur = ctx;
     while (cur) {
-        const r = ROOT_RULE_NAMES.get(cur);
+        const r = ROOTS.get(cur);
         if (r) return r;
         cur = cur.parentCtx;
     }
-    throw new Error("ruleNamesOf: context has no registered root (was it produced by __parseAntlr?)");
+    throw new Error("rootOf: context has no registered root (was it produced by __parseAntlr?)");
 }
 
 // ============================================================
@@ -133,7 +133,7 @@ function ruleNamesOf(ctx) {
 export function __parseAntlr(source, grammarName, sourceId, lineOffset) {
     const grammar = GRAMMARS[grammarName];
     if (!grammar) {
-        throw new Error("Unknown grammar: " + grammarName + " (known: " + Object.keys(GRAMMARS).join(", ") + ")");
+        throw new Error("Unknown grammar: " + grammarName + " (registered: " + Object.keys(GRAMMARS).sort().join(", ") + ")");
     }
     return grammar(source, sourceId, Number(lineOffset));
 }
@@ -149,7 +149,7 @@ export function __grammarRuleName(ctx) {
     // Mirrors AntlrNodes.GrammarRuleNameNode: look up the rule name from the
     // enclosing parser's ruleNames table. We stashed it on the root context
     // at __parseAntlr time (antlr4 doesn't carry parser through ctx).
-    return ruleNamesOf(ctx)[ctx.ruleIndex];
+    return rootOf(ctx).ruleNames[ctx.ruleIndex];
 }
 
 // ============================================================
@@ -222,6 +222,10 @@ export function __hasToken(ctx, name) {
 // Source position accessors — bigint-typed for Pure Integer compat.
 // antlr4's `column` is 0-based; Pure expects 1-based start columns.
 // ============================================================
+export function __getSourceId(ctx) {
+    return rootOf(ctx).sourceId;
+}
+
 export function __getStartLine(ctx) {
     return BigInt(ctx.start.line);
 }

@@ -22,7 +22,7 @@ import org.finos.legend.pure.truffle.execution.types.PureSequence;
 /** {@code filter} with predicate body inlined as {@code @Child}. Subframe
  *  pattern — see {@link InlineFoldNode}. */
 @NodeInfo(shortName = "inlineFilter")
-public final class InlineFilterNode extends PureNode
+public final class InlineFilterNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
     @Child private PureNode collection;
     @Children private final PureNode[] body;
@@ -75,5 +75,11 @@ public final class InlineFilterNode extends PureNode
         {
             to.setObject(lambdaSlots[i], from.getObject(callerSlots[i]));
         }
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        return child != collection;
     }
 }

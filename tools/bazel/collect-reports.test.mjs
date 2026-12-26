@@ -16,7 +16,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { collectReports, reportPath, splitJUnit } from "./collect-reports.mjs";
@@ -176,4 +176,19 @@ test("the reports of the manual tests say so, a merged one only when every test 
     assert.equal(report("spec/pct/pure@cli-truffle.json").manual, undefined);
     assert.equal(report("checks/platforms/a/test_pdb_check.json").manual, true);
     assert.equal(report("spec/a/unit/r.json").manual, undefined);
+});
+
+test("the shards of a test are one report of that test, without what an earlier run in no shard left", () => {
+    const logs = mkdtempSync(join(tmpdir(), "testlogs-"));
+    const repo = mkdtempSync(join(tmpdir(), "repo-"));
+    const path = "test.outputs/spec/pdb/r.json";
+    write(logs, `a/test_pdb/${path}`, "{\"cases\":[{\"id\":\"1\"},{\"id\":\"2\"}]}");
+    utimesSync(join(logs, "a/test_pdb", path), 1, 1);
+    write(logs, `a/test_pdb/shard_1_of_2/${path}`, "{\"cases\":[{\"id\":\"1\"}]}");
+    write(logs, `a/test_pdb/shard_2_of_2/${path}`, "{\"cases\":[{\"id\":\"2\"}]}");
+    collectReports(logs, repo, undefined, new Set(["//a:test_pdb"]));
+    const report = JSON.parse(readFileSync(join(repo, "test-results/spec/pdb/r.json"), "utf8"));
+    assert.deepEqual(report.cases.map((c) => c.id), ["1", "2"]);
+    assert.deepEqual(report.targets, ["//a:test_pdb"]);
+    assert.equal(report.manual, true);
 });

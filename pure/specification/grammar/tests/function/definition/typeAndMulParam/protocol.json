@@ -11,7 +11,7 @@
           "_type" : "SourceInformation",
           "endColumn" : 38,
           "endLine" : 18,
-          "startColumn" : 8,
+          "startColumn" : 18,
           "startLine" : 18
         },
         "parametersValues" : [ {
@@ -19,7 +19,7 @@
           "functionName" : "cast",
           "p_sourceInformation" : {
             "_type" : "SourceInformation",
-            "endColumn" : 38,
+            "endColumn" : 17,
             "endLine" : 18,
             "startColumn" : 8,
             "startLine" : 18

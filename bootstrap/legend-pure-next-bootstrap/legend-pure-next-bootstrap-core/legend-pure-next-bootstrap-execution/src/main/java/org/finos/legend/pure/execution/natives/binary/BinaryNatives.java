@@ -75,10 +75,7 @@ public class BinaryNatives
         // binaryUtf8(Binary[1], Integer[1], Integer[1]) : String[1] — decode a
         // RANGE, so reading a string out of a buffer needs no slice first.
         natives.put("platform::pure::functions::binary::binaryUtf8_Binary_1__Integer_1__Integer_1__String_1_", (args, eval, genericType, multiplicity) ->
-                _E_ValueSpecification.wrap(
-                        new String(bytes(args.get(0)), (int) asLong(args.get(1)), (int) asLong(args.get(2)),
-                                StandardCharsets.UTF_8),
-                        genericType, multiplicity, resolver));
+                _E_ValueSpecification.wrap(utf8(bytes(args.get(0)), asLong(args.get(1)), asLong(args.get(2))), genericType, multiplicity, resolver));
 
         // binarySlice(Binary[1], Integer[1], Integer[1]) : Binary[1] — half-open.
         natives.put("platform::pure::functions::binary::binarySlice_Binary_1__Integer_1__Integer_1__Binary_1_", (args, eval, genericType, multiplicity) ->
@@ -168,8 +165,12 @@ public class BinaryNatives
         natives.put("platform::pure::functions::binary::leBytesToFloat_Binary_1__Float_1_", (args, eval, genericType, multiplicity) ->
         {
             byte[] b = bytes(args.get(0));
+            if (b.length != 8)
+            {
+                throw new IllegalArgumentException("leBytesToFloat expects exactly 8 bytes, got " + b.length);
+            }
             long bits = 0;
-            for (int i = 0; i < b.length && i < 8; i++)
+            for (int i = 0; i < 8; i++)
             {
                 bits |= (b[i] & 0xFFL) << (8 * i);
             }
@@ -192,30 +193,62 @@ public class BinaryNatives
     }
 
 
+    private static String utf8(byte[] b, long pos, long length)
+    {
+        try
+        {
+            return new String(b, (int) pos, (int) length, StandardCharsets.UTF_8);
+        }
+        catch (IndexOutOfBoundsException e)
+        {
+            throw rangeOutOfBounds("binaryUtf8", pos, length, b.length);
+        }
+    }
+
+    /** The failure of a read past either end, as binarySlice says it: made once the read has failed, at no cost before. */
+    private static IllegalArgumentException rangeOutOfBounds(String function, long from, long length, int size)
+    {
+        return new IllegalArgumentException(function + " [" + from + ", " + (from + length) + ") out of bounds for a Binary of " + size + " byte(s)");
+    }
+
     /** Unsigned little-endian integer of {@code width} bytes at {@code pos}. */
     public static long leUInt(byte[] b, int pos, int width)
     {
-        long acc = 0;
-        for (int i = width - 1; i >= 0; i--)
+        try
         {
-            acc = (acc * 256) + (b[pos + i] & 0xFF);
+            long acc = 0;
+            for (int i = width - 1; i >= 0; i--)
+            {
+                acc = (acc * 256) + (b[pos + i] & 0xFF);
+            }
+            return acc;
         }
-        return acc;
+        catch (IndexOutOfBoundsException e)
+        {
+            throw rangeOutOfBounds("binaryLeUInt", pos, width, b.length);
+        }
     }
 
     /** Two's-complement little-endian integer: the top byte carries the sign. */
     public static long leInt(byte[] b, int pos, int width)
     {
-        if (width == 0)
+        try
         {
-            return 0;
+            if (width == 0)
+            {
+                return 0;
+            }
+            long acc = b[pos + width - 1]; // signed, so the sign propagates
+            for (int i = width - 2; i >= 0; i--)
+            {
+                acc = (acc * 256) + (b[pos + i] & 0xFF);
+            }
+            return acc;
         }
-        long acc = b[pos + width - 1]; // signed, so the sign propagates
-        for (int i = width - 2; i >= 0; i--)
+        catch (IndexOutOfBoundsException e)
         {
-            acc = (acc * 256) + (b[pos + i] & 0xFF);
+            throw rangeOutOfBounds("binaryLeInt", pos, width, b.length);
         }
-        return acc;
     }
 
     /**

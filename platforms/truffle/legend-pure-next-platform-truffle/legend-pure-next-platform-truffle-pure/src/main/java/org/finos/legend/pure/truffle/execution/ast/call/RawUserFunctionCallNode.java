@@ -121,7 +121,7 @@ public final class RawUserFunctionCallNode extends PureNode
         }
         // No call target available (legacy path) — fall through to the
         // evaluator's compile-on-demand entry point.
-        return getContext().executeFunction(fd, args);
+        return getContext().executeFunction(fd, args, this);
     }
 
     @ExplodeLoop
@@ -184,6 +184,6 @@ public final class RawUserFunctionCallNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private Object invokeWithoutCallTarget(Object resolved, Object[] args)
     {
-        return getContext().executeFunction(resolved, args);
+        return getContext().executeFunction(resolved, args, this);
     }
 }

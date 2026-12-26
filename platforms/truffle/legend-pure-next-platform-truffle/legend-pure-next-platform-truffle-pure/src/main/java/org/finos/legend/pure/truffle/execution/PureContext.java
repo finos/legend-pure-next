@@ -402,10 +402,16 @@ public final class PureContext
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public Object executeFunction(Object fn, Object[] rawArgs)
     {
+        return executeFunction(fn, rawArgs, null);
+    }
+
+    /** The same, called from {@code location}: where the caller is in the stack trace. */
+    public Object executeFunction(Object fn, Object[] rawArgs, com.oracle.truffle.api.nodes.Node location)
+    {
         RootCallTarget ct = compile(fn).callTarget();
         if (ct != null)
         {
-            return ct.call(rawArgs);
+            return ct.call(location, rawArgs);
         }
         throw new RuntimeException("No CallTarget for: " + getFunctionName(fn));
     }
@@ -1188,9 +1194,49 @@ public final class PureContext
                 .detectIfNone(java.util.Objects::nonNull, () -> null);
     }
 
+    // A class's own and inherited properties by name (not those of Any), Optional.empty() for none.
+    private final MutableMap<String, java.util.Optional<Object>> declaredProperties = ConcurrentHashMap.newMap();
+
+    /** What the getter override an object was made with gives for a property it holds nothing for, or EMPTY. */
+    private Object overriddenValue(Object object, String classPath, String property)
+    {
+        Object override = classPath != null && object instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject ? org.finos.legend.pure.truffle.compiler.helper._Any.read(object, "elementOverride") : null;
+        if (override == null || !org.finos.legend.pure.truffle.compiler.helper._Any.isType(override, "platform::pure::metamodel::type::GetterOverride", resolver))
+        {
+            return org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY;
+        }
+        Object declared = declaredProperties.getIfAbsentPut(classPath + "." + property, () ->
+                java.util.Optional.ofNullable(findDeclaredProperty(resolver.getElement(classPath), property, HashingStrategySets.mutable.of(HashingStrategies.identityStrategy())))).orElse(null);
+        Object getter = declared == null ? null : org.finos.legend.pure.truffle.compiler.helper._Any.read(override, isToOne(declared) ? "getterOverrideToOne" : "getterOverrideToMany");
+        Object value = getter == null ? null : org.finos.legend.pure.truffle.execution.natives.lang.EvalNode.dispatch(this, getter, new Object[]{object, declared}, null);
+        return value == null ? org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY : value;
+    }
+
+    private static boolean isToOne(Object property)
+    {
+        Object upperBound = org.finos.legend.pure.truffle.compiler.helper._Any.read(org.finos.legend.pure.truffle.compiler.helper._Any.read(property, "multiplicity"), "upperBound");
+        return upperBound != null && org.finos.legend.pure.truffle.compiler.helper._Any.read(upperBound, "value") instanceof Number bound && bound.longValue() <= 1;
+    }
+
+    private Object findDeclaredProperty(Object type, String property, MutableSet<Object> seen)
+    {
+        if (type == null || !seen.add(type) || type == resolver.getElement("platform::pure::metamodel::type::Any"))
+        {
+            return null;
+        }
+        return Lists.mutable.withAll(slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "properties")))
+                .withAll(slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "propertiesFromAssociations")))
+                .detectOptional(p -> property.equals(org.finos.legend.pure.truffle.compiler.helper._Any.read(p, "name")))
+                .orElseGet(() -> slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "generalizations"))
+                        .asLazy()
+                        .collect(g -> org.finos.legend.pure.truffle.compiler.helper._Any.read(org.finos.legend.pure.truffle.compiler.helper._Any.read(g, "general"), "type"))
+                        .collect(general -> findDeclaredProperty(general, property, seen))
+                        .detect(java.util.Objects::nonNull));
+    }
+
     /**
      * The default value of `object`'s unset property `property`: its default called with the object (a default
-     * is a function of the object it is read on), or EMPTY when the property has none. Never stored — a copy
+     * is a function of the object it is read on), else what the object's getter override gives, else EMPTY. Never stored — a copy
      * holds only what was set (testCopyKeepsDefaultValues). A default that needs its own value is an error
      * (testNewDefaultValueCycleIsAnError).
      */
@@ -1201,7 +1247,7 @@ public final class PureContext
         Object lambda = classPath == null ? null : defaultValueOf(classPath, property);
         if (lambda == null)
         {
-            return org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY;
+            return overriddenValue(object, classPath, property);
         }
         // Computed on the first read and kept, so every read is the same collection (is.pure).
         if (object instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject pdo && pdo.keptDefault(property) != null)

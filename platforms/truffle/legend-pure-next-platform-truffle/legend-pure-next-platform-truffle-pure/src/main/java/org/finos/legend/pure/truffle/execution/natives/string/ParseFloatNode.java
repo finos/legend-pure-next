@@ -45,7 +45,14 @@ public final class ParseFloatNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static double parse(String s)
     {
-        return Double.parseDouble(s.trim());
+        try
+        {
+            return Double.parseDouble(s.trim());
+        }
+        catch (NumberFormatException e)
+        {
+            throw StringHelper.unreadable(s.trim());
+        }
     }
 
     @Override

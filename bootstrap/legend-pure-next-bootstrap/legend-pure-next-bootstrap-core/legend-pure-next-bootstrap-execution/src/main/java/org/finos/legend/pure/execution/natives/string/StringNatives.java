@@ -88,138 +88,7 @@ public class StringNatives
             String formatStr = (String) _E_ValueSpecification.unwrap(args.get(0));
             // Keep VS wrappers so we can check genericType (e.g. Date vs String)
             List<ValueSpecification> formatArgs = _E_ValueSpecification.toCollection(args.get(1), resolver)._values();
-            StringBuilder result = new StringBuilder();
-            int argIdx = 0;
-            int i = 0;
-            while (i < formatStr.length())
-            {
-                char c = formatStr.charAt(i);
-                if (c == '%' && i + 1 < formatStr.length())
-                {
-                    i++; // skip '%'
-                    char spec = formatStr.charAt(i);
-
-                    if (spec == 's')
-                    {
-                        // %s — toString
-                        ValueSpecification argVs = formatArgs.get(argIdx++);
-                        Object arg = _E_ValueSpecification.unwrap(argVs);
-                        result.append(pureToString(arg, argVs, eval, resolver));
-                        i++;
-                    }
-                    else if (spec == 'd' || (spec == '0' && i + 1 < formatStr.length()))
-                    {
-                        // %d or %0Nd — integer with optional zero-padding
-                        int width = 0;
-                        if (spec == '0')
-                        {
-                            i++;
-                            StringBuilder widthBuf = new StringBuilder();
-                            while (i < formatStr.length() && formatStr.charAt(i) != 'd')
-                            {
-                                widthBuf.append(formatStr.charAt(i));
-                                i++;
-                            }
-                            width = Integer.parseInt(widthBuf.toString());
-                        }
-                        Object arg = _E_ValueSpecification.unwrap(formatArgs.get(argIdx++));
-                        long val = ((Number) arg).longValue();
-                        if (width > 0)
-                        {
-                            String abs = String.valueOf(Math.abs(val));
-                            StringBuilder padded = new StringBuilder();
-                            if (val < 0)
-                            {
-                                padded.append('-');
-                            }
-                            while (padded.length() + abs.length() < width + (val < 0 ? 1 : 0))
-                            {
-                                padded.append('0');
-                            }
-                            padded.append(abs);
-                            result.append(padded);
-                        }
-                        else
-                        {
-                            result.append(val);
-                        }
-                        i++; // skip 'd'
-                    }
-                    else if (spec == 'f' || spec == '.')
-                    {
-                        // %f or %.Nf — float with optional precision
-                        int precision = -1;
-                        if (spec == '.')
-                        {
-                            i++;
-                            StringBuilder precBuf = new StringBuilder();
-                            while (i < formatStr.length() && Character.isDigit(formatStr.charAt(i)))
-                            {
-                                precBuf.append(formatStr.charAt(i));
-                                i++;
-                            }
-                            precision = Integer.parseInt(precBuf.toString());
-                        }
-                        ValueSpecification argVs = formatArgs.get(argIdx++);
-                        Object arg = _E_ValueSpecification.unwrap(argVs);
-                        double val = ((Number) arg).doubleValue();
-                        if (precision >= 0)
-                        {
-                            java.math.BigDecimal bd = new java.math.BigDecimal(String.valueOf(val));
-                            bd = bd.setScale(precision, java.math.RoundingMode.HALF_UP);
-                            result.append(bd.toPlainString());
-                        }
-                        else
-                        {
-                            result.append(pureToString(arg, argVs, eval, resolver));
-                        }
-                        i++; // skip 'f'
-                    }
-                    else if (spec == 'r')
-                    {
-                        // %r — Pure representation
-                        ValueSpecification argVs = formatArgs.get(argIdx++);
-                        Object arg = _E_ValueSpecification.unwrap(argVs);
-                        result.append(pureToRepresentation(arg, argVs, eval, resolver));
-                        i++;
-                    }
-                    else if (spec == 't')
-                    {
-                        // %t — date (simple) or %t{pattern} — formatted date
-                        i++;
-                        ValueSpecification argVs = formatArgs.get(argIdx++);
-                        Object arg = _E_ValueSpecification.unwrap(argVs);
-                        String dateStr = pureToString(arg, argVs, eval, resolver);
-                        if (i < formatStr.length() && formatStr.charAt(i) == '{')
-                        {
-                            i++;
-                            StringBuilder pattern = new StringBuilder();
-                            while (i < formatStr.length() && formatStr.charAt(i) != '}')
-                            {
-                                pattern.append(formatStr.charAt(i));
-                                i++;
-                            }
-                            i++; // skip '}'
-                            result.append(formatDate(dateStr, pattern.toString()));
-                        }
-                        else
-                        {
-                            result.append(dateStr);
-                        }
-                    }
-                    else
-                    {
-                        result.append('%').append(spec);
-                        i++;
-                    }
-                }
-                else
-                {
-                    result.append(c);
-                    i++;
-                }
-            }
-            return _E_ValueSpecification.wrap(result.toString(), genericType, multiplicity, resolver);
+            return _E_ValueSpecification.wrap(formatted(formatStr, formatArgs, eval, resolver), genericType, multiplicity, resolver);
         });
 
         // length(String[1]) : Integer[1]
@@ -315,17 +184,17 @@ public class StringNatives
         natives.put("platform::pure::functions::string::substring_String_1__Integer_1__String_1_", (args, eval, genericType, multiplicity) ->
         {
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
-            int start = ((Long) _E_ValueSpecification.unwrap(args.get(1))).intValue();
-            return _E_ValueSpecification.wrap(s.substring(start), genericType, multiplicity, resolver);
+            long start = (Long) _E_ValueSpecification.unwrap(args.get(1));
+            return _E_ValueSpecification.wrap(substring(s, start, s.length()), genericType, multiplicity, resolver);
         });
 
         // substring(String[1], Integer[1], Integer[1]) : String[1]
         natives.put("platform::pure::functions::string::substring_String_1__Integer_1__Integer_1__String_1_", (args, eval, genericType, multiplicity) ->
         {
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
-            int start = ((Long) _E_ValueSpecification.unwrap(args.get(1))).intValue();
-            int end = ((Long) _E_ValueSpecification.unwrap(args.get(2))).intValue();
-            return _E_ValueSpecification.wrap(s.substring(start, end), genericType, multiplicity, resolver);
+            long start = (Long) _E_ValueSpecification.unwrap(args.get(1));
+            long end = (Long) _E_ValueSpecification.unwrap(args.get(2));
+            return _E_ValueSpecification.wrap(substring(s, start, end), genericType, multiplicity, resolver);
         });
 
         // split(String[1], String[1]) : String[*]
@@ -333,7 +202,11 @@ public class StringNatives
         {
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
             String delimiter = (String) _E_ValueSpecification.unwrap(args.get(1));
-            String[] parts = s.split(Pattern.quote(delimiter), -1);
+            // Split by nothing: its characters
+            String[] parts = s.isEmpty() && delimiter.isEmpty() ? new String[0]
+                    : delimiter.isEmpty()
+                    ? org.eclipse.collections.impl.list.Interval.zeroTo(s.length() - 1).collect(i -> s.substring(i, i + 1)).toArray(new String[0])
+                    : s.split(Pattern.quote(delimiter), -1);
             List<ValueSpecification> result = new ArrayList<>();
             for (String part : parts)
             {
@@ -401,8 +274,13 @@ public class StringNatives
         natives.put("platform::pure::functions::string::chunk_String_1__Integer_1__String_MANY_", (args, eval, genericType, multiplicity) ->
         {
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
-            int size = ((Long) _E_ValueSpecification.unwrap(args.get(1))).intValue();
+            long chunkSize = (Long) _E_ValueSpecification.unwrap(args.get(1));
+            if (chunkSize < 1)
+            {
+                throw new IllegalArgumentException("chunk size must be at least 1, got " + chunkSize);
+            }
             int len = s.length();
+            int size = (int) Math.min(chunkSize, Math.max(len, 1));
             List<ValueSpecification> result = new ArrayList<>();
             for (int i = 0; i < len; i += size)
             {
@@ -421,7 +299,7 @@ public class StringNatives
         {
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
             String regex = (String) _E_ValueSpecification.unwrap(args.get(1));
-            return _E_ValueSpecification.wrap(Pattern.matches(regex, s), genericType, multiplicity, resolver);
+            return _E_ValueSpecification.wrap(pattern(regex, 0).matcher(s).matches(), genericType, multiplicity, resolver);
         });
 
         // regexpLike(String[1], String[1], RegexpParameter[1..*]) : Boolean[1] — contains-match
@@ -430,7 +308,7 @@ public class StringNatives
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
             String regex = (String) _E_ValueSpecification.unwrap(args.get(1));
             int flags = regexpFlags(args.get(2), resolver);
-            return _E_ValueSpecification.wrap(Pattern.compile(regex, flags).matcher(s).find(),
+            return _E_ValueSpecification.wrap(pattern(regex, flags).matcher(s).find(),
                     genericType, multiplicity, resolver);
         });
 
@@ -440,7 +318,7 @@ public class StringNatives
             String s = (String) _E_ValueSpecification.unwrap(args.get(0));
             String regex = (String) _E_ValueSpecification.unwrap(args.get(1));
             int flags = regexpFlags(args.get(2), resolver);
-            java.util.regex.Matcher m = Pattern.compile(regex, flags).matcher(s);
+            java.util.regex.Matcher m = pattern(regex, flags).matcher(s);
             long c = 0;
             while (m.find()) { c++; }
             return _E_ValueSpecification.wrap(c, genericType, multiplicity, resolver);
@@ -453,7 +331,7 @@ public class StringNatives
             String regex = (String) _E_ValueSpecification.unwrap(args.get(1));
             int group = ((Number) _E_ValueSpecification.unwrap(args.get(2))).intValue();
             int flags = regexpFlags(args.get(3), resolver);
-            java.util.regex.Matcher m = Pattern.compile(regex, flags).matcher(s);
+            java.util.regex.Matcher m = pattern(regex, flags).matcher(s);
             long pos = m.find() ? m.start(group) : -1L;
             return _E_ValueSpecification.wrap(pos, genericType, multiplicity, resolver);
         });
@@ -466,7 +344,7 @@ public class StringNatives
             String replacement = (String) _E_ValueSpecification.unwrap(args.get(2));
             boolean replaceAll = (Boolean) _E_ValueSpecification.unwrap(args.get(3));
             int flags = regexpFlags(args.get(4), resolver);
-            java.util.regex.Matcher m = Pattern.compile(regex, flags).matcher(s);
+            java.util.regex.Matcher m = pattern(regex, flags).matcher(s);
             return _E_ValueSpecification.wrap(replaceAll ? m.replaceAll(replacement) : m.replaceFirst(replacement),
                     genericType, multiplicity, resolver);
         });
@@ -479,7 +357,7 @@ public class StringNatives
             boolean extractAll = (Boolean) _E_ValueSpecification.unwrap(args.get(2));
             int group = ((Number) _E_ValueSpecification.unwrap(args.get(3))).intValue();
             int flags = regexpFlags(args.get(4), resolver);
-            java.util.regex.Matcher m = Pattern.compile(regex, flags).matcher(s);
+            java.util.regex.Matcher m = pattern(regex, flags).matcher(s);
             List<String> found = new ArrayList<>();
             if (extractAll)
             {
@@ -523,23 +401,22 @@ public class StringNatives
 
         // parseFloat(String[1]) : Float[1]
         natives.put("platform::pure::functions::string::parseFloat_String_1__Float_1_", (args, eval, genericType, multiplicity) ->
-                _E_ValueSpecification.wrap(Double.parseDouble(((String) _E_ValueSpecification.unwrap(args.get(0))).trim()), genericType, multiplicity, resolver));
+                _E_ValueSpecification.wrap(parseFloat((String) _E_ValueSpecification.unwrap(args.get(0))), genericType, multiplicity, resolver));
 
         // parseDecimal(String[1]) : Decimal[1] — BigDecimal preserves the exact
         // decimal representation of the source so downstream arithmetic doesn't
         // round-trip through Double.
         natives.put("platform::pure::functions::string::parseDecimal_String_1__Decimal_1_", (args, eval, genericType, multiplicity) ->
         {
-            java.math.BigDecimal bd = new java.math.BigDecimal(stripDecimalSuffix(((String) _E_ValueSpecification.unwrap(args.get(0))).trim()));
+            java.math.BigDecimal bd = parseDecimal((String) _E_ValueSpecification.unwrap(args.get(0)));
             return _E_ValueSpecification.wrap(bd, genericType, multiplicity, resolver);
         });
 
         // parseDecimal(String[1], Integer[1], Integer[1]) : Decimal[1]
         natives.put("platform::pure::functions::string::parseDecimal_String_1__Integer_1__Integer_1__Decimal_1_", (args, eval, genericType, multiplicity) ->
         {
-            String str = stripDecimalSuffix(((String) _E_ValueSpecification.unwrap(args.get(0))).trim());
             int scale = ((Number) _E_ValueSpecification.unwrap(args.get(2))).intValue();
-            java.math.BigDecimal bd = new java.math.BigDecimal(str)
+            java.math.BigDecimal bd = parseDecimal((String) _E_ValueSpecification.unwrap(args.get(0)))
                     .setScale(scale, java.math.RoundingMode.HALF_UP);
             return _E_ValueSpecification.wrap(bd, genericType, multiplicity, resolver);
         });
@@ -552,6 +429,10 @@ public class StringNatives
         natives.put("platform::pure::functions::string::parseDate_String_1__Date_1_", (args, eval, genericType, multiplicity) ->
         {
             String dateStr = ((String) _E_ValueSpecification.unwrap(args.get(0))).trim();
+            if (!isDate(dateStr))
+            {
+                throw unreadable(dateStr);
+            }
             String result = normalizePureDate(dateStr);
             // Strip trailing Z — Pure dates don't use Z suffix
             if (result != null && result.endsWith("Z"))
@@ -585,6 +466,18 @@ public class StringNatives
      *   <li>{@code NON_NEWLINE_SENSITIVE} — {@link Pattern#DOTALL}.</li>
      * </ul>
      */
+    private static Pattern pattern(String regex, int flags)
+    {
+        try
+        {
+            return Pattern.compile(regex, flags);
+        }
+        catch (java.util.regex.PatternSyntaxException e)
+        {
+            throw new IllegalArgumentException("\"" + regex + "\" is not a regular expression");
+        }
+    }
+
     private static final Pattern INFER_INTEGER = Pattern.compile("[+-]?\\d+");
     private static final Pattern INFER_FLOAT = Pattern.compile("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?");
     private static final Pattern INFER_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})");
@@ -837,6 +730,12 @@ public class StringNatives
             }
         }
 
+        // By what it holds: a Float declared a Number is printed as one too
+        if (val instanceof Double d)
+        {
+            return floatText(d);
+        }
+
         // Use Pure type system when VS is available
         if (vs != null && vs._genericType() != null)
         {
@@ -844,16 +743,6 @@ public class StringNatives
             if (_Type.subtypeOf(argType, (Type) resolver.getElement("platform::pure::metamodel::type::primitives::Date"), resolver))
             {
                 return normalizePureDate(val.toString());
-            }
-            if (_Type.subtypeOf(argType, (Type) resolver.getElement("platform::pure::metamodel::type::primitives::Float"), resolver))
-            {
-                java.math.BigDecimal bd = java.math.BigDecimal.valueOf((Double) val);
-                String plain = bd.stripTrailingZeros().toPlainString();
-                if (!plain.contains("."))
-                {
-                    plain += ".0";
-                }
-                return plain;
             }
         }
 
@@ -878,6 +767,12 @@ public class StringNatives
                                                ValueSpecificationEvaluator eval,
                                                MetadataAccess resolver)
     {
+        // By what it holds: a Float declared a Number is printed as one too
+        if (val instanceof Double d)
+        {
+            return floatText(d);
+        }
+
         // Use Pure type system when VS is available
         if (vs != null && vs._genericType() != null)
         {
@@ -898,16 +793,6 @@ public class StringNatives
             if (_Type.subtypeOf(argType, (Type) resolver.getElement("platform::pure::metamodel::type::primitives::Integer"), resolver))
             {
                 return val.toString();
-            }
-            if (_Type.subtypeOf(argType, (Type) resolver.getElement("platform::pure::metamodel::type::primitives::Float"), resolver))
-            {
-                java.math.BigDecimal bd = java.math.BigDecimal.valueOf((Double) val);
-                String plain = bd.stripTrailingZeros().toPlainString();
-                if (!plain.contains("."))
-                {
-                    plain += ".0";
-                }
-                return plain;
             }
         }
         // Fallback for non-primitive types or missing VS
@@ -983,6 +868,170 @@ public class StringNatives
         {
             return dateStr;
         }
+    }
+
+    /**
+     * The text with each of its formats replaced by the next value: {@code %s} its toString, {@code %r} its
+     * representation, {@code %d} and {@code %05d} an integer, {@code %f} and {@code %.2f} a float, {@code %t} and
+     * {@code %t{pattern}} a date, {@code %%} the character itself.
+     */
+    private static String formatted(String format, java.util.List<? extends ValueSpecification> args, ValueSpecificationEvaluator eval, MetadataAccess resolver)
+    {
+        StringBuilder result = new StringBuilder();
+        int used = 0;
+        int i = 0;
+        int at = format.indexOf('%');
+        while (at >= 0 && at < format.length() - 1)
+        {
+            result.append(format, i, at);
+            if (format.charAt(at + 1) == '%')
+            {
+                result.append('%');
+                i = at + 2;
+            }
+            else
+            {
+                i = endOfFormat(format, at + 1);
+                if (i < 0)
+                {
+                    throw new IllegalArgumentException("%" + format.charAt(at + 1) + " is not a format, in \"" + format + "\"");
+                }
+                if (used >= args.size())
+                {
+                    throw new IllegalArgumentException("Too few arguments passed to format function. Format expression \"" + format + "\", number of arguments [" + args.size() + "]");
+                }
+                result.append(formattedValue(format.substring(at + 1, i), args.get(used++), eval, resolver));
+            }
+            at = format.indexOf('%', i);
+        }
+        return result.append(format, i, format.length()).toString();
+    }
+
+    /** Where the format starting at `from`, after its `%`, ends; -1 when there is none. */
+    private static int endOfFormat(String format, int from)
+    {
+        char kind = format.charAt(from);
+        if (kind == 't')
+        {
+            int close = format.startsWith("{", from + 1) ? format.indexOf('}', from + 2) : -1;
+            return close >= 0 ? close + 1 : from + 1;
+        }
+        if (kind != '.' && kind != '0')
+        {
+            return "srdf".indexOf(kind) >= 0 ? from + 1 : -1;
+        }
+        int end = from + 1;
+        while (end < format.length() && format.charAt(end) >= '0' && format.charAt(end) <= '9')
+        {
+            end++;
+        }
+        return end > from + 1 && format.startsWith(kind == '.' ? "f" : "d", end) ? end + 1 : -1;
+    }
+
+    private static String formattedValue(String format, ValueSpecification arg, ValueSpecificationEvaluator eval, MetadataAccess resolver)
+    {
+        switch (format.charAt(0))
+        {
+            case 's':
+                return pureToString(_E_ValueSpecification.unwrap(arg), arg, eval, resolver);
+            case 'r':
+                return pureToRepresentation(_E_ValueSpecification.unwrap(arg), arg, eval, resolver);
+            case 't':
+                return format.length() == 1 ? pureToString(_E_ValueSpecification.unwrap(arg), arg, eval, resolver) : formatDate(pureToString(_E_ValueSpecification.unwrap(arg), arg, eval, resolver), format.substring(2, format.length() - 1));
+            default:
+                if (!(_E_ValueSpecification.unwrap(arg) instanceof Number number))
+                {
+                    throw new IllegalArgumentException("%" + format + " takes a number, got " + pureToString(_E_ValueSpecification.unwrap(arg), arg, eval, resolver));
+                }
+                return format.endsWith("d")
+                        ? formattedInteger(number.longValue(), format.length() == 1 ? 0 : Integer.parseInt(format.substring(1, format.length() - 1)))
+                        : formattedFloat(number.doubleValue(), format.length() == 1 ? -1 : Integer.parseInt(format.substring(1, format.length() - 1)));
+        }
+    }
+
+    private static String formattedInteger(long value, int digits)
+    {
+        String text = Long.toString(value);
+        String unsigned = value < 0 ? text.substring(1) : text;
+        return (value < 0 ? "-" : "") + "0".repeat(Math.max(0, digits - unsigned.length())) + unsigned;
+    }
+
+    /** To so many decimals, a half rounded down; as toString prints it without. */
+    private static String formattedFloat(double value, int decimals)
+    {
+        return decimals < 0 || !Double.isFinite(value)
+                ? floatText(value)
+                : java.math.BigDecimal.valueOf(value).setScale(decimals, java.math.RoundingMode.HALF_DOWN).toPlainString();
+    }
+
+    /** A Float as Pure prints one: a decimal point and no exponent, or the name of what is no number. */
+    private static String floatText(double value)
+    {
+        if (!Double.isFinite(value))
+        {
+            return Double.toString(value);
+        }
+        String plain = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+        return plain.contains(".") ? plain : plain + ".0";
+    }
+
+    /** The failure of every native that reads a value from a text it cannot read: the one of parseInteger. */
+    static NumberFormatException unreadable(String text)
+    {
+        return new NumberFormatException("For input string: \"" + text + "\"");
+    }
+
+    /** The characters of a text from `start` up to `end`, both within it. */
+    private static String substring(String s, long start, long end)
+    {
+        if (start < 0 || start > end || end > s.length())
+        {
+            throw new IndexOutOfBoundsException("substring [" + start + ", " + end + ") out of bounds for a String of " + s.length() + " character(s)");
+        }
+        return s.substring((int) start, (int) end);
+    }
+
+    private static double parseFloat(String text)
+    {
+        try
+        {
+            return Double.parseDouble(text.trim());
+        }
+        catch (NumberFormatException e)
+        {
+            throw unreadable(text.trim());
+        }
+    }
+
+    private static java.math.BigDecimal parseDecimal(String text)
+    {
+        try
+        {
+            return new java.math.BigDecimal(stripDecimalSuffix(text.trim()));
+        }
+        catch (NumberFormatException e)
+        {
+            throw unreadable(text.trim());
+        }
+    }
+
+    private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile(
+            "(\\d{1,9})(?:-(\\d{1,2})(?:-(\\d{1,2})(?:T(\\d{1,2})(?::(\\d{1,2})(?::(\\d{1,2})(?:\\.\\d+)?)?)?(?:[zZ]|[+-](\\d{2})(\\d{2}))?)?)?)?");
+
+    /** Whether the text is a date: a year, then as many of its parts as are written, each within its range. */
+    private static boolean isDate(String text)
+    {
+        java.util.regex.Matcher m = DATE.matcher(text);
+        return m.matches()
+                && within(m.group(2), 1, 12)
+                && (m.group(3) == null || java.time.YearMonth.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))).isValidDay(Integer.parseInt(m.group(3))))
+                && within(m.group(4), 0, 23) && within(m.group(5), 0, 59) && within(m.group(6), 0, 59)
+                && within(m.group(7), 0, 17) && within(m.group(8), 0, 59);
+    }
+
+    private static boolean within(String part, int first, int last)
+    {
+        return part == null || (Integer.parseInt(part) >= first && Integer.parseInt(part) <= last);
     }
 
     /**

@@ -44,7 +44,14 @@ public final class PureBinary
     /** {@code binaryUtf8(b, pos, length)}: decode a RANGE, no slice first. */
     public static String utf8String(byte[] bytes, long pos, long length)
     {
-        return new String(bytes, (int) pos, (int) length, StandardCharsets.UTF_8);
+        try
+        {
+            return new String(bytes, (int) pos, (int) length, StandardCharsets.UTF_8);
+        }
+        catch (IndexOutOfBoundsException e)
+        {
+            throw rangeOutOfBounds("binaryUtf8", pos, length, bytes.length);
+        }
     }
 
     /** {@code binarySize}: the number of bytes, O(1). */
@@ -92,42 +99,66 @@ public final class PureBinary
     /** {@code leBytesToFloat}: the inverse of {@link #floatToLeBytes}. */
     public static double leBytesToFloat(byte[] bytes)
     {
+        if (bytes.length != 8)
+        {
+            throw new IllegalArgumentException("leBytesToFloat expects exactly 8 bytes, got " + bytes.length);
+        }
         long bits = 0L;
-        for (int i = 0; i < bytes.length && i < 8; i++)
+        for (int i = 0; i < 8; i++)
         {
             bits |= (bytes[i] & 0xFFL) << (8 * i);
         }
         return Double.longBitsToDouble(bits);
     }
 
+    /** The failure of a read past either end, as binarySlice says it: made once the read has failed, at no cost before. */
+    private static IllegalArgumentException rangeOutOfBounds(String function, long from, long length, int size)
+    {
+        return new IllegalArgumentException(function + " [" + from + ", " + (from + length) + ") out of bounds for a Binary of " + size + " byte(s)");
+    }
+
     /** {@code binaryLeUInt(b, pos, width)}: the PDB reader's innermost loop. */
     public static long leUInt(byte[] bytes, long pos, long width)
     {
-        int p = (int) pos;
-        int w = (int) width;
-        long acc = 0;
-        for (int i = w - 1; i >= 0; i--)
+        try
         {
-            acc = (acc * 256) + (bytes[p + i] & 0xFF);
+            int p = (int) pos;
+            int w = (int) width;
+            long acc = 0;
+            for (int i = w - 1; i >= 0; i--)
+            {
+                acc = (acc * 256) + (bytes[p + i] & 0xFF);
+            }
+            return acc;
         }
-        return acc;
+        catch (IndexOutOfBoundsException e)
+        {
+            throw rangeOutOfBounds("binaryLeUInt", pos, width, bytes.length);
+        }
     }
 
     /** {@code binaryLeInt(b, pos, width)}: as {@link #leUInt}, the top byte signed. */
     public static long leInt(byte[] bytes, long pos, long width)
     {
-        int p = (int) pos;
-        int w = (int) width;
-        if (w == 0)
+        try
         {
-            return 0L;
+            int p = (int) pos;
+            int w = (int) width;
+            if (w == 0)
+            {
+                return 0L;
+            }
+            long acc = bytes[p + w - 1];
+            for (int i = w - 2; i >= 0; i--)
+            {
+                acc = (acc * 256) + (bytes[p + i] & 0xFF);
+            }
+            return acc;
         }
-        long acc = bytes[p + w - 1];
-        for (int i = w - 2; i >= 0; i--)
+        catch (IndexOutOfBoundsException e)
         {
-            acc = (acc * 256) + (bytes[p + i] & 0xFF);
+            throw rangeOutOfBounds("binaryLeInt", pos, width, bytes.length);
         }
-        return acc;
     }
 
     /** {@code binarySlice(b, from, toExclusive)}: a half-open range as a new Binary. */

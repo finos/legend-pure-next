@@ -38,7 +38,7 @@ public final class TopGrammarExtension implements GrammarExtension
     @Override
     public ParserRuleContext parse(String source, String sourceId, int lineOffset)
     {
-        TopLexer lexer = new TopLexer(CharStreams.fromString(source));
+        TopLexer lexer = new TopLexer(CharStreams.fromString(source, sourceId));
         TopParser parser = new TopParser(new CommonTokenStream(lexer));
         // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
         BaseErrorListener errors = new BaseErrorListener()

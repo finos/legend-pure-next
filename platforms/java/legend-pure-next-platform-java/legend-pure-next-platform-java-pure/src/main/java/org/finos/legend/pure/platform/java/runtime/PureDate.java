@@ -47,6 +47,35 @@ public final class PureDate implements Comparable<Object>
         return d;
     }
 
+    private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile(
+            "(\\d{1,9})(?:-(\\d{1,2})(?:-(\\d{1,2})(?:T(\\d{1,2})(?::(\\d{1,2})(?::(\\d{1,2})(?:\\.\\d+)?)?)?(?:[zZ]|[+-](\\d{2})(\\d{2}))?)?)?)?");
+
+    /** Whether the text is a date: a year, then as many of its parts as are written, each within its range. */
+    private static boolean isDate(String text)
+    {
+        java.util.regex.Matcher m = DATE.matcher(text);
+        return m.matches()
+                && within(m.group(2), 1, 12)
+                && (m.group(3) == null || java.time.YearMonth.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))).isValidDay(Integer.parseInt(m.group(3))))
+                && within(m.group(4), 0, 23) && within(m.group(5), 0, 59) && within(m.group(6), 0, 59)
+                && within(m.group(7), 0, 17) && within(m.group(8), 0, 59);
+    }
+
+    private static boolean within(String part, int first, int last)
+    {
+        return part == null || (Integer.parseInt(part) >= first && Integer.parseInt(part) <= last);
+    }
+
+    /** The date a text says, which a literal is known to. */
+    public static PureDate parse(String text)
+    {
+        if (!isDate(text.trim()))
+        {
+            throw PureStrings.unreadable(text.trim());
+        }
+        return of(text);
+    }
+
     static PureDate ofKind(String value, String kind)
     {
         PureDate d = new PureDate();
@@ -246,7 +275,19 @@ public final class PureDate implements Comparable<Object>
     public static PureDate adjust(PureDate date, long amt, String unit)
     {
         String dateStr = date.value;
-        LocalDateTime adjusted = plus(date.toLocalDateTime(), amt, unit);
+        if (dateStr.indexOf('T') < 0 && java.util.Set.of("HOURS", "MINUTES", "SECONDS", "MILLISECONDS", "MICROSECONDS", "NANOSECONDS").contains(unit))
+        {
+            throw new IllegalArgumentException("Cannot adjust " + dateStr + " by " + unit + ": it has no time");
+        }
+        LocalDateTime adjusted;
+        try
+        {
+            adjusted = plus(date.toLocalDateTime(), amt, unit);
+        }
+        catch (java.time.DateTimeException | ArithmeticException e)
+        {
+            throw new IllegalArgumentException("Cannot adjust " + dateStr + " by " + amt + " " + unit + ": the year is out of range");
+        }
         if (dateStr.contains("T"))
         {
             String dateTime = String.format("%d-%02d-%02d", adjusted.getYear(), adjusted.getMonthValue(), adjusted.getDayOfMonth())
@@ -281,9 +322,9 @@ public final class PureDate implements Comparable<Object>
             case "SECONDS":
                 return ldt.plusSeconds(amt);
             case "MILLISECONDS":
-                return ldt.plusNanos(amt * 1_000_000);
+                return ldt.plus(amt, java.time.temporal.ChronoUnit.MILLIS);
             case "MICROSECONDS":
-                return ldt.plusNanos(amt * 1_000);
+                return ldt.plus(amt, java.time.temporal.ChronoUnit.MICROS);
             case "NANOSECONDS":
                 return ldt.plusNanos(amt);
             default:

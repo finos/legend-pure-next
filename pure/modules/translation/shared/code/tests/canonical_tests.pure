@@ -407,6 +407,29 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
    );
 }
 
+// A captured lambda brings what it captured itself: `$s` is not in the scope the canonical function is evaluated in.
+function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testCanonical_localize_lambdaCaptureWithItsOwnCapture(): Boolean[1]
+{
+   let s = 'hi';
+   let thunk = {| $s};
+   let lambda = {| $thunk->eval()};
+
+   assertEquals(
+      '''
+      ###Pure
+      function <<test.TestDependency>> __canonical__::__canonical__(): String[1]
+      {
+        let thunk = |'hi';
+        eval($thunk);
+      }
+      ''',
+      canonicalAndPrintWithModes(
+         $lambda,
+         [platform::extensions::pure::translation::canonical::CanonicalMode.LocalizeOpenVariables]
+      )
+   );
+}
+
 // ----------------------------------------------------------------------------
 // PartialEvaluation — eval-based generalization
 //

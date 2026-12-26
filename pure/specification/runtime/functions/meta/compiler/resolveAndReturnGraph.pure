@@ -175,3 +175,15 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
         platform::pure::functions::meta::resolveAndReturnGraph(newMap([pair('platform::pure::functions::meta::RG_Dangling', $cls->cast(@platform::pure::metamodel::PackageableElement))]));
     ), 'resolveAndReturnGraph: cannot resolve the pointer to \'resolveTest::Missing\'');
 }
+
+function <<test.Test>> platform::pure::functions::meta::testResolveAndReturnGraphFailsWhereItIsCalled(): Boolean[1]
+{
+    let cls = ^platform::pure::metamodel::type::Class<Any>(name = 'RG_Dangling',
+        package = ^platform::pure::metamodel::pointer::PackagePointer(path = 'platform::pure::functions::meta'),
+        properties = ^platform::pure::metamodel::function::property::Property<Nil,Any|*>(name = 'p',
+            aggregation = platform::pure::metamodel::function::property::AggregationKind.None,
+            genericType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = ^platform::pure::metamodel::pointer::ClassPointer<Any>(path = 'resolveTest::Missing')),
+            multiplicity = platform::pure::metamodel::multiplicity::PureOne,
+            owner = ^platform::pure::metamodel::pointer::ClassPointer<Any>(path = 'platform::pure::functions::meta::RG_Dangling')));
+    assertError(| platform::pure::functions::meta::resolveAndReturnGraph(newMap([pair('platform::pure::functions::meta::RG_Dangling', $cls->cast(@platform::pure::metamodel::PackageableElement))])), 'resolveAndReturnGraph: cannot resolve the pointer to \'resolveTest::Missing\'\nPure stack trace:\n    at lambda (meta/compiler/resolveAndReturnGraph.pure:188c19)');
+}

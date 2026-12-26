@@ -74,3 +74,17 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::fromJs
 {
     assertEquals('[{"Hello":null},{"Hello":"World"}]', $f->eval(|fromJson('[ { "Hello" : null }, { "Hello" : "World" } ]'))->toString());
 }
+
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::fromJson::testTruncatedJsonFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|fromJson('')), 'Invalid JSON (at offset 0): Unexpected end of input');
+    assertError(|$f->eval(|fromJson('{')), 'Invalid JSON (at offset 1): Unexpected end of input');
+    assertError(|$f->eval(|fromJson('[')), 'Invalid JSON (at offset 1): Unexpected end of input');
+    assertError(|$f->eval(|fromJson('[1')), 'Invalid JSON (at offset 2): Unexpected end of input');
+    assertError(|$f->eval(|fromJson('{"a":1')), 'Invalid JSON (at offset 6): Unexpected end of input');
+}
+
+function <<test.Test>> platform::pure::functions::variant::convert::tests::fromJson::testFromJsonFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| fromJson(''), 'Invalid JSON (at offset 0): Unexpected end of input\nPure stack trace:\n    at lambda (variant/convert/fromJson.pure:89c19)');
+}

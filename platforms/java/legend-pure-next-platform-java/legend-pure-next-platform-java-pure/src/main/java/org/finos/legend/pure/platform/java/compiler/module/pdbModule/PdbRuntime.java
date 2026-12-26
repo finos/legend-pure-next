@@ -31,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.factory.Lists;
+import org.eclipse.collections.api.factory.Sets;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -68,6 +69,8 @@ public final class PdbRuntime
     private final Function<String, LazyObject> types;
     private final List<Archive> archives = Lists.mutable.empty();
     private final Map<String, Object> elements = new HashMap<>();
+    /** The paths of {@link #defineElement}. */
+    private final java.util.Set<String> defined = Sets.mutable.empty();
     private final Map<Object, Map<Long, LazyObject>> nodes = new IdentityHashMap<>();
     /** Extension values by the ExtensionValueDef that holds them: buffer, then position (see extensionValue). */
     private final Map<Object, Map<Long, LazyObject>> extensionValues = new IdentityHashMap<>();
@@ -95,12 +98,20 @@ public final class PdbRuntime
     public void defineElement(String path, Object element)
     {
         elements.put(path, element);
+        defined.add(path);
+    }
+
+    /** Whether a program defined the element, and no archive holds it. */
+    public boolean isDefined(String path)
+    {
+        return defined.contains(path);
     }
 
     /** Forget {@code paths} — recompiling a module drops what its previous compile defined. */
     public void undefineElements(java.util.Collection<String> paths)
     {
         paths.forEach(elements::remove);
+        paths.forEach(defined::remove);
     }
 
     /** A runtime over the given PDBs, decoding with the schema at {@code fbsSchema}. */

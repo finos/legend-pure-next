@@ -63,9 +63,9 @@ function test::testMapWithPropertyAsVariable__Boolean_1_():@Boolean@[1]  ~UserDe
     typeParam T -> #Property<#test::MPV_Person#, #Any#>#
     mulParam m -> #[1]#
     AtomicValue  'property' :@String@[1]  ~@AtomicValue@  @27:7-27:14
-    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#test::MPV_Person#, #Any#>##[1]#  ~@ArrowInvocation@  @27:39-27:80
+    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#test::MPV_Person#, #Any#>##[1]#  ~@ArrowInvocation@  @27:72-27:80
       typeParam T -> #Property<#test::MPV_Person#, #Any#>#
-      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#test::MPV_Person#, #Any#>##[*]#  ~@ArrowInvocation@  @27:39-27:80
+      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#test::MPV_Person#, #Any#>##[*]#  ~@ArrowInvocation@  @27:39-27:71
         typeParam T -> #Property<#test::MPV_Person#, #Any#>#
         DotApplication platform::pure::metamodel::type::Class.properties :#Property<test::MPV_Person, @Any@|*>##[*]#  ~@DotApplication@  @27:28-27:38
           AtomicValue  test::MPV_Person :#Class<test::MPV_Person>#[1]  ~@AtomicValue@  @27:18-27:27

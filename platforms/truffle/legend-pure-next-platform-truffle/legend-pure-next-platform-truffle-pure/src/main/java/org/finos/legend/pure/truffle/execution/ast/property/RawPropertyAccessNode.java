@@ -113,7 +113,7 @@ public final class RawPropertyAccessNode extends PureNode
         if (isQualifiedProperty)
         {
             Object func = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(fe, SLOT_FUNC);
-            return getContext().executeFunction(func, argValues);
+            return getContext().executeFunction(func, argValues, this);
         }
 
         String propName = propertyName;

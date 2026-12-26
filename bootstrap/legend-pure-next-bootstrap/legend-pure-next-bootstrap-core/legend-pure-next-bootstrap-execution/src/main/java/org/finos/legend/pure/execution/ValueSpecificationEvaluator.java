@@ -62,6 +62,9 @@ public class ValueSpecificationEvaluator
     // Java / V8 / Rust / Python / Go — instead of the older "callee + callsite"
     // form. Parallel-pushed/popped with callStack in evaluateFunctionExpression.
     private final Deque<platform.pure.metamodel.function.FunctionDefinition> executingFnStack = new ArrayDeque<>();
+    // How many functions were running when each FE was pushed. Neighbours of the same number are calls of one run of a
+    // function, one evaluated as an argument of the other: a trace has one frame for them, at the innermost.
+    private final Deque<Integer> depthStack = new ArrayDeque<>();
     // Tracks the currently-evaluating FunctionDefinition for any new FE pushes.
     // Pushed when evaluateFunctionDefinition enters fd's body; popped on exit.
     private final Deque<platform.pure.metamodel.function.FunctionDefinition> fnEvalStack = new ArrayDeque<>();
@@ -560,6 +563,7 @@ public class ValueSpecificationEvaluator
         // name this frame after it (Java/V8/Rust/Python/Go convention:
         // `at <executingFn> (<source position within that fn>)`).
         executingFnStack.push(fnEvalStack.peek());
+        depthStack.push(fnEvalStack.size());
         try
         {
             // Parent-reference chain step (`~.~`, `~.~.~`, …): parses as
@@ -642,6 +646,7 @@ public class ValueSpecificationEvaluator
         {
             callStack.pop();
             executingFnStack.pop();
+            depthStack.pop();
         }
     }
 
@@ -848,6 +853,41 @@ public class ValueSpecificationEvaluator
                 genericType, multiplicity, this.natives.resolver());
     }
 
+    /** What the getter override an object was made with gives for a property it holds nothing for, or null when it has no say. */
+    private ValueSpecification overriddenValue(ValueSpecification object, String className, String propertyName, platform.pure.metamodel.type.GetterOverride override)
+    {
+        platform.pure.metamodel.function.property.Property property = declaredProperty(className, propertyName);
+        if (property == null)
+        {
+            return null;
+        }
+        boolean toOne = property._multiplicity() instanceof platform.pure.metamodel.multiplicity.ConcreteMultiplicity concrete
+                && concrete._upperBound() != null && concrete._upperBound()._value() != null && concrete._upperBound()._value().longValue() <= 1;
+        Object getter = toOne ? override._getterOverrideToOne() : override._getterOverrideToMany();
+        return getter == null ? null : executeFunction(classified(getter), List.of(object, classified(property)));
+    }
+
+    private ValueSpecification classified(Object value)
+    {
+        return _E_ValueSpecification.wrap(value, PureTypeResolver.getClassifierGenericType(value, this.natives.resolver()), null, this.natives.resolver());
+    }
+
+    /** A class's property by name, its own or inherited, but for those of Any. */
+    private platform.pure.metamodel.function.property.Property declaredProperty(String className, String propertyName)
+    {
+        Object any = this.natives.resolver().getElement("platform::pure::metamodel::type::Any");
+        return this.natives.resolver().getElement(className) instanceof platform.pure.metamodel.type.Class cls
+                ? _Type.linearize(cls, this.natives.resolver())
+                        .asLazy()
+                        .selectInstancesOf(platform.pure.metamodel.type.Class.class)
+                        .select(c -> c != any)
+                        .flatCollect(c -> org.eclipse.collections.api.factory.Lists.mutable.<platform.pure.metamodel.function.property.Property>empty()
+                                .withAll(c._properties() == null ? List.of() : c._properties())
+                                .withAll(c._propertiesFromAssociations() == null ? List.of() : c._propertiesFromAssociations()))
+                        .detect(property -> propertyName.equals(property._name()))
+                : null;
+    }
+
     /** The default value of `className`'s property `propertyName`, inherited ones included, or null. */
     private platform.pure.metamodel.function.LambdaFunction defaultValueOf(String className, String propertyName)
     {
@@ -930,6 +970,14 @@ public class ValueSpecificationEvaluator
                     ValueSpecification computed = evaluateDefaultValue(defaultValue, di, di.getClassPath(), propertyName, targetVs);
                     di.keepDefault(propertyName, computed);
                     return computed;
+                }
+                if (di.hasProperty("elementOverride") && _E_ValueSpecification.unwrap(di.get("elementOverride")) instanceof platform.pure.metamodel.type.GetterOverride override)
+                {
+                    ValueSpecification overridden = overriddenValue(targetVs, di.getClassPath(), propertyName, override);
+                    if (overridden != null)
+                    {
+                        return overridden;
+                    }
                 }
             }
             Object propertyValueRaw = "classifierGenericType".equals(propertyName) ? di.getClassifierGenericType() : di.get(propertyName);
@@ -1593,8 +1641,8 @@ public class ValueSpecificationEvaluator
      * Resolve a FunctionDefinition's display name. PackageableFunctions use
      * their `_functionName` (the unmangled, signature-free name) joined with
      * their package path, matching Truffle's PureStackFormatter (which strips
-     * the type-signature suffix from the RootNode name). Lambdas render as
-     * `lambda`. Underscores inside the function name itself (e.g.
+     * the type-signature suffix from the RootNode name). Qualified properties
+     * render as their name, lambdas as `lambda`. Underscores inside the function name itself (e.g.
      * `_length` natives) are preserved.
      */
     private static String functionDefinitionName(platform.pure.metamodel.function.FunctionDefinition fd)
@@ -1608,6 +1656,10 @@ public class ValueSpecificationEvaluator
             String pkgPath = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper
                     ._PackageableElement.path(pe._package());
             return pkgPath.isEmpty() ? pf._functionName() : pkgPath + "::" + pf._functionName();
+        }
+        if (fd instanceof platform.pure.metamodel.function.property.QualifiedProperty property && property._name() != null)
+        {
+            return property._name();
         }
         return "lambda";
     }
@@ -1636,7 +1688,7 @@ public class ValueSpecificationEvaluator
 
     /**
      * Same as {@link #getCallStackTrace()} but returns the frames as a list —
-     * one entry per frame, formatted as
+     * one entry per function running, at the call it is making, formatted as
      * {@code "<fnName> (<sourceId>:<line>c<col>)"}. Innermost-first.
      *
      * <p>Used by {@code tryEval} to populate {@code Error.stack} as
@@ -1651,9 +1703,18 @@ public class ValueSpecificationEvaluator
         java.util.List<String> frames = new java.util.ArrayList<>(callStack.size());
         java.util.Iterator<FunctionExpression> feIt = callStack.iterator();
         java.util.Iterator<platform.pure.metamodel.function.FunctionDefinition> fnIt = executingFnStack.iterator();
+        java.util.Iterator<Integer> depthIt = depthStack.iterator();
+        int inner = -1;
         while (feIt.hasNext() && fnIt.hasNext())
         {
-            frames.add(formatSourceFrame(feIt.next(), fnIt.next()));
+            FunctionExpression fe = feIt.next();
+            platform.pure.metamodel.function.FunctionDefinition fn = fnIt.next();
+            int depth = depthIt.next();
+            if (depth != inner)
+            {
+                frames.add(formatSourceFrame(fe, fn));
+            }
+            inner = depth;
         }
         return frames;
     }

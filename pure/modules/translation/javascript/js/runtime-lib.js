@@ -513,8 +513,14 @@ function __dec(x) {
   if (typeof x === "string") return __parseDec(x);
   return new Big(x);
 }
+const __DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+// The failure of every native that reads a value from a text it cannot read: the one of parseInteger.
+function __unreadable(text) {
+  return new Error('For input string: "' + text + '"');
+}
 function __parseDec(x) {
   const text = String(x).trim().replace(/[dD]$/, "").replace(/^\+/, "");
+  if (!__DECIMAL.test(text)) throw __unreadable(String(x).trim());
   const fraction = /^[^eE]*\.(\d*)$/.exec(text);
   return __scaled(new Big(text), fraction ? fraction[1].length : 0);
 }
@@ -611,16 +617,48 @@ function __markerIndex(fileName) {
     for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lineStarts.push(i + 1);
     const calls = [];
     const definitions = new Map();
-    const marker = /\/\*@(?:(fn|lambda) (.+?):(\d+):(\d+)(?: (\S+))?|(\d+):(\d+))\*\//g;
+    // The bodies of lambdas written in place, in order: each knows the one it is in.
+    const bodies = [];
+    let body;
+    const marker = /\/\*@(?:(fn|lambda) (.+?):(\d+):(\d+)(?: (\S+))?|(inline)|\((\d+):(\d+)(?: (.+?))?|(\))|(\d+):(\d+))\*\//g;
     for (let m; (m = marker.exec(text)) !== null;) {
       const end = m.index + m[0].length;
       if (m[1] !== void 0) definitions.set(end, { kind: m[1], sourceId: m[2], line: m[3], column: m[4], name: m[5] });
-      else calls.push([end, m[6], m[7]]);
+      else if (m[6] !== void 0) definitions.set(end, { kind: m[6] });
+      else if (m[7] !== void 0) bodies.push(body = { start: end, end: Infinity, line: m[7], column: m[8], sourceId: m[9], within: body });
+      else if (m[10] !== void 0) {
+        if (body !== void 0) {
+          body.end = m.index;
+          body = body.within;
+        }
+      } else calls.push({ at: end, line: m[11], column: m[12], body });
     }
-    index = { lineStarts, calls, definitions };
+    index = { lineStarts, calls, definitions, bodies };
   }
   __markerIndexCache.set(fileName, { text, index });
   return index;
+}
+// The last of `items`, sorted by `key`, at `position` or before it: its index, -1 when there is none.
+function __lastBefore(items, key, position) {
+  let lo = 0, hi = items.length - 1, best = -1;
+  while (lo <= hi) {
+    const mid = lo + hi >> 1;
+    if (items[mid][key] <= position) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best;
+}
+// The bodies of lambdas written in place `position` is in, innermost first, within the function starting at `enclosing`.
+function __bodiesAt(index, position, enclosing) {
+  const within = [];
+  for (let body = index.bodies[__lastBefore(index.bodies, "start", position)]; body !== void 0 && body.start >= enclosing; body = body.within) {
+    if (position < body.end) within.push(body);
+  }
+  return within;
 }
 function __pureStackFrames(error) {
   if (error === null || typeof error !== "object") return [];
@@ -632,8 +670,12 @@ function __pureStackFrames(error) {
   const sites = error.__callSites;
   if (!Array.isArray(sites)) return [];
   const frames = [];
+  // Where the function of the next call site is, when the last one was a function of the translator's written in it.
+  let place;
   for (const site of sites) {
     if (typeof site.getEnclosingLineNumber !== "function") break;
+    const known = place;
+    place = void 0;
     const file = site.getFileName();
     const index = file ? __markerIndex(file) : null;
     if (index === null) continue;
@@ -642,21 +684,25 @@ function __pureStackFrames(error) {
     const definition = index.definitions.get(enclosing);
     if (definition === void 0) continue;
     const position = offset(site.getLineNumber(), site.getColumnNumber());
-    let lo = 0, hi = index.calls.length - 1, best = -1;
-    while (lo <= hi) {
-      const mid = lo + hi >> 1;
-      if (index.calls[mid][0] <= position) {
-        best = mid;
-        lo = mid + 1;
-      } else {
-        hi = mid - 1;
-      }
+    const bodies = __bodiesAt(index, position, enclosing);
+    // The nearest call before the position, not one of a lambda written in place that ended before it.
+    let nearest = __lastBefore(index.calls, "at", position);
+    while (nearest >= 0 && index.calls[nearest].at >= enclosing && index.calls[nearest].body !== void 0
+        && index.calls[nearest].body.start >= enclosing && !bodies.includes(index.calls[nearest].body)) nearest--;
+    const call = nearest >= 0 && index.calls[nearest].at >= enclosing ? index.calls[nearest] : void 0;
+    // A constraint: what it runs is in its own file, and the function checking it has its own position.
+    const constraint = bodies.find((body) => body.sourceId !== void 0);
+    const places = [known ?? call, ...bodies.filter((body) => body !== constraint), ...(constraint === void 0 ? [] : [void 0])];
+    const outer = places.pop();
+    if (definition.kind === "inline") {
+      frames.push(...places.map((at) => ({ name: "lambda", at: at ?? constraint, sourceId: constraint?.sourceId })));
+      place = outer;
+      continue;
     }
-    const call = best >= 0 && index.calls[best][0] >= enclosing ? index.calls[best] : void 0;
-    const name = definition.kind === "fn" ? definition.name : "lambda";
-    frames.push(name + " (" + definition.sourceId + ":" + (call ? call[1] : definition.line) + "c" + (call ? call[2] : definition.column) + ")");
+    frames.push(...places.map((at) => ({ name: "lambda", at })), { name: definition.kind === "fn" ? definition.name : "lambda", at: outer ?? definition });
+    frames.forEach((frame) => frame.sourceId ??= definition.sourceId);
   }
-  return frames;
+  return frames.map(({ name, sourceId, at }) => name + (sourceId === void 0 ? "" : " (" + sourceId + ":" + at.line + "c" + at.column + ")"));
 }
 function __pureStackTrace(error) {
   const frames = __pureStackFrames(error);
@@ -723,39 +769,41 @@ function __bi(x) {
 }
 function __add(a, b) {
   if (a instanceof Big || b instanceof Big) return __decPlus(a, b);
-  if (typeof a === "bigint" && typeof b === "bigint") return a + b;
+  if (typeof a === "bigint" && typeof b === "bigint") return BigInt.asIntN(64, a + b); // an Integer has 64 bits
   if (typeof a === "string" || typeof b === "string") return a + b;
   return __num(a) + __num(b);
 }
 function __sub(a, b) {
-  return a instanceof Big || b instanceof Big ? __decMinus(a, b) : typeof a === "bigint" && typeof b === "bigint" ? a - b : __num(a) - __num(b);
+  return a instanceof Big || b instanceof Big ? __decMinus(a, b) : typeof a === "bigint" && typeof b === "bigint" ? BigInt.asIntN(64, a - b) : __num(a) - __num(b);
 }
 function __neg(a) {
-  return a instanceof Big ? __scaled(a.neg(), __scaleOf(a)) : -a;
+  return a instanceof Big ? __scaled(a.neg(), __scaleOf(a)) : typeof a === "bigint" ? BigInt.asIntN(64, -a) : -a;
 }
 function __mul(a, b) {
-  return a instanceof Big || b instanceof Big ? __decTimes(a, b) : typeof a === "bigint" && typeof b === "bigint" ? a * b : __num(a) * __num(b);
+  return a instanceof Big || b instanceof Big ? __decTimes(a, b) : typeof a === "bigint" && typeof b === "bigint" ? BigInt.asIntN(64, a * b) : __num(a) * __num(b);
+}
+// The divisor, when it is not zero: only a Float has a result for that.
+function __nonZero(dividend, divisor) {
+  if (divisor instanceof Big ? divisor.eq(0) : divisor == 0) throw new Error("Cannot divide " + __toString(dividend) + " by zero");
+  return divisor;
 }
 function __rem(a, b) {
+  __nonZero(a, b);
   return a instanceof Big || b instanceof Big ? __dec(a).mod(__dec(b)) : typeof a === "bigint" && typeof b === "bigint" ? a % b : __num(a) % __num(b);
 }
 function __mod(a, b) {
-  if (a instanceof Big || b instanceof Big) {
-    const A = __dec(a), B = __dec(b);
-    return A.mod(B).plus(B).mod(B);
-  }
-  if (typeof a === "bigint" && typeof b === "bigint") return (a % b + b) % b;
-  const na = __num(a), nb = __num(b);
-  return (na % nb + nb) % nb;
+  // Never negative, whatever the signs.
+  const rem = a % __nonZero(a, b);
+  return rem < 0n ? rem + (b < 0n ? -b : b) : rem;
 }
 function __div(a, b) {
   return __num(a) / __num(b);
 }
 function __divScale(a, b, scale) {
-  return __scaled(__dec(a).div(__dec(b)).round(Number(scale)), Number(scale));
+  return __scaled(__dec(a).div(__nonZero(a, __dec(b))).round(Number(scale), 1), Number(scale));
 }
 function __abs(x) {
-  return x instanceof Big ? __scaled(x.abs(), __scaleOf(x)) : typeof x === "bigint" ? x < 0n ? -x : x : Math.abs(x);
+  return x instanceof Big ? __scaled(x.abs(), __scaleOf(x)) : typeof x === "bigint" ? x < 0n ? BigInt.asIntN(64, -x) : x : Math.abs(x);
 }
 function __sign(x) {
   return x > 0 ? 1n : x < 0 ? -1n : 0n;
@@ -766,17 +814,28 @@ function __pow(a, b) {
 function __sqrtN(x) {
   return Math.sqrt(__num(x));
 }
+// A whole number as an Integer: beyond 64 bits the largest one or the smallest, and 0 for a NaN, as on the other hosts.
+function __toInteger(n) {
+  if (Number.isNaN(n)) return 0n;
+  if (!(n < 2 ** 63)) return __INTEGER_MAX;
+  return n > -(2 ** 63) ? BigInt(n) : __INTEGER_MIN;
+}
+// To the nearest, a half to the even one.
+function __roundEven(n) {
+  const down = Math.floor(n), rest = n - down;
+  return rest > 0.5 || (rest === 0.5 && down % 2 !== 0) ? down + 1 : down;
+}
 function __round1(x) {
-  return typeof x === "bigint" ? x : BigInt(__dec(x).round(0).toString());
+  return typeof x === "bigint" ? x : x instanceof Big ? BigInt(x.round(0).toFixed(0)) : __toInteger(__roundEven(x));
 }
 function __round2(x, scale) {
-  return x instanceof Big ? __scaled(x.round(Number(scale)), Number(scale)) : Number(__dec(x).round(Number(scale)).toString());
+  return x instanceof Big ? __scaled(x.round(Number(scale), 1), Number(scale)) : Number(__dec(x).round(Number(scale), 1).toString()); // a half away from zero
 }
 function __floorI(x) {
-  return typeof x === "bigint" ? x : BigInt(Math.floor(__num(x)));
+  return typeof x === "bigint" ? x : __toInteger(Math.floor(__num(x)));
 }
 function __ceilI(x) {
-  return typeof x === "bigint" ? x : BigInt(Math.ceil(__num(x)));
+  return typeof x === "bigint" ? x : __toInteger(Math.ceil(__num(x)));
 }
 function __min2(a, b) {
   return a <= b ? a : b;
@@ -971,44 +1030,34 @@ function __formatDatePattern(d, pattern) {
   }
   return out;
 }
+// The text with each of its formats replaced by the next value: %s its toString, %r its representation, %d and %05d an
+// integer, %f and %.2f a float, %t and %t{pattern} a date, %% the character itself.
 function __format(tpl, args) {
-  const arr = Array.isArray(args) ? args : args === void 0 ? [] : [args];
-  let i = 0;
-  return tpl.replace(
-    /%(0?[0-9]+)?(?:\.([0-9]+))?(?:([sdifr])|(t)(?:\{([^}]*)\})?)/g,
-    (_m, width, prec, kind, tflag, datePat) => {
-      const v = arr[i++];
-      if (tflag === "t") return datePat !== void 0 ? __formatDatePattern(v, datePat) : __toString(v);
-      if (v === void 0) return "";
-      switch (kind) {
-        case "s":
-          return __toString(v);
-        case "d":
-        case "i": {
-          const neg = typeof v === "bigint" ? v < 0n : Math.trunc(Number(v)) < 0;
-          let s = typeof v === "bigint" ? (v < 0n ? -v : v).toString() : Math.abs(Math.trunc(Number(v))).toString();
-          if (width && width.startsWith("0")) {
-            const w = parseInt(width, 10);
-            while (s.length < w) s = "0" + s;
-          }
-          return (neg ? "-" : "") + s;
-        }
-        // `%f` without explicit precision -> natural float (no spurious trailing
-        // zeros); `%.Nf` -> fixed N decimals (Pure renders a value that rounds to
-        // zero as "0.00", not JS's "-0.00").
-        case "f": {
-          if (prec === void 0) return __floatStr1(Number(v));
-          let s = Number(v).toFixed(parseInt(prec, 10));
-          if (parseFloat(s) === 0) s = s.replace("-", "");
-          return s;
-        }
-        case "r":
-          return __toRepresentation(v);
-        default:
-          return __toString(v);
-      }
-    }
-  );
+  const values = __asArr(args);
+  let used = 0;
+  return tpl.replace(/%(?:(%|[srdf])|(t)(?:\{([^}]*)\})?|0([0-9]+)d|\.([0-9]+)f|([^]))/g, (text, kind, date, pattern, digits, decimals, other) => {
+    if (kind === "%") return "%";
+    if (other !== void 0) throw new Error("%" + other + ' is not a format, in "' + tpl + '"');
+    if (used >= values.length) throw new Error('Too few arguments passed to format function. Format expression "' + tpl + '", number of arguments [' + values.length + "]");
+    const v = values[used++];
+    if (date !== void 0) return pattern !== void 0 ? __formatDatePattern(v, pattern) : __toString(v);
+    if (kind === "s") return __toString(v);
+    if (kind === "r") return __toRepresentation(v);
+    if (typeof v !== "number" && typeof v !== "bigint" && !(v instanceof Big)) throw new Error(text + " takes a number, got " + __toString(v));
+    return kind === "d" || digits !== void 0 ? __formatInteger(v, Number(digits ?? 0)) : __formatFloat(Number(v), decimals);
+  });
+}
+function __formatInteger(v, digits) {
+  const n = typeof v === "bigint" ? v : BigInt(Math.trunc(Number(v)));
+  return (n < 0n ? "-" : "") + (n < 0n ? -n : n).toString().padStart(digits, "0");
+}
+// To so many decimals, a half rounded down; as toString prints it without.
+function __formatFloat(n, decimals) {
+  if (decimals === void 0 || !isFinite(n)) return __floatStr1(n);
+  const places = Number(decimals), exact = new Big(n), down = exact.round(places, 0);
+  const beyondHalf = exact.minus(down).abs().times(new Big(10).pow(places)).gt(0.5);
+  const text = (beyondHalf ? exact.round(places, 3) : down).toFixed(places);
+  return Number(text) === 0 ? text.replace("-", "") : text;
 }
 function __toRepresentation(v) {
   if (v instanceof Big) return v.toString() + "D";
@@ -1037,9 +1086,9 @@ function __floatStr(v) {
 }
 function __floatStr1(n) {
   if (typeof n !== "number" || !isFinite(n)) return String(n);
-  if (Number.isInteger(n)) return n.toFixed(1);
   const s = String(n);
-  return /[eE]/.test(s) ? __expandExp(s) : s;
+  const plain = /[eE]/.test(s) ? __expandExp(s) : s;
+  return plain.includes(".") ? plain : plain + ".0";
 }
 function __expandExp(s) {
   const m = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(s);
@@ -1053,7 +1102,8 @@ function __expandExp(s) {
   if (out.includes(".")) out = out.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ".0");
   return sign + out;
 }
-function __assertError(thunk, expected) {
+// The error is raised, says 'expected', and at this line and column when given: those of the first frame of its trace.
+function __assertError(thunk, expected, line, column) {
   try {
     thunk();
   } catch (e) {
@@ -1061,13 +1111,18 @@ function __assertError(thunk, expected) {
     // Truffle and bootstrap match against the message WITH its Pure stack
     // trace, so cross-engine tests can pin frames; append it the same way.
     if (msg.indexOf("\nPure stack trace:") < 0) msg += __pureStackTrace(e);
-    if (msg.includes(String(expected))) return true;
-    throw new Error("assertError: expected " + String(expected) + " in " + msg);
+    if (!msg.includes(String(expected))) throw new Error("assertError: expected " + String(expected) + " in " + msg);
+    const [wantedLine, wantedColumn] = [line, column].map((v) => __asArr(v)[0]);
+    const at = /\nPure stack trace:\n    at [^\n]*:(\d+)c(\d+)\)(?:\n|$)/.exec(msg) ?? [];
+    const misplaced = [[wantedLine, at[1]], [wantedColumn, at[2]]].some(([wanted, actual]) => wanted !== undefined && wanted !== null && String(wanted) !== actual);
+    if (misplaced) throw new Error("assertError: expected the error at line " + (wantedLine ?? "any") + " column " + (wantedColumn ?? "any") + " in " + msg);
+    return true;
   }
   throw new Error("assertError: expected exception was not thrown");
 }
 function __chunk(coll, n) {
   const N = Number(n);
+  if (N < 1) throw new Error("chunk size must be at least 1, got " + N);
   const out = [];
   for (let i = 0; i < coll.length; i += N) out.push(coll.slice(i, i + N));
   return out;
@@ -1136,8 +1191,15 @@ function __pbinary(hex) {
   }
   return out;
 }
+// JavaScript reads undefined past the end of a Binary: the range is checked, as binarySlice does.
+function __checkBinaryRange(name, b, from, length) {
+  if (from < 0 || length < 0 || from + length > b.length) {
+    throw new Error(name + " [" + from + ", " + (from + length) + ") out of bounds for a Binary of " + b.length + " byte(s)");
+  }
+}
 function __binaryLeUInt(b, pos, width) {
   const p = Number(pos), w = Number(width);
+  __checkBinaryRange("binaryLeUInt", b, p, w);
   let acc = 0n;
   for (let i = w - 1; i >= 0; i--) acc = acc * 256n + BigInt(b[p + i]);
   return acc;
@@ -1145,6 +1207,7 @@ function __binaryLeUInt(b, pos, width) {
 function __binaryLeInt(b, pos, width) {
   const p = Number(pos), w = Number(width);
   if (w === 0) return 0n;
+  __checkBinaryRange("binaryLeInt", b, p, w);
   const top = b[p + w - 1];
   let acc = BigInt(top >= 128 ? top - 256 : top);
   for (let i = w - 2; i >= 0; i--) acc = acc * 256n + BigInt(b[p + i]);
@@ -1152,6 +1215,7 @@ function __binaryLeInt(b, pos, width) {
 }
 function __binaryUtf8(b, pos, length) {
   const p = Number(pos), n = Number(length);
+  __checkBinaryRange("binaryUtf8", b, p, n);
   const view = b.subarray(p, p + n);
   return typeof TextDecoder !== "undefined" ? new TextDecoder().decode(view) : __utf8Decode(view);
 }
@@ -1321,6 +1385,7 @@ function __getTokenTexts(...args) { return __hostService("getTokenTexts")(...arg
 function __hasChild(...args) { return __hostService("hasChild")(...args); }
 function __hasToken(...args) { return __hostService("hasToken")(...args); }
 function __getStartLine(...args) { return __hostService("getStartLine")(...args); }
+function __getSourceId(...args) { return __hostService("getSourceId")(...args); }
 function __getStartColumn(...args) { return __hostService("getStartColumn")(...args); }
 function __getStopLine(...args) { return __hostService("getStopLine")(...args); }
 function __getStopColumn(...args) { return __hostService("getStopColumn")(...args); }
@@ -1515,7 +1580,9 @@ function __rawEvalProperty(property, object) {
   const name = __pdo(property).name;
   const o = __pdo(object);
   if (o === null || o === void 0 || typeof o !== "object") return [];
-  if (Object.prototype.hasOwnProperty.call(o, name)) return o[name] === void 0 ? [] : __held(o[name]);
+  const own = Object.getOwnPropertyDescriptor(o, name);
+  if (own !== void 0 && own.get !== void 0) return []; // a getter override's (see __readThroughOverride)
+  if (own !== void 0) return o[name] === void 0 ? [] : __held(o[name]);
   for (let p = Object.getPrototypeOf(o); p !== null; p = Object.getPrototypeOf(p)) {
     const d = Object.getOwnPropertyDescriptor(p, name);
     if (d !== void 0) return typeof d.get === "function" ? [] : (o[name] === void 0 ? [] : o[name]);
@@ -2034,23 +2101,36 @@ function __groupBy(coll, keyFn) {
   }
   return { __mapEntries: entries };
 }
-function __parseDate(s) {
-  return __pdate(String(s).replace(/^%/, ""));
+const __DATE = /^(\d{1,9})(?:-(\d{1,2})(?:-(\d{1,2})(?:T(\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?)?(?:[zZ]|[+-](\d{2})(\d{2}))?)?)?)?$/;
+// Whether the text is a date: a year, then as many of its parts as are written, each within its range.
+function __isDate(text) {
+  const m = __DATE.exec(text);
+  const within = (part, first, last) => part === undefined || (Number(part) >= first && Number(part) <= last);
+  return m !== null && within(m[2], 1, 12) && (m[3] === undefined || within(m[3], 1, __lastDayOfMonth(BigInt(m[1]), Number(m[2]))))
+    && within(m[4], 0, 23) && within(m[5], 0, 59) && within(m[6], 0, 59) && within(m[7], 0, 17) && within(m[8], 0, 59);
 }
+function __parseDate(s) {
+  const text = String(s).trim();
+  if (!__isDate(text)) throw __unreadable(text);
+  return __pdate(text);
+}
+const __INTEGER_MIN = -(2n ** 63n);
+const __INTEGER_MAX = 2n ** 63n - 1n;
 function __parseInteger(s) {
-  // Pure Integer = BigInt. parseLong-compatible: optional '+', surrounding
-  // whitespace; throws on anything else (BigInt is strict past that).
-  return BigInt(String(s).trim().replace(/^\+/, ""));
+  // Pure Integer = BigInt, of 64 bits as on the other hosts: a sign, digits and surrounding whitespace, within
+  // the range. BigInt alone has no range, and reads '' and '0x10'.
+  const text = String(s).trim();
+  const value = /^[+-]?\d+$/.test(text) ? BigInt(text.replace(/^\+/, "")) : undefined;
+  if (value === undefined || value < __INTEGER_MIN || value > __INTEGER_MAX) throw __unreadable(text);
+  return value;
 }
 // inferType(cells): the type a CSV column's cells have, by Legend Engine's rules (see inferType.pure) — the
 // same as bootstrap's StringNatives, Truffle's InferTypeNode and the Java platform's PureValues.
-const __INFER_LONG_MIN = -(2n ** 63n);
-const __INFER_LONG_MAX = 2n ** 63n - 1n;
 function __inferCellKind(cell) {
   if (/^(true|false)$/i.test(cell)) return "Boolean";
   if (/^[+-]?\d+$/.test(cell)) {
     const v = BigInt(cell.replace(/^\+/, ""));
-    return v >= __INFER_LONG_MIN && v <= __INFER_LONG_MAX ? "Integer" : "Float";
+    return v >= __INTEGER_MIN && v <= __INTEGER_MAX ? "Integer" : "Float";
   }
   if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(cell)) return "Float";
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(cell)) return "Date";
@@ -2064,6 +2144,16 @@ function __inferType(cells) {
     .map(__inferCellKind)
     .reduce((acc, k) => (acc === null || acc === k ? k : isNumber(acc) && isNumber(k) ? "Float" : "String"), null);
   return __pureResolve("platform::pure::metamodel::type::primitives::" + (kind ?? "String"));
+}
+function __parseFloat(s) {
+  const text = String(s).trim();
+  if (!/^[+-]?(NaN|Infinity|(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[fFdD]?)$/.test(text)) throw __unreadable(text);
+  return parseFloat(text);
+}
+function __substring(s, start, end) {
+  const from = Number(start), to = end === undefined ? s.length : Number(end);
+  if (from < 0 || from > to || to > s.length) throw new Error("substring [" + from + ", " + to + ") out of bounds for a String of " + s.length + " character(s)");
+  return s.substring(from, to);
 }
 function __parseDecimalScaled(s, scale) {
   return Number(parseFloat(String(s)).toFixed(Number(scale)));
@@ -2389,10 +2479,21 @@ function __eval(fn, ...args) {
 }
 function __evaluate(lambda, paramsList) {
   const params = __asArr(paramsList).map((p) => {
-    const vs = p && p.values !== void 0 ? __asArr(p.values) : [p];
+    // a List of nothing has no `values` at all
+    const vs = p && (p.values !== void 0 || __instanceOf(p, { path: "platform::pure::functions::collection::List" })) ? __asArr(p.values) : [p];
     return vs.length === 1 ? vs[0] : vs;
   });
+  const taken = __parameterCount(lambda, params.length);
+  if (taken !== params.length) throw new Error("The function takes " + taken + " argument(s), got " + params.length);
   return __eval(lambda, ...params);
+}
+// How many arguments `fn` takes: its metadata is read only when its JavaScript function does not tell (`given` when nothing does).
+function __parameterCount(fn, given) {
+  const code = typeof fn === "function" ? fn : fn && typeof fn.eval === "function" ? fn.eval : undefined;
+  if (code !== undefined && (code.length > 0 || given === 0)) return code.length;
+  // a function without parameters has a body and no `parameters` at all
+  const pdo = __pdo(fn);
+  return pdo?.parameters || pdo?.expressionSequence ? __asArr(pdo.parameters).length : given;
 }
 function __durationName(units) {
   if (units && typeof units === "object" && typeof units.name === "string") return units.name;
@@ -2575,6 +2676,10 @@ function __adjust(d, n, units) {
   const srcLit = d.__lit;
   const f = typeof srcLit === "string" ? __parseLitToFields(srcLit) : __dateToFields(d);
   const N = typeof n === "bigint" ? n : BigInt(n);
+  const text = typeof srcLit === "string" ? srcLit : __toString(d);
+  if (__GRAN_ORDER.indexOf(f.gran) < __GRAN_ORDER.indexOf("YMDH") && !["YEARS", "MONTHS", "WEEKS", "DAYS"].includes(u)) {
+    throw new Error("Cannot adjust " + text + " by " + u + ": it has no time");
+  }
   const min = __unitMin(u);
   if (min.fracDigits > 0) __upgradeFrac(f, min.fracDigits);
   switch (u) {
@@ -2608,6 +2713,9 @@ function __adjust(d, n, units) {
     case "NANOSECONDS":
       __addTimeFields(f, N, 9);
       break;
+  }
+  if (f.Y > 999999999n || f.Y < -999999999n) {
+    throw new Error("Cannot adjust " + text + " by " + N + " " + u + ": the year is out of range");
   }
   f.gran = __maxGranularity(f.gran, min.gran);
   // A real Date whenever the result fits JS Date's range, so getters and date
@@ -2690,10 +2798,19 @@ function __millis(d) {
   return BigInt(d.getUTCMilliseconds());
 }
 function __replace(s, from, to) {
-  return String(s).split(from).join(to);
+  // Nothing is found before each character, and at the end
+  return from === "" ? String(s).replaceAll("", () => to) : String(s).split(from).join(to);
+}
+// The regular expression `pat`, compiled as `source` when the two differ.
+function __regexp(source, flags, pat = source) {
+  try {
+    return new RegExp(source, flags);
+  } catch (e) {
+    throw new Error('"' + pat + '" is not a regular expression');
+  }
 }
 function __matches(s, pat) {
-  return new RegExp("^" + pat + "$").test(String(s));
+  return __regexp("^(?:" + pat + ")$", "", pat).test(String(s));
 }
 function __regexpFlags(global, params) {
   let f = global ? "g" : "";
@@ -2707,13 +2824,13 @@ function __regexpFlags(global, params) {
   return f;
 }
 function __regexpReplace(s, pat, repl, replaceAll, params) {
-  return String(s).replace(new RegExp(pat, __regexpFlags(replaceAll === true, params)), repl);
+  return String(s).replace(__regexp(pat, __regexpFlags(replaceAll === true, params)), repl);
 }
 function __regexpExtract(s, pat, extractAll, groupNumber, params) {
   const g = Number(groupNumber) || 0;
   const flags = __regexpFlags(false, params);
   if (extractAll === true) {
-    const re = new RegExp(pat, flags + "g");
+    const re = __regexp(pat, flags + "g");
     const out = [];
     let m2;
     while ((m2 = re.exec(String(s))) !== null) {
@@ -2722,19 +2839,19 @@ function __regexpExtract(s, pat, extractAll, groupNumber, params) {
     }
     return out;
   }
-  const m = String(s).match(new RegExp(pat, flags));
+  const m = String(s).match(__regexp(pat, flags));
   return m ? m[g] : "";
 }
 function __regexpIndexOf(s, pat, groupNumber, params) {
   const g = Number(groupNumber) || 0;
-  const m = new RegExp(pat, __regexpFlags(false, params) + "d").exec(String(s));
+  const m = __regexp(pat, __regexpFlags(false, params) + "d").exec(String(s));
   if (m === null) return -1n;
   if (g === 0) return BigInt(m.index);
   const idx = m.indices;
   return idx && idx[g] ? BigInt(idx[g][0]) : -1n;
 }
 function __regexpCount(s, pat, params) {
-  const m = String(s).match(new RegExp(pat, __regexpFlags(true, params)));
+  const m = String(s).match(__regexp(pat, __regexpFlags(true, params)));
   return BigInt(m ? m.length : 0);
 }
 function __reverseString(s) {
@@ -2845,12 +2962,16 @@ function __validateCgt(userCgt, holderTypePath) {
 }
 function __toCanonicalCgt(gt) {
   if (gt === null || typeof gt !== "object") return gt;
-  if (gt.type === void 0 && gt.classifierGenericType !== void 0) {
+  // A holder (`@X`, through a parameter) is of type Holder<X|1>.
+  const ofHolder = gt.type === void 0 && gt.classifierGenericType !== void 0;
+  if (ofHolder) {
     gt = gt.classifierGenericType;
   }
   const t0 = gt.type;
   const tp0 = t0 && typeof t0 === "object" ? typeof t0.path === "string" ? t0.path : typeof t0.__purePath === "string" ? t0.__purePath : void 0 : void 0;
-  if (tp0 === "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder" && Array.isArray(gt.typeArguments) && gt.typeArguments.length > 0) {
+  const isHolderType = tp0 === "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder"
+    || (ofHolder && typeof tp0 === "string" && /^platform::pure::metamodel::valuespecification::\w+GenericTypeAndMultiplicityHolder$/.test(tp0));
+  if (isHolderType && Array.isArray(gt.typeArguments) && gt.typeArguments.length > 0) {
     gt = gt.typeArguments[0];
   }
   const t = gt.type;
@@ -3069,7 +3190,7 @@ function __regexpLike(str, pat, flags) {
     else if (last === "MULTILINE") f += "m";
     else if (last === "NON_NEWLINE_SENSITIVE") f += "s";
   }
-  return new RegExp(pat, f).test(str);
+  return __regexp(pat, f).test(str);
 }
 const __P = "platform::pure::metamodel::type::primitives::";
 function __pureTypeOf(v) {
@@ -3080,6 +3201,7 @@ function __pureTypeOf(v) {
   if (typeof v === "string") return __P + "String";
   if (typeof v === "boolean") return __P + "Boolean";
   if (v instanceof Date) return __P + (v.__fmt && String(v.__fmt).indexOf("T") >= 0 ? "DateTime" : "StrictDate");
+  if (v instanceof Uint8Array) return __P + "Binary";
   if (typeof v === "object") {
     const cgt = v.classifierGenericType;
     if (cgt && cgt.type) return cgt.type.__purePath ?? cgt.type.path;
@@ -3208,8 +3330,21 @@ function __readTypeVar(self, i) {
 function __castLeaf(p) {
   return p ? String(p).split("::").pop() : "?";
 }
+// What JavaScript holds for a value of a primitive type, which says at once that it is one.
+const __PRIMITIVE_TYPEOF = new Map(Object.entries({ String: "string", Integer: "bigint", Float: "number", Boolean: "boolean" })
+  .map(([name, type]) => ["platform::pure::metamodel::type::primitives::" + name, type]));
+// `value`, when it has as many values as the cast asks for (`cast(@Integer|1)`): the value itself for one.
+function __castCount(value, lower, upper) {
+  const count = __asArr(value).length;
+  if (count < lower || (upper !== void 0 && count > upper)) {
+    throw new Error("Cast exception: multiplicity violation — value count " + count + " does not fit [" + lower + ".." + (upper ?? "*") + "]");
+  }
+  return lower === 1 && upper === 1 ? __asArr(value)[0] : value;
+}
 function __cast(value, targetPath) {
   if (value === void 0 || value === null) return value;
+  const primitive = __PRIMITIVE_TYPEOF.get(targetPath);
+  if (primitive !== void 0 && typeof value === primitive) return value;
   if (Array.isArray(value)) {
     for (const e of value) __cast(e, targetPath);
     return value;
@@ -3426,6 +3561,54 @@ function __newByTypeWithKeys(cgt, keys) {
 //
 // Without this, such an instance answered no accessor: `p._lastName is not a function`, from
 // platform::extensions::language::javascript::translation's own test suite.
+// An object just built holds the override it is made with.
+function __withOverride(object, override) {
+  object.elementOverride = override;
+  return __readThroughOverride(object);
+}
+// An object made with a getter override reads through it every property of its class it has no value for, given or by
+// default: a getter on the object, not enumerable (it is not one of its values), replaced by what the property is set to.
+function __readThroughOverride(object) {
+  if (!Object.hasOwn(object, "elementOverride")) return object;
+  const override = object.elementOverride;
+  if (!__instanceOf(override, { path: "platform::pure::metamodel::type::GetterOverride" })) return object;
+  const path = __pureTypeOf(object);
+  __classPropertyNames(path).forEach((name) => {
+    if (name in object || name in __propertiesOfAny) return;
+    const getter = __asArr(__propertyShapeOf(object, name) === "many" ? override.getterOverrideToMany : override.getterOverrideToOne)[0];
+    if (getter === void 0) return;
+    Object.defineProperty(object, name, {
+      get() { return __eval(getter, this, __classProperty(path, name)); },
+      set(value) { __defineOwn(this, name, value); },
+      enumerable: false,
+      configurable: true
+    });
+  });
+  return object;
+}
+const __propertiesOfAny = { elementOverride: true, classifierGenericType: true, sourceInformation: true };
+// A property of a class, its own or inherited, by name.
+function __classProperty(classPath, name) {
+  const cls = __pureResolve(classPath);
+  const own = [...__asArr(cls.properties), ...__asArr(cls.propertiesFromAssociations)].find((p) => p.name === name);
+  return own !== void 0 ? own : __asArr(cls.generalizations)
+    .map((g) => g.general.type)
+    .map((t) => __classProperty(t.__purePath !== void 0 ? t.__purePath : t.path, name))
+    .find((p) => p !== void 0);
+}
+// An object just built whose class is known only at run time, its constraints checked (those of a class written in the
+// code are checked there).
+function __checked(object) {
+  const check = object.constructor && object.constructor.__checkConstraints;
+  if (check !== void 0 && !__hasConstraintsManager(object)) check(object);
+  return object;
+}
+// Whether an object was made with a constraints manager: its constraints are the manager's to check.
+function __hasConstraintsManager(object) {
+  return object !== null && typeof object === "object" && Object.hasOwn(object, "elementOverride")
+    && object.elementOverride != null && __asArr(object.elementOverride.constraintsManager).length > 0;
+}
+
 function __newOfSlots(slots) {
   const cgt = slots.classifierGenericType;
   const out = __newByType(cgt);
@@ -3675,7 +3858,7 @@ function __copy(base, overrides) {
   // A copy of an instance an association may point at (its construction tagged it) is one too, built now: a copy
   // written without a scope of its own (constructionNeedsItsScope) is tagged here.
   if (base.__epoch !== void 0) __tagEpoch(self, __epochDepth === 0 ? __nextEpoch++ : __currentEpoch);
-  return Object.assign(self, __storedOverrides(overrides));
+  return __readThroughOverride(Object.assign(self, __storedOverrides(overrides)));
 }
 // -- a field's own array (pure/specification/IN_PLACE_UPDATE_ANALYSIS.md, Fields) ------------------------------------------
 // An array an object holds that is not frozen is referenced by nothing but that object: it was stored updatable in place
@@ -3751,7 +3934,7 @@ function __copyCtx(src, fill) {
   } finally {
     __ctorStack.pop();
   }
-  return self;
+  return __readThroughOverride(self);
 }
 function __genericType(v) {
   if (v === void 0 || v === null) return void 0;
@@ -3895,8 +4078,11 @@ function __variantParse(text) {
   const err = (m) => {
     throw new Error("Invalid JSON (at offset " + pos + "): " + m);
   };
+  const notEnded = () => {
+    if (pos >= text.length) err("Unexpected end of input");
+  };
   const str = () => {
-    if (text[pos] !== '"') err("Expected string");
+    if (text[pos] !== '"') err("Expected '\"'");
     let out = "";
     pos++;
     for (;;) {
@@ -3907,6 +4093,7 @@ function __variantParse(text) {
         out += c;
         continue;
       }
+      if (pos >= text.length) err("Unterminated escape");
       const e = text[pos++];
       if (e === '"') out += '"';
       else if (e === "\\") out += "\\";
@@ -3917,6 +4104,7 @@ function __variantParse(text) {
       else if (e === "r") out += "\r";
       else if (e === "t") out += "\t";
       else if (e === "u") {
+        if (!/^[0-9a-fA-F]{4}$/.test(text.slice(pos, pos + 4))) err("Invalid unicode escape");
         out += String.fromCharCode(parseInt(text.slice(pos, pos + 4), 16));
         pos += 4;
       } else err("Invalid escape character '\\" + e + "'");
@@ -3946,6 +4134,7 @@ function __variantParse(text) {
     pos++;
     const m = new Map();
     ws();
+    notEnded();
     if (text[pos] === "}") {
       pos++;
       return m;
@@ -3959,6 +4148,7 @@ function __variantParse(text) {
       ws();
       m.set(k, value());
       ws();
+      notEnded();
       if (text[pos] === ",") {
         pos++;
         continue;
@@ -3974,6 +4164,7 @@ function __variantParse(text) {
     pos++;
     const a = [];
     ws();
+    notEnded();
     if (text[pos] === "]") {
       pos++;
       return a;
@@ -3982,6 +4173,7 @@ function __variantParse(text) {
       ws();
       a.push(value());
       ws();
+      notEnded();
       if (text[pos] === ",") {
         pos++;
         continue;
@@ -3994,6 +4186,7 @@ function __variantParse(text) {
     }
   };
   const value = () => {
+    notEnded();
     const c = text[pos];
     if (c === "{") return obj();
     if (c === "[") return arr();
@@ -4134,11 +4327,7 @@ function __variantCoerce(t, d) {
     }
     wrong = true;
   } else if (d.p === __VARIANT_P + "Integer") {
-    if (typeof t === "bigint") return t;
-    if (typeof t === "string") {
-      if (!/^[+-]?\d+$/.test(t.trim())) throw new Error('For input string: "' + t + '"');
-      return BigInt(t.trim());
-    }
+    if (typeof t === "bigint" || typeof t === "string") return __parseInteger(String(t));
     wrong = true;
   } else if (d.p === __VARIANT_P + "Float") {
     if (typeof t === "bigint") return Number(t);

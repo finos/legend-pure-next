@@ -17,6 +17,7 @@ package org.finos.legend.pure.execution.natives.lang;
 
 import platform.pure.metamodel.valuespecification.AtomicValue;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
+import org.eclipse.collections.impl.factory.Lists;
 import org.finos.legend.pure.execution.DynamicInstance;
 import org.finos.legend.pure.execution.natives.NativeRegistry;
 import org.finos.legend.pure.execution.natives.NativeRegistry.LazyNativeImpl;
@@ -150,8 +151,11 @@ public class LangNatives
                 // Strip any "\nPure stack trace:..." suffix — we now expose
                 // frames as Error.stack and don't want the message to duplicate.
                 int stackHeaderIdx = msg.indexOf("\nPure stack trace:");
+                // the frames of where it was raised: the stack is unwound to this call by now
+                List<String> frames = eval.getCallStackFrames();
                 if (stackHeaderIdx >= 0)
                 {
+                    frames = Lists.mutable.with(msg.substring(stackHeaderIdx + "\nPure stack trace:".length()).split("\n    at ")).select(frame -> !frame.isEmpty());
                     msg = msg.substring(0, stackHeaderIdx);
                 }
                 DynamicInstance error = new DynamicInstance("platform::pure::functions::lang::Error");
@@ -160,7 +164,7 @@ public class LangNatives
                 error.setClassifierGenericType(
                         new platform.pure.metamodel.type.generics.InferredGenericTypeImpl(resolver)._type(errorType));
                 error.put("message", _E_ValueSpecification.wrap(msg, null, null, resolver));
-                error.put("stack", _E_ValueSpecification.wrap(eval.getCallStackFrames(), null, null, resolver));
+                error.put("stack", _E_ValueSpecification.wrap(frames, null, null, resolver));
                 tryResult.put("failure", _E_ValueSpecification.wrap(error, null, null, resolver));
             }
             return _E_ValueSpecification.wrap(tryResult, genericType, multiplicity, resolver);
@@ -175,7 +179,11 @@ public class LangNatives
                 if (item instanceof AtomicValue av && av._value() instanceof DynamicInstance di)
                 {
                     Object valuesRaw = di.get("values");
-                    if (valuesRaw instanceof Iterable<?> it)
+                    if (valuesRaw == null)
+                    {
+                        fnArgs.add(org.finos.legend.pure.execution.natives.collection.CollectionNatives.makeCollection(List.of(), resolver));
+                    }
+                    else if (valuesRaw instanceof Iterable<?> it)
                     {
                         List<ValueSpecification> wrappedList = new ArrayList<>();
                         for (Object v : it)
@@ -196,6 +204,14 @@ public class LangNatives
                 else
                 {
                     fnArgs.add(item);
+                }
+            }
+            if (_E_ValueSpecification.unwrap(args.get(0)) instanceof platform.pure.metamodel.function.FunctionWithParameters function)
+            {
+                int taken = function._parameters() == null ? 0 : function._parameters().size();
+                if (taken != fnArgs.size())
+                {
+                    throw new IllegalArgumentException("The function takes " + taken + " argument(s), got " + fnArgs.size());
                 }
             }
             return eval.executeFunction(args.get(0), fnArgs);

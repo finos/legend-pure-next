@@ -281,6 +281,16 @@ public final class AntlrNodes
     // Source position accessors (long-typed for Pure Integer)
     // ============================================================
 
+    @NodeInfo(shortName = "getSourceId")
+    public static final class GetSourceIdNode extends PureNode
+    {
+        @Child private PureNode ctxArg;
+        public GetSourceIdNode(PureNode ctxArg) { this.ctxArg = ctxArg; }
+        @Override public Object executeGeneric(VirtualFrame frame) { return doExecute(ctxArg.executeGeneric(frame)); }
+        @CompilerDirectives.TruffleBoundary
+        private static String doExecute(Object ctx) { return ((ParserRuleContext) ctx).getStart().getInputStream().getSourceName(); }
+    }
+
     @NodeInfo(shortName = "getStartLine")
     public static final class GetStartLineNode extends PureNode
     {
@@ -405,7 +415,7 @@ public final class AntlrNodes
             if (ext == null)
             {
                 throw new RuntimeException("Unknown grammar: " + grammar
-                        + " (none of the languages passed to PureRuntime.Builder.withLanguages declares it)");
+                        + " (registered: " + String.join(", ", new java.util.TreeSet<>(org.finos.legend.pure.truffle.execution.PureLanguage.get(null).grammars().keySet())) + ")");
             }
             return ext.parse(source, sourceId, lineOffset);
         }

@@ -34,6 +34,52 @@ public final class PureStrings
     {
     }
 
+    /** The failure of every native that reads a value from a text it cannot read: the one of parseInteger. */
+    static NumberFormatException unreadable(String text)
+    {
+        return new NumberFormatException("For input string: \"" + text + "\"");
+    }
+
+    /** The characters of a text from `start` up to `end`, both within it. */
+    public static String substring(String s, long start, long end)
+    {
+        if (start < 0 || start > end || end > s.length())
+        {
+            throw new IndexOutOfBoundsException("substring [" + start + ", " + end + ") out of bounds for a String of " + s.length() + " character(s)");
+        }
+        return s.substring((int) start, (int) end);
+    }
+
+    public static String substring(String s, long start)
+    {
+        return substring(s, start, s.length());
+    }
+
+    public static double parseFloat(String text)
+    {
+        try
+        {
+            return Double.parseDouble(text.trim());
+        }
+        catch (NumberFormatException e)
+        {
+            throw unreadable(text.trim());
+        }
+    }
+
+    /** A Decimal, with the scale it is written with; the suffix of a literal (d, D) is accepted. */
+    public static java.math.BigDecimal parseDecimal(String text)
+    {
+        try
+        {
+            return new java.math.BigDecimal(text.trim().replaceFirst("[dD]$", ""));
+        }
+        catch (NumberFormatException e)
+        {
+            throw unreadable(text.trim());
+        }
+    }
+
     /** {@code toString}: a Float as Pure prints one, a Pair as {@code <first, second>}, an element as its name. */
     public static String toString(Object v)
     {
@@ -179,7 +225,11 @@ public final class PureStrings
     /** {@code chunk(s, size)}: consecutive pieces of {@code size} characters, the last possibly shorter. */
     public static org.eclipse.collections.api.list.MutableList<String> chunk(String s, long size)
     {
-        int sz = (int) size;
+        if (size < 1)
+        {
+            throw new IllegalArgumentException("chunk size must be at least 1, got " + size);
+        }
+        int sz = (int) Math.min(size, Math.max(s.length(), 1));
         List<String> out = FastList.newList();
         for (int i = 0; i < s.length(); i += sz)
         {
@@ -206,10 +256,49 @@ public final class PureStrings
                 });
     }
 
+    /** {@code split(s, token)}: the token is literal text, and empty texts are kept; by nothing, the characters. */
+    public static org.eclipse.collections.api.list.MutableList<String> split(String s, String token)
+    {
+        if (!token.isEmpty())
+        {
+            return org.eclipse.collections.impl.factory.Lists.mutable.with(s.split(Pattern.quote(token), -1));
+        }
+        org.eclipse.collections.api.list.MutableList<String> characters = org.eclipse.collections.impl.factory.Lists.mutable.withInitialCapacity(s.length());
+        for (int i = 0; i < s.length(); i++)
+        {
+            characters.add(s.substring(i, i + 1));
+        }
+        return characters;
+    }
+
+    /** {@code matches(s, regex)}: the whole of {@code s}. */
+    public static boolean matches(String s, String regex)
+    {
+        return pattern(regex, 0).matcher(s).matches();
+    }
+
+    /** {@code regexpLike(s, regex, parameters)}: some part of {@code s}. */
+    public static boolean regexpLike(String s, String regex, int flags)
+    {
+        return pattern(regex, flags).matcher(s).find();
+    }
+
+    private static Pattern pattern(String regex, int flags)
+    {
+        try
+        {
+            return Pattern.compile(regex, flags);
+        }
+        catch (java.util.regex.PatternSyntaxException e)
+        {
+            throw new IllegalArgumentException("\"" + regex + "\" is not a regular expression");
+        }
+    }
+
     /** The successive matches of {@code regex} in {@code s}, read lazily. */
     private static org.eclipse.collections.api.LazyIterable<java.util.regex.MatchResult> matches(String s, String regex, int flags)
     {
-        Matcher m = Pattern.compile(regex, flags).matcher(s);
+        Matcher m = pattern(regex, flags).matcher(s);
         return org.eclipse.collections.impl.utility.LazyIterate.adapt(() -> new java.util.Iterator<java.util.regex.MatchResult>()
         {
             private Boolean found;
@@ -240,7 +329,7 @@ public final class PureStrings
     /** {@code regexpIndexOf(s, regex, group, parameters)}: where the first match (of {@code group}) starts, or -1. */
     public static long regexpIndexOf(String s, String regex, long group, int flags)
     {
-        Matcher m = Pattern.compile(regex, flags).matcher(s);
+        Matcher m = pattern(regex, flags).matcher(s);
         return m.find() ? m.start((int) group) : -1;
     }
 
@@ -253,7 +342,7 @@ public final class PureStrings
     /** {@code regexpReplace(s, regex, replacement, replaceAll, parameters)}. */
     public static String regexpReplace(String s, String regex, String replacement, boolean replaceAll, int flags)
     {
-        Matcher m = Pattern.compile(regex, flags).matcher(s);
+        Matcher m = pattern(regex, flags).matcher(s);
         return replaceAll ? m.replaceAll(replacement) : m.replaceFirst(replacement);
     }
 

@@ -39,14 +39,16 @@ _TRANSLATOR = [
     "//pure/modules/language/java:build/java.pdb",
     "//pure/modules/translation/shared:build/translation-shared.pdb",
     "//pure/modules/translation/java:build/java-translation.pdb",
-    "//pure/modules/translation/java:build/java-translation-tests.pdb",
 ]
+
+_TRANSLATOR_TESTS = "//pure/modules/translation/java:build/java-translation-tests.pdb"
 
 _T = "platform::extensions::language::java::translation::"
 
-_WITH_TESTS = [_CORE, _CORE_TESTS, _PDB_FORMAT, _PDB_WRITER, _COMPILER, _COMPILER_TESTS, _PARSER_MAPPINGS] + _TRANSLATOR
+_WITH_TESTS = [_CORE, _CORE_TESTS, _PDB_FORMAT, _PDB_WRITER, _COMPILER, _COMPILER_TESTS, _PARSER_MAPPINGS] + _TRANSLATOR + [_TRANSLATOR_TESTS]
 
-_WITHOUT_COMPILER_TESTS = [_CORE, _CORE_TESTS, _PDB_FORMAT, _PDB_WRITER, _COMPILER, _PARSER_MAPPINGS] + _TRANSLATOR
+# What a step translating no test loads: a PCT test edited does not run it again.
+_WITHOUT_TESTS = [_CORE, _PDB_FORMAT, _PDB_WRITER, _COMPILER, _PARSER_MAPPINGS] + _TRANSLATOR
 
 java_translation_srcjar(
     name = "engine_generated",
@@ -54,24 +56,26 @@ java_translation_srcjar(
         # generate-types
         (_WITH_TESTS, _T + "platform::generatePlatformTypes_String_1__String_1__String_1_", ["platform::pure::metamodel,platform::pure::functions,platform::pure::compiler::test", "org.finos.legend.pure.m3"], ""),
         # generate-pdb
-        (_WITHOUT_COMPILER_TESTS, _T + "translatePackagesToJava_String_1__String_1_", ["platform::pure::pdb"], ""),
+        (_WITHOUT_TESTS, _T + "translatePackagesToJava_String_1__String_1_", ["platform::pure::pdb"], ""),
         # generate-translator
-        (_WITHOUT_COMPILER_TESTS, _T + "translatePackagesToJava_String_1__String_1_", ["platform::extensions::language::java::translation"], ""),
+        (_WITHOUT_TESTS, _T + "translatePackagesToJava_String_1__String_1_", ["platform::extensions::language::java::translation"], ""),
+        # generate-natives: what a native held as a value runs as
+        (_WITHOUT_TESTS, _T + "translateNativesToJava_String_1__String_1_", ["platform::pure"], ""),
         # generate-functions
         (_WITH_TESTS, _T + "translatePackagesToJava_String_1__String_1_", ["platform::pure::functions,platform::pure::test,platform::pure::parser::mappings,platform::pure::compiler::test"], ""),
         # generate-tests
-        (_WITH_TESTS, _T + "translateTestPackagesToJava_String_1__String_1_", ["platform::pure::functions,platform::pure::pdb"], ""),
+        (_WITH_TESTS, _T + "translateTestPackagesToJava_String_1__String_1_", ["platform::pure::functions"], ""),
         (_WITH_TESTS, _T + "platform::generateExtensionTypeFactory_String_1__String_1__String_1__String_1_", ["platform::pure::compiler::test::islands::metamodel", "org.finos.legend.pure.m3", "org.finos.legend.pure.m3.platform.pure.compiler.test.islands.IslandTestPdbTypes"], "org/finos/legend/pure/m3/platform/pure/compiler/test/islands/"),
-        (_WITH_TESTS, _T + "platform::generatePlatformTypesWithTests_String_1__String_1__String_1_", ["platform::pure::functions,platform::pure::pdb", "org.finos.legend.pure.m3"], ""),
+        (_WITH_TESTS, _T + "platform::generatePlatformTypesWithTests_String_1__String_1__String_1_", ["platform::pure::functions", "org.finos.legend.pure.m3"], ""),
     ],
 )
 
 [java_translation_srcjar(
     name = name + "_generated",
     steps = [
-        (_WITHOUT_COMPILER_TESTS + [pdb], _T + "translatePackagesToJava_String_1__String_1_", [package], keep),
-        (_WITHOUT_COMPILER_TESTS + [pdb, _COMPILER_TESTS, tests_pdb], _T + "translateTestPackagesToJava_String_1__String_1_", [package], keep),
-        (_WITHOUT_COMPILER_TESTS + [pdb], _T + "platform::generateExtensionTypeFactory_String_1__String_1__String_1__String_1_", [package + "::metamodel", "org.finos.legend.pure.m3", factory], keep),
+        (_WITHOUT_TESTS + [pdb], _T + "translatePackagesToJava_String_1__String_1_", [package], keep),
+        (_WITH_TESTS + [pdb, tests_pdb], _T + "translateTestPackagesToJava_String_1__String_1_", [package], keep),
+        (_WITHOUT_TESTS + [pdb], _T + "platform::generateExtensionTypeFactory_String_1__String_1__String_1__String_1_", [package + "::metamodel", "org.finos.legend.pure.m3", factory], keep),
     ],
 ) for name, pdb, tests_pdb, package, factory, keep in [
     (
@@ -92,13 +96,12 @@ java_translation_srcjar(
     ),
 ]]
 
-# Every module of pure/modules and the legacy layer, from its manifest, translated ahead: one found untranslated
-# when its PDB is loaded is translated and compiled as it runs (Execute), which is minutes for a suite. Not the
-# Java language model and its translator, which the engine holds. The translator prints a module with all it
+# Every module of pure/modules and the legacy layer, from its manifest, translated ahead: a function called
+# without a class generated for it is an error (Metadata.notGenerated). Of the
+# Java language model and its translator, which the engine holds, only the tests. The translator prints a module with all it
 # calls: what the engine and the extensions hold already is left out.
-# Not the legacy platform yet, translated as it runs: translated with the bridge it fails ('toOne expected exactly
-# 1 element, got 2', the element not named).
-_MODULES_AHEAD = modules_ahead(own = ["java", "java-translation", "legacy_platform"])
+# Not the bridge and the legacy platform either: ':legacy' has them.
+_MODULES_AHEAD = modules_ahead(own = ["java", "java-translation", "legacy", "legacy_platform"])
 
 java_translation_srcjar(
     name = "modules_generated",
@@ -106,9 +109,12 @@ java_translation_srcjar(
         step
         for module, ahead in _MODULES_AHEAD.items()
         for step in [
-            (_WITHOUT_COMPILER_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_COMPILER_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
-            (_WITH_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITH_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+            (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+            (_WITHOUT_TESTS + ["//pure/specification:%s.pdb" % name for name in ahead["tests"]] + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
         ]
+    ] + [
+        # What the engine holds, but for its tests.
+        (_WITH_TESTS + ["//pure/modules/language/java:build/java-tests.pdb"], _T + "translateTestPackagesToJava_String_1__String_1_", ["platform::extensions::language::java"], ""),
     ],
     without = [
         ":engine_generated",
@@ -127,7 +133,7 @@ java_translation_srcjar(
         step
         for module, ahead in _LOADER_AHEAD.items()
         for step in [
-            (_WITHOUT_COMPILER_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_COMPILER_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+            (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
         ]
     ],
     without = [
@@ -165,6 +171,92 @@ java_binary(
     visibility = ["//pure/legacy:__subpackages__"],
     runtime_deps = [
         ":loader",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
+    ],
+)
+
+# The tests of the PDB format, its writer and the compiler, for the CLI that runs the suites of the language.
+java_translation_srcjar(
+    name = "language_tests_generated",
+    steps = [
+        (
+            _WITH_TESTS + ["//pure/specification:pdb-tests.pdb", "//pure/specification:pdb_writer-tests.pdb", "//pure/specification:island_pdb_writer-with-tests.pdb"],
+            _T + "translateTestPackagesToJava_String_1__String_1_",
+            ["platform::pure::pdb,platform::pure::compiler::test"],
+            "",
+        ),
+    ],
+    without = [":engine_generated"],
+)
+
+java_import(
+    name = "language_tests_positions",
+    jars = [":language_tests_generated-positions.jar"],
+)
+
+java_library(
+    name = "language_tests",
+    srcs = [":language_tests_generated.srcjar"],
+    visibility = ["//platforms/java:__subpackages__"],
+    runtime_deps = [":language_tests_positions"],
+    deps = [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
+# The legacy platform with the bridge it is on (one package tree), apart from the modules, which do not wait for it.
+_LEGACY_AHEAD = modules_ahead(only = ["legacy", "legacy_platform"])
+
+java_translation_srcjar(
+    name = "legacy_generated",
+    steps = [
+        step
+        for module, ahead in _LEGACY_AHEAD.items()
+        for step in [
+            (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+            (_WITHOUT_TESTS + ["//pure/specification:%s.pdb" % name for name in ahead["tests"]] + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+        ]
+    ],
+    without = [
+        ":engine_generated",
+        ":diagram_generated",
+        ":tds_generated",
+    ],
+)
+
+java_import(
+    name = "legacy_positions",
+    jars = [":legacy_generated-positions.jar"],
+)
+
+java_library(
+    name = "legacy",
+    srcs = [":legacy_generated.srcjar"],
+    runtime_deps = [":legacy_positions"],
+    deps = [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
+# What runs the suites of the legacy layer.
+java_binary(
+    name = "pure-java-legacy",
+    jvm_flags = [
+        "-Xmx2g",
+        "-Xss64m",
+    ],
+    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        ":legacy",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
     ],
 )
@@ -225,7 +317,7 @@ target_genrule(
         EXEC=(%s)
         REPO=(%s)
         for i in "$${!EXEC[@]}"; do mkdir -p "$$ROOT/$$(dirname "$${REPO[$$i]}")"; cp "$${EXEC[$$i]}" "$$ROOT/$${REPO[$$i]}"; done
-        $(execpath %s) execute --root $$ROOT --pdb $$ROOT/shared/core-tests.pdb \\
+        $(execpath %s) execute --no-generate --root $$ROOT --pdb $$ROOT/shared/core-tests.pdb \\
             --pdb $$ROOT/pure/modules/translation/java/build/java-translation-tests.pdb \\
             --function "platform::extensions::language::java::translation::gallery::renderGallery_String_1__String_1_" \\
             --args "platform::pure::functions" > $@ 2> /dev/null

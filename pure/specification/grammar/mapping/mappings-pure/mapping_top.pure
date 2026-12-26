@@ -78,7 +78,7 @@ function platform::pure::parser::mappings::interpreter::buildSectionBody(
    let content = sectionText($ctx);
    let elements = if($content == '',
                      | [],
-                     | dispatchSection($registry, $sectionName, $content, $sourceId, computeFirstNonNewlineLine($ctx->getChild('sectionContent'))));
+                     | dispatchSection($registry, $sectionName, $content, $ctx, $sourceId, computeFirstNonNewlineLine($ctx->getChild('sectionContent'))));
    ^platform::pure::protocol::Section(
       parserName = $sectionName,
       imports    = $ctx->getChildren('importStatement')->map(i | buildImport($i)),
@@ -104,6 +104,7 @@ function platform::pure::parser::mappings::interpreter::dispatchSection(
    registry: platform::pure::functions::collection::Pair<String, platform::pure::metamodel::function::Function<{String[1], String[1], Integer[1] -> platform::pure::protocol::grammar::PackageableElement[*]}>>[*],
    name: String[1],
    content: String[1],
+   ctx: AntlrContext[1],
    sourceId: String[1],
    lineOffset: Integer[1]
 ): platform::pure::protocol::grammar::PackageableElement[*]
@@ -111,7 +112,7 @@ function platform::pure::parser::mappings::interpreter::dispatchSection(
    let match = $registry->filter(p | $p.first == $name)->head();
    if($match->isNotEmpty(),
       | $match->toOne().second->eval($content, $sourceId, $lineOffset),
-      | let thrown = fail('No parser registered for section: ###' + $name);
+      | let thrown = fail(platform::pure::parser::mappings::parseErrorAt($ctx, 0, 'No parser registered for section: ###' + $name));
         []->cast(@platform::pure::protocol::grammar::PackageableElement););
 }
 

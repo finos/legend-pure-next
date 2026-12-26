@@ -16,6 +16,8 @@
 # its one jar.
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools/bazel:pure.bzl", "pure_compile")
 
 java_library(
     name = "cli",
@@ -39,9 +41,49 @@ java_binary(
     ],
     main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
     visibility = ["//visibility:public"],
-    # The modules translated ahead (//platforms/java:modules): found on the class path, or translated as they run.
+    # The modules translated ahead (//platforms/java:modules): found on the class path.
     runtime_deps = [
         ":cli",
         "//platforms/java:modules",
     ],
+)
+
+# The same without the modules: what runs the suites of the language and its extensions, whose translation the engine
+# and the extensions hold. They do not wait for every module to be translated when what they test changes.
+java_binary(
+    name = "pure-java-language",
+    jvm_flags = [
+        "-Xmx2g",
+        "-Xss64m",
+    ],
+    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        ":cli",
+        "//platforms/java:language_tests",
+    ],
+)
+
+# A module the platform is built without: 'pure-java' generates its Java before it runs it.
+pure_compile(
+    name = "sample",
+    srcs = glob(["src/test/pure/sample/**"]),
+    outs = ["sample.pdb"],
+    base_pdbs = ["//pure/specification:%s.pdb" % name for name in ["core", "pdb", "pdb_writer", "compiler", "parser-mappings"]],
+    source_dir = package_name() + "/src/test/pure/sample",
+)
+
+sh_test(
+    name = "test_generation",
+    srcs = ["src/test/shell/generation_test.sh"],
+    args = [
+        "$(rootpath :pure-java)",
+        "$(rootpath :sample.pdb)",
+    ],
+    data = [
+        ":pure-java",
+        ":sample.pdb",
+        "//platforms/java:runtime_data",
+    ],
+    tags = ["job:java"],
 )

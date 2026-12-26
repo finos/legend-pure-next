@@ -2,6 +2,16 @@
   "unit": [
     {
       "kind": "todo",
+      "reason": "The loader rewrites the file, so the error is not at the line and column of the original",
+      "tests": [
+        "meta::pure::functions::asserts::testSimpleAssertErrorColumn__Boolean_1_",
+        "meta::pure::functions::asserts::testSimpleAssertErrorLine__Boolean_1_",
+        "meta::pure::functions::asserts::testSimpleAssertErrorLineColumn__Boolean_1_",
+        "meta::pure::functions::asserts::tests::testAssertFailWithMessageFunction__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "todo",
       "reason": "A function of legacy that next has too is found under its path in next",
       "tests": [
         "meta::pure::functions::meta::tests::pathToElement::testConcreteFunctionDefinitionPathToElement__Boolean_1_",
@@ -61,18 +71,6 @@
     },
     {
       "kind": "todo",
-      "reason": "dynamicNew with a constraint manager or property overrides is not bridged",
-      "tests": [
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewConstraintManagerGenericType__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewConstraintManagerSkipsDefaultCheck__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewConstraintManagerTransform__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewConstraintManagerWrap__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewWithClass__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewWithGenericType__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
       "reason": "The source position of a copy is not the one of legacy",
       "tests": [
         "meta::pure::functions::lang::tests::copy::testSourceInformationCopy__Boolean_1_"
@@ -103,16 +101,6 @@
     },
     {
       "kind": "todo",
-      "reason": "format of a fraction of a second takes a Long for an Integer",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::string::tests::format::testFormatDateWithSubSecondGeneralForm__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
       "reason": "A function held as a value is not one Java can call or read",
       "hosts": [
         "java"
@@ -139,8 +127,6 @@
         "java"
       ],
       "tests": [
-        "meta::pure::functions::lang::tests::newInferenceAtRuntime::testDeeperEvenMoreUsingClassFunction__Boolean_1_",
-        "meta::pure::functions::lang::tests::newInferenceAtRuntime::testUsingLet__Boolean_1_",
         "meta::pure::functions::meta::tests::deactivate::testDeactivateFunctionToMany__Boolean_1_",
         "meta::pure::functions::meta::tests::deactivate::testDeactivateFunctionToOne__Boolean_1_"
       ]
@@ -174,9 +160,6 @@
         "java"
       ],
       "tests": [
-        "meta::pure::functions::lang::tests::extractEnumValue::testEmptyValue__Boolean_1_",
-        "meta::pure::functions::lang::tests::extractEnumValue::testEnumerationFromVariable__Boolean_1_",
-        "meta::pure::functions::lang::tests::extractEnumValue::testFunctionAsValue__Boolean_1_",
         "meta::pure::functions::lang::tests::extractEnumValue::testUnknownNameAsFunctionValueFails__Boolean_1_",
         "meta::pure::functions::meta::tests::enumValues::testEnumValuesUsingVar__Boolean_1_",
         "meta::pure::functions::meta::tests::enumValues::testEnumValues__Boolean_1_",
@@ -221,44 +204,6 @@
         "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityFailsFromEmptyToOneMany__Boolean_1_",
         "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityFailsFromEmptyToOne__Boolean_1_",
         "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityFailsFromManyToOne__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "New with a computed class does not build an instance of it on this host",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewWithDefault__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "New with a computed class does not build an instance of it on this host",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::dynamicNew::testConstraintWithDynamicNewNoOverrides__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testCyclicalReferencesAreNotImplicit__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewWithDefaultAndSet__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewWithZeroToManyAssociationExplicitNull__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testDynamicNewWithZeroToOneAssociationExplicitNull__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testSimpleDynamicNewWithGenericType__Boolean_1_",
-        "meta::pure::functions::lang::tests::dynamicNew::testSimpleDynamicNew__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "A default value given as a lambda is not called on a subclass or a computed instance",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::newAtRuntime::testNewWithEnumPropertyDefault__Boolean_1_",
-        "meta::pure::functions::lang::tests::newAtRuntime::testNewWithInheritedPropertyDefault__Boolean_1_",
-        "meta::pure::functions::lang::tests::newAtRuntime::testNewWithPrimitivePropertyDefault__Boolean_1_"
       ]
     },
     {
@@ -336,6 +281,18 @@
     }
   ],
   "pct": [
+    {
+      "kind": "todo",
+      "reason": "The loader rewrites the file, so the error is not at the line and column of the original",
+      "tests": [
+        "meta::pure::functions::collection::tests::at::testAtError_Function_1__Boolean_1_",
+        "meta::pure::functions::date::tests::testDayOfMonthError_Function_1__Boolean_1_",
+        "meta::pure::functions::date::tests::testHourError_Function_1__Boolean_1_",
+        "meta::pure::functions::date::tests::testMinuteError_Function_1__Boolean_1_",
+        "meta::pure::functions::date::tests::testNewDateError_Function_1__Boolean_1_",
+        "meta::pure::functions::date::tests::testSecondError_Function_1__Boolean_1_"
+      ]
+    },
     {
       "kind": "todo",
       "reason": "The translation declares the enumeration twice",

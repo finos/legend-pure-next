@@ -132,3 +132,9 @@ function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalP
     assertEquals('3.0', $f->eval(|(1.5d + 1.5d)->toString()));
     assertEquals('2.50', $f->eval(|(1.50d + 1)->toString()));
 }
+
+// An Integer has 64 bits: beyond them it wraps, without a failure.
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(-9223372036854775807, $f->eval(|9223372036854775807 + 2));
+}

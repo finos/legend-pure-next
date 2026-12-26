@@ -161,6 +161,12 @@ public class NativeRegistry
         return grammars.get(name);
     }
 
+    /** The names of the registered grammars, sorted. */
+    public java.util.SortedSet<String> grammarNames()
+    {
+        return new java.util.TreeSet<>(grammars.keySet());
+    }
+
 
     public static class Builder
     {

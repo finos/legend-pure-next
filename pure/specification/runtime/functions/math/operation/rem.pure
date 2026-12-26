@@ -88,3 +88,18 @@ function <<PCT.test>> platform::pure::functions::math::tests::rem::testRemWithDe
 {
     assertEquals(0.14d, $f->eval(|rem(3.14, 1.5d)));
 }
+
+// A remainder has no result for a zero divisor, whatever the numbers: a Number says nothing of a NaN.
+function <<PCT.test>> platform::pure::functions::math::tests::rem::testRemByZeroFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|rem(5, 0)), 'Cannot divide 5 by zero');
+    assertError(|$f->eval(|rem(5.5, 0)), 'Cannot divide 5.5 by zero');
+    assertError(|$f->eval(|rem(5, 0.0)), 'Cannot divide 5 by zero');
+    assertError(|$f->eval(|rem(5.5, 0.0)), 'Cannot divide 5.5 by zero');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::math::tests::rem::testRemFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(rem(5, 0)), 'Cannot divide 5 by zero\nPure stack trace:\n    at lambda (math/operation/rem.pure:104c28)');
+}

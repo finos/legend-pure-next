@@ -62,3 +62,9 @@ function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr:
       'Unknown grammar: NoSuchGrammar'
    );
 }
+
+// What the message goes on with, the grammars registered, is not the same on every host.
+function <<test.Test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testParseAntlrFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| parseAntlr('x', 'NoSuchGrammar', 's', 0), 'Unknown grammar: NoSuchGrammar (registered: ', 69, 19);
+}

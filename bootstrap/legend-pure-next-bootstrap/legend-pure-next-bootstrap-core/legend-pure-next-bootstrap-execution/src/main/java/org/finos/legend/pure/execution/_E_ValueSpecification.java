@@ -412,6 +412,10 @@ public class _E_ValueSpecification
         {
             pureTypePath = "platform::pure::metamodel::type::primitives::Float";
         }
+        else if (value instanceof byte[])
+        {
+            pureTypePath = "platform::pure::metamodel::type::primitives::Binary";
+        }
         else if (value instanceof java.math.BigDecimal)
         {
             pureTypePath = "platform::pure::metamodel::type::primitives::Decimal";

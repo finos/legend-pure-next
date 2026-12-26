@@ -108,3 +108,8 @@ function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tes
         $r.elements->isEmpty();
     ));
 }
+
+function <<test.Test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| platform::pure::functions::meta::compileSource('csBadDep', 'function cs::t2::id(x:Integer[1]):Integer[1] { $x }', 'no-such-module'), 'compileSource: dependency module \'no-such-module\' is not loaded\nPure stack trace:\n    at platform::pure::functions::meta::compileSource (meta/compiler/compileSource.pure:49c4)\n    at lambda (meta/compiler/compileSource.pure:114c19)');
+}

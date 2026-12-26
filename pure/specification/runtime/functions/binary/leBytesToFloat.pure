@@ -40,3 +40,14 @@ function <<PCT.test>> platform::pure::functions::binary::tests::leBytesToFloat::
 {
     assertEquals(1234.5678, $f->eval(|1234.5678->floatToLeBytes()->leBytesToFloat()));
 }
+
+function <<PCT.test>> platform::pure::functions::binary::tests::leBytesToFloat::testLeBytesToFloatOfAnotherSizeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|leBytesToFloat(stringToUtf8Bytes('ab'))), 'leBytesToFloat expects exactly 8 bytes, got 2');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::binary::tests::leBytesToFloat::testLeBytesToFloatFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(leBytesToFloat(stringToUtf8Bytes('ab'))), 'leBytesToFloat expects exactly 8 bytes, got 2\nPure stack trace:\n    at lambda (binary/leBytesToFloat.pure:52c28)');
+}

@@ -52,96 +52,101 @@ public final class PureFormat
         {
             rawArgs[i] = list.get(i) == null ? "" : list.get(i);
         }
-        StringBuilder sb = new StringBuilder();
-        int argIdx = 0;
-        int len = formatStr.length();
-        for (int i = 0; i < len; i++)
+        return formatted(formatStr, java.util.Arrays.asList(rawArgs));
+    }
+
+    /**
+     * The text with each of its formats replaced by the next value: {@code %s} its toString, {@code %r} its
+     * representation, {@code %d} and {@code %05d} an integer, {@code %f} and {@code %.2f} a float, {@code %t} and
+     * {@code %t{pattern}} a date, {@code %%} the character itself.
+     */
+    private static String formatted(String format, java.util.List<Object> args)
+    {
+        StringBuilder result = new StringBuilder();
+        int used = 0;
+        int i = 0;
+        int at = format.indexOf('%');
+        while (at >= 0 && at < format.length() - 1)
         {
-            char c = formatStr.charAt(i);
-            if (c != '%' || i + 1 >= len)
+            result.append(format, i, at);
+            if (format.charAt(at + 1) == '%')
             {
-                sb.append(c);
-                continue;
-            }
-            char next = formatStr.charAt(i + 1);
-            if (next == '%')
-            {
-                sb.append('%');
-                i++;
-                continue;
-            }
-            if (argIdx >= rawArgs.length)
-            {
-                sb.append(c);
-                continue;
-            }
-            if (next == 's' || next == 'd')
-            {
-                sb.append(str(rawArgs[argIdx++]));
-                i++;
-            }
-            else if (next == 'f')
-            {
-                sb.append(formatFloat(rawArgs[argIdx++], -1));
-                i++;
-            }
-            else if (next == 'r')
-            {
-                sb.append(repr(rawArgs[argIdx++]));
-                i++;
-            }
-            else if (next == 't')
-            {
-                i++;
-                int closeIdx = i + 1 < len && formatStr.charAt(i + 1) == '{' ? formatStr.indexOf('}', i + 2) : -1;
-                if (closeIdx >= 0)
-                {
-                    sb.append(formatDate(rawArgs[argIdx++], formatStr.substring(i + 2, closeIdx)));
-                    i = closeIdx;
-                }
-                else
-                {
-                    sb.append(str(rawArgs[argIdx++]));
-                }
-            }
-            else if (next == '.' || isDigit(next))
-            {
-                int j = i + 1;
-                while (j < len && (formatStr.charAt(j) == '.' || isDigit(formatStr.charAt(j))))
-                {
-                    j++;
-                }
-                if (j < len)
-                {
-                    char specChar = formatStr.charAt(j);
-                    String specBody = formatStr.substring(i + 1, j);
-                    if (specChar == 'f')
-                    {
-                        sb.append(formatFloat(rawArgs[argIdx++], specBody.startsWith(".") ? Integer.parseInt(specBody.substring(1)) : -1));
-                    }
-                    else if (specChar == 'd')
-                    {
-                        sb.append(formatInt(rawArgs[argIdx++], specBody));
-                    }
-                    else
-                    {
-                        sb.append(str(rawArgs[argIdx++]));
-                    }
-                    i = j;
-                }
-                else
-                {
-                    sb.append(str(rawArgs[argIdx++]));
-                    i = j - 1;
-                }
+                result.append('%');
+                i = at + 2;
             }
             else
             {
-                sb.append(str(rawArgs[argIdx++]));
-                i++;
+                i = endOfFormat(format, at + 1);
+                if (i < 0)
+                {
+                    throw new IllegalArgumentException("%" + format.charAt(at + 1) + " is not a format, in \"" + format + "\"");
+                }
+                if (used >= args.size())
+                {
+                    throw new IllegalArgumentException("Too few arguments passed to format function. Format expression \"" + format + "\", number of arguments [" + args.size() + "]");
+                }
+                result.append(formattedValue(format.substring(at + 1, i), args.get(used++)));
             }
+            at = format.indexOf('%', i);
         }
-        return sb.toString();
+        return result.append(format, i, format.length()).toString();
+    }
+
+    /** Where the format starting at `from`, after its `%`, ends; -1 when there is none. */
+    private static int endOfFormat(String format, int from)
+    {
+        char kind = format.charAt(from);
+        if (kind == 't')
+        {
+            int close = format.startsWith("{", from + 1) ? format.indexOf('}', from + 2) : -1;
+            return close >= 0 ? close + 1 : from + 1;
+        }
+        if (kind != '.' && kind != '0')
+        {
+            return "srdf".indexOf(kind) >= 0 ? from + 1 : -1;
+        }
+        int end = from + 1;
+        while (end < format.length() && format.charAt(end) >= '0' && format.charAt(end) <= '9')
+        {
+            end++;
+        }
+        return end > from + 1 && format.startsWith(kind == '.' ? "f" : "d", end) ? end + 1 : -1;
+    }
+
+    private static String formattedValue(String format, Object arg)
+    {
+        switch (format.charAt(0))
+        {
+            case 's':
+                return str(arg);
+            case 'r':
+                return repr(arg);
+            case 't':
+                return format.length() == 1 ? str(arg) : formatDate(arg, format.substring(2, format.length() - 1));
+            default:
+                if (!(arg instanceof Number number))
+                {
+                    throw new IllegalArgumentException("%" + format + " takes a number, got " + str(arg));
+                }
+                return format.endsWith("d")
+                        ? formattedInteger(number.longValue(), format.length() == 1 ? 0 : Integer.parseInt(format.substring(1, format.length() - 1)))
+                        : formattedFloat(number.doubleValue(), format.length() == 1 ? -1 : Integer.parseInt(format.substring(1, format.length() - 1)));
+        }
+    }
+
+    private static String formattedInteger(long value, int digits)
+    {
+        String text = Long.toString(value);
+        String unsigned = value < 0 ? text.substring(1) : text;
+        return (value < 0 ? "-" : "") + "0".repeat(Math.max(0, digits - unsigned.length())) + unsigned;
+    }
+
+    /** To so many decimals, a half rounded down; as toString prints it without. */
+    private static String formattedFloat(double value, int decimals)
+    {
+        return decimals < 0 || !Double.isFinite(value)
+                ? str(value)
+                : java.math.BigDecimal.valueOf(value).setScale(decimals, java.math.RoundingMode.HALF_DOWN).toPlainString();
     }
 
     static Object field(Object o, String name)
@@ -237,39 +242,6 @@ public final class PureFormat
             }
         }
         return str(v);
-    }
-
-    static String formatFloat(Object v, int precision)
-    {
-        if (!(v instanceof Number))
-        {
-            return str(v);
-        }
-        if (precision >= 0)
-        {
-            return BigDecimal.valueOf(((Number) v).doubleValue()).setScale(precision, RoundingMode.HALF_DOWN).toPlainString();
-        }
-        return str(v instanceof Double ? v : (Object) ((Number) v).doubleValue());
-    }
-
-    static String formatInt(Object v, String spec)
-    {
-        if (!(v instanceof Number))
-        {
-            return str(v);
-        }
-        long val = ((Number) v).longValue();
-        if (spec.startsWith("0") && spec.length() > 1)
-        {
-            int width = Integer.parseInt(spec.substring(1));
-            StringBuilder digits = new StringBuilder(String.valueOf(Math.abs(val)));
-            while (digits.length() < width)
-            {
-                digits.insert(0, '0');
-            }
-            return (val < 0 ? "-" : "") + digits;
-        }
-        return String.valueOf(val);
     }
 
     /** {@code %t{pattern}}: a date in a java.time pattern, `[zone]` in front converting a date-time to that zone. */

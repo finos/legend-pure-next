@@ -522,35 +522,19 @@ public class M3MetamodelReader
     private MutableList<String> extractTypeArguments(Resource gtRes)
     {
         MutableList<String> result = Lists.mutable.empty();
-        listM3Statements(gtRes, "typeArguments").forEach(taStmt ->
-        {
-            if (taStmt.getObject().isResource())
-            {
-                Resource taRes = taStmt.getObject().asResource();
-                if (taRes.hasProperty(RDF.first))
-                {
-                    // Traverse RDF list
-                    Resource listNode = taRes;
-                    while (listNode != null && !listNode.equals(RDF.nil))
-                    {
-                        Statement firstStmt = listNode.getProperty(RDF.first);
-                        if (firstStmt != null && firstStmt.getObject().isResource())
-                        {
-                            addTypeArgument(result, firstStmt.getObject().asResource());
-                        }
-                        Statement restStmt = listNode.getProperty(RDF.rest);
-                        listNode = (restStmt != null && restStmt.getObject().isResource())
-                                ? restStmt.getObject().asResource()
-                                : null;
-                    }
-                }
-                else
-                {
-                    addTypeArgument(result, taRes);
-                }
-            }
-        });
+        listM3Resources(gtRes, "typeArguments").forEach(argument -> addTypeArgument(result, argument));
         return result;
+    }
+
+    /** The resources a property names: each of its values, or each member of a value that is an RDF list. */
+    private MutableList<Resource> listM3Resources(Resource subject, String property)
+    {
+        return listM3Statements(subject, property)
+                .collect(Statement::getObject)
+                .select(RDFNode::isResource)
+                .flatCollect(value -> value.canAs(RDFList.class)
+                        ? Lists.mutable.withAll(value.as(RDFList.class).asJavaList()).collect(RDFNode::asResource)
+                        : Lists.mutable.with(value.asResource()));
     }
 
     private void addTypeArgument(MutableList<String> result, Resource taRes)
@@ -581,15 +565,10 @@ public class M3MetamodelReader
         sb.append("{");
 
         // Nullary FunctionTypes (e.g., {->Any[1]}) have no parameters at all — that's valid.
-        MutableList<Statement> paramStmts = listM3Statements(ftRes, "parameters");
-        for (int i = 0; i < paramStmts.size(); i++)
+        MutableList<Resource> parameters = listM3Resources(ftRes, "parameters");
+        for (int i = 0; i < parameters.size(); i++)
         {
-            Statement paramStmt = paramStmts.get(i);
-            if (!paramStmt.getObject().isResource())
-            {
-                throw new IllegalStateException("FunctionType " + ftRes + " parameter[" + i + "] is not a resource");
-            }
-            Resource paramRes = paramStmt.getObject().asResource();
+            Resource paramRes = parameters.get(i);
             Statement gtStmt = getM3StatementMulti(paramRes, "genericType", "ValueSpecification_genericType");
             if (gtStmt == null || !gtStmt.getObject().isResource())
             {

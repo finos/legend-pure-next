@@ -23,8 +23,7 @@ import java.lang.reflect.Method;
 import java.util.Set;
 
 /**
- * Calls a translated Pure function: the function's own class when the platform has one, else
- * translating and compiling it first.
+ * Calls a translated Pure function: the function's own class, which the build generated.
  *
  * <p>Everything that runs Pure here goes through {@link #call} — parsing, compiling, and an
  * extension's compiled passes alike — which is why it belongs to the engine.</p>
@@ -50,8 +49,8 @@ public final class Execute
 
 
     /**
-     * Calls the function at `path`: its class when the platform has one, else
-     * the platform translates and compiles it first (a test, say).
+     * Calls the function at `path`, from outside of any Pure execution. A function without a class is an error: the
+     * generation phase comes before (the build's, platforms/java/BUILD.bazel, or {@link Generation}).
      */
     public static Object call(String path, Object... args) throws Exception
     {
@@ -63,7 +62,7 @@ public final class Execute
         }
         catch (ClassNotFoundException e)
         {
-            return Metadata.translateAndInvoke(path, Lists.fixedSize.of(args));
+            throw Metadata.notGenerated(path);
         }
         finally
         {
@@ -75,7 +74,7 @@ public final class Execute
     public static Object invoke(String path, Object... args) throws Exception
     {
         String[] target = target(path, null);
-        Method execute = generated(Class.forName(target[0]), target[1], args.length);
+        Method execute = generated(GeneratedClasses.load(target[0]), target[1], args.length);
         // What the host passes in as a collection becomes the collection translated code expects.
         args = org.finos.legend.pure.platform.java.runtime.PureValues.entering(args);
         try
@@ -121,6 +120,12 @@ public final class Execute
     /** The class and the method of each function already asked for, by path. */
     private static final java.util.concurrent.ConcurrentHashMap<String, String[]> TARGETS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Classes were added: where a function is may have changed. */
+    static void forgetTargets()
+    {
+        TARGETS.clear();
+    }
+
     /** Where the translator says a function is (`translation::javaTargetOf`, `javaTarget`): found by name, once. */
     private static final String TARGETS_CLASS = "org.finos.legend.pure.m3.platform.extensions.language.java.translation._translatePackageToJava";
 
@@ -140,8 +145,8 @@ public final class Execute
             return known;
         }
         String ownClass = className(path);
-        String said = generatedTarget(ownClass);
-        if (said == null && !exists(ownClass))
+        String said = GeneratedClasses.target(ownClass);
+        if (said == null && !GeneratedClasses.holdsClass(ownClass))
         {
             said = askTranslator(path, function);
         }
@@ -149,32 +154,6 @@ public final class Execute
         String[] target = at < 0 ? new String[]{ownClass, "execute"} : new String[]{said.substring(0, at), said.substring(at + 1)};
         TARGETS.put(path, target);
         return target;
-    }
-
-    /** What the `.target` resource of a function generated ahead says, or null when it has none. */
-    private static String generatedTarget(String ownClass)
-    {
-        try (java.io.InputStream in = Execute.class.getResourceAsStream('/' + ownClass.replace('.', '/') + ".target"))
-        {
-            return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
-        }
-        catch (java.io.IOException e)
-        {
-            return null;
-        }
-    }
-
-    private static boolean exists(String className)
-    {
-        try
-        {
-            Class.forName(className, false, Execute.class.getClassLoader());
-            return true;
-        }
-        catch (ClassNotFoundException | LinkageError e)
-        {
-            return false;
-        }
     }
 
     /** Null when the translator is not there to ask, or does not know the function. */

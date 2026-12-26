@@ -55,7 +55,7 @@ function platform::pure::parser::mappings::functionDefinition(): Rule[1]
                                           ->map(mp | $mp->getChildren('identifier')->map(i | buildMultParamDef($i))),
             parameters          = $sig->getChildren('functionVariableExpression')->map(p | buildFunctionVariableExpression($p, $o)),
             returnGenericType   = buildGenericType($sig->getChild('type')->toOne(), $o),
-            returnMultiplicity  = buildMultiplicity($sig->getChild('multiplicity')->toOne()),
+            returnMultiplicity  = buildMultiplicity($sig->getChild('multiplicity')->toOne(), $o),
             preConstraints      = $constraintsCtxs->filter(c | !$c->getText()->contains('$return'))
                                                   ->map(c | buildConstraint($c, $o)),
             postConstraints     = $constraintsCtxs->filter(c | $c->getText()->contains('$return'))
@@ -86,7 +86,7 @@ function platform::pure::parser::mappings::nativeFunction(): Rule[1]
                                           ->map(mp | $mp->getChildren('identifier')->map(i | buildMultParamDef($i))),
             parameters          = $sig->getChildren('functionVariableExpression')->map(p | buildFunctionVariableExpression($p, $o)),
             returnGenericType   = buildGenericType($sig->getChild('type')->toOne(), $o),
-            returnMultiplicity  = buildMultiplicity($sig->getChild('multiplicity')->toOne()),
+            returnMultiplicity  = buildMultiplicity($sig->getChild('multiplicity')->toOne(), $o),
             stereotypes         = collectStereotypes($ctx, $o),
             taggedValues        = collectTaggedValues($ctx, $o)
          );
@@ -104,7 +104,7 @@ function platform::pure::parser::mappings::buildFunctionVariableExpression(ctx: 
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       name                = $ctx->getChild('identifier')->toOne()->getText(),
       genericType         = buildGenericType($ctx->getChild('type')->toOne(), $lineOffset),
-      multiplicity        = buildMultiplicity($ctx->getChild('multiplicity')->toOne())
+      multiplicity        = buildMultiplicity($ctx->getChild('multiplicity')->toOne(), $lineOffset)
    )
 }
 

@@ -156,6 +156,10 @@ public class PureValues
 
     private static String pureTypeName(Object v)
     {
+        if (v instanceof byte[])
+        {
+            return "Binary";
+        }
         if (v instanceof Long)
         {
             return "Integer";

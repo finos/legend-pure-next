@@ -40,9 +40,9 @@ function test__GenericType_1_():@GenericType@[1]  ~UserDefinedFunction<{->@Gener
     typeParam T -> #Property<#a::G#, #Any#>#
     mulParam m -> #[1]#
     AtomicValue  'prop' :@String@[1]  ~@AtomicValue@  @25:7-25:10
-    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#a::G#, #Any#>##[1]#  ~@ArrowInvocation@  @25:27-25:61
+    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#a::G#, #Any#>##[1]#  ~@ArrowInvocation@  @25:53-25:61
       typeParam T -> #Property<#a::G#, #Any#>#
-      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#a::G#, #Any#>##[*]#  ~@ArrowInvocation@  @25:27-25:61
+      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#a::G#, #Any#>##[*]#  ~@ArrowInvocation@  @25:27-25:52
         typeParam T -> #Property<#a::G#, #Any#>#
         DotApplication platform::pure::metamodel::type::Class.properties :#Property<#a::G<?>#, @Any@|*>##[*]#  ~@DotApplication@  @25:16-25:26
           Variable g :#Class<#a::G<?>#>##[1]#  ~@VariableExpression@  @25:14-25:15
