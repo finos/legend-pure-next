@@ -21,6 +21,7 @@
 //   - legacy's default imports, which next's compiler does not apply, open each section;
 //   - an element next (at the legacy path under platform::pure) or the bridge already has is dropped, and
 //     a legacy path renamed to next's element; a native neither has fails when called;
+//   - what legacy's compiler generates for milestoning is written (milestoning.pure);
 //   - each import brings in its next counterpart (meta::pure::x is next's platform::pure::x); a simple name
 //     a legacy element answers to through legacy's imports is that element's path, otherwise next's
 //     imports resolve it;
@@ -164,7 +165,8 @@ function meta::pure::bridge::loader::renamed(path: String[1], context: Context[1
 }
 
 // A reference in a section importing `imports` (legacy's and the section's): a path renamed; a simple name
-// a legacy element answers to, that element's path; otherwise as it is, for next's imports to resolve.
+// a legacy element answers to, that element's path; Root, the root package, which next has unnamed; otherwise as it
+// is, for next's imports to resolve.
 function meta::pure::bridge::loader::referenced(name: String[1], imports: String[*], context: Context[1]): String[1]
 {
    if($name->contains('::') || legacyPrimitives()->contains($name),
@@ -174,17 +176,18 @@ function meta::pure::bridge::loader::referenced(name: String[1], imports: String
            ->concatenate($imports->map(i | $i + '::' + $name)->filter(p | $context.legacyFunctionIds->get($p)->isNotEmpty()));
         // a function id next's imports find: next's (a function value is next's; an adapter has its id too)
         let nextFunction = if($name->contains('_'), | $context.nextDefaultFunctions->get($name), | []);
-        if($legacy->isNotEmpty(), | $legacy->at(0), | if($nextFunction->isNotEmpty(), | $nextFunction->toOne(), | $name));
+        if([pair(| $legacy->isNotEmpty(), | $legacy->at(0)), pair(| $nextFunction->isNotEmpty(), | $nextFunction->toOne()), pair(| $name == 'Root', | '::')], | $name);
    );
 }
 
 // Legacy's root-level elements, its primitive types (legend-pure's m3.pure): a simple name of one means it,
 // whatever an import finds (meta::relational::metamodel::datatype::Integer, ...).
-// Where an import of the section finds an element of that name too, next's path: next would find both.
+// Where an import of the section finds an element of that name too, next's path: next would find both. Next's Byte is
+// among its functions, which none of its imports finds.
 function meta::pure::bridge::loader::primitive(name: String[1], imports: String[*], context: Context[1]): String[1]
 {
    let nextPath = 'platform::pure::metamodel::type::primitives::' + $name;
-   if($imports->exists(i | $context.legacy->get($i + '::' + $name)->isNotEmpty()) && $context.next->get($nextPath)->isNotEmpty(), | $nextPath, | $name);
+   if($name == 'Byte', | 'platform::pure::functions::binary::Byte', | if($imports->exists(i | $context.legacy->get($i + '::' + $name)->isNotEmpty()) && $context.next->get($nextPath)->isNotEmpty(), | $nextPath, | $name));
 }
 
 function meta::pure::bridge::loader::legacyPrimitives(): String[*]
@@ -498,12 +501,18 @@ function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protoc
 // An expression with $__value as `value`, in its lambdas too.
 function meta::pure::bridge::loader::substituted(e: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], value: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
+   $e->withArguments($value);
+}
+
+// An expression with $__value as the first of `values` and $__other as the second, in its lambdas too.
+function meta::pure::bridge::loader::withArguments(e: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], values: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1..*]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
    $e->match([
-      x: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | if($x.name == '__value', | $value, | $x),
-      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | ^$f(parametersValues = $f.parametersValues->map(p | $p->substituted($value))),
-      c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(p | $p->substituted($value))),
+      x: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | if([pair(| $x.name == '__value', | $values->at(0)), pair(| $x.name == '__other', | $values->at(1))], | $x),
+      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | ^$f(parametersValues = $f.parametersValues->map(p | $p->withArguments($values))),
+      c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(p | $p->withArguments($values))),
       l: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $l.value->match([
-         b: platform::pure::protocol::grammar::function::LambdaFunction[1] | ^$l(value = ^$b(expressionSequence = $b.expressionSequence->map(p | $p->substituted($value)))),
+         b: platform::pure::protocol::grammar::function::LambdaFunction[1] | ^$l(value = ^$b(expressionSequence = $b.expressionSequence->map(p | $p->withArguments($values)))),
          x: Any[1] | $l
       ]),
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
@@ -553,8 +562,10 @@ function meta::pure::bridge::loader::inlinedCall(f: platform::pure::protocol::gr
 {
    let key = $f.functionName + '#' + $f.parametersValues->size()->toString();
    let paths = if($f.functionName->contains('::'), | $key, | $imports->map(i | $i + '::' + $key));
-   let inline = inlines()->filter(p | $paths->contains($p.first))->head();
-   if([pair(| $inline->isNotEmpty(), | expression($inline.second->toOne())->substituted($f.parametersValues->at(0))),
+   // a call given @[m] or @T has it written: it stays the call of the function taking one
+   let givenAType = $f.parametersValues->exists(v | $v->instanceOf(platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder));
+   let inline = if($givenAType, | [], | inlines()->filter(p | $paths->contains($p.first))->head());
+   if([pair(| $inline->isNotEmpty(), | expression($inline.second->toOne())->withArguments($f.parametersValues->toOneMany())),
        pair(| $key == 'getAll#1' && $f.parametersValues->at(0)->namesLegacyMetamodelClass($context),
             | let path = $f.parametersValues->at(0)->elementNamed()->toOne();
               expression('meta::pure::bridge::functions::instancesOf($__value)->cast(@' + $path + ')')
@@ -762,6 +773,89 @@ function meta::pure::bridge::loader::placed(section: platform::pure::protocol::S
             ]))
          ->cast(@platform::pure::protocol::grammar::PackageableElement)
    );
+}
+
+// A placed source with the positions its tests expect errors at (assertErrorAt()), those of the source, moved to where
+// the calls at them are printed: the calls of the printed source are those of this one, in the same order.
+function meta::pure::bridge::loader::repositioned(file: platform::pure::protocol::PureFile[1]): platform::pure::protocol::PureFile[1]
+{
+   let expected = $file->errorsExpectedAt();
+   if($expected->isEmpty(), | $file, |
+      let printed = platform::pure::functions::meta::parse('printed', printProtocolFile($file))->errorsExpectedAt();
+      let moved = newMap(range(0, $expected->size())->map(i | pair($expected->at($i)->startOf(), $expected->at($i)->movedAs($printed->at($i)))));
+      let rewrite = ^Rewrite(
+         pointer = p: platform::pure::protocol::grammar::PointerValue[1] | $p,
+         functionName = c: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $c.functionName,
+         stereotype = s: platform::pure::protocol::grammar::extension::Stereotype_Pointer[1] | true,
+         taggedValue = t: platform::pure::protocol::grammar::extension::TaggedValue[1] | true,
+         pre = x: Any[1] | $x,
+         post = x: Any[1] | $x->match([
+            f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | if($f->expectsAnErrorAt(), | $moved->get($f->startOf())->toOne(), | $f),
+            a: Any[1] | $a
+         ])
+      );
+      ^$file(sections = $file.sections->map(s | ^$s(elements = $s.elements->map(e | rewrite($e, $rewrite))->cast(@platform::pure::protocol::grammar::PackageableElement))));
+   );
+}
+
+function meta::pure::bridge::loader::expectsAnErrorAt(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]): Boolean[1]
+{
+   $f.functionName == 'meta::pure::bridge::functions::assertErrorAt' && $f.parametersValues->size() == 4;
+}
+
+function meta::pure::bridge::loader::errorsExpectedAt(file: platform::pure::protocol::PureFile[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[*]
+{
+   $file->declared()->filter(e | $e->instanceOf(platform::pure::protocol::grammar::function::UserDefinedFunction))
+      ->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction).expressionSequence->map(e | $e->calls())->filter(c | $c->expectsAnErrorAt());
+}
+
+// The calls of an expression, those in its lambdas included, each before those of its arguments.
+function meta::pure::bridge::loader::calls(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[*]
+{
+   $v->match([
+      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->concatenate($f.parametersValues->map(p | $p->calls())),
+      c: platform::pure::protocol::grammar::valuespecification::Collection[1] | $c.values->map(p | $p->calls()),
+      a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $a->lambda().expressionSequence->map(p | $p->calls()),
+      o: Any[1] | []
+   ]);
+}
+
+// Where an expression starts, as line and column.
+function meta::pure::bridge::loader::startOf(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): Pair<Integer, Integer>[1]
+{
+   pair($v.p_sourceInformation.startLine->toOne(), $v.p_sourceInformation.startColumn->toOne());
+}
+
+// assertErrorAt(f, message, line, column), the position of a call in f, with the one that call has in `printed`. Legacy
+// places a call at its name, next one with an arrow at the arrow. A line alone is the one of its first call, and a
+// position no call is at stays.
+function meta::pure::bridge::loader::movedAs(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1], printed: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
+{
+   let line = $f.parametersValues->at(2)->integer();
+   let column = $f.parametersValues->at(3)->integer();
+   let starts = $f.parametersValues->at(0)->calls()->map(c | $c->startOf());
+   let at = {arrow: Integer[1] | range(0, $starts->size())->filter(i | ($line->isEmpty() || $starts->at($i).first == $line) && ($column->isEmpty() || $starts->at($i).second + $arrow == $column))};
+   let index = $at->eval(0)->concatenate($at->eval(2))->head();
+   if($index->isEmpty(), | $f, |
+      let start = $printed.parametersValues->at(0)->calls()->at($index->toOne())->startOf();
+      ^$f(parametersValues = $f.parametersValues->take(2)
+         ->concatenate($f.parametersValues->at(2)->withInteger($start.first))
+         ->concatenate($f.parametersValues->at(3)->withInteger($start.second)));
+   );
+}
+
+// The integer a literal is, if it is one ([] is not), and the literal with another.
+function meta::pure::bridge::loader::integer(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): Integer[0..1]
+{
+   $v->match([
+      a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $a.value->match([i: Integer[1] | $i, o: Any[1] | []]),
+      o: Any[1] | []
+   ]);
+}
+
+function meta::pure::bridge::loader::withInteger(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], value: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   if($v->integer()->isEmpty(), | $v, | $v->cast(@platform::pure::protocol::grammar::valuespecification::AtomicValue)->withValue($value));
 }
 
 // Next's bootstrap elements (plan entries '<path> <kind>', the kind a next metamodel class's name), to the
@@ -1303,7 +1397,7 @@ function meta::pure::bridge::loader::load(plan: String[1]): String[1]
 {
    let lines = readFile($plan)->split('\n')->filter(l | $l != '');
    let modules = $lines->planned('module');
-   let sources = $modules->map(m | $m->sourcesOf());
+   let sources = $modules->map(m | $m->sourcesOf())->milestoned($lines->planned('import'));
    // parsed once: every context places its sources among them
    let next = $lines->planned('next')->map(d | $d->parsedUnder()).file->map(f | $f->declared())->filter(e | !$e->isTest());
    let bridge = $lines->planned('bridge')->map(d | $d->parsedUnder()).file->map(f | $f->declared());
@@ -1319,7 +1413,7 @@ function meta::pure::bridge::loader::load(plan: String[1]): String[1]
       ->map(m | $m->writeAdapters($sources, $next, $contexts->get($m->split(' ')->at(0))->toOne()));
    $sources->map(s | $s.setAside->map(a | 'set aside in ' + $s.path + ' (next\'s parser cannot read it): ' + $a)->concatenate(if($s.file->isEmpty(),
          | 'set aside (next\'s parser cannot read it): ' + $s.path,
-         | let printed = printProtocolFile(placed($s.file->toOne(), $contexts->get($s.module)->toOne()));
+         | let printed = printProtocolFile(placed($s.file->toOne(), $contexts->get($s.module)->toOne())->repositioned());
            writeFile($s.to + $s.path->substring($s.from->length(), $s.path->length()), $printed);
            $printed->reprintedProblem($s.path);)))
       ->concatenate($sources.file->map(f | $f->declared())->filter(e | $context.notCompiling->get($e->path())->isNotEmpty())->map(e | 'not compiled by next: ' + $e->path()))

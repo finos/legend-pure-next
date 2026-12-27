@@ -385,9 +385,28 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAH
     assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount([], @[1])), 'Cast exception: multiplicity violation — value count 0 does not fit [1..1]');
 }
 
+// One kept in a list, a value like any other.
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAMultiplicityHeldInAList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], ^List<GenericTypeAndMultiplicityHolder<?|1..*>>(values = @[1..*]).values->toOne())));
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], ^List<GenericTypeAndMultiplicityHolder<?|1>>(values = @[1]).values->toOne())), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
+}
+
 function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::asManyAs<|m>(values:String[*], witness:Any[m]):String[m]
 {
     $values->cast(@String|m)
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::pairsAsManyAs<|m>(values:Pair<String,Integer>[*], witness:Any[m]):Pair<String,Integer>[m]
+{
+    $values->cast(@[m])
+}
+
+// One value of a collection cast to [1] is that value: its properties are read.
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPropertyOfACollectionCastToOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('a', $f->eval(|platform::pure::functions::lang::tests::cast::pairsAsManyAs([pair('a', 1), pair('b', 2)]->filter(p|$p.second == 1), 1).first));
+    assertEquals('a', $f->eval(|[pair('a', 1), pair('b', 2)]->filter(p|$p.second == 1)->cast(@[1]).first));
 }
 
 // A multiplicity parameter stands for how many values the argument that has it holds.

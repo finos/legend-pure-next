@@ -168,6 +168,17 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     if($fitting->isEmpty(), | $candidates, | $fitting);
 }
 
+// A lambda given to a parameter which takes no function. A lambda is one, also while what it gives is not known.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::isMisplacedLambda(paramGT:GenericType[0..1], arg:ValueSpecification[1], context:CompilerContext[1]):Boolean[1]
+{
+    $arg->match([
+        av : AtomicValue[1] |
+            $av.value->size() == 1 && $av.value->exists(v | $v->instanceOf(LambdaFunction))
+                && !kindFits($paramGT, ^UserDefinedGenericType(type = LambdaFunction), $context),
+        other : ValueSpecification[1] | false
+    ]);
+}
+
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::kindFits(paramGT:GenericType[0..1], argGT:GenericType[0..1], context:CompilerContext[1]):Boolean[1]
 {
     let param = $paramGT->map(g | $g->rawType())->map(t | $t->derefTypeIfPointer($context));
@@ -436,7 +447,14 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
     // Push back saved errors from all unresolved args
     let unresolvedErrors = $resolvedInfos->filter(info | !$info.resolved)->map(info | $info.savedErrors);
-    let ctx2 = ^$ctx1WithOwner(errors += $unresolvedErrors);
+    // An argument nothing is wrong with, not resolved for being given where it cannot be, is an error too.
+    let misplaced = $unresolvedErrors->isEmpty() && range($resolvedInfos->size())->exists(i |
+        !$resolvedInfos->at($i).resolved && isMisplacedLambda($funcParams->at($i).genericType, $resolvedInfos->at($i).newParam, $context));
+    let misplacedErrors = if($misplaced,
+        | noMatchingFunction($fi.functionName->toOne(), $resolvedInfos->map(info | $info.newParam)) + formatMetamodelSourceInfo($fi.sourceInformation, $context),
+        | []
+    );
+    let ctx2 = ^$ctx1WithOwner(errors += $unresolvedErrors->concatenate($misplacedErrors));
 
     // Assemble result
     let resolvedParams = $resolvedInfos->map(info | $info.newParam);
@@ -532,6 +550,12 @@ Class platform::pure::compiler::resolution::valueSpecification::functionExpressi
     context: CompilerContext[1];
 }
 
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::noMatchingFunction(functionName:String[1], arguments:ValueSpecification[*]):String[1]
+{
+    'No matching function \'' + $functionName + '\' found for argument types ('
+        + $arguments->map(vs | if($vs.genericType->isEmpty(), |'?', |printGenericType($vs.genericType->toOne())) + if($vs.multiplicity->isEmpty(), |'[?]', |printMultiplicity($vs.multiplicity->toOne())))->joinStrings(', ') + ')';
+}
+
 Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::ValidationAccumulator
 {
     reconciledParams: ValueSpecification[*];
@@ -623,8 +647,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         );
     }, ^ValidationAccumulator(failed = false, bindings = $bindings));
     let finalCtx = if($result.failed,
-        | let argDesc = $result.reconciledParams->map(vs | if($vs.genericType->isEmpty(), |'?', |printGenericType($vs.genericType->toOne())) + if($vs.multiplicity->isEmpty(), |'[?]', |printMultiplicity($vs.multiplicity->toOne())))->joinStrings(', ');
-          ^$context(errors += 'No matching function \'' + $functionName + '\' found for argument types (' + $argDesc + ')' + $siCtx);,
+        | ^$context(errors += noMatchingFunction($functionName, $result.reconciledParams) + $siCtx);,
         | $context
     );
     ^ValidationResult(reconciledParams = $result.reconciledParams, bindings = $result.bindings, context = $finalCtx);

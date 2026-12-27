@@ -48,6 +48,8 @@ function meta::pure::bridge::loader::redirected(): Pair<String, String>[*]
       pair('meta::pure::functions::multiplicity::toOne#1', 'meta::pure::bridge::functions::toOne'),
       pair('meta::pure::functions::multiplicity::toOneMany#1', 'meta::pure::bridge::functions::toOneMany'),
       pair('meta::pure::functions::asserts::fail#0', 'meta::pure::bridge::functions::fail'),
+      // where it fails: a function of the bridge standing for a native has no position
+      pair('meta::pure::functions::asserts::assertError#4', 'meta::pure::bridge::functions::assertErrorAt'),
       pair('meta::pure::functions::asserts::assertInstanceOf#2', 'meta::pure::bridge::functions::assertInstanceOf'),
       // legacy's view of an element is that element: a function named as a value is next's own
       pair('meta::pure::functions::asserts::assertIs#2', 'meta::pure::bridge::functions::assertIs'),
@@ -62,12 +64,14 @@ function meta::pure::bridge::loader::redirected(): Pair<String, String>[*]
    ];
 }
 
-// Calls replaced by an expression of their argument, $__value: a legacy path#arity to the expression.
+// Calls replaced by an expression of their arguments, $__value and $__other: a legacy path#arity to the expression.
 function meta::pure::bridge::loader::inlines(): Pair<String, String>[*]
 {
    [
       // the expression of its argument, which it does not evaluate
-      pair('meta::pure::functions::meta::deactivate#1', 'meta::pure::bridge::functions::expressionOf({|$__value})')
+      pair('meta::pure::functions::meta::deactivate#1', 'meta::pure::bridge::functions::expressionOf({|$__value})'),
+      // the multiplicity its second argument is written with ([0..1] of first()), which its value does not say
+      pair('meta::pure::functions::lang::toMultiplicity#2', 'meta::pure::bridge::functions::toMultiplicityOf($__value, {|$__other})')
    ];
 }
 
@@ -82,7 +86,6 @@ function meta::pure::bridge::loader::pending(): String[*]
       'meta::pure::functions::collection::newMap#2',
       'meta::pure::functions::lang::copy#2',
       'meta::pure::functions::lang::copy#3',
-      'meta::pure::functions::lang::new#3',
       'meta::pure::functions::lang::rawEvalProperty#2',
       // of the engine's modules
       'meta::pure::functions::collection::get#2',
@@ -96,10 +99,10 @@ function meta::pure::bridge::loader::notCompiling(): String[*]
    [
       // eval of a [1] function on a [*] argument: next checks the multiplicity
       'meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement',
-      // units (RomanLength), the Byte primitive: next has neither
+      // ^Nil(): next refuses it
+      'meta::pure::functions::lang::tests::newAtRuntime::testNewNil',
+      // units (RomanLength): next has none
       'meta::pure::functions::meta::tests::pathToElement::testPathToElement',
-      'meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip',
-      // Root, legacy's root package name: next's is unnamed
-      'meta::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement'
+      'meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip'
    ];
 }

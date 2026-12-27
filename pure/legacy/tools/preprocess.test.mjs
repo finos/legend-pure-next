@@ -24,24 +24,24 @@ test('a documentation literal before a function is its doc tag', () =>
 {
    assert.equal(
       preprocess("'''\nHashes text.\n'''\nfunction a::hash(t: String[1]): String[1]\n{\n  $t\n}\n"),
-      `function {${DOC} = 'Hashes text.'} a::hash(t: String[1]): String[1]\n{\n  $t\n}\n`);
+      `\n\n\nfunction {${DOC} = 'Hashes text.'} a::hash(t: String[1]): String[1]\n{\n  $t\n}\n`);
 });
 
 test('it joins the tagged values an element already has, after its stereotypes', () =>
 {
    assert.equal(
       preprocess("'''Doc.'''\nClass <<a::p.s>> {a::p.t = 'x'} a::C\n{\n}\n"),
-      `Class <<a::p.s>> {a::p.t = 'x', ${DOC} = 'Doc.'} a::C\n{\n}\n`);
+      `\nClass <<a::p.s>> {a::p.t = 'x', ${DOC} = 'Doc.'} a::C\n{\n}\n`);
    assert.equal(
       preprocess("'''Doc.'''\nnative function <<a::p.s>> a::f(): String[1];\n"),
-      `native function <<a::p.s>> {${DOC} = 'Doc.'} a::f(): String[1];\n`);
+      `\nnative function <<a::p.s>> {${DOC} = 'Doc.'} a::f(): String[1];\n`);
 });
 
 test('it documents every kind of element', () =>
 {
    for (const kind of ['Class', 'Enum', 'Profile', 'Association', 'Measure', 'Primitive'])
    {
-      assert.equal(preprocess(`'''D'''\n${kind} a::X\n{\n}\n`), `${kind} {${DOC} = 'D'} a::X\n{\n}\n`);
+      assert.equal(preprocess(`'''D'''\n${kind} a::X\n{\n}\n`), `\n${kind} {${DOC} = 'D'} a::X\n{\n}\n`);
    }
 });
 
@@ -49,7 +49,7 @@ test('its text is dedented, and escaped as a string', () =>
 {
    assert.equal(
       preprocess("'''\n    First line.\n\n      Indented, it's \\\\ kept.\n'''\nfunction a::f(): String[1]\n{\n  'x'\n}\n"),
-      `function {${DOC} = 'First line.\\n\\n  Indented, it\\'s \\\\\\\\ kept.'} a::f(): String[1]\n{\n  'x'\n}\n`);
+      `\n\n\n\n\nfunction {${DOC} = 'First line.\\n\\n  Indented, it\\'s \\\\\\\\ kept.'} a::f(): String[1]\n{\n  'x'\n}\n`);
 });
 
 test('a triple-quoted string in code is a string, left as it is', () =>
@@ -68,21 +68,21 @@ test('only ###Pure sections are rewritten', () =>
 {
    const other = "###Diagram\nDiagram a::D\n(\n  '''not a doc'''\n)\n";
    assert.equal(preprocess("'''D'''\nfunction a::f(): String[1]\n{\n  'x'\n}\n" + other),
-      `function {${DOC} = 'D'} a::f(): String[1]\n{\n  'x'\n}\n` + other);
+      `\nfunction {${DOC} = 'D'} a::f(): String[1]\n{\n  'x'\n}\n` + other);
 });
 
 test('a documentation literal in a file with CRLF line endings reads as with LF', () =>
 {
    assert.equal(
       preprocess("'''\r\nFirst.\r\n\r\nSecond.\r\n'''\r\nfunction a::f(): String[1]\r\n{\r\n  'x'\r\n}\r\n"),
-      `function {${DOC} = 'First.\\n\\nSecond.'} a::f(): String[1]\r\n{\r\n  'x'\r\n}\r\n`);
+      `\n\n\n\n\nfunction {${DOC} = 'First.\\n\\nSecond.'} a::f(): String[1]\r\n{\r\n  'x'\r\n}\r\n`);
 });
 
 test('a ###Mapping section, which next has no language for, is set aside with a note, the ###Pure ones around it kept', () =>
 {
    const pure = "function a::f(): String[1]\n{\n  'x'\n}\n";
    assert.equal(preprocess(pure + "###Mapping\nMapping a::M\n(\n  a::C: Pure { name: 'x' }\n)\n###Pure\n" + pure),
-      pure + '###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n###Pure\n' + pure);
+      pure + '###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n\n\n\n###Pure\n' + pure);
 });
 
 test('a negated comparison is given the parentheses legacy means', () =>
@@ -102,7 +102,7 @@ test('a negation that is not of a comparison, and !=, are left as they are', () 
 test('a measure, which next has no units for, is set aside with a note', () =>
 {
    assert.equal(preprocess("Class a::C\n{\n}\n\nMeasure a::RomanLength\n{\n   *Pes: x -> $x;\n   Cubitum: x -> $x * 1.5;\n}\n\nfunction a::f(): String[1]\n{\n  '}'\n}\n"),
-      "Class a::C\n{\n}\n\n// legacy Measure a::RomanLength set aside: next has no units\n\nfunction a::f(): String[1]\n{\n  '}'\n}\n");
+      "Class a::C\n{\n}\n\n// legacy Measure a::RomanLength set aside: next has no units\n\n\n\n\n\nfunction a::f(): String[1]\n{\n  '}'\n}\n");
 });
 
 test("a TDS literal's quoted cells are next's: '…' (\\ escaping) becomes \"…\" (\"\" escaping)", () =>
@@ -117,4 +117,12 @@ test("a TDS literal's cells are not read as strings, nor its # as the end when q
    assert.equal(
       preprocess("function a::f(): Any[1]\n{\n  #TDS\n    t\n    it's\n    '#1'\n  #->size()\n}\n"),
       "function a::f(): Any[1]\n{\n  #TDS\n    t\n    it's\n    \"#1\"\n  #->size()\n}\n");
+});
+
+test('an element stays on its line, whatever is rewritten above it', () =>
+{
+   const source = "'''\nDoc.\n\nMore.\n'''\nMeasure a::M\n{\n  *A: x -> $x;\n}\n\n'''Doc.'''\n\nfunction\n  <<a::p.s>>\n  a::f(): String[1]\n{\n  'x'\n}\n###Mapping\nMapping a::m\n(\n)\n###Pure\nClass a::C\n{\n}\n";
+   const lineOf = (text, element) => text.slice(0, text.indexOf(element)).split('\n').length;
+   const rewritten = preprocess(source);
+   ['a::f()', 'Class a::C'].forEach((element) => assert.equal(lineOf(rewritten, element), lineOf(source, element)));
 });

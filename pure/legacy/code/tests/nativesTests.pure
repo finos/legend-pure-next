@@ -161,3 +161,42 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testADatePatternHolds
    assertEquals('13:07:44.070', meta::pure::functions::string::format('%t{HH:mm:ss.S3}', %2014-03-10T13:07:44.07));
    assertError(| meta::pure::functions::string::format('%t{HH}', %2014-03-10), 'Date has no value for HH: 2014-03-10');
 }
+
+// The position of an error is the one of legacy code: a function of the bridge stands for a native, which has none.
+function <<test.Test>> meta::pure::bridge::tests::natives::testAnErrorIsPlacedWhereTheBridgeIsCalled(): Boolean[1]
+{
+   assertEquals(pair(12, 7), meta::pure::bridge::functions::positionOutsideTheBridge(['meta::pure::functions::date::hour (functions/date.pure:73c4)', 'lambda (essential/date/hour.pure:12c7)', 'a::f (essential/date/hour.pure:12c1)']));
+   assertEquals(pair(3, 4), meta::pure::bridge::functions::positionOutsideTheBridge(['a::f (grammar/functions/a.pure:3c4)']));
+   assertEmpty(meta::pure::bridge::functions::positionOutsideTheBridge(['a::f']));
+}
+
+// An instance built from the expressions of ^Class(...), as legacy reflection gives them.
+function <<test.Test>> meta::pure::bridge::tests::natives::testNewFromKeyExpressions(): Boolean[1]
+{
+   let class = meta::pure::bridge::m3::adapt(meta::pure::bridge::tests::model::Person)->cast(@meta::pure::metamodel::type::Class<meta::pure::bridge::tests::model::Person>);
+   let literal = {values: Any[*] | ^meta::pure::metamodel::valuespecification::InstanceValue(values = $values,
+      genericType = 'a'->meta::pure::functions::meta::genericType(), multiplicity = meta::pure::bridge::m3::adapt(PureOne)->cast(@meta::pure::metamodel::multiplicity::Multiplicity))};
+   let person = $class->meta::pure::functions::lang::new('', [
+      ^meta::pure::metamodel::function::KeyExpression(key = $literal->eval('name'), expression = $literal->eval('a')),
+      ^meta::pure::metamodel::function::KeyExpression(key = $literal->eval('kind'), expression = $literal->eval(meta::pure::bridge::tests::model::Kind.EMPLOYEE))]);
+   assertEquals('a', $person.name);
+   assertEquals(meta::pure::bridge::tests::model::Kind.EMPLOYEE, $person.kind);
+}
+
+// The multiplicity of an expression is the one it is written with, whatever it holds.
+function <<test.Test>> meta::pure::bridge::tests::natives::testToTheMultiplicityOfAnExpression(): Boolean[1]
+{
+   assertEmpty([]->cast(@String)->meta::pure::bridge::functions::toMultiplicityOf({|[1, 2]->head()}));
+   assertEquals('a', ['a']->meta::pure::bridge::functions::toMultiplicityOf({|[]->cast(@Integer)->head()}));
+   assertError(|['a', 'b']->meta::pure::bridge::functions::toMultiplicityOf({|[1, 2]->head()}), 'Cannot cast a collection of size 2 to multiplicity [0..1]');
+}
+
+// An expression compiled at run time, as legacy's metamodel; what is wrong with one that does not compile.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCompileValueSpecification(): Boolean[1]
+{
+   let results = meta::pure::functions::meta::compileValueSpecification(['1 + 2', 'nowhere::f()', '1 +']);
+   assertEquals([true, false, false], $results->map(r | $r.succeeded()));
+   assertEquals('plus', $results->at(0).result->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression).func.functionName);
+   assert($results->at(1).failure.message->toOne()->contains('nowhere::f'));
+   assert($results->at(2).failure.message->toOne()->contains('Parse error'));
+}

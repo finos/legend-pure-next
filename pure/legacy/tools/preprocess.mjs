@@ -26,6 +26,8 @@
 //   - a negated comparison, `!a == b`, which legacy reads as `!(a == b)` and next as `(!a) == b`, is given
 //     the parentheses legacy means;
 //   - a #TDS literal's quoted cells, '…' in legacy, are next's "…".
+// What spans several lines leaves as many, so that everything after it stays on its line: legacy's tests expect
+// errors at the lines of the source.
 
 export const DOC_TAG = 'meta::pure::profiles::doc.doc';
 
@@ -37,10 +39,12 @@ export const MAPPING_SET_ASIDE = '###Pure\n// legacy ###Mapping section set asid
 export function preprocess(source)
 {
    return source.split(/(?=^###\w+[^\n]*$)/m)
-      .map((section) => (/^###Mapping\b/.test(section) ? MAPPING_SET_ASIDE : section))
+      .map((section) => (/^###Mapping\b/.test(section) ? MAPPING_SET_ASIDE + '\n'.repeat(Math.max(0, newlines(section) - newlines(MAPPING_SET_ASIDE))) : section))
       .map((section) => (/^###(?!Pure\b)\w/.test(section) ? section : withoutMeasures(preprocessPure(section))))
       .join('');
 }
+
+const newlines = (text) => text.split('\n').length - 1;
 
 function preprocessPure(text)
 {
@@ -77,7 +81,7 @@ function preprocessPure(text)
          const element = depth === 0 ? text.slice(after).match(/^\s*/)[0].length + after : -1;
          if (depth === 0 && ELEMENT.test(text.slice(element)))
          {
-            return out + documented(text.slice(element), dedent(text.slice(i + 3, end)));
+            return out + '\n'.repeat(newlines(text.slice(i, element))) + documented(text.slice(element), dedent(text.slice(i + 3, end)));
          }
          out += text.slice(i, after);
          i = after;
@@ -201,8 +205,8 @@ function documented(element, doc)
       const close = stringAwareClose(element, i);
       return element.slice(0, close) + `, ${tag}}` + preprocessPure(element.slice(close + 1));
    }
-   const head = element.slice(0, i).replace(/\s*$/, '');
-   return `${head} {${tag}} ` + preprocessPure(element.slice(i));
+   const head = element.slice(0, i).trimEnd();
+   return `${head} {${tag}}${element.slice(head.length, i) || ' '}` + preprocessPure(element.slice(i));
 }
 
 // The section with each top-level Measure replaced by a note that it is set aside.
@@ -216,8 +220,9 @@ function withoutMeasures(text)
       if (text.startsWith('//', i) || text.startsWith('/*', i)) { const e = commentEnd(text, i); out += text.slice(i, e); i = e; continue; }
       const measure = (i === 0 || text[i - 1] === '\n') ? text.slice(i).match(/^Measure\s+([\w:]+)\s*\{/) : undefined;
       if (!measure) { out += text[i++]; continue; }
-      out += `// legacy Measure ${measure[1]} set aside: next has no units`;
-      i = braceClose(text, i + measure[0].length - 1) + 1;
+      const end = braceClose(text, i + measure[0].length - 1) + 1;
+      out += `// legacy Measure ${measure[1]} set aside: next has no units${'\n'.repeat(newlines(text.slice(i, end)))}`;
+      i = end;
    }
    return out;
 }

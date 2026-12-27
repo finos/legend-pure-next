@@ -27,6 +27,29 @@ function meta::pure::functions::asserts::assertError(f: platform::pure::metamode
    platform::pure::functions::asserts::assertError($f, $message)
 }
 
+// An error expected at a line and a column ([]: at any), which are those of legacy code: the loader has moved the ones
+// a source gives to where it prints it (repositioned()).
+function meta::pure::bridge::functions::assertErrorAt(f: platform::pure::metamodel::function::Function<{->Any[*]}>[1], message: String[1], line: Integer[0..1], column: Integer[0..1]): Boolean[1]
+{
+   let failure = platform::pure::functions::lang::tryEval($f).failure;
+   assert($failure->isNotEmpty(), | 'No error was thrown, expected: ' + $message);
+   let actual = $failure->toOne().message;
+   assert($actual->contains($message), | 'Expected the error: ' + $message + '\nbut got: ' + $actual);
+   let position = $failure->toOne().stack->meta::pure::bridge::functions::positionOutsideTheBridge();
+   let expected = {at: Integer[0..1], given: Integer[0..1] | $at->isEmpty() || $at == $given};
+   let written = {at: Integer[0..1] | if($at->isEmpty(), | 'any', | $at->toOne()->toString())};
+   assert($expected->eval($line, $position.first) && $expected->eval($column, $position.second),
+      | 'Expected the error at line ' + $written->eval($line) + ' column ' + $written->eval($column) + ' but got: ' + $actual + '\n' + $failure->toOne().stack->joinStrings('\n'));
+}
+
+// The line and column of the first frame of a trace that is not in the bridge, whose sources are in functions/ and m3/.
+function meta::pure::bridge::functions::positionOutsideTheBridge(stack: String[*]): Pair<Integer, Integer>[0..1]
+{
+   $stack->filter(frame | $frame->matches('.* \\(.*:\\d+c\\d+\\)') && !$frame->contains(' (functions/') && !$frame->contains(' (m3/'))->head()
+      ->map(frame | let position = $frame->substring($frame->lastIndexOf(':') + 1, $frame->length() - 1)->split('c');
+                    pair($position->at(0)->parseInteger(), $position->at(1)->parseInteger());)
+}
+
 function meta::pure::bridge::functions::fail(): Boolean[1]
 {
    platform::pure::functions::asserts::assert(false, 'Assert failed')

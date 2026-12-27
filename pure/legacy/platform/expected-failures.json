@@ -2,16 +2,6 @@
   "unit": [
     {
       "kind": "todo",
-      "reason": "The loader rewrites the file, so the error is not at the line and column of the original",
-      "tests": [
-        "meta::pure::functions::asserts::testSimpleAssertErrorColumn__Boolean_1_",
-        "meta::pure::functions::asserts::testSimpleAssertErrorLine__Boolean_1_",
-        "meta::pure::functions::asserts::testSimpleAssertErrorLineColumn__Boolean_1_",
-        "meta::pure::functions::asserts::tests::testAssertFailWithMessageFunction__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
       "reason": "Relation types: relation is to be implemented in next first",
       "tests": [
         "meta::pure::functions::meta::tests::addColumns__Boolean_1_",
@@ -33,24 +23,15 @@
       ]
     },
     {
-      "kind": "todo",
-      "reason": "The type arguments of an instance built from a generic function are lost",
+      "kind": "known",
+      "reason": "Next does not keep the type arguments of a class chosen at run time, as compiled legacy does not",
       "tests": [
         "meta::pure::functions::lang::tests::new::testNewGenericFunc__Boolean_1_"
       ]
     },
     {
-      "kind": "todo",
-      "reason": "Next reports a missing property with another message",
-      "tests": [
-        "meta::pure::functions::lang::tests::newAtRuntime::testNewWithChildWithMismatchedReverseOneToOneProperty__Boolean_1_",
-        "meta::pure::functions::lang::tests::newAtRuntime::testNewWithMissingOneToManyProperty__Boolean_1_",
-        "meta::pure::functions::lang::tests::newAtRuntime::testNewWithMissingOneToOneProperty__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Next instantiates Nil without an error",
+      "kind": "known",
+      "reason": "Next refuses ^Nil() when it compiles, where legacy fails when it runs",
       "tests": [
         "meta::pure::functions::lang::tests::newAtRuntime::testNewNil__Boolean_1_"
       ]
@@ -96,24 +77,10 @@
       ]
     },
     {
-      "kind": "todo",
-      "reason": "A multiplicity parameter stands for the count of its argument at run time, not for the multiplicity written for it",
-      "tests": [
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityValueAtMultZeroOrOne__Boolean_1_"
-      ]
-    },
-    {
       "kind": "known",
       "reason": "Next refuses a collection of any size where a function called by eval takes one value",
       "tests": [
         "meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Next has no root package named Root and no LatestDate or Byte outside a package",
-      "tests": [
-        "meta::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement__Boolean_1_"
       ]
     },
     {
@@ -123,34 +90,12 @@
         "meta::pure::functions::meta::tests::pathToElement::testPathToElement__Boolean_1_",
         "meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip__Boolean_1_"
       ]
-    },
-    {
-      "kind": "todo",
-      "reason": "A lambda is given to the assertError that takes a legacy function, which Java checks",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::extractEnumValue::testUnknownNameAsFunctionValueFails__Boolean_1_"
-      ]
     }
   ],
   "pct": [
     {
-      "kind": "todo",
-      "reason": "The loader rewrites the file, so the error is not at the line and column of the original",
-      "tests": [
-        "meta::pure::functions::collection::tests::at::testAtError_Function_1__Boolean_1_",
-        "meta::pure::functions::date::tests::testDayOfMonthError_Function_1__Boolean_1_",
-        "meta::pure::functions::date::tests::testHourError_Function_1__Boolean_1_",
-        "meta::pure::functions::date::tests::testMinuteError_Function_1__Boolean_1_",
-        "meta::pure::functions::date::tests::testNewDateError_Function_1__Boolean_1_",
-        "meta::pure::functions::date::tests::testSecondError_Function_1__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "A translated program builds its own copy of an object it captured, so the copy is not that object",
+      "kind": "known",
+      "reason": "The test compares objects without an equality key, which are equal only to themselves: a translated program is source text and builds its own copy of what it captured",
       "hosts": [
         "javascript/translated"
       ],

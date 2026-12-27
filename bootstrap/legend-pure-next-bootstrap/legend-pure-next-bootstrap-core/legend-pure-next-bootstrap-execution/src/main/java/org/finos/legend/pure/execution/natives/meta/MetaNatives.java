@@ -195,6 +195,7 @@ public class MetaNatives
                 }
             }
 
+            eval.madeInConstruction(instance);
             return _E_ValueSpecification.wrap(instance, genericType, multiplicity, resolver);
         });
 
@@ -387,7 +388,7 @@ public class MetaNatives
                     verifyAssocPropsAreFresh(classPath, keyValues, eval, resolver);
 
                     // Set reverse association pointers
-                    setReverseAssociationPointers(instance, classPath, keyValues, resolver);
+                    setReverseAssociationPointers(instance, classPath, keyValues, eval, resolver);
                 }
                 finally
                 {
@@ -408,6 +409,10 @@ public class MetaNatives
                 }
 
                 newResult = instance;
+                if (paramSpecs.size() < 3)
+                {
+                    eval.madeInConstruction(instance);
+                }
                 return _E_ValueSpecification.wrap(instance, fe._genericType(), fe._multiplicity(), resolver);
             }
             throw new RuntimeException("Not possible");
@@ -674,7 +679,7 @@ public class MetaNatives
             verifyAssocPropsAreFresh(classPath, allProps, eval, resolver);
 
             // Set reverse association pointers for ALL properties on the copy
-            setReverseAssociationPointers(copy, classPath, allProps, resolver);
+            setReverseAssociationPointers(copy, classPath, allProps, eval, resolver);
 
             // Set reverse association pointers for deep-copied nested objects
             java.util.Set<Object> copySet = new java.util.HashSet<>();
@@ -706,7 +711,7 @@ public class MetaNatives
                 }
                 if (!nestedProps.isEmpty())
                 {
-                    setReverseAssociationPointers(nestedCopy, nestedClassPath, nestedProps, resolver);
+                    setReverseAssociationPointers(nestedCopy, nestedClassPath, nestedProps, eval, resolver);
                 }
             }
 
@@ -723,7 +728,8 @@ public class MetaNatives
         natives.put("platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_", (args, eval, genericType, multiplicity) ->
         {
             ValueSpecification inputVs = args.get(0);
-            ValueSpecification targetVs = args.get(1);
+            // A holder read from a property or a list is the value of what is given; one written, it itself.
+            ValueSpecification targetVs = _E_ValueSpecification.unwrap(args.get(1)) instanceof GenericTypeAndMultiplicityHolder held ? held : args.get(1);
 
             // Resolve the target GenericType from the GenericTypeAndMultiplicityHolder
             platform.pure.metamodel.type.generics.GenericType targetGT = null;
@@ -806,6 +812,11 @@ public class MetaNatives
                     String mulStr = upper == -1 ? "[" + lower + "..*]" : "[" + lower + ".." + upper + "]";
                     throw new RuntimeException("Cast exception: multiplicity violation — value count "
                             + count + " does not fit " + mulStr);
+                }
+                // One value of a collection cast to [1] is that value: its properties are read.
+                if (lower == 1 && upper == 1 && inputVs instanceof platform.pure.metamodel.valuespecification.Collection one)
+                {
+                    inputVs = one._values().getFirst();
                 }
             }
 
@@ -1974,6 +1985,7 @@ public class MetaNatives
 
     public static void setReverseAssociationPointers(Object instance, String classPath,
                                                      List<Map.Entry<String, Object>> keyValues,
+                                                     ValueSpecificationEvaluator eval,
                                                      MetadataAccess resolver)
     {
         if (resolver == null || keyValues.isEmpty())
@@ -2019,10 +2031,9 @@ public class MetaNatives
                         {
                             if (otherProp != null && !propName.equals(otherProp._name()))
                             {
-                                String reversePropName = otherProp._name();
-                                setReversePointerOnTarget(propValue, reversePropName,
+                                setReversePointerOnTarget(propValue, otherProp,
                                         _E_ValueSpecification.wrap(instance, null, null, resolver),
-                                        resolver);
+                                        eval, resolver);
                             }
                         }
                     }
@@ -2137,21 +2148,94 @@ public class MetaNatives
         }
     }
 
-    private static void setReversePointerOnTarget(Object target, String reversePropName,
+    private static void setReversePointerOnTarget(Object target, platform.pure.metamodel.function.property.Property reverse,
                                                   ValueSpecification instanceVS,
+                                                  ValueSpecificationEvaluator eval,
                                                   MetadataAccess resolver)
     {
         if (target instanceof List<?> targets)
         {
             for (Object t : targets)
             {
-                setReversePointerOnTarget(t, reversePropName, instanceVS, resolver);
+                setReversePointerOnTarget(t, reverse, instanceVS, eval, resolver);
             }
+        }
+        else if (target instanceof DynamicInstance di && upperBound(reverse._multiplicity()) == 1)
+        {
+            // Of one value: this one. Another made within the same expression is one too many; one a copy comes with is replaced.
+            Object self = _E_ValueSpecification.unwrap(instanceVS);
+            Object held = di.get(reverse._name());
+            Object existing = held instanceof List<?> l ? (l.isEmpty() ? null : l.get(0)) : held;
+            if (existing != null && existing != self && eval.isWithinConstruction(existing))
+            {
+                throw tooManyValues(di, reverse, 2);
+            }
+            di.put(reverse._name(), self);
         }
         else
         {
-            appendToProperty(target, reversePropName, instanceVS, resolver);
+            appendToProperty(target, reverse._name(), instanceVS, resolver);
         }
+    }
+
+    /** Throws unless each association property of what `^X(...)` made has as many values as it says. */
+    public static void checkAssociationCounts(DynamicInstance instance, MetadataAccess resolver)
+    {
+        if (resolver == null || !(resolver.getElement(instance.getClassPath()) instanceof platform.pure.metamodel.type.Class cls))
+        {
+            return;
+        }
+        List<platform.pure.metamodel.function.property.Property> associations = new ArrayList<>();
+        collectAssocPropsFromHierarchy(cls, associations, new java.util.HashSet<>());
+        List<String> missing = new ArrayList<>();
+        for (platform.pure.metamodel.function.property.Property p : associations)
+        {
+            Object held = instance.get(p._name());
+            long count = held == null ? 0 : held instanceof List<?> l ? l.size() : 1;
+            long lower = lowerBound(p._multiplicity());
+            long upper = upperBound(p._multiplicity());
+            if (upper != -1 && count > upper)
+            {
+                throw tooManyValues(instance, p, count);
+            }
+            if (count < lower && p._defaultValue() == null)
+            {
+                missing.add("'" + p._name() + "' requires " + bounds(p._multiplicity()) + (lower == 1 && upper == 1 ? " value" : " values") + ", got " + count);
+            }
+        }
+        if (!missing.isEmpty())
+        {
+            throw new RuntimeException("Error instantiating class '" + simpleName(instance) + "'.  The following properties have multiplicity violations: " + String.join(", ", missing));
+        }
+    }
+
+    private static RuntimeException tooManyValues(DynamicInstance instance, platform.pure.metamodel.function.property.Property property, long count)
+    {
+        return new RuntimeException("Error instantiating the type '" + simpleName(instance) + "'. The property '" + property._name()
+                + "' has a multiplicity range of [" + bounds(property._multiplicity()) + "] when the given list has a cardinality equal to " + count);
+    }
+
+    private static String simpleName(DynamicInstance instance)
+    {
+        return instance.getClassPath().substring(instance.getClassPath().lastIndexOf(':') + 1);
+    }
+
+    private static String bounds(platform.pure.metamodel.multiplicity.Multiplicity m)
+    {
+        long lower = lowerBound(m);
+        long upper = upperBound(m);
+        return lower == upper ? String.valueOf(lower) : lower + ".." + (upper == -1 ? "*" : upper);
+    }
+
+    private static long lowerBound(platform.pure.metamodel.multiplicity.Multiplicity m)
+    {
+        return m instanceof platform.pure.metamodel.multiplicity.ConcreteMultiplicity cm && cm._lowerBound() != null && cm._lowerBound()._value() != null ? cm._lowerBound()._value() : 0;
+    }
+
+    /** -1 when there is none. */
+    private static long upperBound(platform.pure.metamodel.multiplicity.Multiplicity m)
+    {
+        return m instanceof platform.pure.metamodel.multiplicity.ConcreteMultiplicity cm && cm._upperBound() != null && cm._upperBound()._value() != null ? cm._upperBound()._value() : -1;
     }
 
     public static Object createInstance(String classPath, GenericTypeAndMultiplicityHolder gtmh2)

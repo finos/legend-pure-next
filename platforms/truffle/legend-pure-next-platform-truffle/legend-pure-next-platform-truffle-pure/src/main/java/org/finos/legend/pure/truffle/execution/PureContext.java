@@ -269,9 +269,62 @@ public final class PureContext
     public void popFreshScopeAndRegister(Object result)
     {
         freshScopeStack.pop().active = false;
-        if (!freshScopeStack.isEmpty() && result != null)
+        if (!freshScopeStack.isEmpty())
         {
-            registerFresh(freshScopeStack.peek(), result);
+            if (result != null)
+            {
+                registerFresh(freshScopeStack.peek(), result);
+                if (result instanceof PureDynamicObject pdo && pdo.classInfo.associationEnds().length > 0)
+                {
+                    addWithinConstruction(pdo);
+                }
+            }
+        }
+        else if (!madeInConstruction.isEmpty() || !withinConstruction.isEmpty())
+        {
+            checkMadeInConstruction(result != null);
+        }
+    }
+
+    // What `^X(...)` made, of classes with association properties, within the outermost new/copy expression: once
+    // that one is complete, both ends of every association are set, and each has as many values as they say.
+    private final java.util.ArrayList<PureDynamicObject> madeInConstruction = new java.util.ArrayList<>();
+
+    // Everything of such a class made or copied within the outermost new/copy expression, however deep: a scope
+    // forgets what is made within the expressions it holds.
+    private final java.util.IdentityHashMap<Object, Boolean> withinConstruction = new java.util.IdentityHashMap<>();
+
+    public boolean isWithinConstruction(Object value) { return withinConstruction.containsKey(value); }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private void addWithinConstruction(PureDynamicObject instance)
+    {
+        withinConstruction.put(instance, Boolean.TRUE);
+    }
+
+    public void madeInConstruction(Object instance)
+    {
+        if (instance instanceof PureDynamicObject pdo && pdo.classInfo.associationEnds().length > 0)
+        {
+            addMadeInConstruction(pdo);
+        }
+    }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private void addMadeInConstruction(PureDynamicObject instance)
+    {
+        madeInConstruction.add(instance);
+    }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private void checkMadeInConstruction(boolean complete)
+    {
+        java.util.List<PureDynamicObject> made = java.util.List.copyOf(madeInConstruction);
+        madeInConstruction.clear();
+        withinConstruction.clear();
+        if (complete)
+        {
+            made.forEach(org.finos.legend.pure.truffle.execution.natives.meta.AssociationCounts::check);
         }
     }
 

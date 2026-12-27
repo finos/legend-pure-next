@@ -230,6 +230,13 @@ public class FunctionApplicationResolver
         return fitting.isEmpty() ? candidates : fitting;
     }
 
+    /** A lambda given to a parameter which takes no function. A lambda is one, also while what it gives is not known. */
+    private static boolean isMisplacedLambda(GenericType paramGT, ValueSpecification arg, MetadataAccess model)
+    {
+        return arg instanceof AtomicValue av && av._value() instanceof LambdaFunction
+                && !kindFits(paramGT, _GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::function::LambdaFunction"), model), model);
+    }
+
     private static boolean kindFits(GenericType paramGT, GenericType argGT, MetadataAccess model)
     {
         platform.pure.metamodel.type.Type param = paramGT == null ? null : _GenericType.type(paramGT);
@@ -289,6 +296,12 @@ public class FunctionApplicationResolver
             if (unresolvedInfos.isEmpty())
             {
                 return validateAndPopulate(result, entry, node, model, context);
+            }
+            // An argument nothing is wrong with, not resolved for being given where it cannot be, is an error too.
+            if (unresolvedInfos.allSatisfy(info -> info.savedErrors == null || info.savedErrors.isEmpty())
+                    && resolved.zip(funcParams).anySatisfy(pair -> !pair.getOne().resolved && isMisplacedLambda(pair.getTwo()._genericType(), pair.getOne().newParam, model)))
+            {
+                context.addError(noMatchingFunction(result));
             }
             return result;
         }
@@ -435,14 +448,20 @@ public class FunctionApplicationResolver
             ValueSpecification reconciled = rebuildWithReconciledType(argVS, reconciledArgGT, model);
             if (!errorReported[0] && (!_GenericType.isCompatible(expectedGT, reconciledArgGT, model) || !_Multiplicity.subsumes(expectedMul, argMul)))
             {
-                context.addError(new CompilationError("No matching function '" + expr._functionName() + "' found for argument types (" +
-                        expr._parametersValues().collect(vs ->
-                                _GenericType.print(vs._genericType()) + _Multiplicity.print(vs._multiplicity())).makeString(", ") +
-                        ")", expr._sourceInformation()));
+                context.addError(noMatchingFunction(expr));
                 errorReported[0] = true;
             }
             return reconciled;
         }));
+    }
+
+    private static CompilationError noMatchingFunction(FunctionExpression expr)
+    {
+        return new CompilationError("No matching function '" + expr._functionName() + "' found for argument types (" +
+                expr._parametersValues().collect(vs ->
+                        (vs._genericType() == null ? "?" : _GenericType.print(vs._genericType()))
+                                + (vs._multiplicity() == null ? "[?]" : _Multiplicity.print(vs._multiplicity()))).makeString(", ") +
+                ")", expr._sourceInformation());
     }
 
     /**

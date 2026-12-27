@@ -65,3 +65,15 @@ function <<test.Test>> platform::pure::functions::lang::tests::tryEval::testTryE
    let stack = tryEval(| 1 + [1, 2]->at(5)).failure->toOne().stack;
    assertEquals(['lambda (lang/eval/tryEval.pure:65c36)', 'platform::pure::functions::lang::tests::tryEval::testTryEvalStackStartsWhereItFails (lang/eval/tryEval.pure:65c16)'], $stack->take(2));
 }
+
+Class platform::pure::functions::lang::tests::tryEval::Holding
+{
+   values: Integer[*];
+}
+
+// The value is what the function gives, its properties read as those of any other.
+function <<PCT.test>> platform::pure::functions::lang::tests::tryEval::testTryEvalPropertyOfTheValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+   assertEquals([1, 2], $f->eval(| tryEval(| ^platform::pure::functions::lang::tests::tryEval::Holding(values = [1, 2])).value.values));
+   assertEquals([1, 2, 3], $f->eval(| tryEval(| [^platform::pure::functions::lang::tests::tryEval::Holding(values = [1, 2]), ^platform::pure::functions::lang::tests::tryEval::Holding(values = 3)]).value.values));
+}

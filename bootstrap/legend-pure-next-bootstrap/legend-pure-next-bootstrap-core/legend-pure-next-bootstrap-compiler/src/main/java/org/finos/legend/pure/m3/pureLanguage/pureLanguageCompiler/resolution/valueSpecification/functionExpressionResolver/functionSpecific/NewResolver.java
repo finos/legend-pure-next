@@ -114,6 +114,13 @@ public class NewResolver
             return;
         }
 
+        String path = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(cls);
+        if ("platform::pure::metamodel::type::Nil".equals(path))
+        {
+            context.addError(new CompilationError("Cannot instantiate '" + path + "', which has no values", fe._sourceInformation()));
+            return;
+        }
+
         // Collect all provided property names from key expressions
         org.eclipse.collections.api.set.MutableSet<String> providedNames = org.eclipse.collections.impl.factory.Sets.mutable.empty();
         if (params.size() >= 2)

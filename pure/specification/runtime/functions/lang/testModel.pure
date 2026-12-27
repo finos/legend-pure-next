@@ -89,7 +89,7 @@ Association <<test.TestDependency>> platform::pure::functions::lang::tests::mode
 
 Association <<test.TestDependency>> platform::pure::functions::tests::model::LA_FirmOrganizations
 {
-    firm : LA_Firm[1];
+    firm : LA_Firm[0..1];
     organizations : LA_Organization[*];
 }
 

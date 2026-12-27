@@ -92,7 +92,19 @@ function meta::pure::functions::meta::getHiddenPayload(o: Any[1]): Any[1]
 // An instance of a class with no property set; legacy's id has no use here.
 function meta::pure::functions::lang::new<T>(class: meta::pure::metamodel::type::Class<T>[1], id: String[1]): T[1]
 {
-   ^List<Any>(values = $class->meta::pure::functions::lang::dynamicNew([]))->cast(@List<T>).values->toOne()
+   $class->meta::pure::functions::lang::new($id, [])
+}
+
+// An instance of a class, its properties set by the expressions of legacy's ^Class(...).
+function meta::pure::functions::lang::new<T>(class: meta::pure::metamodel::type::Class<T>[1], id: String[1], keyExpressions: meta::pure::metamodel::function::KeyExpression[*]): T[1]
+{
+   let values = $keyExpressions->map(k | ^meta::pure::functions::lang::KeyValue(
+      key = $k.key.values->toOne()->cast(@String),
+      value = $k.expression->match([
+         i: meta::pure::metamodel::valuespecification::InstanceValue[1] | $i.values,
+         v: meta::pure::metamodel::valuespecification::ValueSpecification[1] | $v->meta::pure::functions::meta::reactivate(newMap([]->cast(@Pair<String, List<Any>>)))
+      ])));
+   ^List<Any>(values = $class->meta::pure::functions::lang::dynamicNew($values))->cast(@List<T>).values->toOne();
 }
 
 // Next's generic type for legacy's, one legacy code built too.
@@ -135,6 +147,34 @@ function meta::pure::functions::lang::toMultiplicity<T|z>(source: T[*], object: 
 {
    assert($source->size() == $object->size(), | meta::pure::bridge::functions::castFailure($source->size(), '[' + $object->size()->toString() + ']'));
    $source->platform::pure::functions::lang::cast(@[z]);
+}
+
+// A collection under the multiplicity an expression has, given as a function of it (the loader's inlines()): its value
+// alone says how many it holds, not how many it could. The expression is evaluated, as legacy evaluates it: one of a
+// multiplicity parameter stands for how many it holds.
+function meta::pure::bridge::functions::toMultiplicityOf<T|z>(source: T[*], object: platform::pure::metamodel::function::LambdaFunction<{->Any[z]}>[1]): T[z]
+{
+   let given = $object->platform::pure::functions::lang::eval()->size();
+   let concrete = $object.expressionSequence->last()->toOne().multiplicity->toOne()->match([
+      c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $c,
+      p: Any[1] | ^platform::pure::metamodel::multiplicity::InferredAdHocMultiplicity(
+         lowerBound = ^platform::pure::metamodel::multiplicity::MultiplicityValue(value = $given),
+         upperBound = ^platform::pure::metamodel::multiplicity::MultiplicityValue(value = $given))
+   ]);
+   $source->meta::pure::bridge::functions::assertFits($concrete);
+   $source->platform::pure::functions::lang::cast($concrete->meta::pure::bridge::functions::holderOfMultiplicity($object));
+}
+
+// What @[m] is, for a multiplicity known at run time, typed by the one of a function's result.
+function meta::pure::bridge::functions::holderOfMultiplicity<|z>(multiplicity: platform::pure::metamodel::multiplicity::Multiplicity[1], object: platform::pure::metamodel::function::LambdaFunction<{->Any[z]}>[1]): platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<?|z>[1]
+{
+   let holderType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(
+      type = platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder,
+      typeArguments = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = Any),
+      multiplicityArguments = $multiplicity);
+   ^List<Any>(values = ^platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>(
+         genericType = $holderType, multiplicity = platform::pure::metamodel::multiplicity::PureOne, classifierGenericType = $holderType))
+      ->cast(@List<platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<?|z>>).values->toOne();
 }
 
 // A multiplicity parameter has no bounds here: next's cast checks what it stands for.

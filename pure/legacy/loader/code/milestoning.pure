@@ -1,0 +1,181 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's milestoning, which its compiler generates and next has not: a property typed by a temporal class (one with
+// a stereotype of meta::pure::profiles::temporal, or a subclass of one) is the versions of what it names, and a
+// function of the dates giving the one at them. `b: B[0..1]`, B being business temporal, is
+//
+//   bAllVersions: B[*];
+//   b(businessDate: Date[1]){...}: B[0..1];
+//   b(){...}: B[0..1];                                    (at the date of its owner, when it is business temporal too)
+//   bAllVersionsInRange(start: Date[1], end: Date[1]){...}: B[*];
+//
+// each with the stereotype of meta::pure::profiles::milestoning legacy gives it; and a temporal class has its dates.
+// Next has the functions of an association on one class, the one owning its first end: those of its second end are given
+// to the class owning it, when the file declares it, and otherwise not written. Nor are any when both ends have the same
+// name, which legacy allows: next refers to an end by its name, and takes one for the other.
+// Sources are rewritten so before anything else is made of them.
+
+import meta::pure::bridge::loader::*;
+import platform::pure::functions::printer::protocol::*;
+
+// A class and the packages its section imports.
+Class meta::pure::bridge::loader::ImportingClass
+{
+   class: platform::pure::protocol::grammar::type::Class[1];
+   imports: String[*];
+}
+
+function meta::pure::bridge::loader::milestoned(sources: SourceFile[*], imports: String[*]): SourceFile[*]
+{
+   let dates = $sources.file->milestoningDates($imports);
+   if($dates->keys()->isEmpty(), | $sources, | $sources->map(s | ^$s(file = $s.file->map(f | $f->milestoned($dates, $imports)))));
+}
+
+function meta::pure::bridge::loader::milestoned(file: platform::pure::protocol::PureFile[1], dates: Map<String, List<String>>[1], imports: String[*]): platform::pure::protocol::PureFile[1]
+{
+   let ofSecondEnds = $file.sections->filter(s | $s.parserName == 'Pure')->map(s | $s.elements->filter(e | $e->instanceOf(platform::pure::protocol::grammar::relationship::Association))
+      ->cast(@platform::pure::protocol::grammar::relationship::Association)->map(a | $a->functionsOfSecondEnd($dates, $s->importedBy($imports))));
+   ^$file(sections = $file.sections->map(s | if($s.parserName != 'Pure', | $s, | ^$s(elements = $s.elements
+      ->map(e | $e->milestoned($dates, $s->importedBy($imports)))
+      ->map(e | $e->match([
+         c: platform::pure::protocol::grammar::type::Class[1] | ^$c(qualifiedProperties = $c.qualifiedProperties->concatenate($ofSecondEnds->filter(p | $p.first.values->contains($c->path())).second.qualifiedProperties)),
+         o: platform::pure::protocol::grammar::PackageableElement[1] | $o
+      ]))))));
+}
+
+// The functions of the dates of the second end of an association, with the paths the class owning it may have.
+function meta::pure::bridge::loader::functionsOfSecondEnd(a: platform::pure::protocol::grammar::relationship::Association[1], dates: Map<String, List<String>>[1], imports: String[*]): Pair<List<String>, platform::pure::protocol::grammar::type::Class>[*]
+{
+   let owner = $a.properties->at(0);
+   let end = $a.properties->at(1);
+   if($a->hasEndsOfOneName(), | [], | pair(^List<String>(values = $owner.genericType->typeName()->map(n | $n->candidates($imports))), $end->milestoned($end->datesOf($dates, $imports), $owner->datesOf($dates, $imports))));
+}
+
+function meta::pure::bridge::loader::hasEndsOfOneName(a: platform::pure::protocol::grammar::relationship::Association[1]): Boolean[1]
+{
+   $a.properties->at(0).name == $a.properties->at(1).name;
+}
+
+// The dates of the temporal classes of the sources, by path.
+function meta::pure::bridge::loader::milestoningDates(files: platform::pure::protocol::PureFile[*], imports: String[*]): Map<String, List<String>>[1]
+{
+   let classes = newMap($files.sections->filter(s | $s.parserName == 'Pure')->map(s | $s.elements->filter(e | $e->instanceOf(platform::pure::protocol::grammar::type::Class))
+      ->cast(@platform::pure::protocol::grammar::type::Class)->map(c | pair($c->path(), ^ImportingClass(class = $c, imports = $s->importedBy($imports)))))->removeDuplicatesBy(p | $p.first));
+   newMap($classes->keyValues()->map(k | pair($k.first, ^List<String>(values = $k.second->milestoningDates($classes, 0))))->filter(p | $p.second.values->isNotEmpty()));
+}
+
+// The dates of a class: those of its own stereotype, or else of a class it extends.
+function meta::pure::bridge::loader::milestoningDates(c: ImportingClass[1], classes: Map<String, ImportingClass>[1], depth: Integer[1]): String[*]
+{
+   let own = $c.class->ownMilestoningDates();
+   if($own->isNotEmpty() || $depth > 20,
+      | $own,
+      | $c.class.generalizations.general->map(g | $g->typeName())->map(n | $n->candidates($c.imports)->map(p | $classes->get($p))->head())
+           ->map(g | ^List<String>(values = $g->milestoningDates($classes, $depth + 1)))->filter(l | $l.values->isNotEmpty())->head().values);
+}
+
+function meta::pure::bridge::loader::ownMilestoningDates(c: platform::pure::protocol::grammar::type::Class[1]): String[*]
+{
+   let kinds = $c.stereotypes->filter(s | $s.value == 'temporal' || $s.value->endsWith('::temporal'))->map(s | $s.extraPointerValues->at(0).value);
+   if([pair(| $kinds->contains('bitemporal'), | ['processingDate', 'businessDate']),
+       pair(| $kinds->contains('businesstemporal'), | ['businessDate']),
+       pair(| $kinds->contains('processingtemporal'), | ['processingDate'])],
+      | []);
+}
+
+function meta::pure::bridge::loader::importedBy(section: platform::pure::protocol::Section[1], imports: String[*]): String[*]
+{
+   $section.imports->map(i | if($i->endsWith('::*'), | $i->substring(0, $i->length() - 3), | $i))->concatenate($imports);
+}
+
+// The name a type is written with, if it names one, and the paths a name may stand for.
+function meta::pure::bridge::loader::typeName(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]): String[0..1]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $t.value,
+         o: Any[*] | []
+      ]),
+      o: Any[1] | []
+   ]);
+}
+
+function meta::pure::bridge::loader::candidates(name: String[1], imports: String[*]): String[*]
+{
+   if($name->contains('::'), | $name, | $imports->map(i | $i + '::' + $name));
+}
+
+function meta::pure::bridge::loader::datesOf(p: platform::pure::protocol::grammar::function::property::Property[1], dates: Map<String, List<String>>[1], imports: String[*]): String[*]
+{
+   $p.genericType->typeName()->map(n | $n->candidates($imports))->map(c | $dates->get($c))->head().values;
+}
+
+function meta::pure::bridge::loader::milestoned(e: platform::pure::protocol::grammar::PackageableElement[1], dates: Map<String, List<String>>[1], imports: String[*]): platform::pure::protocol::grammar::PackageableElement[1]
+{
+   $e->match([
+      c: platform::pure::protocol::grammar::type::Class[1] |
+         let own = $dates->get($c->path()).values;
+         let properties = $c.properties->map(p | $p->milestoned($p->datesOf($dates, $imports), $own));
+         // a class extending a temporal one has its dates already
+         let added = if($c->ownMilestoningDates()->isEmpty(), | [], | $own->dateProperties());
+         if($own->isEmpty() && $properties.qualifiedProperties->isEmpty(), | $c,
+            | ^$c(properties = $added->concatenate($properties.properties), qualifiedProperties = $c.qualifiedProperties->concatenate($properties.qualifiedProperties)));,
+      a: platform::pure::protocol::grammar::relationship::Association[1] |
+         // the owner of an end is the type of the other
+         let ends = $a.properties;
+         let properties = range(0, $ends->size())->map(i | $ends->at($i)->milestoned($ends->at($i)->datesOf($dates, $imports), $ends->at($ends->size() - 1 - $i)->datesOf($dates, $imports)));
+         if($properties.qualifiedProperties->isEmpty(), | $a,
+            | ^$a(properties = $properties.properties, qualifiedProperties = $a.qualifiedProperties->concatenate(if($a->hasEndsOfOneName(), | [], | $properties->at(0).qualifiedProperties))));,
+      o: platform::pure::protocol::grammar::PackageableElement[1] | $o
+   ]);
+}
+
+// What a property is made: itself, when its type has no dates; or what is generated for it. Given as the class
+// declaring it.
+function meta::pure::bridge::loader::milestoned(p: platform::pure::protocol::grammar::function::property::Property[1], dates: String[*], ownersDates: String[*]): platform::pure::protocol::grammar::type::Class[1]
+{
+   if($dates->isEmpty(), | ^platform::pure::protocol::grammar::type::Class(name = 'Kept', properties = $p), |
+      let type = $p.genericType->printGenericType();
+      let multiplicity = $p.multiplicity->printMultiplicity();
+      let missing = $dates->filter(d | !$ownersDates->contains($d));
+      let generated = '  <<meta::pure::profiles::milestoning.generatedmilestoningproperty>> ';
+      let versions = '$this.' + $p.name + 'AllVersions->platform::pure::functions::collection::filter(v | ';
+      let at = {given: String[*] |
+         $generated + $p.name + '(' + $given->map(d | $d + ': Date[1]')->joinStrings(', ') + '){'
+            + $versions + $dates->map(d | '$v.' + $d + ' == ' + if($given->contains($d), | '$', | '$this.') + $d)->joinStrings(' && ') + ')'
+            + if($multiplicity == '[*]', | '', | '->platform::pure::functions::lang::cast(@|' + $multiplicity->substring(1, $multiplicity->length() - 1) + ')') + '}: ' + $type + $multiplicity + ';\n'};
+      let inRange = $generated + $p.name + 'AllVersionsInRange(start: Date[1], end: Date[1]){'
+         + $versions + '$v.' + $dates->at(0) + ' >= $start && $v.' + $dates->at(0) + ' <= $end)}: ' + $type + '[*];\n';
+      declaring($generated + $p.name + 'AllVersions: ' + $type + '[*];\n'
+         + if($missing->size() == $dates->size(), | '', | $at->eval($missing))
+         + $at->eval($dates)
+         + if($dates->size() == 1, | $inRange, | ''));
+   );
+}
+
+// The properties a temporal class has of its own.
+function meta::pure::bridge::loader::dateProperties(dates: String[*]): platform::pure::protocol::grammar::function::property::Property[*]
+{
+   let generated = '  <<meta::pure::profiles::milestoning.generatedmilestoningdateproperty>> ';
+   let milestoning = if([pair(| $dates->size() == 2, | 'BiTemporalMilestoning'), pair(| $dates == 'businessDate', | 'BusinessDateMilestoning')], | 'ProcessingDateMilestoning');
+   if($dates->isEmpty(), | [], | declaring($dates->map(d | $generated + $d + ': Date[1];\n')->joinStrings('')
+      + $generated + 'milestoning: meta::pure::milestoning::' + $milestoning + '[0..1];\n').properties);
+}
+
+// The class with these properties.
+function meta::pure::bridge::loader::declaring(properties: String[1]): platform::pure::protocol::grammar::type::Class[1]
+{
+   platform::pure::functions::meta::parse('milestoning', 'Class generated::Milestoned\n{\n' + $properties + '}\n')->declared()->cast(@platform::pure::protocol::grammar::type::Class)->toOne();
+}

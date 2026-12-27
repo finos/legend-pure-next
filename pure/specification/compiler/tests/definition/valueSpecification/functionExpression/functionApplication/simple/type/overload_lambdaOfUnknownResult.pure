@@ -1,0 +1,55 @@
+###Pure
+import pack::*;
+
+// A lambda is a function, also while what it gives is not known (T, of the function it evaluates): it is not taken
+// for the Box, whose overload comes first.
+
+Class pack::Box
+{
+}
+
+native function pack::first<T>(values: T[*]): T[1];
+
+native function pack::run(box: Box[1]): String[1];
+
+native function pack::run(func: Function<{->Any[*]}>[1]): String[1];
+
+function pack::test(): String[1]
+{
+  let f = first_T_MANY__T_1_;
+  run(|$f->eval([1, 2]));
+}
+
+###CompiledGraph
+class pack::Box extends Any  ~Class<pack::Box>  @7:1-9:1
+
+native function pack::first_T_MANY__T_1_(values:T~pack::first_T_MANY__T_1_[*]):T~pack::first_T_MANY__T_1_[1]  ~NativeFunction<{T~pack::first_T_MANY__T_1_[*]->T~pack::first_T_MANY__T_1_[1]}>
+
+native function pack::run_Box_1__String_1_(box:pack::Box[1]):@String@[1]  ~NativeFunction<{pack::Box[1]->@String@[1]}>
+
+native function pack::run_Function_1__String_1_(func:Function<{->@Any@[*]}>[1]):@String@[1]  ~NativeFunction<{Function<{->@Any@[*]}>[1]->@String@[1]}>
+
+function pack::test__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#T~letFunction_String_1__T_m__T_m_##[m~letFunction_String_1__T_m__T_m_]#  ~@FunctionInvocation@  @19:3-19:28
+    AtomicValue  'f' :@String@[1]  ~@AtomicValue@  @19:7-19:7
+    AtomicValue  pack::first_T_MANY__T_1_ :#NativeFunction<{T~pack::first_T_MANY__T_1_[*]->T~pack::first_T_MANY__T_1_[1]}>#[1]  ~@AtomicValue@  @19:11-19:28
+  FunctionInvocation pack::run_Function_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @20:3-20:24
+    Lambda :#LambdaFunction<#{->#V~eval_Function_1__T_n__V_m_##[m~eval_Function_1__T_n__V_m_]#}#>#[1]  ~@AtomicValue@  @20:7-20:23
+      openVar f :#NativeFunction<{T~pack::first_T_MANY__T_1_[*]->T~pack::first_T_MANY__T_1_[1]}>##[1]#
+      ArrowInvocation eval_Function_1__T_n__V_m_ :#V~eval_Function_1__T_n__V_m_##[m~eval_Function_1__T_n__V_m_]#  ~@ArrowInvocation@  @20:10-20:23
+        Variable f :#NativeFunction<{T~pack::first_T_MANY__T_1_[*]->T~pack::first_T_MANY__T_1_[1]}>##[1]#  ~@VariableExpression@  @20:8-20:9
+        Collection :#Integer#[2]  ~@Collection@  @20:17-20:22
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @20:18-20:18
+          AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @20:21-20:21
+
+###ReverseIndex
+pack::Box:
+  pack::run_Box_1__String_1_
+pack::first_T_MANY__T_1_:
+  pack::test__String_1_
+pack::run_Function_1__String_1_:
+  pack::test__String_1_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  pack::test__String_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  pack::test__String_1_

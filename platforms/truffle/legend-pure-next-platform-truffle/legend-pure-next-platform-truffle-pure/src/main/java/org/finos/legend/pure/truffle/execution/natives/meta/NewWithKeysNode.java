@@ -181,6 +181,10 @@ public final class NewWithKeysNode extends PureNode
 
             finalizeInstance(instance, classPath, keyValues, eval);
             newResult = instance;
+            if (overrideNode == null)
+            {
+                eval.madeInConstruction(instance);
+            }
             return instance;
         }
         finally
@@ -703,6 +707,7 @@ public final class NewWithKeysNode extends PureNode
             String reversePropName = findReverseAssociationProperty(propName, classPath, eval.resolver());
             if (reversePropName != null)
             {
+                checkOneValue(propValue, reversePropName, instance, eval);
                 appendToProperty(propValue, reversePropName, instance, reader, writer);
             }
         }
@@ -763,6 +768,30 @@ public final class NewWithKeysNode extends PureNode
             }
         }
         return null;
+    }
+
+    // An end of one value is given this one: another made within the same expression is one too many; one a copy
+    // comes with is replaced.
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private static void checkOneValue(Object targets, String property, Object value, org.finos.legend.pure.truffle.execution.PureContext eval)
+    {
+        if (targets instanceof PureSequence seq)
+        {
+            for (int i = 0; i < seq.size(); i++)
+            {
+                checkOneValue(seq.getBoxed(i), property, value, eval);
+            }
+        }
+        else if (targets instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject target)
+        {
+            org.finos.legend.pure.truffle.compiler.module.PureClassInfo.AssociationEnd end = AssociationCounts.ofOne(target, property);
+            Object held = end == null ? null : org.finos.legend.pure.truffle.compiler.helper._Any.read(target, property);
+            Object existing = held instanceof PureSequence one ? (one.isEmpty() ? null : one.getBoxed(0)) : held;
+            if (existing != null && existing != value && eval.isWithinConstruction(existing))
+            {
+                throw AssociationCounts.tooMany(target, end, 2);
+            }
+        }
     }
 
     // @TruffleBoundary — walks target.getClass().getMethods() to detect

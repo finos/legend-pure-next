@@ -3905,7 +3905,9 @@ function <<access.private>> platform::extensions::language::java::translation::w
 function <<access.private>> platform::extensions::language::java::translation::castCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() >= 1, | 'castCoder expects at least 1 argument, got ' + $fe.parametersValues->size()->toString());
-   let value  = $conv->checkedCount($conv->translateExpression($fe.parametersValues->at(0)), $fe);
+   let counted = $conv->checkedCount($conv->translateExpression($fe.parametersValues->at(0)), $fe);
+   // One value of a collection cast to [1] is that value: its properties are read.
+   let value  = if ($fe->resolvedMultiplicity()->isExactlyOne() && $counted.type->platform::extensions::language::java::translation::isCollectionType(), | $counted->singleValueOf($conv), | $counted);
    // `cast($holder)`: to the type and the multiplicity a held `@X|m` names, read off that value at run time.
    let held   = $fe.parametersValues->tail()->filter(h | $conv.metadataElements && !$h->instanceOf(platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder));
    if ($held->isNotEmpty(),
@@ -4795,13 +4797,16 @@ function <<access.private>> platform::extensions::language::java::translation::l
 // `vs`'s multiplicity, with a cast's taken from its source: `cast<T|m>` returns
 // `T[m]` for a source of `[m]`. The compiler can infer otherwise — it types
 // `[]->cast(@Integer)` [1] (InferredPackageableMultiplicity), which declared a
-// `long` holding an empty list.
+// `long` holding an empty list. One the cast is written with (`cast(@[1])`, `cast(@Integer|1)`) is its own.
 function <<access.private>> platform::extensions::language::java::translation::resolvedMultiplicity(vs: ValueSpecification[1]): platform::pure::metamodel::multiplicity::Multiplicity[1]
 {
    if ($vs->instanceOf(FunctionExpression)
          && $vs->cast(@FunctionExpression).functionName == 'cast'
          && $vs->cast(@FunctionExpression).parametersValues->isNotEmpty(),
-      | $vs->cast(@FunctionExpression).parametersValues->at(0)->resolvedMultiplicity(),
+      | let written = $vs->cast(@FunctionExpression).parametersValues->tail()
+           ->filter(h | $h->instanceOf(platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder))->map(h | $h.genericType)
+           ->platform::extensions::language::java::translation::multiplicityArgumentsOf()->filter(m | $m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity));
+        if ($written->isNotEmpty(), | $written->at(0), | $vs->cast(@FunctionExpression).parametersValues->at(0)->resolvedMultiplicity());,
       | $vs.multiplicity);
 }
 
@@ -5771,9 +5776,12 @@ function <<access.private>> platform::extensions::language::java::translation::n
    // it was built inside it: it is noted as built here (PureNew.fresh), with no scope or lambda of its own.
    |if ($pureClass->exists(c | $c->hasAssociationProperties()),     | j_invoke(javaClass($conv->pdbClass('PureNew')), 'fresh', [$conv->constructedWithKeys($cls, $pureClass, $keyExprs, $fe.genericType, $typeVarValues, $ctor)], javaObject())->j_castWithoutChecks($cls),
                                                                     | $conv->constructedWithKeys($cls, $pureClass, $keyExprs, $fe.genericType, $typeVarValues, $ctor)))));
-   // `new(@X|1, keys, override)`: the instance holds the override before anything reads it, its constraints first.
+   // `new(@X|1, keys, override)`: the instance holds the override before anything reads it, its constraints first. It
+   // may give the values the instance has not: the association properties of any other are checked (PureNew.made).
    let overridden = if ($fe.parametersValues->size() < 3,
-      | $built,
+      | if (!$dynamic && $pureClass->exists(c | $c->hasAssociationProperties()),
+           | j_invoke(javaClass($conv->pdbClass('PureNew')), 'made', [$built->toObjectCode()], javaObject())->j_castWithoutChecks($cls),
+           | $built),
       | let held = j_invoke(javaClass($conv->pdbClass('Metadata')), 'withOverride', [$built->toObjectCode(), $conv->translateExpression($fe.parametersValues->at(2))->toObjectCode()], javaObject());
         if ($dynamic, | $held, | $held->j_castWithoutChecks($cls)););
    if ($dynamic && $fe.parametersValues->size() > 1,
