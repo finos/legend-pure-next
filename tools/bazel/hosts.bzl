@@ -73,7 +73,19 @@ def _java_cli_of(owner):
     directory = MODULES[owner]["dir"]
     if directory.startswith("pure/specification") or directory.startswith("pure/extensions"):
         return _JAVA_CLI + "-language"
-    return "//platforms/java:pure-java-legacy" if owner in ["legacy", "legacy_platform"] else _JAVA_CLI
+    if owner in ["legacy", "legacy_platform"]:
+        return "//platforms/java:pure-java-legacy"
+
+    # The tests of the Java language model and of its translator are one package tree, translated together.
+    return "//platforms/java:pure-java-" + ("java" if owner == "java-translation" else owner)
+
+def _javascript_cli_of(owner):
+    """The JavaScript CLI holding what the suites of 'owner' run: 'pure-js', with the module when it is not one of the
+    platform's own."""
+    directory = MODULES[owner]["dir"]
+    if directory.startswith("pure/specification") or directory.startswith("pure/extensions") or owner in ["javascript", "translation-shared", "javascript-translation"]:
+        return "//platforms/javascript:pure-js"
+    return "//platforms/javascript:pure-js-" + owner
 
 def _closure(names):
     """The modules 'names' need, dependencies first, each once (Starlark has no recursion: a fixed point)."""
@@ -262,6 +274,7 @@ HOSTS = {
     # The JavaScript platform: Pure translated to JavaScript, run by Node.
     "javascript": {
         "tool": "//platforms/javascript:pure-js",
+        "tool_of": _javascript_cli_of,
         "default": "cli",
         "variants": {
             "cli": {

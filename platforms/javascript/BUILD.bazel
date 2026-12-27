@@ -19,7 +19,7 @@ load("@aspect_rules_js//js:defs.bzl", "js_binary")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@npm//platforms/javascript/node:esbuild/package_json.bzl", esbuild = "bin")
-load("//tools/bazel:modules_ahead.bzl", "modules_ahead", "modules_held")
+load("//tools/bazel:modules_ahead.bzl", "modules_ahead", "modules_held", "modules_in")
 load("//tools/bazel:pure.bzl", "pure_generate")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
@@ -105,7 +105,8 @@ _TRANSLATED = {
 }
 
 # Every other module of pure/modules and the legacy layer, from its manifest: translated ahead as the platform's own
-# are, so that none is found untranslated when its PDB is loaded ('no translated function'). A module is in
+# are, so that none is found untranslated when its PDB is loaded ('no translated function'), but in a CLI of its own,
+# 'pure-js-<module>', which its suites run on (hosts.bzl: _javascript_cli_of): 'pure-js' does not wait for them. A module is in
 # 'generated/modules/<its name>.js' and '<its name>-tests.js', which the runtime loads with the PDB of that name
 # (load-runtime.js). Not one the platform translates above, nor one it cannot run (the Java language model and
 # its translator: no Java compiler).
@@ -119,12 +120,14 @@ _MODULES_AHEAD = modules_ahead(
 )
 
 # A module translated with another (the legacy platform, with the bridge): the runtime loads it by its own PDB's name.
+_HOLDERS = modules_held(
+    own = _OWN,
+    without = _WITHOUT,
+)
+
 _MODULES_HELD = {
     "modules/%s%s.js" % (module, suffix): "%s%s.js" % (holder, suffix)
-    for module, holder in modules_held(
-        own = _OWN,
-        without = _WITHOUT,
-    ).items()
+    for module, holder in _HOLDERS.items()
     for suffix in ["", "-tests"]
 }
 
@@ -243,8 +246,7 @@ genrule(
 # translator, at their repository-relative paths; tools copy them to the output tree, where they meet.
 filegroup(
     name = "generated",
-    srcs = [":languages", ":parsers"] + [":translate_" + out.removesuffix(".js").replace("/", "_") for out in (_TRANSLATED | _TRANSLATED_MODULES).keys()] +
-           [":held_" + out.removesuffix(".js").replace("/", "_") for out in _MODULES_HELD.keys()],
+    srcs = [":languages", ":parsers"] + [":translate_" + out.removesuffix(".js").replace("/", "_") for out in _TRANSLATED.keys()],
 )
 
 _RUNTIME_SOURCES = glob(["src/**"]) + [
@@ -282,6 +284,21 @@ js_binary(
     node_options = ["--stack-size=4000"],
     visibility = ["//visibility:public"],
 )
+
+# The same with a module and those it depends on.
+[js_binary(
+    name = "pure-js-" + module,
+    data = _RUNTIME_SOURCES + [
+        ":antlr_bundle",
+    ] + [
+        (":held_modules_" if m in _HOLDERS else ":translate_modules_") + m + suffix
+        for m in modules_in(module, _MODULES_AHEAD, _HOLDERS)
+        for suffix in ["", "-tests"]
+    ],
+    entry_point = "src/interfaces/cli/cli.js",
+    node_options = ["--stack-size=4000"],
+    visibility = ["//visibility:public"],
+) for module in _MODULES_AHEAD.keys() + _HOLDERS.keys()]
 
 # The platform's own tests, each a script run from the output tree, with its
 # report among the test outputs at javascript/<area>/<name>.json.

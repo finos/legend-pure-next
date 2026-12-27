@@ -17,7 +17,7 @@
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load(":translation.bzl", "java_translation_srcjar")
-load("//tools/bazel:modules_ahead.bzl", "modules_ahead")
+load("//tools/bazel:modules_ahead.bzl", "modules_ahead", "modules_in")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
 _CORE = "//pure/specification:core.pdb"
@@ -104,33 +104,70 @@ java_translation_srcjar(
     ),
 ]]
 
-# Every module of pure/modules and the legacy layer, from its manifest, translated ahead: a function called
-# without a class generated for it is an error (Metadata.notGenerated). Of the
-# Java language model and its translator, which the engine holds, only the tests. The translator prints a module with all it
-# calls: what the engine and the extensions hold already is left out.
+# Every module of pure/modules and the legacy layer, from its manifest, translated ahead, each apart: 'pure-java-<module>' is
+# the CLI with the module and those it depends on, which its suites run on (hosts.bzl: _java_cli_of), so that a function
+# called without a class generated for it is an error (Metadata.notGenerated). 'pure-java' holds none of them, and does not
+# wait for them: it generates the Java of a module it runs. Of the Java language model and its translator, which the engine
+# holds, only the tests, together: 'pure-java-java'. The translator prints a module with all it calls: what the engine, the
+# extensions and the modules it depends on hold already is left out.
 # Not the bridge and the legacy platform either: ':legacy' has them.
 _MODULES_AHEAD = modules_ahead(own = ["java", "java-translation", "legacy", "legacy_platform"])
 
-java_translation_srcjar(
-    name = "modules_generated",
-    steps = [
-        step
-        for module, ahead in _MODULES_AHEAD.items()
-        for step in [
-            (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
-            (_WITHOUT_TESTS + ["//pure/specification:%s.pdb" % name for name in ahead["tests"]] + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
-        ]
-    ] + [
-        # What the engine holds, but for its tests.
+_MODULE_STEPS = {
+    module: [
+        (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+        (_WITHOUT_TESTS + ["//pure/specification:%s.pdb" % name for name in ahead["tests"]] + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
+    ]
+    for module, ahead in _MODULES_AHEAD.items()
+} | {
+    "java": [
         (_WITH_TESTS + ["//pure/modules/language/java:build/java-tests.pdb"], _T + "translateTestPackagesToJava_String_1__String_1_", ["platform::extensions::language::java"], ""),
     ],
+}
+
+[java_translation_srcjar(
+    name = "module_%s_generated" % module,
+    steps = steps,
     without = [
         ":engine_generated",
         ":diagram_generated",
         ":relational_generated",
         ":tds_generated",
+    ] + [":module_%s_generated" % m for m in modules_in(module, _MODULES_AHEAD) if m != module],
+) for module, steps in _MODULE_STEPS.items()]
+
+[java_import(
+    name = "module_%s_positions" % module,
+    jars = [":module_%s_generated-positions.jar" % module],
+) for module in _MODULE_STEPS.keys()]
+
+[java_library(
+    name = "module_" + module,
+    srcs = [":module_%s_generated.srcjar" % module],
+    runtime_deps = [":module_%s_positions" % module],
+    deps = [":module_" + m for m in modules_in(module, _MODULES_AHEAD) if m != module] + [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
     ],
-)
+) for module in _MODULE_STEPS.keys()]
+
+[java_binary(
+    name = "pure-java-" + module,
+    jvm_flags = [
+        "-Xmx2g",
+        "-Xss64m",
+    ],
+    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        ":module_" + module,
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
+    ],
+) for module in _MODULE_STEPS.keys()]
 
 # The loader of legacy sources alone, translated ahead, and the CLI with it: what the commands of pure/legacy/tools run.
 _LOADER_AHEAD = modules_ahead(only = ["legacy_loader"])
@@ -271,26 +308,6 @@ java_binary(
     runtime_deps = [
         ":legacy",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
-    ],
-)
-
-java_import(
-    name = "modules_positions",
-    jars = [":modules_generated-positions.jar"],
-)
-
-java_library(
-    name = "modules",
-    srcs = [":modules_generated.srcjar"],
-    visibility = ["//platforms/java:__subpackages__"],
-    runtime_deps = [":modules_positions"],
-    deps = [
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
-        "@maven//:org_eclipse_collections_eclipse_collections",
-        "@maven//:org_eclipse_collections_eclipse_collections_api",
     ],
 )
 
