@@ -82,6 +82,14 @@ public final class PureASTBuilder
                             "running JavaScript needs a JavaScript engine: the JavaScript host has one")
                     .toImmutable();
 
+    /** Why a native without a node cannot be called. All are registered but those above: any other is a new one still without its node. */
+    public static RuntimeException notImplemented(String id)
+    {
+        return new RuntimeException(NOT_ON_THIS_PLATFORM.containsKey(id)
+                ? "The native " + id + " is not implemented on Truffle: " + NOT_ON_THIS_PLATFORM.get(id)
+                : "No specialized Truffle node for native: " + id);
+    }
+
     // The pairs a multi-if is written with, `pair(|condition, |value)`: by full id, so only core's pair is read
     // as a branch — the static form takes its two lambdas apart instead of building the Pair to take it apart.
     private static final String PAIR_ID = "platform::pure::functions::collection::pair_U_1__V_1__Pair_1_";
@@ -891,13 +899,8 @@ public final class PureASTBuilder
         }
         String id = org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(nf,
                 org.finos.legend.pure.truffle.execution.PureLanguage.get(null).resolver());
-        if (NOT_ON_THIS_PLATFORM.containsKey(id))
-        {
-            throw new RuntimeException("The native " + id + " is not implemented on Truffle: " + NOT_ON_THIS_PLATFORM.get(id));
-        }
-        // All signatures should be registered. If we reach here, it's a
-        // new native added without a corresponding Truffle node.
-        throw new RuntimeException("No specialized Truffle node for native: " + id);
+        // The call fails, when it is made: what surrounds it runs.
+        return new org.finos.legend.pure.truffle.execution.ast.call.NativeCallNode(new org.finos.legend.pure.truffle.execution.ast.call.NotImplementedNode(id));
     }
 
     /**

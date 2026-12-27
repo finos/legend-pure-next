@@ -35,7 +35,7 @@ function meta::pure::bridge::functions::instancesOf(type: meta::pure::metamodel:
 
 function meta::pure::functions::collection::getAll<T>(type: meta::pure::metamodel::type::Class<T>[1]): T[*]
 {
-   $type->meta::pure::bridge::functions::instancesOf()->cast(@T);
+   ^List<Any>(values = $type->meta::pure::bridge::functions::instancesOf())->cast(@List<T>).values;
 }
 
 function meta::pure::bridge::functions::elementsUnder(e: platform::pure::metamodel::PackageableElement[1]): platform::pure::metamodel::PackageableElement[*]

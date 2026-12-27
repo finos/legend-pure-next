@@ -236,6 +236,13 @@ public final class PureValues
         return value;
     }
 
+    /** `cast(@T|m)`, m standing for the count of {@code witness}. */
+    public static <T> T checkedCountOf(T value, Object witness)
+    {
+        long count = list(witness).size();
+        return checkedCount(value, count, count);
+    }
+
     /**
      * {@code cast(value, @T)}: every value must be a {@code type}, else {@code Cast exception: <its type> cannot be
      * cast to <name>}, its type named as Pure names it.
@@ -439,5 +446,11 @@ public final class PureValues
             return -((Number) v).doubleValue();
         }
         throw new RuntimeException("Cannot negate " + (v == null ? "[]" : v.getClass().getName()));
+    }
+
+    /** A call of a native this platform has no implementation of: it fails when it is made. */
+    public static Object notImplemented(String why)
+    {
+        throw new UnsupportedOperationException(why);
     }
 }

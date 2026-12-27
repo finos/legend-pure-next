@@ -106,7 +106,7 @@ public final class RawLambdaRootNode extends RootNode
             Object arg = arguments[i + 1];
             if (haveShapeInfo && i < paramUpperBound.length && arg != null)
             {
-                arg = PureFunctionRootNode.coerceArgToParamShape(arg, paramUpperBound[i], paramLowerBound[i], i);
+                arg = PureFunctionRootNode.coerceArgToParamShape(arg, paramUpperBound[i], paramLowerBound[i], getFrameDescriptor(), paramSlots[i]);
             }
             frame.setObject(paramSlots[i], arg);
         }

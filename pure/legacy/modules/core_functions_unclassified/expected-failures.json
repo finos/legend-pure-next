@@ -26,14 +26,5 @@
         "meta::pure::milestoning::tests::testedgePointPropertyName__Boolean_1_"
       ]
     }
-  ],
-  "pct": [
-    {
-      "kind": "todo",
-      "reason": "Next keeps the character 0 written as an escape",
-      "tests": [
-        "meta::pure::functions::string::tests::char::testEmptyChar_Function_1__Boolean_1_"
-      ]
-    }
   ]
 }

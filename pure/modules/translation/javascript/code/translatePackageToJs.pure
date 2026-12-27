@@ -444,8 +444,8 @@ function platform::extensions::language::javascript::translation::pdb::translate
    // top-level `const E = {...}` is a global lexical binding under `vm.runInThisContext`, so an
    // enumeration arriving twice in one process — a module loaded by two hosts, or the in-process
    // path translating a package whose enums are already loaded — is a SyntaxError. Enum members are
-   // referenced by the SHORT name (`AggregationKind.None`), which resolves through globalThis.
-   let name = safeJsName($en->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->split('::')->last()->toOne());
+   // referenced by the const (`pkg$AggregationKind.None`), which resolves through globalThis.
+   let name = $en->jsEnumerationName();
    let publish = jsExprStmt(jsBinary(jsAccess(jsId('globalThis'), $name), '=', jsId($name)));
    '// Enumeration ' + $en->elementToPath() + '\n' +
    jsSourceFile('translated.js', [

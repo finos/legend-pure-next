@@ -39,3 +39,14 @@ function meta::pure::bridge::functions::assertInstanceOf(instance: Any[1], type:
       | 'expected ' + $instance->meta::pure::bridge::functions::toRepresentation() + ' to be an instance of ' + $path->eval($type)
            + ', actual: ' + $path->eval($instance->platform::pure::functions::meta::type()));
 }
+
+// Identity, where an element of next is the view legacy code has of it.
+function meta::pure::bridge::functions::assertIs(expected: Any[1], actual: Any[1]): Boolean[1]
+{
+   platform::pure::functions::asserts::assertIs(meta::pure::bridge::m3::adapt($expected), meta::pure::bridge::m3::adapt($actual))
+}
+
+function meta::pure::bridge::functions::assertIsNot(notExpected: Any[1], actual: Any[1]): Boolean[1]
+{
+   platform::pure::functions::asserts::assertIsNot(meta::pure::bridge::m3::adapt($notExpected), meta::pure::bridge::m3::adapt($actual))
+}

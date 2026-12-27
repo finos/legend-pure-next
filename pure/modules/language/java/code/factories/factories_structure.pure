@@ -1193,6 +1193,7 @@ function platform::extensions::language::java::factory::escapedString(in: String
          ->replace('\n','\\n')
          ->replace('\r','\\r')
          ->replace('\t','\\t')
+         ->replace('\0','\\u0000')
          ->replace('/*' + '@', '/*\\u0040') +
    '"';
 }

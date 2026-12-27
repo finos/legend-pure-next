@@ -185,16 +185,18 @@ function platform::extensions::language::java::translation::nativesUnder(pkg: pl
 // package, so there is no UDF class to name it: it becomes a single program
 // class, the way the PCT adapter emits a lambda.
 //
+// `address` is where the metadata finds an anonymous one: a lambda written inside it says it is written there.
+//
 // Either way the emitted source is compiled against the platform's own classes
 // (JavaSource leaves javac's class path alone), so anything already generated is
 // referenced rather than re-translated.
-function platform::extensions::language::java::translation::translateFunctionValueProgram(seed: UserDefinedFunction<Any>[1]): String[1]
+function platform::extensions::language::java::translation::translateFunctionValueProgram(seed: UserDefinedFunction<Any>[1], address: String[1]): String[1]
 {
    let base = defaultConventions(platform::extensions::language::java::translation::platform::platformRoot());
    let conv = ^$base(metadataElements = true);
    if ($seed->instanceOf(platform::pure::metamodel::function::PackageableFunction),
       | $conv->platform::extensions::language::java::translation::namedValueProgram($seed),
-      | $conv->platform::extensions::language::java::translation::lambdaValueProgram($seed));
+      | $conv->platform::extensions::language::java::translation::lambdaValueProgram($seed, $address));
 }
 
 // The simple name a pathless lambda value is emitted under. Must agree with
@@ -231,12 +233,12 @@ function platform::extensions::language::java::translation::lambdaValueClassName
    'PureLambdaValue'
 }
 
-function platform::extensions::language::java::translation::lambdaValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1]): String[1]
+function platform::extensions::language::java::translation::lambdaValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1], address: String[1]): String[1]
 {
    let canonical = $seed->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
                         ->platform::extensions::pure::translation::canonical::makeCanonical(
                              [platform::extensions::pure::translation::canonical::CanonicalMode.LocalizeOpenVariables]);
-   let sig = $conv->translateFunctionDef($canonical, platform::extensions::language::java::translation::lambdaValueClassName());
+   let sig = ^$conv(owner = $address)->translateFunctionDef($canonical, platform::extensions::language::java::translation::lambdaValueClassName());
    $sig->renderFullSource();
 }
 

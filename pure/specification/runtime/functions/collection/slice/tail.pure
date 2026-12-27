@@ -38,3 +38,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTa
 {
     assertEquals([], $f->eval(|[]->tail()));
 }
+
+function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOfOneValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEmpty($f->eval(|'abc'->tail()));
+}

@@ -264,5 +264,5 @@ function platform::pure::functions::printer::compiled::printCompiledTag(tv: Tagg
 {
     let tag = $tv.tag->toOne();
     let profilePath = if ($tag.profile->isEmpty(), | '', | ctxShortenIfPossible($tag.profile->toOne()->elementToPath(), $ctx));
-    $profilePath + '.' + $tag.value + ' = \'' + $tv.value + '\'';
+    $profilePath + '.' + $tag.value + ' = \'' + escapeStringLiteral($tv.value) + '\'';
 }

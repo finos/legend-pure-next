@@ -240,7 +240,7 @@ public final class PureFunctionRootNode extends RootNode
             Object arg = arguments[i] != null ? arguments[i] : PureSequence.EMPTY;
             if (haveShapeInfo && i < paramUpperBound.length)
             {
-                arg = coerceArgToParamShape(arg, paramUpperBound[i], paramLowerBound[i], i);
+                arg = coerceArgToParamShape(arg, paramUpperBound[i], paramLowerBound[i], getFrameDescriptor(), paramSlots[i]);
             }
             frame.setObject(paramSlots[i], arg);
         }
@@ -323,7 +323,7 @@ public final class PureFunctionRootNode extends RootNode
      * catches this, but match's [1]-arm path (which passes the raw input
      * collection straight to the arm lambda) can leak size mismatches.
      */
-    static Object coerceArgToParamShape(Object arg, long upperBound, long lowerBound, int paramIdx)
+    static Object coerceArgToParamShape(Object arg, long upperBound, long lowerBound, com.oracle.truffle.api.frame.FrameDescriptor frame, int paramSlot)
     {
         if (upperBound < 0) return arg; // parametric / unknown — skip
         int actualSize;
@@ -339,13 +339,13 @@ public final class PureFunctionRootNode extends RootNode
         {
             com.oracle.truffle.api.CompilerDirectives.transferToInterpreter();
             throw new RuntimeException("Argument multiplicity [" + actualSize
-                    + "] exceeds parameter " + paramIdx + " declared upper bound " + upperBound);
+                    + "] exceeds parameter '" + frame.getSlotName(paramSlot) + "' declared upper bound " + upperBound);
         }
         if (actualSize < lowerBound)
         {
             com.oracle.truffle.api.CompilerDirectives.transferToInterpreter();
             throw new RuntimeException("Argument multiplicity [" + actualSize
-                    + "] below parameter " + paramIdx + " declared lower bound " + lowerBound);
+                    + "] below parameter '" + frame.getSlotName(paramSlot) + "' declared lower bound " + lowerBound);
         }
         // upper == 1 and we have a singleton sequence → unwrap to bare element.
         if (upperBound == 1 && actualSize == 1 && arg instanceof PureSequence ps2)
@@ -387,7 +387,7 @@ public final class PureFunctionRootNode extends RootNode
             if (argIdx >= arguments.length) continue;
             Object arg = arguments[argIdx];
             int count = countOfArg(arg);
-            Object mul = standardMultiplicityForCount(count, ctx.resolver());
+            Object mul = multiplicityOf(count, ctx.resolver());
             if (mul != null)
             {
                 bindings.put(funcMulVarNames[i], mul);
@@ -403,26 +403,21 @@ public final class PureFunctionRootNode extends RootNode
         return 1;
     }
 
-    /**
-     * Bind m to a canonical Multiplicity based on the arg's count:
-     *   0 → ZeroOne
-     *   1 → PureOne
-     *  >1 → PureMany ([1..*])
-     * Loses precision for specific counts (e.g. a 2-element witness binds
-     * PureMany rather than [2..2]), but matches Pure's own static
-     * multiplicity inference. Tighter bounds could be derived by
-     * constructing a fresh ConcreteMultiplicity, deferred until needed.
-     */
-    private static Object standardMultiplicityForCount(int count,
-                                                       MetadataAccess resolver)
+    /** What m stands for, bound by an argument of {@code count} values: exactly that many. */
+    private static Object multiplicityOf(int count, MetadataAccess resolver)
     {
-        String path = switch (count)
+        if (count <= 1)
         {
-            case 0 -> "platform::pure::metamodel::multiplicity::PureZero";
-            case 1 -> "platform::pure::metamodel::multiplicity::PureOne";
-            default -> "platform::pure::metamodel::multiplicity::OneMany";
-        };
-        return resolver.getElement(path);
+            return resolver.getElement("platform::pure::metamodel::multiplicity::" + (count == 0 ? "PureZero" : "PureOne"));
+        }
+        org.finos.legend.pure.truffle.execution.PureDynamicObject value = (org.finos.legend.pure.truffle.execution.PureDynamicObject)
+                org.finos.legend.pure.truffle.execution.TruffleInstanceFactory.createInstance("platform::pure::metamodel::multiplicity::MultiplicityValue", resolver);
+        value.writeSlot(value.classInfo.slotIndex("value"), (long) count);
+        org.finos.legend.pure.truffle.execution.PureDynamicObject multiplicity = (org.finos.legend.pure.truffle.execution.PureDynamicObject)
+                org.finos.legend.pure.truffle.execution.TruffleInstanceFactory.createInstance("platform::pure::metamodel::multiplicity::UserDefinedAdHocMultiplicity", resolver);
+        multiplicity.writeSlot(multiplicity.classInfo.slotIndex("lowerBound"), value);
+        multiplicity.writeSlot(multiplicity.classInfo.slotIndex("upperBound"), value);
+        return multiplicity;
     }
 
     /**

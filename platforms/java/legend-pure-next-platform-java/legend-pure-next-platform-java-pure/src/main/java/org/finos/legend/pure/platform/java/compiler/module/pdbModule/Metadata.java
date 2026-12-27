@@ -41,9 +41,14 @@ public final class Metadata
     private static final String HOLDER = "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder";
     private static final String VALUE_SPECIFICATION = "platform::pure::metamodel::valuespecification::";
     private static final String TRANSLATE_VALUE =
-            "platform::extensions::language::java::translation::translateFunctionValueProgram_UserDefinedFunction_1__String_1_";
+            "platform::extensions::language::java::translation::translateFunctionValueProgram_UserDefinedFunction_1__String_1__String_1_";
     /** The Java of each dynamically compiled function, by identity. */
     private static final java.util.Map<Object, String> TRANSLATED = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /** Where a function the program itself built is found (`__local::root/<n>`), when a lambda written inside it can outlive it. */
+    private static final String LOCAL_ROOT = "__local::root/";
+    private static final java.util.Map<String, Object> LOCAL_ROOTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.atomic.AtomicLong LOCAL_COUNT = new java.util.concurrent.atomic.AtomicLong();
 
     private static volatile PdbRuntime runtime;
 
@@ -76,7 +81,7 @@ public final class Metadata
     public static Object element(String path)
     {
         // An empty path is the root package, which the metadata spells "::".
-        Object element = runtime().element(path.isEmpty() ? "::" : path);
+        Object element = lenientElement(path);
         if (element == null)
         {
             throw new RuntimeException("Element not found: " + path);
@@ -186,11 +191,36 @@ public final class Metadata
                 ._classifierGenericType(classifier);
     }
 
-    /** `@Type` written in the source: the same holder, over a type named there. */
-    public static Object genericTypeHolderOf(String typePath)
+    /** `@X|m` written in the source: the same holder, over the type and the multiplicity it names, each if it does. */
+    public static Object genericTypeHolderOf(String typePath, List<Object> multiplicities)
     {
+        org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl held =
+                new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl();
+        held._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element(HOLDER))
+                ._typeArguments(typePath == null ? Lists.fixedSize.of() : Lists.fixedSize.of(classifier(typePath)))
+                ._multiplicityArguments(multiplicities);
         return new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl()
-                ._classifierGenericType(classifier(HOLDER, Lists.fixedSize.of(typePath)));
+                ._genericType(held)
+                ._classifierGenericType(held);
+    }
+
+    /** What a multiplicity parameter stands for, bound by `witness`: exactly as many values as it has. */
+    public static Object multiplicityOf(Object witness)
+    {
+        long count = org.finos.legend.pure.platform.java.runtime.PureValues.list(witness).size();
+        return new org.finos.legend.pure.m3.platform.pure.metamodel.multiplicity.UserDefinedAdHocMultiplicityImpl()
+                ._lowerBound(new org.finos.legend.pure.m3.platform.pure.metamodel.multiplicity.MultiplicityValueImpl()._value(count))
+                ._upperBound(new org.finos.legend.pure.m3.platform.pure.metamodel.multiplicity.MultiplicityValueImpl()._value(count));
+    }
+
+    /** `cast($holder)`: to the type and the multiplicity a held `@X|m` names. */
+    public static Object castHeld(Object value, Object holder)
+    {
+        Object held = first(values(holder, "genericType"));
+        values(held, "multiplicityArguments").forEach(m -> org.finos.legend.pure.platform.java.runtime.PureValues.checkedCount(
+                value, bound(m, "lowerBound", 0L), bound(m, "upperBound", -1L)));
+        List<Object> types = values(held, "typeArguments");
+        return types.isEmpty() ? value : castTo(value, typeOf(types.get(0)));
     }
 
     /**
@@ -237,7 +267,7 @@ public final class Metadata
     /** `lenientPathToElement(path)`: the element, or null. */
     public static Object lenientElement(String path)
     {
-        return runtime().element(path.isEmpty() ? "::" : path);
+        return path.startsWith(LOCAL_ROOT) ? LOCAL_ROOTS.get(path) : runtime().element(path.isEmpty() ? "::" : path);
     }
 
     /** `pathToElement(path, separator)`: the path is written with `separator`. */
@@ -673,7 +703,35 @@ public final class Metadata
         {
             throw new IllegalArgumentException("The function takes " + taken + " argument(s), got " + wrappers.size());
         }
+        for (int i = 0; i < taken; i++)
+        {
+            int count = values(wrappers.get(i), "values").size();
+            if (count != 1)
+            {
+                checkArgument(function, i, count);
+            }
+        }
         return invoke(function, unwrapArguments(wrappers, function));
+    }
+
+    /** One argument given none or several values: as many as its parameter may take. (One value fits every parameter in use.) */
+    private static void checkArgument(Object function, int index, int count)
+    {
+        List<Object> parameters = values(typeOf(first(values(first(values(function, "classifierGenericType")), "typeArguments"))), "parameters");
+        if (index >= parameters.size())
+        {
+            return;
+        }
+        Object parameter = parameters.get(index);
+        Object multiplicity = first(values(parameter, "multiplicity"));
+        long lower = bound(multiplicity, "lowerBound", 0L);
+        long upper = bound(multiplicity, "upperBound", -1L);
+        if (upper != -1L && count > upper || count < lower)
+        {
+            boolean above = count >= lower;
+            throw new IllegalArgumentException("Argument multiplicity [" + count + "] " + (above ? "exceeds" : "below") + " parameter '"
+                    + first(values(parameter, "name")) + "' declared " + (above ? "upper bound " + upper : "lower bound " + lower));
+        }
     }
 
     /** How many arguments {@code function} takes, {@code given} when it does not tell (a property). */
@@ -929,26 +987,6 @@ public final class Metadata
             }
         }
         return value;
-    }
-
-    /**
-     * The same, for `cast(@T|m)`: the witness binds the multiplicity too, so a
-     * probe of a different size does not fit it.
-     */
-    public static Object castToWitness(Object value, Object witness)
-    {
-        if (runtimeOrNull() == null)
-        {
-            return value;
-        }
-        int expected = witness instanceof List ? ((List<?>) witness).size() : witness == null ? 0 : 1;
-        int actual = value instanceof List ? ((List<?>) value).size() : value == null ? 0 : 1;
-        if (expected != actual)
-        {
-            throw new RuntimeException("Cast exception: multiplicity mismatch — the witness binds "
-                    + expected + " value" + (expected == 1 ? "" : "s") + ", and this is " + actual);
-        }
-        return castTo(value, witnessType(witness));
     }
 
     /** An element's own name, as Pure writes it in an error. */
@@ -1338,7 +1376,21 @@ public final class Metadata
         }
         try
         {
-            return (String) org.finos.legend.pure.platform.java.execution.Execute.invoke(TRANSLATE_VALUE, function);
+            String address = LOCAL_ROOT + LOCAL_COUNT.incrementAndGet();
+            LOCAL_ROOTS.put(address, function);
+            String source = null;
+            try
+            {
+                source = (String) org.finos.legend.pure.platform.java.execution.Execute.invoke(TRANSLATE_VALUE, function, address);
+                return source;
+            }
+            finally
+            {
+                if (source == null || !source.contains('"' + address + '"'))
+                {
+                    LOCAL_ROOTS.remove(address);
+                }
+            }
         }
         catch (Exception e)
         {

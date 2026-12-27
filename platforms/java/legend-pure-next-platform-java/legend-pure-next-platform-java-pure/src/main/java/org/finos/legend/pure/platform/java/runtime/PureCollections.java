@@ -23,6 +23,7 @@ import org.eclipse.collections.impl.set.mutable.UnifiedSet;
 import org.eclipse.collections.impl.utility.ListIterate;
 import org.finos.legend.pure.m3.platform.pure.functions.collection.ListImpl;
 import org.finos.legend.pure.m3.platform.pure.functions.collection.PairImpl;
+import org.finos.legend.pure.m3.platform.pure.metamodel.type.Enum;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -78,7 +79,8 @@ public final class PureCollections
     /**
      * The order {@code sort} uses without a comparator. Mixed numbers compare by value: Pure sorts [342, 5.0, -2.0]
      * numerically, where Long.compareTo(Double) would throw ClassCastException. Other values of different classes
-     * order by class name first, as on the Truffle runtime (['aaa', 2] sorts without failing).
+     * order by class name first, as on the Truffle runtime (['aaa', 2] sorts without failing). Values of an
+     * enumeration order by name.
      */
     public static Comparator naturalOrder()
     {
@@ -88,6 +90,10 @@ public final class PureCollections
             {
                 return Double.compare(((Number) a).doubleValue(), ((Number) b).doubleValue());
             }
+            if (a instanceof Enum x && b instanceof Enum y)
+            {
+                return x.name().compareTo(y.name());
+            }
             if (a.getClass() != b.getClass() && !(a instanceof Number && b instanceof Number))
             {
                 return a.getClass().getName().compareTo(b.getClass().getName());
@@ -96,7 +102,6 @@ public final class PureCollections
         };
     }
 
-    /** {@code compare(a, b)} of values of unrelated types: by their Java class name first, as on the Truffle runtime. */
     /**
      * The order the native {@code sort(col, key, comp)} sorts by: {@code key} and {@code comp} are each
      * {@code [0..1]} — a function, or none (null, or the empty list a {@code [0..1]} value holds when empty).
@@ -118,14 +123,10 @@ public final class PureCollections
         return value instanceof List<?> list ? (list.isEmpty() ? null : list.get(0)) : value;
     }
 
+    /** {@code compare(a, b)}: -1, 0 or 1, in the order {@code sort} uses. */
     public static long compare(Object a, Object b)
     {
-        int c = a.getClass().getName().compareTo(b.getClass().getName());
-        if (c == 0)
-        {
-            c = ((Comparable) a).compareTo(b);
-        }
-        return Integer.signum(c);
+        return Integer.signum(naturalOrder().compare(a, b));
     }
 
     /** {@code init}: everything except the last element; empty stays empty. */

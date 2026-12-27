@@ -177,6 +177,10 @@ public class CollectionNatives
                 {
                     return Double.compare(nA.doubleValue(), nB.doubleValue());
                 }
+                if (rawA instanceof platform.pure.metamodel.type.Enum enumA && rawB instanceof platform.pure.metamodel.type.Enum enumB)
+                {
+                    return enumA._name().compareTo(enumB._name());
+                }
                 if (rawA instanceof Comparable c && rawA.getClass().isInstance(rawB))
                 {
                     return c.compareTo(rawB);

@@ -747,7 +747,9 @@ function __compareNumber(a, b) {
     if (fa !== void 0 && fb !== void 0 && fa !== fb) return fa < fb ? -1 : 1;
     return 0;
   }
-  return a < b ? -1 : a > b ? 1 : 0;
+  // Values of an enumeration order by name.
+  const [x, y] = ra === 5 && __isEnumValue(a, a.classifierGenericType) && __isEnumValue(b, b.classifierGenericType) ? [a.name, b.name] : [a, b];
+  return x < y ? -1 : x > y ? 1 : 0;
 }
 function __num(x) {
   return x instanceof Big ? Number(x.toString()) : typeof x === "bigint" ? Number(x) : x;
@@ -892,6 +894,8 @@ function __eq(a, b) {
     return Number(a) === Number(b);
   }
   if (aNum || bNum) return false;
+  // One function held twice is the function its path names; two lambdas are equal only as one value.
+  if (typeof a === "function" && typeof b === "function") return typeof a.__purePath === "string" && a.__purePath === b.__purePath && !a.__purePath.includes("$lambda/");
   if (typeof a !== "object" || typeof b !== "object") return false;
   if (a.__variantJson !== void 0 || b.__variantJson !== void 0) {
     if (a.__variantJson === void 0 || b.__variantJson === void 0) return false;
@@ -1455,10 +1459,24 @@ function __jsDrainCompiledSources() {
   }
   throw new Error("javascript::drainCompiledSources: no host implementation in this environment");
 }
-function __gtmHolder(clsPath, typeArgTypes) {
+// The multiplicity [lower..upper], unbounded when no upper bound is given.
+function __multiplicity(lower, upper) {
+  const bound = (value) => __newOf("platform$pure$metamodel$multiplicity$MultiplicityValue",
+    { value: BigInt(value), classifierGenericType: __newCgt({ type: __pureResolve("platform::pure::metamodel::multiplicity::MultiplicityValue") }) });
+  return __newOf("platform$pure$metamodel$multiplicity$UserDefinedAdHocMultiplicity",
+    { lowerBound: bound(lower), upperBound: upper === void 0 ? void 0 : bound(upper),
+      classifierGenericType: __newCgt({ type: __pureResolve("platform::pure::metamodel::multiplicity::UserDefinedAdHocMultiplicity") }) });
+}
+// What a multiplicity parameter stands for, bound by `witness`: exactly as many values as it has.
+function __multiplicityOf(witness) {
+  const count = __asArr(witness).length;
+  return __multiplicity(count, count);
+}
+function __gtmHolder(clsPath, typeArgTypes, multiplicities = []) {
   const udgCgt = __pureResolve("platform::pure::metamodel::type::generics::optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType");
   const cgt = __newCgt({ type: __pureResolve(clsPath), classifierGenericType: udgCgt });
   cgt.typeArguments = __asArr(typeArgTypes).map((t) => __newCgt({ type: t, classifierGenericType: udgCgt }));
+  if (multiplicities.length > 0) cgt.multiplicityArguments = multiplicities;
   const holder = __newOf("platform$pure$metamodel$valuespecification$GenericTypeAndMultiplicityHolder", { classifierGenericType: cgt });
   holder.genericType = cgt; // self-reference: the holder is described by its own CGT
   return holder;
@@ -1524,6 +1542,9 @@ function __memoElementKey(v) {
   if (v instanceof Big) return "d" + v.toString();
   if (v instanceof Date) return "t" + __toString(v);
   if (v instanceof Uint8Array) return "x" + Array.from(v, (b) => b.toString(16).padStart(2, "0")).join("");
+  // An element, or a function named as a value: the one its path names (__is). A lambda is its own.
+  const path = v.__purePath;
+  if (typeof path === "string" && !v.__isCopy && !path.includes("$lambda/")) return "p" + JSON.stringify(path);
   let id = __memoIds.get(v);
   if (id === void 0) {
     id = __memoNextId++;
@@ -1846,7 +1867,7 @@ function __pvForEach(v, f) {
 
 // The hash trie (Bagwell's HAMT): a node is a bitmap of the occupied 5-bit hash fragments and its children in
 // bit order, each an entry or a deeper node; keys with equal hashes share a collision node.
-const __pmObjectIds = new WeakMap();
+const __pmObjectHashes = new WeakMap();
 let __pmNextObjectId = 1;
 function __pmStringHash(s) {
   let h = 0;
@@ -1862,15 +1883,33 @@ function __pmHash(k) {
     case "object":
     case "function": {
       if (k === null) return 0;
-      let id = __pmObjectIds.get(k);
-      if (id === void 0) {
-        id = __pmNextObjectId++;
-        __pmObjectIds.set(k, id);
+      let hash = __pmObjectHashes.get(k);
+      if (hash === void 0) {
+        hash = __pmValueHash(k) ?? __pmNextObjectId++;
+        __pmObjectHashes.set(k, hash);
       }
-      return id;
+      return hash;
     }
     default: return __pmStringHash(String(k));
   }
+}
+// The hash of an object that equals another by what it holds: a date, a decimal, an element (its path), a value of
+// an enumeration (its name), an instance of a class with <<equality.Key>> properties. Undefined for any other, which
+// is a key by its identity.
+function __pmValueHash(k) {
+  if (k instanceof Date) return __pmStringHash(__toString(k));
+  if (k instanceof Big) return __pmStringHash(k.toString());
+  if (typeof k.__purePath === "string") return __pmStringHash(k.__purePath);
+  const cgt = k.classifierGenericType;
+  if (__isEnumValue(k, cgt)) return __pmStringHash(String(k.name));
+  const keys = cgt && cgt.__equalityKeys;
+  if (!Array.isArray(keys) || keys.length === 0) return void 0;
+  return keys.flatMap((name) => __asArr(k[name])).reduce((h, v) => (Math.imul(h, 31) + __pmHash(v)) | 0, 17);
+}
+function __pmSameKey(a, b) {
+  return a === b
+    || a !== null && b !== null && typeof a === "object" && typeof b === "object"
+      && __pmValueHash(a) !== void 0 && __pmValueHash(b) !== void 0 && __eq(a, b);
 }
 function __pmBitCount(x) {
   const a = x - ((x >>> 1) & 0x55555555);
@@ -1884,11 +1923,11 @@ function __pmIndex(node, bit) {
   return __pmBitCount(node.bitmap & (bit - 1));
 }
 function __pmHasKey(entry, key, hash) {
-  return entry.hash === hash && entry.key === key;
+  return entry.hash === hash && __pmSameKey(entry.key, key);
 }
 function __pmFind(node, key, hash, shift) {
   if (node === null) return void 0;
-  if (node.entries !== void 0) return node.hash === hash ? node.entries.find((e) => e.key === key) : void 0;
+  if (node.entries !== void 0) return node.hash === hash ? node.entries.find((e) => __pmSameKey(e.key, key)) : void 0;
   const bit = __pmBit(hash, shift);
   if ((node.bitmap & bit) === 0) return void 0;
   const child = node.children[__pmIndex(node, bit)];
@@ -1899,7 +1938,7 @@ function __pmTrieWith(node, shift, entry) {
   if (node === null) return { bitmap: __pmBit(entry.hash, shift), children: [entry] };
   if (node.entries !== void 0) {
     if (node.hash === entry.hash) {
-      const i = node.entries.findIndex((e) => e.key === entry.key);
+      const i = node.entries.findIndex((e) => __pmSameKey(e.key, entry.key));
       return { hash: node.hash, entries: i < 0 ? [...node.entries, entry] : node.entries.map((e, j) => (j === i ? entry : e)) };
     }
     // A different hash reaching a collision node: put the node under a bitmap at this level, then add.
@@ -1933,8 +1972,8 @@ function __pmMerge(a, b, shift) {
 function __pmTrieWithout(node, shift, key, hash) {
   if (node === null) return null;
   if (node.entries !== void 0) {
-    if (node.hash !== hash || !node.entries.some((e) => e.key === key)) return node;
-    return { hash: node.hash, entries: node.entries.filter((e) => e.key !== key) };
+    if (node.hash !== hash || !node.entries.some((e) => __pmSameKey(e.key, key))) return node;
+    return { hash: node.hash, entries: node.entries.filter((e) => !__pmSameKey(e.key, key)) };
   }
   const bit = __pmBit(hash, shift);
   if ((node.bitmap & bit) === 0) return node;
@@ -2485,7 +2524,23 @@ function __evaluate(lambda, paramsList) {
   });
   const taken = __parameterCount(lambda, params.length);
   if (taken !== params.length) throw new Error("The function takes " + taken + " argument(s), got " + params.length);
+  params.forEach((param, i) => { if (Array.isArray(param)) __checkArgument(lambda, i, param.length); });
   return __eval(lambda, ...params);
+}
+function __notImplemented(why) {
+  throw new Error(why);
+}
+// One argument given none or several values: as many as its parameter may take. (One value fits every parameter in use.)
+function __checkArgument(fn, i, count) {
+  const parameter = __asArr(__pdo(fn)?.parameters)[i];
+  const { lower, upper } = __boundsOf(parameter?.multiplicity);
+  if (upper !== void 0 && count > upper) throw new Error("Argument multiplicity [" + count + "] exceeds parameter '" + parameter.name + "' declared upper bound " + upper);
+  if (count < lower) throw new Error("Argument multiplicity [" + count + "] below parameter '" + parameter.name + "' declared lower bound " + lower);
+}
+// The bounds of a multiplicity, none for a parameter.
+function __boundsOf(multiplicity) {
+  const bound = (b) => { const v = __asArr(b)[0]?.value; return v === void 0 ? void 0 : Number(v); };
+  return { lower: bound(multiplicity?.lowerBound) ?? 0, upper: bound(multiplicity?.upperBound) };
 }
 // How many arguments `fn` takes: its metadata is read only when its JavaScript function does not tell (`given` when nothing does).
 function __parameterCount(fn, given) {
@@ -3061,7 +3116,7 @@ function __isRootPackage(p) {
 // constructor field initializers so a single value becomes a 1-element array
 // (idempotent: arrays pass through, empty/undefined -> []).
 // Unescape a Pure string literal (mirrors ValueSpecificationCompiler.unescapePureString):
-// \' \\ \n \t \r and \uXXXX (1-4 hex); unknown escapes keep the backslash.
+// \' \" \\ \n \t \r \b \f \0 and \uXXXX (1-4 hex); unknown escapes keep the backslash.
 function __unescapePureString(s) {
   if (s.indexOf("\\") < 0) return s;
   let sb = "";
@@ -3074,6 +3129,10 @@ function __unescapePureString(s) {
       else if (next === "n") { sb += "\n"; i++; }
       else if (next === "t") { sb += "\t"; i++; }
       else if (next === "r") { sb += "\r"; i++; }
+      else if (next === "b") { sb += "\b"; i++; }
+      else if (next === "f") { sb += "\f"; i++; }
+      else if (next === '"') { sb += '"'; i++; }
+      else if (next === "0") { sb += "\u0000"; i++; }
       else if (next === "u") {
         let hs = i + 2, he = hs;
         while (he < s.length && he - hs < 4 && /[0-9a-fA-F]/.test(s[he])) he++;
@@ -3249,14 +3308,6 @@ function __checkConstraint(ok, name, owner, msgFn) {
   const m = msgFn ? msgFn() : void 0;
   throw new Error("Constraint :[" + name + "] violated in the Class " + owner + (m !== void 0 ? ", Message: " + m : ""));
 }
-function __assertCastMul(value, witness) {
-  const expected = __asArr(witness).length;
-  const actual = __asArr(value).length;
-  if (actual !== expected) {
-    throw new Error("Cast multiplicity error: expected " + expected + ", got " + actual);
-  }
-  return value;
-}
 function __throwAssocImmutability(className, propName) {
   throw new Error("Immutability violation: association property '" + propName + "' on '" + className + "' must be instantiated within the new/copy expression. Use `" + propName + " = ^Type(...)`, `" + propName + " = ^$x()`, or `" + propName + " = []`.");
 }
@@ -3335,11 +3386,29 @@ const __PRIMITIVE_TYPEOF = new Map(Object.entries({ String: "string", Integer: "
   .map(([name, type]) => ["platform::pure::metamodel::type::primitives::" + name, type]));
 // `value`, when it has as many values as the cast asks for (`cast(@Integer|1)`): the value itself for one.
 function __castCount(value, lower, upper) {
+  __checkCount(value, lower, upper);
+  return lower === 1 && upper === 1 ? __asArr(value)[0] : value;
+}
+// `cast(@T|m)`, m standing for the count of `witness`.
+function __castCountOf(value, witness) {
+  const count = __asArr(witness).length;
+  __checkCount(value, count, count);
+  return value;
+}
+function __checkCount(value, lower, upper) {
   const count = __asArr(value).length;
   if (count < lower || (upper !== void 0 && count > upper)) {
     throw new Error("Cast exception: multiplicity violation — value count " + count + " does not fit [" + lower + ".." + (upper ?? "*") + "]");
   }
-  return lower === 1 && upper === 1 ? __asArr(value)[0] : value;
+}
+// `cast($holder)`: to the type and the multiplicity a held `@X|m` names.
+function __castHeld(value, holder) {
+  const held = holder.genericType ?? holder.classifierGenericType;
+  const path = __typePath(__asArr(held.typeArguments)[0]?.type);
+  __asArr(held.multiplicityArguments).map(__boundsOf).forEach(({ lower, upper }) => __checkCount(value, lower, upper));
+  // As for a type written in the cast: a class of the metamodel is not checked.
+  const checked = path && (!path.startsWith("platform::pure::metamodel::") || path.startsWith("platform::pure::metamodel::type::primitives::"));
+  return checked ? __cast(value, path) : value;
 }
 function __cast(value, targetPath) {
   if (value === void 0 || value === null) return value;

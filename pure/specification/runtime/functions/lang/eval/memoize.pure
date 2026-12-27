@@ -177,3 +177,17 @@ function <<test.Test>> platform::pure::functions::lang::tests::memoize::testMemo
 {
     assertError(| memoize(selfReferencing_String_1__String_1_, 'x'), 'memoize cycle: platform::pure::functions::lang::tests::memoize::selfReferencing_String_1__String_1_ is already being computed for these arguments\nPure stack trace:\n    at platform::pure::functions::lang::tests::memoize::selfReferencing (lang/eval/memoize.pure:87c5)\n    at lambda (lang/eval/memoize.pure:178c19)');
 }
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::memoize::holding(value:Any[1]):List<Any>[1]
+{
+    ^List<Any>(values = $value)
+}
+
+// A function named as a value is the element at its path: the same argument.
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeOnAFunctionNamedAsAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+        is(memoize(holding_Any_1__List_1_, failing_String_1__String_1_),
+           memoize(holding_Any_1__List_1_, platform::pure::functions::meta::pathToElement('platform::pure::functions::lang::tests::memoize::failing_String_1__String_1_')))
+    ));
+}

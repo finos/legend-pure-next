@@ -12,26 +12,6 @@
     },
     {
       "kind": "todo",
-      "reason": "A function of legacy that next has too is found under its path in next",
-      "tests": [
-        "meta::pure::functions::meta::tests::pathToElement::testConcreteFunctionDefinitionPathToElement__Boolean_1_",
-        "meta::pure::functions::meta::tests::pathToElement::testNativeFunctionPathToElement__Boolean_1_",
-        "meta::pure::functions::string::tests::toRepresentation::testFunctionToRepresentation__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Type parameters are not bound at run time (cast and toMultiplicity)",
-      "hosts": [
-        "truffle"
-      ],
-      "tests": [
-        "meta::pure::functions::collection::tests::getAll::testEvalGetAll__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityValueAtMultZeroOrOne__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
       "reason": "Relation types: relation is to be implemented in next first",
       "tests": [
         "meta::pure::functions::meta::tests::addColumns__Boolean_1_",
@@ -39,38 +19,14 @@
       ]
     },
     {
-      "kind": "todo",
-      "reason": "Next keeps the line breaks of a tagged value escaped",
-      "tests": [
-        "meta::pure::functions::meta::tests::documentation::testMultiLineDocumentationIsCanonicalized__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Next does not compile the test",
-      "tests": [
-        "meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement__Boolean_1_",
-        "meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip__Boolean_1_",
-        "meta::pure::functions::meta::tests::pathToElement::testPathToElement__Boolean_1_",
-        "meta::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
+      "kind": "known",
       "reason": "Any has one more property in next",
       "tests": [
         "meta::pure::functions::meta::tests::properties::testProperties__Boolean_1_"
       ]
     },
     {
-      "kind": "todo",
-      "reason": "Next reports a multiplicity violation with another message",
-      "tests": [
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityValueAtMultZeroFailsOnNonempty__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
+      "kind": "known",
       "reason": "The source position of a copy is not the one of legacy",
       "tests": [
         "meta::pure::functions::lang::tests::copy::testSourceInformationCopy__Boolean_1_"
@@ -97,146 +53,6 @@
       "reason": "Next instantiates Nil without an error",
       "tests": [
         "meta::pure::functions::lang::tests::newAtRuntime::testNewNil__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "A function held as a value is not one Java can call or read",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::collection::tests::map::testMapWithPropertyAsVariable__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "The Java generated for a lambda does not compile",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::collection::tests::evaluateAndDeactivate::map::testMapWithFunctionToMany__Boolean_1_",
-        "meta::pure::functions::collection::tests::evaluateAndDeactivate::map::testMapWithFunctionToOne__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "The translation to Java fails",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::meta::tests::deactivate::testDeactivateFunctionToMany__Boolean_1_",
-        "meta::pure::functions::meta::tests::deactivate::testDeactivateFunctionToOne__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "The translation to JavaScript fails",
-      "hosts": [
-        "javascript"
-      ],
-      "tests": [
-        "meta::pure::functions::meta::tests::deactivate::testDeactivateFunctionToMany__Boolean_1_",
-        "meta::pure::functions::meta::tests::deactivate::testDeactivateFunctionToOne__Boolean_1_",
-        "meta::pure::functions::meta::tests::reactivate::testInstanceValueReactivation__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "An instance held by an expression is not the class Java compiled",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::meta::tests::reactivate::testInstanceValueReactivation__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "An enumeration value of legacy is not one of Java (order, or a value found by name)",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::extractEnumValue::testUnknownNameAsFunctionValueFails__Boolean_1_",
-        "meta::pure::functions::meta::tests::enumValues::testEnumValuesUsingVar__Boolean_1_",
-        "meta::pure::functions::meta::tests::enumValues::testEnumValues__Boolean_1_",
-        "meta::pure::functions::meta::tests::reactivate::testEnumsReactivation__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "An enumeration value is not equal to itself read through the metamodel",
-      "hosts": [
-        "javascript"
-      ],
-      "tests": [
-        "meta::pure::functions::meta::tests::genericType::testGenericTypeFromEnumVal__Boolean_1_",
-        "meta::pure::functions::meta::tests::instanceOf::testInstanceOfFromEnumVal__Boolean_1_",
-        "meta::pure::functions::meta::tests::reactivate::testEnumsReactivation__Boolean_1_",
-        "meta::pure::functions::meta::tests::type::testTypeFromEnumVal__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "The multiplicity given to toMultiplicity is not checked, or is lost, on this host",
-      "hosts": [
-        "java"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityIdentityZeroMany__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityParametricBindsAtCallSite__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityToOneMany__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityToOne__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityToZeroOne__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "The multiplicity given to toMultiplicity is not checked, or is lost, on this host",
-      "hosts": [
-        "java",
-        "javascript"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityFailsFromEmptyToOneMany__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityFailsFromEmptyToOne__Boolean_1_",
-        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityFailsFromManyToOne__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Not looked into yet: the map put, putAll or replaceAll returns is not the one expected",
-      "hosts": [
-        "javascript"
-      ],
-      "tests": [
-        "meta::pure::functions::collection::tests::put::testPut__Boolean_1_",
-        "meta::pure::functions::collection::tests::putAll::testPutAll__Boolean_1_",
-        "meta::pure::functions::collection::tests::replaceAll::testReplaceAll__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Not looked into yet: expected: {\"_next\":{\"profile\":{\"__purePath\":\"platform::pure::profiles::doc\",\"path\":\"platform::pure::profiles::doc\"},\"val",
-      "hosts": [
-        "javascript"
-      ],
-      "tests": [
-        "meta::pure::functions::meta::tests::documentation::testDocumentationIsSugarForTheDocTag__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Not looked into yet: Assert failed",
-      "hosts": [
-        "javascript"
-      ],
-      "tests": [
-        "meta::pure::functions::lang::tests::dynamicNew::testConstraintsOverrideClassShape__Boolean_1_",
-        "meta::pure::functions::multiplicity::tests::toOne::testWithMessage__Boolean_1_"
       ]
     },
     {
@@ -278,6 +94,45 @@
         "meta::pure::functions::lang::tests::copy::testCopyWithAssociation__Boolean_1_",
         "meta::pure::functions::lang::tests::new::testNewWithAssociation__Boolean_1_"
       ]
+    },
+    {
+      "kind": "todo",
+      "reason": "A multiplicity parameter stands for the count of its argument at run time, not for the multiplicity written for it",
+      "tests": [
+        "meta::pure::functions::lang::tests::toMultiplicity::testToMultiplicityValueAtMultZeroOrOne__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "known",
+      "reason": "Next refuses a collection of any size where a function called by eval takes one value",
+      "tests": [
+        "meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "todo",
+      "reason": "Next has no root package named Root and no LatestDate or Byte outside a package",
+      "tests": [
+        "meta::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "todo",
+      "reason": "The test names a unit (RomanLength): next has no units",
+      "tests": [
+        "meta::pure::functions::meta::tests::pathToElement::testPathToElement__Boolean_1_",
+        "meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "todo",
+      "reason": "A lambda is given to the assertError that takes a legacy function, which Java checks",
+      "hosts": [
+        "java"
+      ],
+      "tests": [
+        "meta::pure::functions::lang::tests::extractEnumValue::testUnknownNameAsFunctionValueFails__Boolean_1_"
+      ]
     }
   ],
   "pct": [
@@ -295,28 +150,7 @@
     },
     {
       "kind": "todo",
-      "reason": "The translation declares the enumeration twice",
-      "hosts": [
-        "javascript/translated"
-      ],
-      "tests": [
-        "meta::pure::functions::boolean::tests::equality::eq::testEqEnum_Function_1__Boolean_1_",
-        "meta::pure::functions::boolean::tests::equality::equal::testEqualEnum_Function_1__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Not looked into yet: expected: '// Warning: Good for gin -- Sad times no tonic'",
-      "hosts": [
-        "javascript/translated"
-      ],
-      "tests": [
-        "meta::pure::functions::string::tests::toString::testComplexClassToString_Function_1__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "todo",
-      "reason": "Not looked into yet: the addresses compared print the same and are not equal",
+      "reason": "A translated program builds its own copy of an object it captured, so the copy is not that object",
       "hosts": [
         "javascript/translated"
       ],

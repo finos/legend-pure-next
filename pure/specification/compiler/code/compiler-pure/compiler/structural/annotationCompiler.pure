@@ -85,7 +85,7 @@ function platform::pure::compiler::structural::annotationCompiler::compileTagged
                 let recordedCtx = $ctx->recordReference($profilePath + '.' + $tagName);
                 let tvGT = ^UserDefinedGenericType(type = TaggedValue);
                 let inst = new($tvGT)->cast(@TaggedValue);
-                ^$acc(values += ^$inst(tag = $matched->toOne(), value = $t.value), context = $recordedCtx);
+                ^$acc(values += ^$inst(tag = $matched->toOne(), value = platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString($t.value)), context = $recordedCtx);
           );
     );
 }

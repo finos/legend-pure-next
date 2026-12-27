@@ -171,6 +171,10 @@ public final class SortNode extends PureNode
         {
             return c.compareTo(b);
         }
+        if (org.finos.legend.pure.truffle.compiler.helper._Enum.isValue(a) && org.finos.legend.pure.truffle.compiler.helper._Enum.isValue(b))
+        {
+            return org.finos.legend.pure.truffle.compiler.helper._Enum.compare(a, b);
+        }
         int typeCmp = a.getClass().getName().compareTo(b.getClass().getName());
         if (typeCmp != 0)
         {

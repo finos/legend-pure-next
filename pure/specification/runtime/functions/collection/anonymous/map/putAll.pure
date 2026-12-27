@@ -58,3 +58,14 @@ function <<PCT.test>> platform::pure::functions::collection::tests::putAll::test
     assertEquals(['key1', 'key2', 'key3'], $f->eval(|newMap([pair('key1', 1), pair('key2', 2)])->putAll(newMap([pair('key1', 10), pair('key3', 3)]))->keys()));
     assertEquals([10, 2, 3], $f->eval(|newMap([pair('key1', 1), pair('key2', 2)])->putAll(newMap([pair('key1', 10), pair('key3', 3)]))->values()));
 }
+
+Class <<test.TestDependency>> platform::pure::functions::collection::tests::putAll::Isbn
+{
+    <<equality.Key>> code: String[1];
+}
+
+function <<PCT.test>> platform::pure::functions::collection::tests::putAll::testPutAll_replacesTheValueOfAnEqualKey<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['second'], $f->eval(|newMap(pair(^platform::pure::functions::collection::tests::putAll::Isbn(code='1'), 'first'))->putAll([pair(^platform::pure::functions::collection::tests::putAll::Isbn(code='1'), 'second')])->values()));
+    assertEquals(['second'], $f->eval(|newMap(pair(^platform::pure::functions::collection::tests::putAll::Isbn(code='1'), 'first'))->putAll(newMap(pair(^platform::pure::functions::collection::tests::putAll::Isbn(code='1'), 'second')))->values()));
+}

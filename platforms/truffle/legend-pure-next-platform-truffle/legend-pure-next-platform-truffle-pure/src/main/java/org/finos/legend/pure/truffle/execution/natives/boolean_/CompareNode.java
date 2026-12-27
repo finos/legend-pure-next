@@ -125,6 +125,11 @@ public final class CompareNode extends PureNode
             return (long) Math.signum(sA.compareTo(sB));
         }
 
+        if (org.finos.legend.pure.truffle.compiler.helper._Enum.isValue(a) && org.finos.legend.pure.truffle.compiler.helper._Enum.isValue(b))
+        {
+            return (long) Math.signum(org.finos.legend.pure.truffle.compiler.helper._Enum.compare(a, b));
+        }
+
         // Different types: compare by type name first for consistent ordering
         if (a != null && b != null && !a.getClass().equals(b.getClass()))
         {

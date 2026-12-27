@@ -460,7 +460,8 @@ function platform::extensions::language::javascript::serialization::escapeJsStri
      ->replace('\'', '\\\'')
      ->replace('\n', '\\n')
      ->replace('\r', '\\r')
-     ->replace('\t', '\\t');
+     ->replace('\t', '\\t')
+     ->replace('\0', '\\u0000');
 }
 
 // Callee position, and the receiver of a property access, needs parens around forms whose unparenthesized rendering

@@ -59,3 +59,18 @@ function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut
             ->concatenate([$versions->at(20)->get(1)->toOne(), $versions->at(20)->get(2)->toOne(), $changed->get(1)->toOne(), $changed->keys()->size()]);
     ));
 }
+
+Class <<test.TestDependency>> platform::pure::functions::collection::tests::put::Isbn
+{
+    <<equality.Key>> code: String[1];
+    note: String[0..1];
+}
+
+// A key is found by equality, not by identity.
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_replacesTheValueOfAnEqualKey<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['second'], $f->eval(|newMap(pair(^platform::pure::functions::collection::tests::put::Isbn(code='1'), 'first'))->put(^platform::pure::functions::collection::tests::put::Isbn(code='1', note='again'), 'second')->values()));
+    assertEquals('second', $f->eval(|newMap(pair(^platform::pure::functions::collection::tests::put::Isbn(code='1'), 'first'))->put(^platform::pure::functions::collection::tests::put::Isbn(code='1'), 'second')->get(^platform::pure::functions::collection::tests::put::Isbn(code='1'))));
+    assertEquals(['second'], $f->eval(|newMap(pair(%2020-01-01, 'first'))->put(%2020-01-01, 'second')->values()));
+    assertEquals(['second'], $f->eval(|newMap(pair(1.5D, 'first'))->put(1.5D, 'second')->values()));
+}

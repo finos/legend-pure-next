@@ -77,7 +77,7 @@ function meta::pure::functions::meta::elementToPath(element: meta::pure::metamod
    meta::pure::bridge::m3::unwrap($element)->match([
       v: meta::pure::metamodel::PackageableElement[1] | $v->meta::pure::bridge::functions::builtPath($separator, $includeRoot),
       n: platform::pure::metamodel::PackageableElement[1] |
-         let path = $n->platform::pure::functions::meta::elementToPath($separator);
+         let path = $n->meta::pure::bridge::functions::legacyPath($separator);
          if([pair(| $element->meta::pure::bridge::functions::isTopLevel(), | $n.name->toOne()),
              pair(| !$includeRoot, | $path),
              pair(| $path == '', | 'Root'),
@@ -185,13 +185,35 @@ function meta::pure::functions::meta::sourceInformation(node: Any[1]): meta::pur
 // An element found by its path, and the elements its path goes through.
 function meta::pure::functions::meta::pathToElement(path: String[1], separator: String[1]): meta::pure::metamodel::PackageableElement[1]
 {
-   let element = if($path == 'Root' || $path == '::', | ::, | $path->platform::pure::functions::meta::pathToElement($separator));
+   let element = if($path == 'Root' || $path == '::', | ::,
+      | let shared = $path->meta::pure::bridge::functions::sharedFunction($separator);
+        if($shared->isEmpty(), | $path->platform::pure::functions::meta::pathToElement($separator), | $shared->toOne()););
    meta::pure::bridge::m3::adapt($element)->cast(@meta::pure::metamodel::PackageableElement);
 }
 
 function meta::pure::functions::meta::lenientPathToElement(path: String[1], separator: String[1]): meta::pure::metamodel::PackageableElement[0..1]
 {
-   $path->platform::pure::functions::meta::lenientPathToElement($separator)->map(e | meta::pure::bridge::m3::adapt($e)->cast(@meta::pure::metamodel::PackageableElement))
+   let shared = $path->meta::pure::bridge::functions::sharedFunction($separator);
+   if($shared->isEmpty(), | $path->platform::pure::functions::meta::lenientPathToElement($separator), | $shared)->map(e | meta::pure::bridge::m3::adapt($e)->cast(@meta::pure::metamodel::PackageableElement));
+}
+
+// A function legacy and next both have is next's: found by its path in legacy, which no element has.
+function meta::pure::bridge::functions::sharedFunction(path: String[1], separator: String[1]): platform::pure::metamodel::PackageableElement[0..1]
+{
+   let functions = ['meta', 'pure', 'functions', '']->joinStrings($separator);
+   if(!$path->startsWith($functions) || $path->platform::pure::functions::meta::lenientPathToElement($separator)->isNotEmpty(),
+      | [],
+      | ('platform' + $path->substring(4, $path->length()))->platform::pure::functions::meta::lenientPathToElement($separator)
+           ->filter(e | $e->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::function::PackageableFunction))->head());
+}
+
+// The path of an element of next in legacy: a function of its library is where legacy has it.
+function meta::pure::bridge::functions::legacyPath(element: platform::pure::metamodel::PackageableElement[1], separator: String[1]): String[1]
+{
+   let path = $element->platform::pure::functions::meta::elementToPath($separator);
+   if($path->startsWith(['platform', 'pure', 'functions', '']->joinStrings($separator)) && $element->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::function::PackageableFunction),
+      | 'meta' + $path->substring(8, $path->length()),
+      | $path);
 }
 
 function meta::pure::functions::meta::elementPath(element: meta::pure::metamodel::PackageableElement[1]): meta::pure::metamodel::PackageableElement[1..*]

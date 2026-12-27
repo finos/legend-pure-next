@@ -357,3 +357,44 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToBi
     assertEquals('ab', $f->eval(|platform::pure::functions::binary::stringToUtf8Bytes('ab')->cast(@Any)->cast(@Binary)->platform::pure::functions::binary::utf8BytesToString()));
     assertError(|$f->eval(|platform::pure::functions::binary::stringToUtf8Bytes('ab')->cast(@Any)->cast(@String)), 'Cast exception: Binary cannot be cast to String');
 }
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::castToHeld<T|m>(values:Any[*], holder:GenericTypeAndMultiplicityHolder<T|m>[1]):T[m]
+{
+    $values->cast($holder)
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::castToHeldCount<|m>(values:String[*], holder:GenericTypeAndMultiplicityHolder<?|m>[1]):String[m]
+{
+    $values->cast($holder)
+}
+
+// The type and the multiplicity to cast to, held in a variable.
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAHeldTypeAndMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('a', $f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a'], @String|1)));
+    assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a', 'b'], @String|1..2)));
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a', 'b'], @String|1)), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a', 'b', 'c'], @String|1..2)), 'Cast exception: multiplicity violation — value count 3 does not fit [1..2]');
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a'], @Integer|1)), 'Cast exception: String cannot be cast to Integer');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAHeldMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], @[1..*])));
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], @[1])), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount([], @[1])), 'Cast exception: multiplicity violation — value count 0 does not fit [1..1]');
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::asManyAs<|m>(values:String[*], witness:Any[m]):String[m]
+{
+    $values->cast(@String|m)
+}
+
+// A multiplicity parameter stands for how many values the argument that has it holds.
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToTheMultiplicityOfAnArgument<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::asManyAs(['a', 'b'], [1, 2])));
+    assertEquals('a', $f->eval(|platform::pure::functions::lang::tests::cast::asManyAs(['a'], 1)));
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::asManyAs(['a', 'b'], 1)), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
+    assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::asManyAs(['a'], [1, 2])), 'Cast exception: multiplicity violation — value count 1 does not fit [2..2]');
+}

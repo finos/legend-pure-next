@@ -60,8 +60,8 @@ const VALUE_DEFS = new Set(["IntegerValueDef", "FloatValueDef", "BooleanValueDef
 // exactly GenericTypeOperationType and AggregationKind). The singletons are
 // the generated core-metamodel exports, merged onto globalThis by loadCompiler.
 const ENUM_STRING_FIELDS = {
-    operation_type: "GenericTypeOperationType",
-    aggregation: "AggregationKind",
+    operation_type: "platform$pure$metamodel$relation$GenericTypeOperationType",
+    aggregation: "platform$pure$metamodel$function$property$AggregationKind",
 };
 function rehydrateEnum(fieldName, v) {
     const enumType = ENUM_STRING_FIELDS[fieldName];
@@ -70,7 +70,7 @@ function rehydrateEnum(fieldName, v) {
     // An Enum instance, not a bare `{name}`: a pdb-decoded enum value is read like any other graph
     // value, so it has to answer `_name()` the way the generated enum consts do. No classifier is
     // synthesised here — an enum value's classifier is its ENUMERATION, and this path knows only
-    // the enum type's short name.
+    // the enum type's generated const.
     return (values && values[v]) || globalThis.__newOf("platform$pure$metamodel$type$Enum", { name: v });
 }
 
@@ -91,7 +91,7 @@ function rehydrateAtomicEnum(raw, genericType) {
         return raw;
     }
     const name = raw.slice(raw.lastIndexOf(".") + 1);
-    const values = globalThis[typePath.split("::").pop()];
+    const values = globalThis[typePath.split("::").join("$")];
     if (values && values[name]) return values[name];
     // The generated const for this enumeration is not loaded in this host (a test-model enumeration
     // under the in-process translator, say), so synthesise the value. An Enum INSTANCE with a real
@@ -177,11 +177,15 @@ export function marshal(sx, v, stack = []) {
         const arr = asList(v.segs);
         const kind = POINTER_KINDS[Number(v.kind)] ?? "Element";
         // Stereotype/Tag pointers aren't elements: the path is [..profile, name].
-        // Synthesize the annotation with its profile + value (name).
+        // It is the one its profile declares; the annotation is synthesized (profile + name) only for a profile
+        // that is not there to read.
         if (kind === "Stereotype" || kind === "Tag") {
             const cls = kind === "Stereotype" ? "platform::pure::metamodel::extension::Stereotype" : "platform::pure::metamodel::extension::Tag";
-            return classify({
-                profile: globalThis.__pureResolve(arr.slice(0, -1).join("::")),
+            const profile = arr.slice(0, -1).join("::");
+            const declared = asList(globalThis.__pureHost.metadataRead(profile, kind === "Stereotype" ? "p_stereotypes" : "p_tags"))
+                .find((annotation) => annotation.value === arr[arr.length - 1]);
+            return declared ?? classify({
+                profile: globalThis.__pureResolve(profile),
                 value: arr[arr.length - 1],
                 classifierGenericType: typeRef(cls),
             });

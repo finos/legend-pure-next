@@ -106,3 +106,24 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCo
      assert($f->eval(|compare(9999999999999992d, 9999999999999991) > 0));
      assert($f->eval(|compare(9999999999999992d, 9999999999999993) < 0));
 }
+
+Enum <<test.TestDependency>> platform::pure::functions::boolean::tests::compare::Suit
+{
+    SPADES, CLUBS, HEARTS
+}
+
+// Values of an enumeration compare by name, whatever the order they are declared in.
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareEnumValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(-1, $f->eval(|compare(platform::pure::functions::boolean::tests::compare::Suit.CLUBS, platform::pure::functions::boolean::tests::compare::Suit.SPADES)));
+    assertEquals(1, $f->eval(|compare(platform::pure::functions::boolean::tests::compare::Suit.SPADES, platform::pure::functions::boolean::tests::compare::Suit.HEARTS)));
+    assertEquals(0, $f->eval(|compare(platform::pure::functions::boolean::tests::compare::Suit.HEARTS, platform::pure::functions::boolean::tests::compare::Suit.HEARTS)));
+}
+
+// The answer is the sign alone, not how far apart the values are.
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareGivesTheSign<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(-1, $f->eval(|compare('a', 'd')));
+    assertEquals(1, $f->eval(|compare('dd', 'a')));
+    assertEquals(1, $f->eval(|compare(10, 2)));
+}

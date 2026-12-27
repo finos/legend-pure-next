@@ -454,7 +454,7 @@ public final class ValueSpecificationCompiler
     /**
      * Process Pure string literal escape sequences.
      * The parser strips the outer quote delimiters but leaves escape sequences
-     * as literal two-character sequences: backslash-[' \ n t r] or backslash-uXXXX
+     * as literal two-character sequences: backslash-[' " \ n t r b f 0] or backslash-uXXXX
      * This converts them to their actual single characters.
      */
     static String unescapePureString(String s)
@@ -477,6 +477,10 @@ public final class ValueSpecificationCompiler
                     case 'n':  sb.append('\n'); i++; break;
                     case 't':  sb.append('\t'); i++; break;
                     case 'r':  sb.append('\r'); i++; break;
+                    case 'b':  sb.append('\b'); i++; break;
+                    case 'f':  sb.append('\f'); i++; break;
+                    case '"':  sb.append('"'); i++; break;
+                    case '0':  sb.append('\0'); i++; break;
                     case 'u':
                         // backslash-uXXXX — up to 4 hex digits (lexer allows 1..4)
                         int hexStart = i + 2;

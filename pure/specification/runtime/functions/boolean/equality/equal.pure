@@ -362,3 +362,46 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assertFalse($f->eval(|equal(^SideClass(stringId='firstSide', intId=1), 1->cast(@ExtendedInteger))));
     assertFalse($f->eval(|equal(1->cast(@ExtendedInteger), ^SideClass(stringId='firstSide', intId=1))));
 }
+
+function <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::increment(i:Integer[1]):Integer[1]
+{
+    $i + 1
+}
+
+function <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::decrement(i:Integer[1]):Integer[1]
+{
+    $i - 1
+}
+
+Class <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::Step
+{
+    apply: Function<{Integer[1]->Integer[1]}>[1];
+}
+
+// A function is the one its path names, wherever it is held.
+function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqualFunctions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|^platform::pure::functions::boolean::tests::equal::Step(apply=platform::pure::functions::boolean::tests::equal::increment_Integer_1__Integer_1_).apply == platform::pure::functions::boolean::tests::equal::increment_Integer_1__Integer_1_));
+    assertFalse($f->eval(|platform::pure::functions::boolean::tests::equal::increment_Integer_1__Integer_1_ == platform::pure::functions::boolean::tests::equal::decrement_Integer_1__Integer_1_));
+}
+
+Enum <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::paint::Shade
+{
+    DARK,
+    LIGHT
+}
+
+Enum <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::light::Shade
+{
+    DARK,
+    BRIGHT
+}
+
+// An enumeration is the one its path names: two of one name have nothing in common.
+function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqualEnumsOfTheSameName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertFalse($f->eval(|platform::pure::functions::boolean::tests::equal::paint::Shade.DARK == platform::pure::functions::boolean::tests::equal::light::Shade.DARK));
+    assert($f->eval(|platform::pure::functions::boolean::tests::equal::paint::Shade.DARK == platform::pure::functions::boolean::tests::equal::paint::Shade.DARK));
+    assertIs(platform::pure::functions::boolean::tests::equal::paint::Shade, $f->eval(|platform::pure::functions::boolean::tests::equal::paint::Shade.LIGHT->type()));
+    assertIs(platform::pure::functions::boolean::tests::equal::light::Shade, $f->eval(|platform::pure::functions::boolean::tests::equal::light::Shade.BRIGHT->type()));
+}

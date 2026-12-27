@@ -104,13 +104,27 @@ function createHostJsNatives(evalJs, memModule = null) {
     const SERIALIZE = "platform::extensions::language::javascript::serialization::serialize_SourceFile_1__String_1_";
     // Its parameters are translated with it, so arguments pass straight through — a property's default
     // value read from metadata is one, called with the object it belongs to.
+    const roots = new WeakMap();
+    let rootCount = 0;
+    const rootOf = (fn) => {
+        if (!roots.has(fn)) roots.set(fn, `${LOCAL_ROOT}/${++rootCount}`);
+        return roots.get(fn);
+    };
     const evaluateFunctionDefinition = (fn, args) => {
         const resolve = (path, arity) => {
             const f = memModule && memModule.resolveFn(path, arity);
             if (typeof f !== "function") throw new Error(`evaluate: translator function ${path} is not loaded`);
             return f;
         };
-        const source = resolve(SERIALIZE, 1)(resolve(TRANSLATE, 2)(fn, resolve(CONVENTION, 1)(fn)));
+        const convention = resolve(CONVENTION, 1)(fn);
+        // Its lambdas can outlive the call (it may return one), and each is described by an address under this
+        // root: the root is this function's own, and stays when some lambda is written under it.
+        const root = convention.rootPath === LOCAL_ROOT ? rootOf(fn) : convention.rootPath;
+        convention.rootPath = root;
+        const source = resolve(SERIALIZE, 1)(resolve(TRANSLATE, 2)(fn, convention));
+        if (root.startsWith(LOCAL_ROOT) && source.includes(`${root}$lambda/`) && !memModule.hasElement(root)) {
+            memModule.addElement(root, fn);
+        }
         const exprs = Array.isArray(fn.expressionSequence) ? fn.expressionSequence : [fn.expressionSequence];
         const last = exprs[exprs.length - 1];
         const ctx = globalThis.__jsCompile(source);

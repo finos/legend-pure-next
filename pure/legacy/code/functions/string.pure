@@ -100,6 +100,7 @@ function meta::pure::bridge::functions::toRepresentation(any: Any[1]): String[1]
 {
    $any->match([
       e: meta::pure::metamodel::PackageableElement[1] | $e->meta::pure::functions::meta::elementToPath('::', false),
+      f: platform::pure::metamodel::function::PackageableFunction<Any>[1] | $f->meta::pure::bridge::functions::legacyPath('::'),
       d: Date[1] | $d->platform::pure::functions::string::toRepresentation() + if($d->meta::pure::functions::date::hasHour(), | '+0000', | ''),
       a: Any[1] |
          let next = $a->platform::pure::functions::string::toRepresentation();

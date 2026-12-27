@@ -143,12 +143,12 @@ public final class EvalNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static Object executeNativeViaRegistry(org.finos.legend.pure.truffle.execution.PureContext evaluator, Object nf, Object[] args)
     {
-        String signature = (String) org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(nf, SLOT_NAME);
         NativeRegistry registry = evaluator.astBuilder().specialized();
         NativeRegistry.Factory factory = registry.lookupNative(nf, evaluator.resolver());
         if (factory == null)
         {
-            throw new RuntimeException("eval: no specialized node for native: " + signature);
+            throw org.finos.legend.pure.truffle.execution.PureASTBuilder.notImplemented(
+                    org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(nf, evaluator.resolver()));
         }
         // Wrap each raw arg in an AtomicValueNode so the factory can build a
         // Truffle node tree. Then execute in a temporary frame.

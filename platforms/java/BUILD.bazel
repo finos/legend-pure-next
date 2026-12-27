@@ -298,8 +298,46 @@ filegroup(
 )
 
 # The Java platform gallery, which publish-gallery deploys. The platform reads its PDBs below
-# --root at their repository paths: the action stages them so, in a root of its own.
-_JAVA_CLI = "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:pure-java"
+# --root at their repository paths: the action stages them so, in a root of its own. The functions rendering it are in
+# the tests of the translator, which no other CLI runs: their Java is generated for this one.
+java_translation_srcjar(
+    name = "gallery_generated",
+    steps = [
+        (_WITH_TESTS, _T + "translateTestPackagesToJava_String_1__String_1_", ["platform::extensions::language::java::translation::gallery"], ""),
+    ],
+    without = [":engine_generated"],
+)
+
+java_import(
+    name = "gallery_positions",
+    jars = [":gallery_generated-positions.jar"],
+)
+
+java_library(
+    name = "gallery_functions",
+    srcs = [":gallery_generated.srcjar"],
+    runtime_deps = [":gallery_positions"],
+    deps = [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
+java_binary(
+    name = "pure-java-gallery",
+    jvm_flags = [
+        "-Xmx2g",
+        "-Xss64m",
+    ],
+    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
+    runtime_deps = [
+        ":gallery_functions",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
+    ],
+)
+
+_JAVA_CLI = ":pure-java-gallery"
 
 _GALLERY_DATA = [
     ":runtime_data",
@@ -320,7 +358,7 @@ target_genrule(
         $(execpath %s) execute --no-generate --root $$ROOT --pdb $$ROOT/shared/core-tests.pdb \\
             --pdb $$ROOT/pure/modules/translation/java/build/java-translation-tests.pdb \\
             --function "platform::extensions::language::java::translation::gallery::renderGallery_String_1__String_1_" \\
-            --args "platform::pure::functions" > $@ 2> /dev/null
+            --args "platform::pure::functions" > $@ 2> $$ROOT/stderr || { cat $$ROOT/stderr >&2; exit 1; }
         test -s $@
     """ % (
         " ".join(["$(execpaths %s)" % label for label in _GALLERY_DATA]),

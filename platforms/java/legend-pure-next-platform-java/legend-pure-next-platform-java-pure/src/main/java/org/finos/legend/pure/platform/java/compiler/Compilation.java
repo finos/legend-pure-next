@@ -120,6 +120,7 @@ public final class Compilation
         switch (next)
         {
             case '\'':
+            case '"':
             case '\\':
                 out.append(next);
                 return i + 1;
@@ -131,6 +132,15 @@ public final class Compilation
                 return i + 1;
             case 'r':
                 out.append('\r');
+                return i + 1;
+            case 'b':
+                out.append('\b');
+                return i + 1;
+            case 'f':
+                out.append('\f');
+                return i + 1;
+            case '0':
+                out.append('\0');
                 return i + 1;
             case 'u':
                 return unescapeUnicode(text, i, out);

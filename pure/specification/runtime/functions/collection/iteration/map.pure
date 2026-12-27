@@ -158,3 +158,10 @@ function <<test.Test>> platform::pure::functions::collection::tests::map::testMa
 {
     assertError(| [1, 2]->map(x | [3, 4]->at($x + 5)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/iteration/map.pure:159c41)\n    at lambda (collection/iteration/map.pure:159c25)');
 }
+
+// A property computed where it is used, not held in a variable.
+function <<test.Test>> platform::pure::functions::collection::tests::map::testMapWithAComputedProperty():Boolean[1]
+{
+    let values = [^OptionalString(value='a'), ^OptionalString()];
+    assertEquals('a', $values->map(OptionalString.properties->filter(p|$p.name == 'value')->toOne()->cast(@Function<{OptionalString[1]->String[0..1]}>)));
+}
