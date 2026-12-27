@@ -1,5 +1,8 @@
 {
   "name": "protocol",
   "packagePattern": "(platform::pure::protocol::generation)(::.*)?",
-  "dependencies": ["core"]
+  "dependencies": ["core"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "platform::pure::protocol::generation::tests"}
+  ]
 }

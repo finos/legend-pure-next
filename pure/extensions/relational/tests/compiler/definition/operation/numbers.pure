@@ -1,0 +1,35 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table T (a DOUBLE)
+   Filter floats (in(T.a, [1.5E300, .5, -2.5e-10, 1.0, 100000000000000000000.0]))
+   Filter integers (in(T.a, [0, -1, +2, 9007199254740993, 9223372036854775807]))
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-23:1
+  schema default  @18:1-23:1
+    table T  @20:4-20:21
+      column a SimpleType DOUBLE  @20:13-20:20
+  filter floats  @21:4-21:81
+    in([my::db]default.T@21:22.a@21:24, [Float 1500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0@21:28, Float 0.5@21:37, Float -0.00000000025@21:41, Float 1.0@21:51, Float 100000000000000000000.0@21:56]@21:27)@21:19
+  filter integers  @22:4-22:80
+    in([my::db]default.T@22:24.a@22:26, [Integer 0@22:30, Integer -1@22:33, Integer 2@22:37, Integer 9007199254740993@22:41, Integer 9223372036854775807@22:59]@22:29)@22:21
+
+###ReverseIndex

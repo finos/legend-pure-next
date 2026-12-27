@@ -1,0 +1,45 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Relational
+Database my::db
+(
+   Table T
+   (
+      id INTEGER PRIMARY KEY,
+      kind Varchar(10) PRIMARY KEY,
+      a CHAR(1) NOT NULL,
+      b BINARY(16),
+      c VARBINARY(32),
+      d NUMERIC(18, 4),
+      e DECIMAL(10, 0),
+      f BIT,
+      g INT,
+      h BIGINT,
+      i SMALLINT,
+      j TINYINT,
+      k TIMESTAMP,
+      l DATE,
+      m FLOAT,
+      n DOUBLE,
+      o REAL,
+      p ARRAY,
+      q OTHER,
+      r SEMISTRUCTURED,
+      s json
+   )
+   Table Empty ()
+)
+
+Database alone ()

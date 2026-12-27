@@ -437,6 +437,21 @@ public final class _Multiplicity
     }
 
     /**
+     * The multiplicity of the values of all of them together: what a collection literal holds. One that is not
+     * concrete (a multiplicity parameter) holds any number of values.
+     */
+    public static Multiplicity sumOfMultiplicities(MutableList<Multiplicity> multiplicities, MetadataAccess model)
+    {
+        InferredAdHocMultiplicityImpl result = new InferredAdHocMultiplicityImpl(model);
+        result._lowerBound(new MultiplicityValueImpl(model)._value(multiplicities.sumOfLong(_Multiplicity::lowerBound)));
+        if (multiplicities.allSatisfy(m -> upperBound(m) != null))
+        {
+            result._upperBound(new MultiplicityValueImpl(model)._value(multiplicities.sumOfLong(_Multiplicity::upperBound)));
+        }
+        return result;
+    }
+
+    /**
      * The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
      * accept, a function taking [*] taking [1] too. Null when they share none ([0] and [1]). One that is not
      * concrete has no bounds to compare: the widest then.

@@ -149,7 +149,10 @@ function platform::pure::protocol::generation::protocolTypeOf(
    metamodelPackage: String[1], protocolPackage: String[1]): String[1]
 {
    let raw = $p.genericType->platform::pure::metamodel::type::rawType()->toOne()->elementToPath();
-   let mapped = protocolPathOf($raw, $metamodelPackage, $protocolPackage);
+   // An enumeration has no protocol form: a parser gives its values.
+   let mapped = if($p.genericType->platform::pure::metamodel::type::rawType()->toOne()->instanceOf(platform::pure::metamodel::type::Enumeration),
+                   | $raw,
+                   | protocolPathOf($raw, $metamodelPackage, $protocolPackage));
    let raw2 = $p.genericType->platform::pure::metamodel::type::rawType()->toOne();
    if(hasProtocolStereotype($p.stereotypes, 'pointer'),
       // NOT orElse(..., fail(...)): arguments evaluate eagerly, so the failure would fire even when a

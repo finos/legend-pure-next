@@ -1,0 +1,1 @@
+Parse error in testFile at line 19:16 - Unsupported join type 'LEFT': the join types are INNER and OUTER

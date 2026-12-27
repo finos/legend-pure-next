@@ -1,0 +1,57 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table T (a INTEGER, b INTEGER)
+   Table U (a INTEGER)
+   Join simple (T.a = U.a)
+   Join self (T.a = {target}.b)
+   Join across (T.a = [other::db]S.U.a)
+   Join 'two words' (T.a = U.a)
+)
+
+Database other::db
+(
+   Schema S (Table U (a INTEGER))
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-26:1
+  schema default  @18:1-26:1
+    table T  @20:4-20:33
+      column a SimpleType INTEGER  @20:13-20:21
+      column b SimpleType INTEGER  @20:24-20:32
+    table U  @21:4-21:22
+      column a SimpleType INTEGER  @21:13-21:21
+  join simple  @22:4-22:26
+    equal([my::db]default.T@22:17.a@22:19, [my::db]default.U@22:23.a@22:25)@22:17
+  join self  @23:4-23:31
+    equal([my::db]default.T@23:15.a@23:17, [my::db]default.T@23:21.b (target)@23:30)@23:15
+  join across  @24:4-24:39
+    equal([my::db]default.T@24:17.a@24:19, [other::db]S.U@24:34.a@24:38)@24:17
+  join two words  @25:4-25:31
+    equal([my::db]default.T@25:22.a@25:24, [my::db]default.U@25:28.a@25:30)@25:22
+
+database other::db  ~platform::extensions::pure::relational::metamodel::Database  @28:1-31:1
+  schema S  @30:4-30:33
+    table U  @30:14-30:32
+      column a SimpleType INTEGER  @30:23-30:31
+
+###ReverseIndex
+other::db:
+  my::db

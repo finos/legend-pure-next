@@ -334,6 +334,16 @@ pure_suites.module(
     report_dir = "spec/diagram",
 )
 pure_suites.module(
+    data = ["//pure/extensions/relational:test_data"],
+    manifest = "//pure/extensions/relational:module.json",
+    source_dirs = ["code", "generated"],
+    generated = {
+        "//pure/extensions/relational:generated/protocol.pure": "generated/protocol.pure",
+        "//pure/extensions/relational:generated/writer.pure": "generated/writer.pure",
+    },
+    report_dir = "spec/relational",
+)
+pure_suites.module(
     data = ["//pure/extensions/pure/tds:test_data"],
     manifest = "//pure/extensions/pure/tds:module.json",
     source_dirs = ["code", "generated"],

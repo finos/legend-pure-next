@@ -71,7 +71,9 @@ function platform::pure::compiler::structural::annotationCompiler::compileTagged
     let profileOpt = $profileR.value;
     let ctx = $profileR.context;
     if($profileOpt->isEmpty(),
-        | $acc,
+        | let siCtx = formatSourceInfo($t.tag->cast(@platform::pure::protocol::grammar::type::Any).p_sourceInformation, $ctx);
+          let newCtx = ^$ctx(errors += 'The profile \'' + $t.tag.value + '\' can\'t be found in ' + $ownerCtx + $siCtx);
+          ^$acc(context = $newCtx);,
         | let profile = $profileOpt->toOne()->cast(@Profile);
           let tagName = $t.tag.extraPointerValues->at(0).value;
           let matched = $profile.p_tags->filter(x | $x.value == $tagName);

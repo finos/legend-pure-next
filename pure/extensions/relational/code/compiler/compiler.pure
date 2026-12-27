@@ -1,0 +1,252 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The compiler passes of `###Relational`.
+//
+// Pass 1 registers an empty database at its path, so databases can name each other in any order. Pass 2 builds it from what was
+// parsed. Pass 3, when every database is complete, checks its names (checks.pure).
+
+import platform::extensions::pure::relational::compiler::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::extension::*;
+import platform::pure::compiler::helper::pointer::*;
+import platform::pure::compiler::structural::annotationCompiler::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::extension::*;
+
+// What language_relational.json names.
+function platform::extensions::pure::relational::compiler::relationalExtension(): CompilerExtension[1]
+{
+   ^CompilerExtension(
+      name    = 'Relational',
+      handles = e: platform::pure::protocol::grammar::PackageableElement[1] | $e->instanceOf(platform::extensions::pure::relational::protocol::Database),
+      pass1   = {e: platform::pure::protocol::grammar::PackageableElement[1], ctx: CompilerContext[1] |
+                   platform::extensions::pure::relational::compiler::pass1($e->cast(@platform::extensions::pure::relational::protocol::Database), $ctx)},
+      pass2   = {e: platform::pure::protocol::grammar::PackageableElement[1], acc: CompilerListResult<PackageableElement>[1] |
+                   platform::extensions::pure::relational::compiler::pass2($e->cast(@platform::extensions::pure::relational::protocol::Database), $acc)},
+      owns    = e: PackageableElement[1] | $e->instanceOf(Database),
+      pass3   = {e: PackageableElement[1], ctx: CompilerContext[1] | platform::extensions::pure::relational::compiler::checkDatabase($e->cast(@Database), $ctx)},
+      pdb     = platform::extensions::pure::relational::pdb::gen::serialization());
+}
+
+function platform::extensions::pure::relational::compiler::packageOf(parsed: platform::extensions::pure::relational::protocol::Database[1]): String[1]
+{
+   $parsed.package->map(p | $p.value)->orElse('');
+}
+
+function platform::extensions::pure::relational::compiler::pathOf(parsed: platform::extensions::pure::relational::protocol::Database[1]): String[1]
+{
+   if($parsed->packageOf() == '', | $parsed.name, | $parsed->packageOf() + '::' + $parsed.name);
+}
+
+function platform::extensions::pure::relational::compiler::pass1(parsed: platform::extensions::pure::relational::protocol::Database[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let owner = getOrCreatePackagePath($ctx, $parsed->packageOf());
+   let database = ^Database(
+      name              = $parsed.name,
+      package           = $owner.value->toOne()->toPackagePointer()->cast(@Package),
+      sourceInformation = compileSourceInformation($parsed.p_sourceInformation, $ctx));
+   putElementUnderPackage($owner.context, $parsed->pathOf(), $parsed->packageOf(), $database);
+}
+
+function platform::extensions::pure::relational::compiler::pass2(parsed: platform::extensions::pure::relational::protocol::Database[1], acc: CompilerListResult<PackageableElement>[1]): CompilerListResult<PackageableElement>[1]
+{
+   let path = $parsed->pathOf();
+   let registered = $acc.context.elementMap->get($path)->toOne()->cast(@Database);
+   let ownerName = 'Database ' + $path;
+   let ctx = $acc.context->setCurrentElement($path);
+   let stereotypes = compileStereotypes($parsed.stereotypes, $ctx, $ownerName);
+   let taggedValues = compileTaggedValues($parsed.taggedValues, $stereotypes.context, $ownerName);
+   let schemas = compileSchemas($parsed.schemas, $taggedValues.context, $ownerName);
+   let database = ^$registered(
+      stereotypes  = $stereotypes.values,
+      taggedValues = $taggedValues.values,
+      includes     = $parsed.includes->map(i | databaseAt($i, $ctx)),
+      schemas      = $schemas.values,
+      joins        = $parsed.joins->map(j | compileJoin($j, $ctx)),
+      filters      = $parsed.filters->map(f | compileFilter($f, $ctx)));
+   let done = $schemas.context->clearCurrentElement();
+   let next = ^$done(
+      elementMap = $done.elementMap->put($path, $database),
+      // An include is a pointer: only here is it known where it is written.
+      errors     = $done.errors->concatenate($parsed.includes->filter(i | findDatabase($i.value, $ctx)->isEmpty())
+                      ->map(i | $ownerName + ': Cannot find database \'' + $i.value + '\'' + formatSourceInfo($i.p_sourceInformation, $ctx))));
+   ^$acc(values += $database->cast(@PackageableElement), context = $next);
+}
+
+// ---- Databases named ----
+
+function platform::extensions::pure::relational::compiler::findDatabase(path: String[1], ctx: CompilerContext[1]): Database[0..1]
+{
+   $ctx->pathToElementInContext($path)->filter(e | $e->instanceOf(Database))->cast(@Database)->head();
+}
+
+// The database at the path. One which is not there is named all the same, by its whole path, so that the rest compiles: pass 3
+// reports it, once, where it is written, and checks nothing behind it.
+function platform::extensions::pure::relational::compiler::databaseAt(pointer: platform::extensions::pure::relational::protocol::Database_Pointer[1], ctx: CompilerContext[1]): Database[1]
+{
+   findDatabase($pointer.value, $ctx)->orElse(^Database(name = $pointer.value, sourceInformation = $pointer.p_sourceInformation->map(s | compileSourceInformation($s, $ctx))));
+}
+
+// ---- Stereotypes and tagged values: compiling one records what it refers to, so the context goes through each ----
+
+function platform::extensions::pure::relational::compiler::compileStereotypes(stereotypes: platform::pure::protocol::grammar::extension::Stereotype_Pointer[*], ctx: CompilerContext[1], ownerName: String[1]): CompilerListResult<Stereotype>[1]
+{
+   $stereotypes->fold({s, acc | compileStereotype($s, $acc, $ownerName)}, ^CompilerListResult<Stereotype>(context = $ctx));
+}
+
+function platform::extensions::pure::relational::compiler::compileTaggedValues(taggedValues: platform::pure::protocol::grammar::extension::TaggedValue[*], ctx: CompilerContext[1], ownerName: String[1]): CompilerListResult<TaggedValue>[1]
+{
+   $taggedValues->fold({t, acc | compileTaggedValue($t, $acc, $ownerName)}, ^CompilerListResult<TaggedValue>(context = $ctx));
+}
+
+// ---- Schemas ----
+
+function platform::extensions::pure::relational::compiler::compileSchemas(schemas: platform::extensions::pure::relational::protocol::Schema[*], ctx: CompilerContext[1], databaseName: String[1]): CompilerListResult<Schema>[1]
+{
+   $schemas->fold({s, acc | compileSchema($s, $acc, $databaseName)}, ^CompilerListResult<Schema>(context = $ctx));
+}
+
+function platform::extensions::pure::relational::compiler::compileSchema(s: platform::extensions::pure::relational::protocol::Schema[1], acc: CompilerListResult<Schema>[1], databaseName: String[1]): CompilerListResult<Schema>[1]
+{
+   let ownerName = 'schema \'' + $s.name + '\' of ' + $databaseName;
+   let stereotypes = compileStereotypes($s.stereotypes, $acc.context, $ownerName);
+   let taggedValues = compileTaggedValues($s.taggedValues, $stereotypes.context, $ownerName);
+   let tables = $s.tables->fold({t, r | compileTable($t, $r, $ownerName)}, ^CompilerListResult<Table>(context = $taggedValues.context));
+   let views = $s.views->fold({v, r | compileView($v, $r, $ownerName)}, ^CompilerListResult<View>(context = $tables.context));
+   let functions = $s.tabularFunctions->fold({f, r | compileTabularFunction($f, $r, $ownerName)}, ^CompilerListResult<TabularFunction>(context = $views.context));
+   ^$acc(
+      values += ^Schema(
+         sourceInformation = compileSourceInformation($s.p_sourceInformation, $acc.context),
+         name              = $s.name,
+         stereotypes       = $stereotypes.values,
+         taggedValues      = $taggedValues.values,
+         tables            = $tables.values,
+         views             = $views.values,
+         tabularFunctions  = $functions.values),
+      context = $functions.context);
+}
+
+// ---- Relations ----
+
+function platform::extensions::pure::relational::compiler::compileTable(t: platform::extensions::pure::relational::protocol::Table[1], acc: CompilerListResult<Table>[1], schemaName: String[1]): CompilerListResult<Table>[1]
+{
+   let ownerName = 'table \'' + $t.name + '\' in ' + $schemaName;
+   let stereotypes = compileStereotypes($t.stereotypes, $acc.context, $ownerName);
+   let taggedValues = compileTaggedValues($t.taggedValues, $stereotypes.context, $ownerName);
+   let columns = compileColumns($t.columns, $taggedValues.context, $ownerName);
+   ^$acc(
+      values += ^Table(
+         sourceInformation = compileSourceInformation($t.p_sourceInformation, $acc.context),
+         name              = $t.name,
+         stereotypes       = $stereotypes.values,
+         taggedValues      = $taggedValues.values,
+         columns           = $columns.values,
+         primaryKey        = $t.primaryKey,
+         milestoning       = $t.milestoning->map(m | compileMilestoning($m, $acc.context))),
+      context = $columns.context);
+}
+
+function platform::extensions::pure::relational::compiler::compileTabularFunction(f: platform::extensions::pure::relational::protocol::TabularFunction[1], acc: CompilerListResult<TabularFunction>[1], schemaName: String[1]): CompilerListResult<TabularFunction>[1]
+{
+   let columns = compileColumns($f.columns, $acc.context, 'tabular function \'' + $f.name + '\' in ' + $schemaName);
+   ^$acc(
+      values += ^TabularFunction(
+         sourceInformation = compileSourceInformation($f.p_sourceInformation, $acc.context),
+         name              = $f.name,
+         columns           = $columns.values),
+      context = $columns.context);
+}
+
+function platform::extensions::pure::relational::compiler::compileColumns(columns: platform::extensions::pure::relational::protocol::TableColumn[*], ctx: CompilerContext[1], relationName: String[1]): CompilerListResult<TableColumn>[1]
+{
+   $columns->fold({c, acc | compileColumn($c, $acc, $relationName)}, ^CompilerListResult<TableColumn>(context = $ctx));
+}
+
+function platform::extensions::pure::relational::compiler::compileColumn(c: platform::extensions::pure::relational::protocol::TableColumn[1], acc: CompilerListResult<TableColumn>[1], relationName: String[1]): CompilerListResult<TableColumn>[1]
+{
+   let ownerName = 'column \'' + $c.name + '\' of ' + $relationName;
+   let stereotypes = compileStereotypes($c.stereotypes, $acc.context, $ownerName);
+   let taggedValues = compileTaggedValues($c.taggedValues, $stereotypes.context, $ownerName);
+   ^$acc(
+      values += ^TableColumn(
+         sourceInformation = compileSourceInformation($c.p_sourceInformation, $acc.context),
+         name              = $c.name,
+         stereotypes       = $stereotypes.values,
+         taggedValues      = $taggedValues.values,
+         type              = compileColumnType($c.type, $acc.context),
+         nullable          = $c.nullable),
+      context = $taggedValues.context);
+}
+
+function platform::extensions::pure::relational::compiler::compileColumnType(type: platform::extensions::pure::relational::protocol::ColumnType[1], ctx: CompilerContext[1]): ColumnType[1]
+{
+   let at = compileSourceInformation($type.p_sourceInformation, $ctx);
+   $type->match([
+      s: platform::extensions::pure::relational::protocol::SizedType[1]   | ^SizedType(sourceInformation = $at, kind = $s.kind, size = $s.size),
+      d: platform::extensions::pure::relational::protocol::DecimalType[1] | ^DecimalType(sourceInformation = $at, kind = $d.kind, precision = $d.precision, scale = $d.scale),
+      t: platform::extensions::pure::relational::protocol::ColumnType[1]  | ^SimpleType(sourceInformation = $at, kind = $t.kind)
+   ]);
+}
+
+function platform::extensions::pure::relational::compiler::compileMilestoning(milestoning: platform::extensions::pure::relational::protocol::Milestoning[1], ctx: CompilerContext[1]): Milestoning[1]
+{
+   let at = compileSourceInformation($milestoning.p_sourceInformation, $ctx);
+   $milestoning->match([
+      b: platform::extensions::pure::relational::protocol::BusinessMilestoning[1]           | ^BusinessMilestoning(sourceInformation = $at, from = $b.from, thru = $b.thru, thruIsInclusive = $b.thruIsInclusive, infinityDate = $b.infinityDate),
+      p: platform::extensions::pure::relational::protocol::ProcessingMilestoning[1]         | ^ProcessingMilestoning(sourceInformation = $at, in = $p.in, out = $p.out, outIsInclusive = $p.outIsInclusive, infinityDate = $p.infinityDate),
+      s: platform::extensions::pure::relational::protocol::BusinessSnapshotMilestoning[1]   | ^BusinessSnapshotMilestoning(sourceInformation = $at, snapshotDate = $s.snapshotDate),
+      s: platform::extensions::pure::relational::protocol::ProcessingSnapshotMilestoning[1] | ^ProcessingSnapshotMilestoning(sourceInformation = $at, snapshotDate = $s.snapshotDate)
+   ]);
+}
+
+function platform::extensions::pure::relational::compiler::compileView(v: platform::extensions::pure::relational::protocol::View[1], acc: CompilerListResult<View>[1], schemaName: String[1]): CompilerListResult<View>[1]
+{
+   let ctx = $acc.context;
+   let ownerName = 'view \'' + $v.name + '\' in ' + $schemaName;
+   let stereotypes = compileStereotypes($v.stereotypes, $ctx, $ownerName);
+   let taggedValues = compileTaggedValues($v.taggedValues, $stereotypes.context, $ownerName);
+   ^$acc(
+      values += ^View(
+         sourceInformation = compileSourceInformation($v.p_sourceInformation, $ctx),
+         name              = $v.name,
+         stereotypes       = $stereotypes.values,
+         taggedValues      = $taggedValues.values,
+         filter            = $v.filter->map(f | compileViewFilter($f, $ctx)),
+         groupBy           = $v.groupBy->map(o | compileOperation($o, $ctx)),
+         distinct          = $v.distinct,
+         columns           = $v.columns->map(c | compileViewColumn($c, $ctx))),
+      context = $taggedValues.context);
+}
+
+function platform::extensions::pure::relational::compiler::compileViewColumn(c: platform::extensions::pure::relational::protocol::ViewColumn[1], ctx: CompilerContext[1]): ViewColumn[1]
+{
+   ^ViewColumn(
+      sourceInformation = compileSourceInformation($c.p_sourceInformation, $ctx),
+      name              = $c.name,
+      targetSet         = $c.targetSet,
+      operation         = compileOperation($c.operation, $ctx),
+      primaryKey        = $c.primaryKey);
+}
+
+function platform::extensions::pure::relational::compiler::compileViewFilter(f: platform::extensions::pure::relational::protocol::ViewFilter[1], ctx: CompilerContext[1]): ViewFilter[1]
+{
+   ^ViewFilter(
+      sourceInformation = compileSourceInformation($f.p_sourceInformation, $ctx),
+      database          = databaseAt($f.database, $ctx),
+      filter            = $f.filter,
+      steps             = $f.steps->map(s | compileJoinStep($s, $ctx)));
+}

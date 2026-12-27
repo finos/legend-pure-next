@@ -54,7 +54,7 @@ A test run writes one JSON file at `test-results/<kind>/<group>/<run>.json`:
 
 | Kind | Group | Run | Written by |
 |---|---|---|---|
-| `spec` | the specification: `grammar`, `compiler`, `functions`, `pct`, `pdb` (archives against the Java goldens), `pdb-format` (the PDB format's `<<test.Test>>` suite: schema, reader, inflate), `pdb-writer` (the PDB writer's) | `<implementation>@<host>[+<source>]`, e.g. `pure@cli-truffle+inMemory`; the host names the CLI that runs it (`cli-bootstrap`, `cli-truffle`, `cli-truffle-native`, `cli-javascript`), and the Java reference is plain `java` | the Pure runners, through `writeSuiteReport` in `pure/specification/runtime/test/testReport.pure` |
+| `spec` | the specification: `grammar`, `compiler`, `functions`, `pct`, `pdb` (archives against the Java goldens), `pdb-format` (the PDB format's `<<test.Test>>` suite: schema, reader, inflate), `pdb-writer` (the PDB writer's) | `<implementation>@<host>[+<source>]`, e.g. `pure@cli-truffle+inMemory`; the host names the CLI that runs it (`cli-bootstrap`, `cli-truffle`, `cli-truffle-native`, `cli-javascript`; `browser-javascript` is a page in Chrome), and the Java reference is plain `java` | the Pure runners, through `writeSuiteReport` in `pure/specification/runtime/test/testReport.pure` |
 | `pure` | Pure code checked on each host: a library (`printer-compiled`, `printer-protocol`) or a module's `<<test.Test>>` suite (`language-java`, `language-javascript`, `translation-shared`, `translation-java`, `translation-javascript`) | `pure@<host>` | the printer corpus runners; each module's `runTests` with a report path |
 | `java` | the module | the test class | JUnit |
 | `javascript` | the source area | the script | Node test scripts |

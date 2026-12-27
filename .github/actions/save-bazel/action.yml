@@ -1,0 +1,40 @@
+# ©2026 JP Morgan Chase & Co. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The Bazel disk cache of a job (the action outputs), saved for the jobs of this run that need it, and for the same job of
+# the next run (.github/actions/bazel restores both). Each cache starts from an earlier one: what no job used in the last
+# two hours, longer than a run takes, is left out, or they would only grow (Bazel marks an entry it reads as used, and
+# collects the old ones only when idle for minutes, which it never is here).
+name: Save the Bazel disk cache
+description: Save the Bazel disk cache of a job, without what no recent job used.
+inputs:
+  job:
+    description: The name of the job, as 'restore-from' of .github/actions/bazel gives it.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Leave out what no recent job used
+      shell: bash
+      run: |
+        [[ -d ~/.cache/bazel-disk ]] || exit 0
+        du -sh ~/.cache/bazel-disk
+        find ~/.cache/bazel-disk -type f -mmin +120 -delete
+        du -sh ~/.cache/bazel-disk
+
+    - name: Save the Bazel disk cache
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.cache/bazel-disk
+        key: bazel-disk-${{ runner.os }}-of-${{ inputs.job }}-run-${{ github.run_id }}

@@ -1,0 +1,572 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 43,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          },
+          "schemas": [
+            {
+              "_type": "Schema",
+              "name": "default",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 1,
+                "endLine": 43,
+                "startColumn": 1,
+                "startLine": 16
+              },
+              "tables": [
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "id",
+                      "nullable": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 28,
+                        "endLine": 20,
+                        "startColumn": 7,
+                        "startLine": 20
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 16,
+                          "endLine": 20,
+                          "startColumn": 10,
+                          "startLine": 20
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "kind",
+                      "nullable": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 34,
+                        "endLine": 21,
+                        "startColumn": 7,
+                        "startLine": 21
+                      },
+                      "type": {
+                        "_type": "SizedType",
+                        "kind": "VARCHAR",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 21,
+                          "startColumn": 12,
+                          "startLine": 21
+                        },
+                        "size": 10
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "a",
+                      "nullable": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 24,
+                        "endLine": 22,
+                        "startColumn": 7,
+                        "startLine": 22
+                      },
+                      "type": {
+                        "_type": "SizedType",
+                        "kind": "CHAR",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 15,
+                          "endLine": 22,
+                          "startColumn": 9,
+                          "startLine": 22
+                        },
+                        "size": 1
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "b",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 18,
+                        "endLine": 23,
+                        "startColumn": 7,
+                        "startLine": 23
+                      },
+                      "type": {
+                        "_type": "SizedType",
+                        "kind": "BINARY",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 18,
+                          "endLine": 23,
+                          "startColumn": 9,
+                          "startLine": 23
+                        },
+                        "size": 16
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "c",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 21,
+                        "endLine": 24,
+                        "startColumn": 7,
+                        "startLine": 24
+                      },
+                      "type": {
+                        "_type": "SizedType",
+                        "kind": "VARBINARY",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 21,
+                          "endLine": 24,
+                          "startColumn": 9,
+                          "startLine": 24
+                        },
+                        "size": 32
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "d",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 22,
+                        "endLine": 25,
+                        "startColumn": 7,
+                        "startLine": 25
+                      },
+                      "type": {
+                        "_type": "DecimalType",
+                        "kind": "NUMERIC",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 25,
+                          "startColumn": 9,
+                          "startLine": 25
+                        },
+                        "precision": 18,
+                        "scale": 4
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "e",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 22,
+                        "endLine": 26,
+                        "startColumn": 7,
+                        "startLine": 26
+                      },
+                      "type": {
+                        "_type": "DecimalType",
+                        "kind": "DECIMAL",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 26,
+                          "startColumn": 9,
+                          "startLine": 26
+                        },
+                        "precision": 10,
+                        "scale": 0
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "f",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 11,
+                        "endLine": 27,
+                        "startColumn": 7,
+                        "startLine": 27
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "BIT",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 11,
+                          "endLine": 27,
+                          "startColumn": 9,
+                          "startLine": 27
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "g",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 11,
+                        "endLine": 28,
+                        "startColumn": 7,
+                        "startLine": 28
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 11,
+                          "endLine": 28,
+                          "startColumn": 9,
+                          "startLine": 28
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "h",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 14,
+                        "endLine": 29,
+                        "startColumn": 7,
+                        "startLine": 29
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "BIGINT",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 14,
+                          "endLine": 29,
+                          "startColumn": 9,
+                          "startLine": 29
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "i",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 16,
+                        "endLine": 30,
+                        "startColumn": 7,
+                        "startLine": 30
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "SMALLINT",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 16,
+                          "endLine": 30,
+                          "startColumn": 9,
+                          "startLine": 30
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "j",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 15,
+                        "endLine": 31,
+                        "startColumn": 7,
+                        "startLine": 31
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "TINYINT",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 15,
+                          "endLine": 31,
+                          "startColumn": 9,
+                          "startLine": 31
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "k",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 17,
+                        "endLine": 32,
+                        "startColumn": 7,
+                        "startLine": 32
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "TIMESTAMP",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 17,
+                          "endLine": 32,
+                          "startColumn": 9,
+                          "startLine": 32
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "l",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 12,
+                        "endLine": 33,
+                        "startColumn": 7,
+                        "startLine": 33
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 12,
+                          "endLine": 33,
+                          "startColumn": 9,
+                          "startLine": 33
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "m",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 13,
+                        "endLine": 34,
+                        "startColumn": 7,
+                        "startLine": 34
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "FLOAT",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 13,
+                          "endLine": 34,
+                          "startColumn": 9,
+                          "startLine": 34
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "n",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 14,
+                        "endLine": 35,
+                        "startColumn": 7,
+                        "startLine": 35
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DOUBLE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 14,
+                          "endLine": 35,
+                          "startColumn": 9,
+                          "startLine": 35
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "o",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 12,
+                        "endLine": 36,
+                        "startColumn": 7,
+                        "startLine": 36
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "REAL",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 12,
+                          "endLine": 36,
+                          "startColumn": 9,
+                          "startLine": 36
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "p",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 13,
+                        "endLine": 37,
+                        "startColumn": 7,
+                        "startLine": 37
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "ARRAY",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 13,
+                          "endLine": 37,
+                          "startColumn": 9,
+                          "startLine": 37
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "q",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 13,
+                        "endLine": 38,
+                        "startColumn": 7,
+                        "startLine": 38
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "OTHER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 13,
+                          "endLine": 38,
+                          "startColumn": 9,
+                          "startLine": 38
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "r",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 22,
+                        "endLine": 39,
+                        "startColumn": 7,
+                        "startLine": 39
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "SEMISTRUCTURED",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 39,
+                          "startColumn": 9,
+                          "startLine": 39
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "s",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 12,
+                        "endLine": 40,
+                        "startColumn": 7,
+                        "startLine": 40
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "JSON",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 12,
+                          "endLine": 40,
+                          "startColumn": 9,
+                          "startLine": 40
+                        }
+                      }
+                    }
+                  ],
+                  "name": "T",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 41,
+                    "startColumn": 4,
+                    "startLine": 18
+                  },
+                  "primaryKey": [
+                    "id",
+                    "kind"
+                  ]
+                },
+                {
+                  "_type": "Table",
+                  "name": "Empty",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 17,
+                    "endLine": 42,
+                    "startColumn": 4,
+                    "startLine": 42
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "_type": "Database",
+          "name": "alone",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 17,
+            "endLine": 45,
+            "startColumn": 1,
+            "startLine": 45
+          }
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

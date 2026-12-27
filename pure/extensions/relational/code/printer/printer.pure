@@ -1,0 +1,232 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A database -> the text it is written as, which compiles to the same database. The section line is not part of it.
+//
+// `enclosing` is where a name is looked up when it gives neither a database nor a schema: only others are written.
+
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::parser::*;
+import platform::extensions::pure::relational::printer::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::extension::*;
+
+function platform::extensions::pure::relational::printer::printDatabase(db: Database[1]): String[1]
+{
+   let scope = ^Scope(database = $db->fullPath(), schema = 'default');
+   block('Database ' + annotations($db.stereotypes, $db.taggedValues) + $scope.database,
+      $db.includes->map(i | 'include ' + $i->fullPath())
+         ->concatenate($db.schemas->map(s | printSchema($s, $db, $scope)))
+         ->concatenate($db.joins->map(j | 'Join ' + identifier($j.name) + ' (' + printOperation($j.operation, $scope) + ')'))
+         ->concatenate($db.filters->map(f | if($f->instanceOf(MultiGrainFilter), | 'MultiGrainFilter ', | 'Filter ') + identifier($f.name) + ' (' + printOperation($f.operation, $scope) + ')')))
+      ->joinStrings('\n') + '\n';
+}
+
+// ---- Lines ----
+
+// `header ( … )`, what is inside indented.
+function platform::extensions::pure::relational::printer::block(header: String[1], inside: String[*]): String[*]
+{
+   if($inside->isEmpty(),
+      | $header + ' ()',
+      | $header->concatenate('(')->concatenate($inside->map(l | '   ' + $l))->concatenate(')'));
+}
+
+function platform::extensions::pure::relational::printer::commaSeparated(lines: String[*]): String[*]
+{
+   if($lines->isEmpty(), | [], | $lines->init()->map(l | $l + ',')->concatenate($lines->last()));
+}
+
+// ---- Names ----
+
+// A name between single quotes where it is not a word, or is one which means something else.
+function platform::extensions::pure::relational::printer::identifier(name: String[1]): String[1]
+{
+   let word = $name->matches('[A-Za-z0-9_][A-Za-z0-9_$]*') && !$name->matches('[0-9]+') && !['true', 'false']->contains($name);
+   if($word, | $name, | '\'' + escapeStringLiteral($name) + '\'');
+}
+
+// The name of a schema or of a column, which may be between "double quotes": they are part of the name.
+function platform::extensions::pure::relational::printer::anyIdentifier(name: String[1]): String[1]
+{
+   if($name->startsWith('"'), | $name, | identifier($name));
+}
+
+function platform::extensions::pure::relational::printer::databasePrefix(db: Database[1], enclosing: String[0..1]): String[1]
+{
+   if($enclosing->contains($db->fullPath()), | '', | '[' + $db->fullPath() + ']');
+}
+
+// `<<p.s>> {p.t = 'v'} `, or nothing.
+function platform::extensions::pure::relational::printer::annotations(stereotypes: Stereotype[*], taggedValues: TaggedValue[*]): String[1]
+{
+   if($stereotypes->isEmpty(), | '', | '<<' + $stereotypes->map(s | $s.profile->fullPath() + '.' + identifier($s.value))->joinStrings(', ') + '>> ')
+      + if($taggedValues->isEmpty(), | '', | '{' + $taggedValues->map(t | $t.tag.profile->fullPath() + '.' + identifier($t.tag.value) + ' = \'' + escapeStringLiteral($t.value) + '\'')->joinStrings(', ') + '} ');
+}
+
+// ---- Schemas and relations ----
+
+// The relations of 'default' are written outside any schema, unless something would be lost: its annotations, or that it is empty
+// or not the last.
+function platform::extensions::pure::relational::printer::printSchema(schema: Schema[1], db: Database[1], scope: Scope[1]): String[*]
+{
+   let inside = $schema.tables->map(t | printTable($t))
+                   ->concatenate($schema.views->map(v | printView($v, ^$scope(schema = $schema.name))))
+                   ->concatenate($schema.tabularFunctions->map(f | block('TabularFunction ' + $f.name, $f.columns->map(c | printColumn($c, false))->commaSeparated())));
+   let isLoose = $schema.name == 'default' && $inside->isNotEmpty() && $schema.stereotypes->isEmpty() && $schema.taggedValues->isEmpty()
+                    && ($db.schemas->last()->toOne().name == 'default');
+   if($isLoose, | $inside, | block('Schema ' + annotations($schema.stereotypes, $schema.taggedValues) + anyIdentifier($schema.name), $inside));
+}
+
+function platform::extensions::pure::relational::printer::printTable(table: Table[1]): String[*]
+{
+   let milestoning = if($table.milestoning->isEmpty(), | [], | block('milestoning', $table.milestoning->map(m | printMilestoning($m))->commaSeparated()));
+   block('Table ' + annotations($table.stereotypes, $table.taggedValues) + $table.name,
+      $milestoning->concatenate($table.columns->map(c | printColumn($c, $table.primaryKey->contains($c.name)))->commaSeparated()));
+}
+
+function platform::extensions::pure::relational::printer::printColumn(column: TableColumn[1], isPrimaryKey: Boolean[1]): String[1]
+{
+   $column.name + ' ' + annotations($column.stereotypes, $column.taggedValues) + printColumnType($column.type)
+      + if([
+           pair(| $isPrimaryKey, | ' PRIMARY KEY'),
+           pair(| !$column.nullable, | ' NOT NULL')
+        ],
+           | '');
+}
+
+function platform::extensions::pure::relational::printer::printColumnType(type: ColumnType[1]): String[1]
+{
+   $type.kind->toString() + $type->match([
+      s: SizedType[1]   | '(' + $s.size->toString() + ')',
+      d: DecimalType[1] | '(' + $d.precision->toString() + ', ' + $d.scale->toString() + ')',
+      o: SimpleType[1]  | ''
+   ]);
+}
+
+function platform::extensions::pure::relational::printer::printMilestoning(milestoning: Milestoning[1]): String[1]
+{
+   $milestoning->match([
+      b: BusinessMilestoning[1]           | 'business(BUS_FROM = ' + anyIdentifier($b.from) + ', BUS_THRU = ' + anyIdentifier($b.thru) + if($b.thruIsInclusive, | ', THRU_IS_INCLUSIVE = true', | '') + infinityDate($b.infinityDate) + ')',
+      p: ProcessingMilestoning[1]         | 'processing(PROCESSING_IN = ' + anyIdentifier($p.in) + ', PROCESSING_OUT = ' + anyIdentifier($p.out) + if($p.outIsInclusive, | ', OUT_IS_INCLUSIVE = true', | '') + infinityDate($p.infinityDate) + ')',
+      s: BusinessSnapshotMilestoning[1]   | 'business(BUS_SNAPSHOT_DATE = ' + anyIdentifier($s.snapshotDate) + ')',
+      s: ProcessingSnapshotMilestoning[1] | 'processing(PROCESSING_SNAPSHOT_DATE = ' + anyIdentifier($s.snapshotDate) + ')'
+   ]);
+}
+
+function platform::extensions::pure::relational::printer::infinityDate(date: String[0..1]): String[1]
+{
+   $date->map(d | ', INFINITY_DATE = %' + $d)->orElse('');
+}
+
+function platform::extensions::pure::relational::printer::printView(view: View[1], enclosing: Scope[1]): String[*]
+{
+   block('View ' + annotations($view.stereotypes, $view.taggedValues) + $view.name,
+      $view.filter->map(f | printViewFilter($f, $enclosing))
+         ->concatenate(if($view.groupBy->isEmpty(), | [], | '~groupBy (' + $view.groupBy->map(o | printOperation($o, $enclosing))->joinStrings(', ') + ')'))
+         ->concatenate(if($view.distinct, | '~distinct', | []))
+         ->concatenate($view.columns->map(c | printViewColumn($c, $enclosing))->commaSeparated()));
+}
+
+// With joins, both databases are always written: `[]` is no database.
+function platform::extensions::pure::relational::printer::printViewFilter(filter: ViewFilter[1], enclosing: Scope[1]): String[1]
+{
+   if($filter.steps->isEmpty(),
+      | '~filter ' + databasePrefix($filter.database, $enclosing.database) + identifier($filter.filter),
+      | '~filter ' + printSteps($filter.steps, []) + ' | ' + databasePrefix($filter.database, []) + identifier($filter.filter));
+}
+
+function platform::extensions::pure::relational::printer::printViewColumn(column: ViewColumn[1], enclosing: Scope[1]): String[1]
+{
+   anyIdentifier($column.name) + $column.targetSet->map(t | '[' + identifier($t) + ']')->orElse('') + ' : '
+      + printOperation($column.operation, $enclosing) + if($column.primaryKey, | ' PRIMARY KEY', | '');
+}
+
+// ---- Joins navigated ----
+
+// A step is in the database of the first one unless it gives its own. That of the first is before its type.
+function platform::extensions::pure::relational::printer::printSteps(steps: JoinStep[*], enclosing: String[0..1]): String[1]
+{
+   let first = $steps->at(0);
+   (databasePrefix($first.database, $enclosing) + joinType($first) + '@' + identifier($first.join))
+      ->concatenate($steps->tail()->map(s | joinType($s) + databasePrefix($s.database, $first.database->fullPath()) + '@' + identifier($s.join)))
+      ->joinStrings(' > ');
+}
+
+function platform::extensions::pure::relational::printer::joinType(step: JoinStep[1]): String[1]
+{
+   $step.type->map(t | '(' + $t->toString() + ') ')->orElse('');
+}
+
+// ---- Operations ----
+
+// An operator is written between its operands where that reads back as the same operation, else as the function it is. Nothing
+// says where a navigation ends, and a list is only the argument of a function: with one of them, it is always the function.
+function platform::extensions::pure::relational::printer::printOperation(operation: Operation[1], enclosing: Scope[1]): String[1]
+{
+   let operands = operandsOf($operation, ['and', 'or']);
+   if($operands->size() < 2 || $operands->last()->toOne()->isCallToOneOf(['and', 'or']),
+      | printComparison($operation, $enclosing),
+      | $operands->map(o | printComparison($o, $enclosing))->joinStrings(' ' + $operation->cast(@FunctionCall).name + ' '));
+}
+
+function platform::extensions::pure::relational::printer::printComparison(operation: Operation[1], enclosing: Scope[1]): String[1]
+{
+   let compared = operandsOf($operation, comparisons().second);
+   let tested = operandsOf($operation, ['isNull', 'isNotNull']);
+   if([
+      pair(| $compared->size() == 2,
+           | printPrimary($compared->at(0), $enclosing) + ' ' + comparisons()->filter(c | $c.second == $operation->cast(@FunctionCall).name)->toOne().first + ' ' + printComparison($compared->at(1), $enclosing)),
+      pair(| $tested->size() == 1,
+           | printPrimary($tested->toOne(), $enclosing) + if($operation->cast(@FunctionCall).name == 'isNull', | ' is null', | ' is not null'))
+   ],
+      | printPrimary($operation, $enclosing));
+}
+
+function platform::extensions::pure::relational::printer::printPrimary(operation: Operation[1], enclosing: Scope[1]): String[1]
+{
+   $operation->match([
+      c: ColumnReference[1] | printColumnReference($c, $enclosing),
+      f: FunctionCall[1]    | if($f.name == 'group' && $f.arguments->size() == 1 && !$f.arguments->toOne()->instanceOf(LiteralList),
+                                 | '(' + printOperation($f.arguments->toOne(), $enclosing) + ')',
+                                 | identifier($f.name) + '(' + $f.arguments->map(a | printOperation($a, $enclosing))->joinStrings(', ') + ')'),
+      n: JoinNavigation[1]  | printSteps($n.steps, $enclosing.database) + $n.operation->map(o | ' | ' + printOperation($o, ^$enclosing(database = $n.steps->last()->toOne().database->fullPath())))->orElse(''),
+      l: LiteralList[1]     | '[' + $l.values->map(v | printOperation($v, $enclosing))->joinStrings(', ') + ']',
+      s: StringLiteral[1]   | '\'' + escapeStringLiteral($s.value) + '\'',
+      i: IntegerLiteral[1]  | $i.value->toString(),
+      d: FloatLiteral[1]    | $d.value->toString()
+   ]);
+}
+
+function platform::extensions::pure::relational::printer::printColumnReference(reference: ColumnReference[1], enclosing: Scope[1]): String[1]
+{
+   let relation = $reference.relation;
+   if($reference.isTarget,
+      | '{target}',
+      | databasePrefix($relation.database, $enclosing.database) + if($relation.schema == $enclosing.schema, | '', | $relation.schema + '.') + $relation.name)
+      + '.' + $reference.column;
+}
+
+// The arguments of a call to one of these functions, if each can be an operand.
+function platform::extensions::pure::relational::printer::operandsOf(operation: Operation[1], functions: String[*]): Operation[*]
+{
+   let arguments = if($operation->isCallToOneOf($functions), | $operation->cast(@FunctionCall).arguments, | []);
+   if($arguments->exists(a | $a->instanceOf(JoinNavigation) || $a->instanceOf(LiteralList)), | [], | $arguments);
+}
+
+function platform::extensions::pure::relational::printer::isCallToOneOf(operation: Operation[1], functions: String[*]): Boolean[1]
+{
+   $operation->instanceOf(FunctionCall) && $functions->contains($operation->cast(@FunctionCall).name);
+}

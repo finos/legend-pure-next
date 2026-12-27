@@ -285,6 +285,8 @@ function platform::extensions::language::java::translation::conventionsFor(baseP
          pair('platform::pure::functions::binary::binarySlice_Binary_1__Integer_1__Integer_1__Binary_1_', binarySliceCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::binary::binaryConcat_Binary_MANY__Binary_1_', binaryConcatCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::binary::binaryZeros_Integer_1__Binary_1_', binaryZerosCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::binary::binaryCompress_Binary_1__Binary_1_', binaryCompressCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::binary::binaryCrc32_Binary_1__Integer_1_', binaryCrc32Coder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::binary::binaryEquals_Binary_1__Binary_1__Boolean_1_', binaryEqualsCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::binary::binaryToHex_Binary_1__String_1_', binaryToHexCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::binary::floatToLeBytes_Float_1__Binary_1_', floatToLeBytesCoder_FunctionExpression_1__Conventions_1__Code_1_),
@@ -2865,6 +2867,20 @@ function <<access.private>> platform::extensions::language::java::translation::b
 {
    assert($fe.parametersValues->size() == 1, | 'binaryZerosCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    $conv->runtimeCall('PureBinary', 'zeros', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaLong())], javaArray(javaByte()));
+}
+
+// `binaryCompress(b)` — raw DEFLATE.
+function <<access.private>> platform::extensions::language::java::translation::binaryCompressCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
+{
+   assert($fe.parametersValues->size() == 1, | 'binaryCompressCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
+   $conv->runtimeCall('PureBinary', 'compress', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaArray(javaByte()))], javaArray(javaByte()));
+}
+
+// `binaryCrc32(b)` — the checksum of a zip entry.
+function <<access.private>> platform::extensions::language::java::translation::binaryCrc32Coder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
+{
+   assert($fe.parametersValues->size() == 1, | 'binaryCrc32Coder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
+   $conv->runtimeCall('PureBinary', 'crc32', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaArray(javaByte()))], javaLong());
 }
 
 // `binaryEquals(a, b)` — content equality; a byte[]'s own equals is identity.

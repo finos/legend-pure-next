@@ -92,6 +92,18 @@ Enum <<test.TestDependency>> platform::pure::functions::collection::tests::sort:
     SPADES, CLUBS, HEARTS
 }
 
+// As compare orders them: in time, whatever their precision.
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortDatesOfSeveralPrecisions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([%2025, %2025-02-10, %2025-02-10T20:10:20, %2025-02-11], $f->eval(|[%2025-02-11, %2025-02-10T20:10:20, %2025-02-10, %2025]->sort()));
+    assertEquals([%2025-02-10, %2025-02-10T20:10:20, %2025-02-11], $f->eval(|[%2025-02-10, %2025-02-10T20:10:20, %2025-02-11]->sort()));
+}
+
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortStringsWrittenLikeDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['10', '10999', '2025-01-02', '9999'], $f->eval(|['9999', '10999', '2025-01-02', '10']->sort()));
+}
+
 // As compare orders them: by name.
 function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortEnumValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {

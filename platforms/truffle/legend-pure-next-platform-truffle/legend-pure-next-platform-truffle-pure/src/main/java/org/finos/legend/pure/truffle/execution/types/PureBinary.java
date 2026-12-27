@@ -146,6 +146,38 @@ public final class PureBinary
         return new byte[(int) n];
     }
 
+    /** {@code binaryCompress(b)}: raw DEFLATE, what a zip entry holds. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static byte[] compress(byte[] bytes)
+    {
+        java.util.zip.Deflater deflater = new java.util.zip.Deflater(java.util.zip.Deflater.DEFAULT_COMPRESSION, true);
+        try
+        {
+            deflater.setInput(bytes);
+            deflater.finish();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(bytes.length / 4 + 16);
+            byte[] chunk = new byte[8192];
+            while (!deflater.finished())
+            {
+                out.write(chunk, 0, deflater.deflate(chunk));
+            }
+            return out.toByteArray();
+        }
+        finally
+        {
+            deflater.end();
+        }
+    }
+
+    /** {@code binaryCrc32(b)}: the checksum of a zip entry, unsigned. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static long crc32(byte[] bytes)
+    {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(bytes);
+        return crc.getValue();
+    }
+
     public static byte[] concat(java.util.List<Object> parts)
     {
         int total = 0;

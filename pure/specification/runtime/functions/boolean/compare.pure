@@ -74,6 +74,14 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testDa
     assert($f->eval(|compare(%2014-02-13T13:15:19.14231555, %2014-02-13T13:15:19.14231) > 0));
 }
 
+// As text, not as the dates they look like.
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareStringsWrittenLikeDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|compare('9999', '10999') > 0));
+    assert($f->eval(|compare('2025-10', '2025-1-5') > 0));
+    assert($f->eval(|compare('2025-01-01T00:00:00', '2025-01-01') > 0));
+}
+
 function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testBooleanCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(true, false) > 0));

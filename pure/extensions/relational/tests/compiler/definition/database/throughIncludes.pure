@@ -1,0 +1,65 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database d::base
+(
+   Table T (id INTEGER)
+   Table U (id INTEGER)
+   Join j (T.id = U.id)
+   Filter f (U.id = 1)
+)
+
+Database d::middle
+(
+   include d::base
+)
+
+Database my::db
+(
+   include d::middle
+   View V (~filter [my::db] @j | [d::middle] f
+      a : T.id)
+)
+
+###CompiledGraph
+database d::base  ~platform::extensions::pure::relational::metamodel::Database  @18:1-24:1
+  schema default  @18:1-24:1
+    table T  @20:4-20:23
+      column id SimpleType INTEGER  @20:13-20:22
+    table U  @21:4-21:23
+      column id SimpleType INTEGER  @21:13-21:22
+  join j  @22:4-22:23
+    equal([d::base]default.T@22:12.id@22:14, [d::base]default.U@22:19.id@22:21)@22:12
+  filter f  @23:4-23:22
+    equal([d::base]default.U@23:14.id@23:16, Integer 1@23:21)@23:14
+
+database d::middle  ~platform::extensions::pure::relational::metamodel::Database  @26:1-29:1
+  include d::base
+
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @31:1-36:1
+  include d::middle
+  schema default  @31:1-36:1
+    view V  @34:4-35:15
+      filter [my::db]@j@34:29 [d::middle]f  @34:12-34:46
+      column a  @35:7-35:14
+        [my::db]default.T@35:11.id@35:13
+
+###ReverseIndex
+d::base:
+  d::middle
+d::middle:
+  my::db

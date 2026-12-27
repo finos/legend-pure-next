@@ -218,8 +218,9 @@ public class FunctionApplicationResolver
      * The candidates the kinds of the arguments fit: those none of whose parameters is of a raw type an
      * argument's known raw type is not of ({@code over(~[id], [~category->ascending()])} is the over taking a
      * ColSpecArray and SortInfos, whatever their T, which the call taking it binds). An argument not typed yet,
-     * or a parameter or argument typed by a type parameter or a function type, fits any. All of them when none
-     * fits, for the errors to be the candidates'.
+     * or a parameter typed by a type parameter, or either by a function type, fits any. An argument typed by a type
+     * parameter can be of any type: it fits no parameter of a class ({@code size} of a {@code T[1]} is not the one of a
+     * Relation). All of them when none fits, for the errors to be the candidates'.
      */
     private static MutableList<FunctionIndexEntry> fittingKinds(MutableList<FunctionIndexEntry> candidates, MutableList<ValueSpecification> args, MetadataAccess model)
     {
@@ -234,10 +235,10 @@ public class FunctionApplicationResolver
         platform.pure.metamodel.type.Type param = paramGT == null ? null : _GenericType.type(paramGT);
         platform.pure.metamodel.type.Type arg = argGT == null ? null : _GenericType.type(argGT);
         return param == null || arg == null
-                || param instanceof TypeParameter || arg instanceof TypeParameter
+                || param instanceof TypeParameter
                 || param instanceof platform.pure.metamodel.type.FunctionType || arg instanceof platform.pure.metamodel.type.FunctionType
                 || org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.isTopType(param)
-                || org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.subtypeOf(arg, param, model);
+                || !(arg instanceof TypeParameter) && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.subtypeOf(arg, param, model);
     }
 
     /**

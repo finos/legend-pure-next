@@ -1,8 +1,8 @@
 {
   "unit": [
     {
-      "kind": "todo",
-      "reason": "The tests of the relational store need a database, and executing on one is not bridged",
+      "kind": "known",
+      "reason": "Next runs queries through execution plans, not through executeInDb",
       "tests": [
         "meta::relational::tests::loadValues::testLoadValuesToDbTableInsertsRows_h2__Boolean_1_",
         "meta::relational::tests::loadValues::testLoadValuesToDbTableRoundTripsADay_h2__Boolean_1_",

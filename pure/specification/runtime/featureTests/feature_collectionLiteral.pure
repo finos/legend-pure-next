@@ -1,0 +1,107 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A list holds values, never lists: a literal holds what each of its values holds, none, one or several.
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testListInList():Boolean[1]
+{
+    let many = [1, 2, 3];
+    assertEquals([0, 1, 2, 3, 4], [0, $many, 4]);
+    assertEquals(5, [0, $many, 4]->size());
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testListAloneInList():Boolean[1]
+{
+    let many = [1, 2, 3];
+    assertEquals([1, 2, 3], [$many]);
+    assertEquals(3, [$many]->size());
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testListAloneInListIsAnother():Boolean[1]
+{
+    let many = [1, 2]->map(x | $x);
+    let more = [$many]->add(3);
+    assertEquals([1, 2, 3], $more);
+    assertEquals([1, 2], $many);
+    let other = [$many];
+    assertEquals([2, 1], $other->reverse());
+    assertEquals([1, 2], $many);
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testLiteralInLiteral():Boolean[1]
+{
+    assertEquals([0, 1, 2, 3], [0, [1, 2], 3]);
+    assertEquals(5, [0, [1, [2, 3]], 4]->size());
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testEmptyInList():Boolean[1]
+{
+    let none = [1, 2]->filter(x | $x > 2);
+    assertEquals([0, 4], [0, $none, 4]);
+    assertEquals([0, 4], [0, [], 4]);
+    assertEquals(0, [$none]->size());
+    assertEquals(0, [$none, $none]->size());
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testOptionalInList():Boolean[1]
+{
+    let present = [1, 2]->filter(x | $x > 1)->head();
+    let absent = [1, 2]->filter(x | $x > 2)->head();
+    assertEquals([0, 2, 4], [0, $present, 4]);
+    assertEquals([0, 4], [0, $absent, 4]);
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testCallInList():Boolean[1]
+{
+    let many = [1, 2, 3];
+    assertEquals([0, 2, 3, 4, 9], [0, $many->map(x | $x + 1), 9]);
+    assertEquals([1, 9], [if($many->isEmpty(), | [], | [1]), 9]);
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testReadAList():Boolean[1]
+{
+    let many = [1, 2, 3];
+    let all = [0, $many, 4];
+    assertEquals(3, $all->at(3));
+    assertEquals(10, $all->fold({x, sum | $x + $sum}, 0));
+    assertEquals(['0', '1', '2', '3', '4'], $all->map(x | $x->toString()));
+    assertEquals([3, 4], $all->filter(x | $x > 2));
+    assertEquals([4, 3, 2, 1, 0], $all->reverse());
+}
+
+function platform::pure::functions::tests::collectionLiteral::surrounded<T|m>(values: T[m], around: T[1]): T[*]
+{
+    [$around, $values, $around];
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testListOfAnyMultiplicityInList():Boolean[1]
+{
+    assertEquals(['-', 'a', 'b', '-'], platform::pure::functions::tests::collectionLiteral::surrounded(['a', 'b'], '-'));
+    assertEquals(['-', 'a', '-'], platform::pure::functions::tests::collectionLiteral::surrounded('a', '-'));
+    assertEquals(['-', '-'], platform::pure::functions::tests::collectionLiteral::surrounded([]->cast(@String), '-'));
+}
+
+Class platform::pure::functions::tests::collectionLiteral::Basket
+{
+    items: String[*];
+}
+
+function <<test.Test>> platform::pure::functions::tests::collectionLiteral::testListInListGivenToAProperty():Boolean[1]
+{
+    let basket = ^platform::pure::functions::tests::collectionLiteral::Basket(items = ['b', 'c']);
+    let more = ^platform::pure::functions::tests::collectionLiteral::Basket(items = ['a', $basket.items, 'd']);
+    assertEquals(['a', 'b', 'c', 'd'], $more.items);
+    assertEquals(4, $more.items->size());
+    assertEquals(['b', 'c'], $basket.items);
+}

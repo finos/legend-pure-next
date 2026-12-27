@@ -1,0 +1,37 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::pct::*;
+import platform::pure::functions::binary::*;
+
+// `b` compressed to raw DEFLATE (RFC 1951): what a zip entry of method 8 holds, with no zlib or gzip header around it.
+// The format is fixed, so that every platform reads what another wrote; the exact bytes are those of the compressor of
+// the host, and may differ from one to the other. What does not compress is held as it is, a little larger than `b`.
+native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::binary::binaryCompress(b:Binary[1]):Binary[1];
+
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCompress::testRepetitionIsSmaller<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(true, $f->eval(|100000->binaryZeros()->binaryCompress()->binarySize() < 1000));
+}
+
+// The empty final block, with neither header nor checksum: raw DEFLATE, not zlib or gzip.
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCompress::testEmptyIsRawDeflate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('0300', $f->eval(|0x->binaryCompress()->binaryToHex()));
+}
+
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCompress::testSameInputSameOutput<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(true, $f->eval(|0x1F8B08081F8B0808->binaryCompress()->binaryEquals([0x1F8B0808, 0x1F8B0808]->binaryConcat()->binaryCompress())));
+}

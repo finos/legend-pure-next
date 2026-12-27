@@ -26,6 +26,7 @@ java_library(
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "@maven//:org_eclipse_collections_eclipse_collections",
         "@maven//:org_eclipse_collections_eclipse_collections_api",
@@ -41,15 +42,11 @@ java_binary(
     ],
     main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
     visibility = ["//visibility:public"],
-    # The modules translated ahead (//platforms/java:modules): found on the class path.
-    runtime_deps = [
-        ":cli",
-        "//platforms/java:modules",
-    ],
+    # Without the modules, whose Java it generates when it runs one (//platforms/java:pure-java-<module> has it ahead).
+    runtime_deps = [":cli"],
 )
 
-# The same without the modules: what runs the suites of the language and its extensions, whose translation the engine
-# and the extensions hold. They do not wait for every module to be translated when what they test changes.
+# The same with the tests of the language: what runs the suites of the language and its extensions.
 java_binary(
     name = "pure-java-language",
     jvm_flags = [

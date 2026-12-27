@@ -53,6 +53,12 @@ public final class BinaryNodeFactories
         registry.register("platform::pure::functions::binary::binaryZeros_Integer_1__Binary_1_",
                 (args, gt, mul, fe) -> new BinaryNodes.Zeros(args[0]));
 
+        registry.register("platform::pure::functions::binary::binaryCompress_Binary_1__Binary_1_",
+                (args, gt, mul, fe) -> new BinaryNodes.Compress(args[0]));
+
+        registry.register("platform::pure::functions::binary::binaryCrc32_Binary_1__Integer_1_",
+                (args, gt, mul, fe) -> new BinaryNodes.Crc32(args[0]));
+
         registry.register("platform::pure::functions::binary::binaryEquals_Binary_1__Binary_1__Boolean_1_",
                 (args, gt, mul, fe) -> new BinaryNodes.Equals(args[0], args[1]));
 

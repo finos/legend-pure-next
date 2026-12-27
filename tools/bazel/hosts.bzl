@@ -73,7 +73,19 @@ def _java_cli_of(owner):
     directory = MODULES[owner]["dir"]
     if directory.startswith("pure/specification") or directory.startswith("pure/extensions"):
         return _JAVA_CLI + "-language"
-    return "//platforms/java:pure-java-legacy" if owner in ["legacy", "legacy_platform"] else _JAVA_CLI
+    if owner in ["legacy", "legacy_platform"]:
+        return "//platforms/java:pure-java-legacy"
+
+    # The tests of the Java language model and of its translator are one package tree, translated together.
+    return "//platforms/java:pure-java-" + ("java" if owner == "java-translation" else owner)
+
+def _javascript_cli_of(owner):
+    """The JavaScript CLI holding what the suites of 'owner' run: 'pure-js', with the module when it is not one of the
+    platform's own."""
+    directory = MODULES[owner]["dir"]
+    if directory.startswith("pure/specification") or directory.startswith("pure/extensions") or owner in ["javascript", "translation-shared", "javascript-translation"]:
+        return "//platforms/javascript:pure-js"
+    return "//platforms/javascript:pure-js-" + owner
 
 def _closure(names):
     """The modules 'names' need, dependencies first, each once (Starlark has no recursion: a fixed point)."""
@@ -153,7 +165,11 @@ _OWNER_RUNNERS = {
     ("diagram", "grammar"): ("platform::extensions::pure::diagram::tests::runGrammarTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("diagram", "compiler"): ("platform::extensions::pure::diagram::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("diagram", "pdbGolden"): ("platform::extensions::pure::diagram::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
+    ("relational", "grammar"): ("platform::extensions::pure::relational::tests::runGrammarTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("relational", "compiler"): ("platform::extensions::pure::relational::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("relational", "pdbGolden"): ("platform::extensions::pure::relational::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
     ("tds", "compiler"): ("platform::extensions::pure::tds::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("relational", "printerCompiled"): ("platform::extensions::pure::relational::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("tds", "printerCompiled"): ("platform::extensions::pure::tds::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("tds", "pdbGolden"): ("platform::extensions::pure::tds::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
 }
@@ -258,6 +274,7 @@ HOSTS = {
     # The JavaScript platform: Pure translated to JavaScript, run by Node.
     "javascript": {
         "tool": "//platforms/javascript:pure-js",
+        "tool_of": _javascript_cli_of,
         "default": "cli",
         "variants": {
             "cli": {
@@ -305,7 +322,7 @@ HOSTS = {
                 "command": ["execute", "--no-generate", "--root", "."],
                 "prelude": ["core-tests"],
                 # The PDBs it loads itself: the languages (language_*.json) and its own modules.
-                "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "java", "translation-shared", "java-translation"],
+                "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "relational", "java", "translation-shared", "java-translation"],
                 "data": ["//platforms/java:runtime_data"],
                 "cannot": lambda owner: _truffle_first(owner) or _needs_javascript(owner),
             },
@@ -513,6 +530,26 @@ _READ_BACKS = {
                 "propertyAndAssociation",
                 "complexGeometry",
                 "complexTypeProperties",
+            ]
+        },
+    ),
+    "relational": (
+        "platform::extensions::pure::relational::tests::readBack_String_1__String_1__String_1_",
+        {
+            name: "my::db"
+            for name in [
+                "table/columnTypes",
+                "schema/schemas",
+                "milestoning/forms",
+                "operation/operations",
+                "database/annotations",
+                "database/mutualIncludes",
+                "view/views",
+                "join/joins",
+                "operation/numbers",
+                "schema/viewOfASchema",
+                "table/quotedNames",
+                "view/onTabularFunction",
             ]
         },
     ),

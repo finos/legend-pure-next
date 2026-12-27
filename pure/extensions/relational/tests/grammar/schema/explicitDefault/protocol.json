@@ -1,0 +1,114 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 23,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          },
+          "schemas": [
+            {
+              "_type": "Schema",
+              "name": "default",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 4,
+                "endLine": 22,
+                "startColumn": 4,
+                "startLine": 19
+              },
+              "tables": [
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "id",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 25,
+                        "endLine": 21,
+                        "startColumn": 16,
+                        "startLine": 21
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 25,
+                          "endLine": 21,
+                          "startColumn": 19,
+                          "startLine": 21
+                        }
+                      }
+                    }
+                  ],
+                  "name": "U",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 26,
+                    "endLine": 21,
+                    "startColumn": 7,
+                    "startLine": 21
+                  }
+                },
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "id",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 22,
+                        "endLine": 18,
+                        "startColumn": 13,
+                        "startLine": 18
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 18,
+                          "startColumn": 16,
+                          "startLine": 18
+                        }
+                      }
+                    }
+                  ],
+                  "name": "T",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 23,
+                    "endLine": 18,
+                    "startColumn": 4,
+                    "startLine": 18
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

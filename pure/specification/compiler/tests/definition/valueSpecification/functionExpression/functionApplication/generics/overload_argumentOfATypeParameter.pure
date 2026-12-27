@@ -1,0 +1,107 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import pack::*;
+
+Class pack::Table<T>
+{
+}
+
+native function pack::count(any: Any[*]): Integer[1];
+
+native function pack::count<T>(table: Table<T>[1]): Integer[1];
+
+native function pack::all<T>(class: Class<T>[1]): T[*];
+
+native function pack::apply<T,V|m,n>(func: Function<{T[n]->V[m]}>[1], param: T[n]): V[m];
+
+function pack::one<T>(x: T[1]): Integer[1]
+{
+  $x->count()
+}
+
+function pack::optional<T>(x: T[0..1]): Integer[1]
+{
+  $x->count()
+}
+
+function pack::many<T|m>(x: T[*], y: T[m]): Integer[1]
+{
+  $x->count();
+  $y->count();
+}
+
+function pack::table<T>(x: Table<T>[1]): Integer[1]
+{
+  $x->count()
+}
+
+function pack::reference(): Integer[1]
+{
+  all_Class_1__T_MANY_->apply(Table)->count()
+}
+
+###CompiledGraph
+class pack::Table extends Any  ~Class<pack::Table<T~pack::Table>>  @18:1-20:1
+
+native function pack::count_Any_MANY__Integer_1_(any:@Any@[*]):@Integer@[1]  ~NativeFunction<{@Any@[*]->@Integer@[1]}>
+
+native function pack::count_Table_1__Integer_1_(table:pack::Table<T~pack::count_Table_1__Integer_1_>[1]):@Integer@[1]  ~NativeFunction<{pack::Table<T~pack::count_Table_1__Integer_1_>[1]->@Integer@[1]}>
+
+native function pack::all_Class_1__T_MANY_(class:Class<T~pack::all_Class_1__T_MANY_>[1]):T~pack::all_Class_1__T_MANY_[*]  ~NativeFunction<{Class<T~pack::all_Class_1__T_MANY_>[1]->T~pack::all_Class_1__T_MANY_[*]}>
+
+native function pack::apply_Function_1__T_n__V_m_(func:Function<{T~pack::apply_Function_1__T_n__V_m_[n~pack::apply_Function_1__T_n__V_m_]->V~pack::apply_Function_1__T_n__V_m_[m~pack::apply_Function_1__T_n__V_m_]}>[1], param:T~pack::apply_Function_1__T_n__V_m_[n~pack::apply_Function_1__T_n__V_m_]):V~pack::apply_Function_1__T_n__V_m_[m~pack::apply_Function_1__T_n__V_m_]  ~NativeFunction<{Function<{T~pack::apply_Function_1__T_n__V_m_[n~pack::apply_Function_1__T_n__V_m_]->V~pack::apply_Function_1__T_n__V_m_[m~pack::apply_Function_1__T_n__V_m_]}>[1], T~pack::apply_Function_1__T_n__V_m_[n~pack::apply_Function_1__T_n__V_m_]->V~pack::apply_Function_1__T_n__V_m_[m~pack::apply_Function_1__T_n__V_m_]}>
+
+function pack::one_T_1__Integer_1_(x:T~pack::one_T_1__Integer_1_[1]):@Integer@[1]  ~UserDefinedFunction<{T~pack::one_T_1__Integer_1_[1]->@Integer@[1]}>
+  ArrowInvocation pack::count_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @32:5-32:13
+    Variable x :#T~pack::one_T_1__Integer_1_##[1]#  ~@VariableExpression@  @32:3-32:4
+
+function pack::optional_T_$0_1$__Integer_1_(x:T~pack::optional_T_$0_1$__Integer_1_[0..1]):@Integer@[1]  ~UserDefinedFunction<{T~pack::optional_T_$0_1$__Integer_1_[0..1]->@Integer@[1]}>
+  ArrowInvocation pack::count_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @37:5-37:13
+    Variable x :#T~pack::optional_T_$0_1$__Integer_1_##[0..1]#  ~@VariableExpression@  @37:3-37:4
+
+function pack::many_T_MANY__T_m__Integer_1_(x:T~pack::many_T_MANY__T_m__Integer_1_[*], y:T~pack::many_T_MANY__T_m__Integer_1_[m~pack::many_T_MANY__T_m__Integer_1_]):@Integer@[1]  ~UserDefinedFunction<{T~pack::many_T_MANY__T_m__Integer_1_[*], T~pack::many_T_MANY__T_m__Integer_1_[m~pack::many_T_MANY__T_m__Integer_1_]->@Integer@[1]}>
+  ArrowInvocation pack::count_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @42:5-42:13
+    Variable x :#T~pack::many_T_MANY__T_m__Integer_1_##[*]#  ~@VariableExpression@  @42:3-42:4  updatableInPlaceIf x
+  ArrowInvocation pack::count_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @43:5-43:13
+    Variable y :#T~pack::many_T_MANY__T_m__Integer_1_##[m~pack::many_T_MANY__T_m__Integer_1_]#  ~@VariableExpression@  @43:3-43:4
+
+function pack::table_Table_1__Integer_1_(x:pack::Table<T~pack::table_Table_1__Integer_1_>[1]):@Integer@[1]  ~UserDefinedFunction<{pack::Table<T~pack::table_Table_1__Integer_1_>[1]->@Integer@[1]}>
+  ArrowInvocation pack::count_Table_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @48:5-48:13
+    typeParam T -> T~pack::table_Table_1__Integer_1_
+    Variable x :#pack::Table<T~pack::table_Table_1__Integer_1_>##[1]#  ~@VariableExpression@  @48:3-48:4  updatableInPlaceIf x
+
+function pack::reference__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  ArrowInvocation pack::count_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @53:37-53:45
+    ArrowInvocation pack::apply_Function_1__T_n__V_m_ :#V~pack::apply_Function_1__T_n__V_m_##[m~pack::apply_Function_1__T_n__V_m_]#  ~@ArrowInvocation@  @53:23-53:36
+      AtomicValue  pack::all_Class_1__T_MANY_ :#NativeFunction<{Class<T~pack::all_Class_1__T_MANY_>[1]->T~pack::all_Class_1__T_MANY_[*]}>#[1]  ~@AtomicValue@  @53:3-53:22
+      AtomicValue  pack::Table :#Class<#pack::Table<?>#>#[1]  ~@AtomicValue@  @53:31-53:35
+
+###ReverseIndex
+pack::Table:
+  pack::count_Table_1__Integer_1_
+  pack::reference__Integer_1_
+  pack::table_Table_1__Integer_1_
+pack::all_Class_1__T_MANY_:
+  pack::reference__Integer_1_
+pack::apply_Function_1__T_n__V_m_:
+  pack::reference__Integer_1_
+pack::count_Any_MANY__Integer_1_:
+  pack::many_T_MANY__T_m__Integer_1_
+  pack::one_T_1__Integer_1_
+  pack::optional_T_$0_1$__Integer_1_
+  pack::reference__Integer_1_
+pack::count_Table_1__Integer_1_:
+  pack::table_Table_1__Integer_1_

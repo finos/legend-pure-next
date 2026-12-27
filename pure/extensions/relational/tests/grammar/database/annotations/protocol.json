@@ -1,0 +1,469 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 26,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          },
+          "schemas": [
+            {
+              "_type": "Schema",
+              "name": "S",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 4,
+                "endLine": 25,
+                "startColumn": 4,
+                "startLine": 18
+              },
+              "stereotypes": [
+                {
+                  "_type": "Stereotype_Pointer",
+                  "extraPointerValues": [
+                    {
+                      "_type": "PointerValue",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 15,
+                        "endLine": 18,
+                        "startColumn": 15,
+                        "startLine": 18
+                      },
+                      "value": "s"
+                    }
+                  ],
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 13,
+                    "endLine": 18,
+                    "startColumn": 13,
+                    "startLine": 18
+                  },
+                  "value": "P"
+                }
+              ],
+              "tables": [
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "id",
+                      "nullable": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 56,
+                        "endLine": 22,
+                        "startColumn": 10,
+                        "startLine": 22
+                      },
+                      "stereotypes": [
+                        {
+                          "_type": "Stereotype_Pointer",
+                          "extraPointerValues": [
+                            {
+                              "_type": "PointerValue",
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 17,
+                                "endLine": 22,
+                                "startColumn": 17,
+                                "startLine": 22
+                              },
+                              "value": "s"
+                            }
+                          ],
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 15,
+                            "endLine": 22,
+                            "startColumn": 15,
+                            "startLine": 22
+                          },
+                          "value": "P"
+                        }
+                      ],
+                      "taggedValues": [
+                        {
+                          "_type": "TaggedValue",
+                          "tag": {
+                            "_type": "Tag_Pointer",
+                            "extraPointerValues": [
+                              {
+                                "_type": "PointerValue",
+                                "p_sourceInformation": {
+                                  "_type": "SourceInformation",
+                                  "endColumn": 24,
+                                  "endLine": 22,
+                                  "startColumn": 24,
+                                  "startLine": 22
+                                },
+                                "value": "t"
+                              }
+                            ],
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 22,
+                              "endLine": 22,
+                              "startColumn": 22,
+                              "startLine": 22
+                            },
+                            "value": "P"
+                          },
+                          "value": "column"
+                        }
+                      ],
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 44,
+                          "endLine": 22,
+                          "startColumn": 38,
+                          "startLine": 22
+                        }
+                      }
+                    }
+                  ],
+                  "name": "T",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 7,
+                    "endLine": 23,
+                    "startColumn": 7,
+                    "startLine": 20
+                  },
+                  "primaryKey": [
+                    "id"
+                  ],
+                  "stereotypes": [
+                    {
+                      "_type": "Stereotype_Pointer",
+                      "extraPointerValues": [
+                        {
+                          "_type": "PointerValue",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 17,
+                            "endLine": 20,
+                            "startColumn": 17,
+                            "startLine": 20
+                          },
+                          "value": "s"
+                        }
+                      ],
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 15,
+                        "endLine": 20,
+                        "startColumn": 15,
+                        "startLine": 20
+                      },
+                      "value": "P"
+                    }
+                  ],
+                  "taggedValues": [
+                    {
+                      "_type": "TaggedValue",
+                      "tag": {
+                        "_type": "Tag_Pointer",
+                        "extraPointerValues": [
+                          {
+                            "_type": "PointerValue",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 24,
+                              "endLine": 20,
+                              "startColumn": 24,
+                              "startLine": 20
+                            },
+                            "value": "t"
+                          }
+                        ],
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 20,
+                          "startColumn": 22,
+                          "startLine": 20
+                        },
+                        "value": "P"
+                      },
+                      "value": "table"
+                    }
+                  ]
+                }
+              ],
+              "taggedValues": [
+                {
+                  "_type": "TaggedValue",
+                  "tag": {
+                    "_type": "Tag_Pointer",
+                    "extraPointerValues": [
+                      {
+                        "_type": "PointerValue",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 18,
+                          "startColumn": 22,
+                          "startLine": 18
+                        },
+                        "value": "t"
+                      }
+                    ],
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 20,
+                      "endLine": 18,
+                      "startColumn": 20,
+                      "startLine": 18
+                    },
+                    "value": "P"
+                  },
+                  "value": "schema"
+                }
+              ],
+              "views": [
+                {
+                  "_type": "View",
+                  "columns": [
+                    {
+                      "_type": "ViewColumn",
+                      "name": "id",
+                      "operation": {
+                        "_type": "ColumnReference",
+                        "column": "id",
+                        "isTarget": false,
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 48,
+                          "endLine": 24,
+                          "startColumn": 47,
+                          "startLine": 24
+                        },
+                        "relation": {
+                          "_type": "RelationReference",
+                          "database": {
+                            "_type": "Database_Pointer",
+                            "value": "my::db"
+                          },
+                          "name": "T",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 45,
+                            "endLine": 24,
+                            "startColumn": 43,
+                            "startLine": 24
+                          },
+                          "schema": "S"
+                        }
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 48,
+                        "endLine": 24,
+                        "startColumn": 38,
+                        "startLine": 24
+                      },
+                      "primaryKey": false
+                    }
+                  ],
+                  "distinct": false,
+                  "name": "V",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 49,
+                    "endLine": 24,
+                    "startColumn": 7,
+                    "startLine": 24
+                  },
+                  "stereotypes": [
+                    {
+                      "_type": "Stereotype_Pointer",
+                      "extraPointerValues": [
+                        {
+                          "_type": "PointerValue",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 16,
+                            "endLine": 24,
+                            "startColumn": 16,
+                            "startLine": 24
+                          },
+                          "value": "s"
+                        }
+                      ],
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 14,
+                        "endLine": 24,
+                        "startColumn": 14,
+                        "startLine": 24
+                      },
+                      "value": "P"
+                    }
+                  ],
+                  "taggedValues": [
+                    {
+                      "_type": "TaggedValue",
+                      "tag": {
+                        "_type": "Tag_Pointer",
+                        "extraPointerValues": [
+                          {
+                            "_type": "PointerValue",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 23,
+                              "endLine": 24,
+                              "startColumn": 23,
+                              "startLine": 24
+                            },
+                            "value": "t"
+                          }
+                        ],
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 21,
+                          "endLine": 24,
+                          "startColumn": 21,
+                          "startLine": 24
+                        },
+                        "value": "P"
+                      },
+                      "value": "view"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "stereotypes": [
+            {
+              "_type": "Stereotype_Pointer",
+              "extraPointerValues": [
+                {
+                  "_type": "PointerValue",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 18,
+                    "endLine": 16,
+                    "startColumn": 17,
+                    "startLine": 16
+                  },
+                  "value": "s1"
+                }
+              ],
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 15,
+                "endLine": 16,
+                "startColumn": 12,
+                "startLine": 16
+              },
+              "value": "a::P"
+            },
+            {
+              "_type": "Stereotype_Pointer",
+              "extraPointerValues": [
+                {
+                  "_type": "PointerValue",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 24,
+                    "endLine": 16,
+                    "startColumn": 23,
+                    "startLine": 16
+                  },
+                  "value": "s2"
+                }
+              ],
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 21,
+                "endLine": 16,
+                "startColumn": 21,
+                "startLine": 16
+              },
+              "value": "P"
+            }
+          ],
+          "taggedValues": [
+            {
+              "_type": "TaggedValue",
+              "tag": {
+                "_type": "Tag_Pointer",
+                "extraPointerValues": [
+                  {
+                    "_type": "PointerValue",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 36,
+                      "endLine": 16,
+                      "startColumn": 34,
+                      "startLine": 16
+                    },
+                    "value": "doc"
+                  }
+                ],
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 32,
+                  "endLine": 16,
+                  "startColumn": 29,
+                  "startLine": 16
+                },
+                "value": "a::P"
+              },
+              "value": "the \\'db\\'"
+            },
+            {
+              "_type": "TaggedValue",
+              "tag": {
+                "_type": "Tag_Pointer",
+                "extraPointerValues": [
+                  {
+                    "_type": "PointerValue",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 56,
+                      "endLine": 16,
+                      "startColumn": 56,
+                      "startLine": 16
+                    },
+                    "value": "t"
+                  }
+                ],
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 54,
+                  "endLine": 16,
+                  "startColumn": 54,
+                  "startLine": 16
+                },
+                "value": "P"
+              },
+              "value": "x"
+            }
+          ]
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

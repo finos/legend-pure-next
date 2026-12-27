@@ -1,0 +1,65 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table T (a INTEGER, b INTEGER, c INTEGER)
+   Table U (a INTEGER, b INTEGER, c INTEGER)
+   Table W (a INTEGER, b INTEGER)
+   Join TU (T.a = U.a)
+   Join UW (U.b = W.a)
+   Join self (T.a = {target}.b)
+   View Forward (x : @TU > @UW | W.b)
+   View Backward (x : @UW > @TU | T.b)
+   View Through (x : @self > @TU | U.b)
+   View WithoutOperation (x : @TU > @UW)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-30:1
+  schema default  @18:1-30:1
+    table T  @20:4-20:44
+      column a SimpleType INTEGER  @20:13-20:21
+      column b SimpleType INTEGER  @20:24-20:32
+      column c SimpleType INTEGER  @20:35-20:43
+    table U  @21:4-21:44
+      column a SimpleType INTEGER  @21:13-21:21
+      column b SimpleType INTEGER  @21:24-21:32
+      column c SimpleType INTEGER  @21:35-21:43
+    table W  @22:4-22:33
+      column a SimpleType INTEGER  @22:13-22:21
+      column b SimpleType INTEGER  @22:24-22:32
+    view Forward  @26:4-26:37
+      column x  @26:18-26:36
+        [my::db]@TU@26:22 > [my::db]@UW@26:28 | [my::db]default.W@26:34.b@26:36@26:22
+    view Backward  @27:4-27:38
+      column x  @27:19-27:37
+        [my::db]@UW@27:23 > [my::db]@TU@27:29 | [my::db]default.T@27:35.b@27:37@27:23
+    view Through  @28:4-28:39
+      column x  @28:18-28:38
+        [my::db]@self@28:22 > [my::db]@TU@28:30 | [my::db]default.U@28:36.b@28:38@28:22
+    view WithoutOperation  @29:4-29:40
+      column x  @29:27-29:39
+        [my::db]@TU@29:31 > [my::db]@UW@29:37@29:31
+  join TU  @23:4-23:22
+    equal([my::db]default.T@23:13.a@23:15, [my::db]default.U@23:19.a@23:21)@23:13
+  join UW  @24:4-24:22
+    equal([my::db]default.U@24:13.b@24:15, [my::db]default.W@24:19.a@24:21)@24:13
+  join self  @25:4-25:31
+    equal([my::db]default.T@25:15.a@25:17, [my::db]default.T@25:21.b (target)@25:30)@25:15
+
+###ReverseIndex

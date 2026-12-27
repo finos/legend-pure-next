@@ -82,3 +82,20 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::letFn::
 {
    let a = $val;
 }
+
+// A name is only a name: one a host reserves is as good as another.
+function <<PCT.test>> platform::pure::functions::lang::tests::letFn::testLetOfANameAHostReserves<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+   assertEquals('a b c d e f g', $f->eval(|namesAHostReserves('a')));
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::letFn::namesAHostReserves(extends:String[1]):String[1]
+{
+   let final = 'b';
+   let typeof = 'c';
+   let synchronized = 'd';
+   let volatile = 'e';
+   let with = ['f']->map(implements | $implements)->toOne();
+   let int = 'g';
+   [$extends, $final, $typeof, $synchronized, $volatile, $with, $int]->joinStrings(' ');
+}

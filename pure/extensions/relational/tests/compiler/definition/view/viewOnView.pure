@@ -1,0 +1,39 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table T (a INTEGER, b INTEGER, c INTEGER)
+   View V (x : T.a)
+   View W (y : V.x)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-23:1
+  schema default  @18:1-23:1
+    table T  @20:4-20:44
+      column a SimpleType INTEGER  @20:13-20:21
+      column b SimpleType INTEGER  @20:24-20:32
+      column c SimpleType INTEGER  @20:35-20:43
+    view V  @21:4-21:19
+      column x  @21:12-21:18
+        [my::db]default.T@21:16.a@21:18
+    view W  @22:4-22:19
+      column y  @22:12-22:18
+        [my::db]default.V@22:16.x@22:18
+
+###ReverseIndex

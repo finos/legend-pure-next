@@ -1,0 +1,254 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Parse tree -> protocol: databases, schemas, tables, views, milestoning. Operations and joins are in operationRules.pure.
+
+import platform::extensions::pure::relational::parser::*;
+import platform::extensions::pure::relational::protocol::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::parser::mappings::*;
+
+// The database and the schema a name belongs to when none is written: in a view of a schema, that schema.
+Class platform::extensions::pure::relational::parser::Scope
+{
+   database   : String[1];
+   // Where it is written, if it is.
+   databaseAt : platform::pure::protocol::grammar::SourceInformation[0..1];
+   schema     : String[1];
+}
+
+function platform::extensions::pure::relational::parser::buildDatabases(ctx: AntlrContext[1], lineOffset: Integer[1]): Database[*]
+{
+   $ctx->getChildren('database')->map(d | buildDatabase($d, $lineOffset));
+}
+
+function platform::extensions::pure::relational::parser::buildDatabase(ctx: AntlrContext[1], lineOffset: Integer[1]): Database[1]
+{
+   let path = $ctx->getChild('qualifiedName')->toOne()->getText();
+   let scope = ^Scope(database = $path, schema = 'default');
+   ^Database(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = simpleNameOf($path),
+      package             = packagePtrOf($path),
+      stereotypes         = collectStereotypes($ctx, $lineOffset),
+      taggedValues        = collectTaggedValues($ctx, $lineOffset),
+      includes            = $ctx->getChildren('include')->map(i | databaseNamed($i->getChild('qualifiedName')->toOne(), $lineOffset)),
+      schemas             = buildSchemas($ctx, $scope, $lineOffset),
+      joins               = $ctx->getChildren('join')->map(j | buildJoin($j, $scope, $lineOffset)),
+      filters             = $ctx->getChildren('filter')->map(f | buildFilter($f, $scope, $lineOffset))
+                               ->concatenate($ctx->getChildren('multiGrainFilter')->map(f | buildMultiGrainFilter($f, $scope, $lineOffset))));
+}
+
+// ---- Names ----
+
+// What a name is: 'a name' is what the string holds, "a name" keeps its quotes.
+function platform::extensions::pure::relational::parser::nameOf(identifier: AntlrContext[1]): String[1]
+{
+   if($identifier->hasToken('STRING'), | stringOf($identifier->getText()), | $identifier->getText());
+}
+
+function platform::extensions::pure::relational::parser::stringOf(literal: String[1]): String[1]
+{
+   platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString(stripQuotes($literal));
+}
+
+function platform::extensions::pure::relational::parser::databaseNamed(qualifiedName: AntlrContext[1], lineOffset: Integer[1]): Database_Pointer[1]
+{
+   ^Database_Pointer(p_sourceInformation = buildSourceInfo($qualifiedName, $lineOffset), value = $qualifiedName->getText());
+}
+
+// `[db]`, when `ctx` has one.
+function platform::extensions::pure::relational::parser::writtenDatabase(ctx: AntlrContext[1], lineOffset: Integer[1]): Database_Pointer[0..1]
+{
+   $ctx->getChild('databasePointer')->map(d | databaseNamed($d->getChild('qualifiedName')->toOne(), $lineOffset));
+}
+
+function platform::extensions::pure::relational::parser::enclosingDatabase(scope: Scope[1]): Database_Pointer[1]
+{
+   ^Database_Pointer(p_sourceInformation = $scope.databaseAt, value = $scope.database);
+}
+
+// The scope of what comes after `database` is named.
+function platform::extensions::pure::relational::parser::inDatabase(scope: Scope[1], database: Database_Pointer[1]): Scope[1]
+{
+   ^$scope(database = $database.value, databaseAt = $database.p_sourceInformation);
+}
+
+// ---- Schemas ----
+
+// Those written, and 'default', which holds what is outside of them.
+function platform::extensions::pure::relational::parser::buildSchemas(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Schema[*]
+{
+   let written = $ctx->getChildren('schema')->map(s | buildSchema($s, nameOf($s->getChild('anyIdentifier')->toOne()), $scope, $lineOffset));
+   let outside = buildSchema($ctx, 'default', $scope, $lineOffset);
+   if([
+      pair(| $outside.tables->isEmpty() && $outside.views->isEmpty() && $outside.tabularFunctions->isEmpty(),
+           | $written),
+      pair(| $written.name->contains('default'),
+           | $written->map(s | if($s.name == 'default', | withRelationsOf($s, $outside), | $s)))
+   ],
+      | $written->concatenate(^$outside(stereotypes = [], taggedValues = [])));
+}
+
+// The schema `name` made of the relations directly under `ctx`.
+function platform::extensions::pure::relational::parser::buildSchema(ctx: AntlrContext[1], name: String[1], scope: Scope[1], lineOffset: Integer[1]): Schema[1]
+{
+   ^Schema(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = $name,
+      stereotypes         = collectStereotypes($ctx, $lineOffset),
+      taggedValues        = collectTaggedValues($ctx, $lineOffset),
+      tables              = $ctx->getChildren('table')->map(t | buildTable($t, $lineOffset)),
+      views               = $ctx->getChildren('view')->map(v | buildView($v, ^$scope(schema = $name), $lineOffset)),
+      tabularFunctions    = $ctx->getChildren('tabularFunction')->map(f | buildTabularFunction($f, $lineOffset)));
+}
+
+function platform::extensions::pure::relational::parser::withRelationsOf(schema: Schema[1], other: Schema[1]): Schema[1]
+{
+   ^$schema(
+      tables           = $schema.tables->concatenate($other.tables),
+      views            = $schema.views->concatenate($other.views),
+      tabularFunctions = $schema.tabularFunctions->concatenate($other.tabularFunctions));
+}
+
+// ---- Tables ----
+
+function platform::extensions::pure::relational::parser::buildTable(ctx: AntlrContext[1], lineOffset: Integer[1]): Table[1]
+{
+   let columns = $ctx->getChildren('columnDefinition');
+   ^Table(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = $ctx->getChild('relationalIdentifier')->toOne()->getText(),
+      stereotypes         = collectStereotypes($ctx, $lineOffset),
+      taggedValues        = collectTaggedValues($ctx, $lineOffset),
+      columns             = $columns->map(c | buildColumn($c, $lineOffset)),
+      primaryKey          = $columns->filter(c | $c->hasToken('PRIMARY_KEY'))->map(c | $c->getChild('relationalIdentifier')->toOne()->getText()),
+      milestoning         = $ctx->getChildren('milestoneSpec')->map(s | $s->getChildren('milestoning'))->map(m | buildMilestoning($m, $lineOffset)));
+}
+
+function platform::extensions::pure::relational::parser::buildTabularFunction(ctx: AntlrContext[1], lineOffset: Integer[1]): TabularFunction[1]
+{
+   ^TabularFunction(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = $ctx->getChild('relationalIdentifier')->toOne()->getText(),
+      columns             = $ctx->getChildren('columnDefinition')->map(c | buildColumn($c, $lineOffset)));
+}
+
+function platform::extensions::pure::relational::parser::buildColumn(ctx: AntlrContext[1], lineOffset: Integer[1]): TableColumn[1]
+{
+   ^TableColumn(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = $ctx->getChild('relationalIdentifier')->toOne()->getText(),
+      stereotypes         = collectStereotypes($ctx, $lineOffset),
+      taggedValues        = collectTaggedValues($ctx, $lineOffset),
+      type                = columnTypeOf($ctx->getChild('columnType')->toOne(), $lineOffset),
+      nullable            = !$ctx->hasToken('PRIMARY_KEY') && !$ctx->hasToken('NOT_NULL'));
+}
+
+function platform::extensions::pure::relational::parser::columnTypeOf(ctx: AntlrContext[1], lineOffset: Integer[1]): ColumnType[1]
+{
+   let written = nameOf($ctx->getChild('identifier')->toOne());
+   let name = if($written->toUpper() == 'INT', | 'INTEGER', | $written->toUpper());
+   let kinds = platform::extensions::pure::relational::metamodel::ColumnTypeKind->enumValues()->cast(@platform::extensions::pure::relational::metamodel::ColumnTypeKind)->filter(k | $k->toString() == $name);
+   assert($kinds->isNotEmpty(), | parseErrorAt($ctx, $lineOffset, 'Unsupported column type \'' + $written + '\''));
+   let kind = $kinds->toOne();
+   let parameters = $ctx->getTokenTexts('INTEGER')->map(i | integerOf($i, $ctx, $lineOffset));
+   let at = buildSourceInfo($ctx, $lineOffset);
+   if([
+      pair(| [platform::extensions::pure::relational::metamodel::ColumnTypeKind.CHAR, platform::extensions::pure::relational::metamodel::ColumnTypeKind.VARCHAR, platform::extensions::pure::relational::metamodel::ColumnTypeKind.BINARY, platform::extensions::pure::relational::metamodel::ColumnTypeKind.VARBINARY]->contains($kind),
+           | assert($parameters->size() == 1, | parseErrorAt($ctx, $lineOffset, 'Column type ' + $name + ' requires 1 parameter (size)'));
+             ^SizedType(p_sourceInformation = $at, kind = $kind, size = $parameters->at(0));),
+      pair(| [platform::extensions::pure::relational::metamodel::ColumnTypeKind.NUMERIC, platform::extensions::pure::relational::metamodel::ColumnTypeKind.DECIMAL]->contains($kind),
+           | assert($parameters->size() == 2, | parseErrorAt($ctx, $lineOffset, 'Column type ' + $name + ' requires 2 parameters (precision, scale)'));
+             ^DecimalType(p_sourceInformation = $at, kind = $kind, precision = $parameters->at(0), scale = $parameters->at(1));)
+   ],
+      | assert($parameters->isEmpty(), | parseErrorAt($ctx, $lineOffset, 'Column type ' + $name + ' takes no parameter'));
+        ^SimpleType(p_sourceInformation = $at, kind = $kind););
+}
+
+// ---- Milestoning ----
+
+function platform::extensions::pure::relational::parser::buildMilestoning(ctx: AntlrContext[1], lineOffset: Integer[1]): Milestoning[1]
+{
+   let at = buildSourceInfo($ctx, $lineOffset);
+   let business = $ctx->getChild('businessMilestoningFromThru');
+   let processing = $ctx->getChild('processingMilestoningInOut');
+   let businessSnapshot = $ctx->getChild('businessSnapshotDate');
+   let processingSnapshot = $ctx->getChild('processingSnapshotDate');
+   if([
+      pair(| $business->isNotEmpty(),
+           | let columns = milestoningColumns($business->toOne());
+             ^BusinessMilestoning(p_sourceInformation = $at, from = $columns->at(0), thru = $columns->at(1), thruIsInclusive = isInclusive($business->toOne()), infinityDate = infinityDate($business->toOne()));),
+      pair(| $processing->isNotEmpty(),
+           | let columns = milestoningColumns($processing->toOne());
+             ^ProcessingMilestoning(p_sourceInformation = $at, in = $columns->at(0), out = $columns->at(1), outIsInclusive = isInclusive($processing->toOne()), infinityDate = infinityDate($processing->toOne()));),
+      pair(| $businessSnapshot->isNotEmpty(),
+           | ^BusinessSnapshotMilestoning(p_sourceInformation = $at, snapshotDate = milestoningColumns($businessSnapshot->toOne())->at(0)))
+   ],
+      | ^ProcessingSnapshotMilestoning(p_sourceInformation = $at, snapshotDate = milestoningColumns($processingSnapshot->toOne())->at(0)));
+}
+
+function platform::extensions::pure::relational::parser::milestoningColumns(form: AntlrContext[1]): String[*]
+{
+   $form->getChildren('anyIdentifier')->map(c | nameOf($c));
+}
+
+function platform::extensions::pure::relational::parser::isInclusive(form: AntlrContext[1]): Boolean[1]
+{
+   $form->getTokenText('BOOLEAN') == 'true';
+}
+
+function platform::extensions::pure::relational::parser::infinityDate(form: AntlrContext[1]): String[0..1]
+{
+   $form->getTokenText('DATE')->map(d | $d->substring(1, $d->length()));
+}
+
+// ---- Views ----
+
+function platform::extensions::pure::relational::parser::buildView(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): View[1]
+{
+   ^View(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = $ctx->getChild('relationalIdentifier')->toOne()->getText(),
+      stereotypes         = collectStereotypes($ctx, $lineOffset),
+      taggedValues        = collectTaggedValues($ctx, $lineOffset),
+      filter              = $ctx->getChild('viewFilter')->map(f | buildViewFilter($f, $scope, $lineOffset)),
+      groupBy             = $ctx->getChildren('viewGroupBy')->map(g | $g->getChildren('operation'))->map(o | buildOperation($o, $scope, $lineOffset)),
+      distinct            = $ctx->hasToken('DISTINCT_CMD'),
+      columns             = $ctx->getChildren('viewColumn')->map(c | buildViewColumn($c, $scope, $lineOffset)));
+}
+
+function platform::extensions::pure::relational::parser::buildViewColumn(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): ViewColumn[1]
+{
+   ^ViewColumn(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = nameOf($ctx->getChild('anyIdentifier')->toOne()),
+      targetSet           = $ctx->getChild('targetSet')->map(t | nameOf($t->getChild('identifier')->toOne())),
+      operation           = buildOperation($ctx->getChild('operation')->toOne(), $scope, $lineOffset),
+      primaryKey          = $ctx->hasToken('PRIMARY_KEY'));
+}
+
+// `~filter [db] @j | [filterDb] f`: the joins are looked up in the first database, the filter in the second.
+function platform::extensions::pure::relational::parser::buildViewFilter(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): ViewFilter[1]
+{
+   let through = $ctx->getChild('viewFilterJoin');
+   let databases = $through->map(t | $t->getChildren('databasePointer'))->map(d | databaseNamed($d->getChild('qualifiedName')->toOne(), $lineOffset));
+   ^ViewFilter(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      database            = if($through->isEmpty(),
+                               | writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)),
+                               | $databases->at(1)),
+      filter              = nameOf($ctx->getChild('identifier')->toOne()),
+      steps               = $through->map(t | buildJoinSteps($t->getChild('joinSequence')->toOne(), $databases->at(0), $lineOffset)));
+}

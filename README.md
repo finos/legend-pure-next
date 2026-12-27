@@ -189,8 +189,8 @@ bazel test //...           # the required tier: every test a pull request runs
 bazel test $(bazel query 'attr(tags, "[\[ ]bootstrap[,\]]", //...)')   # the bootstrap tier (interpreted, slow)
 bazel test $(bazel query 'attr(tags, "[\[ ]selfhost[,\]]", //...)')    # the self-host checks
 bazel run //platforms/javascript:serve       # the browser IDE, on http://localhost:8000
-bazel run //:update_fbs_ids__m3              # write back a field-ID registry (also __island, __diagram, __tds)
-bazel run //:update_pdb_goldens__compiler    # write back PDB goldens (also __island, __diagram, __tds)
+bazel run //:update_fbs_ids__m3              # write back a field-ID registry (also __island, __diagram, __relational, __tds)
+bazel run //:update_pdb_goldens__compiler    # write back PDB goldens (also __island, __diagram, __relational, __tds)
 ```
 
 The two manual tiers are left out of `//...`; CI runs all three on every run. Each suite writes a JSON report

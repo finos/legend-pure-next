@@ -373,6 +373,8 @@ function platform::extensions::language::javascript::translation::mapDateAndOthe
       pair('platform::pure::functions::binary::binarySlice_Binary_1__Integer_1__Integer_1__Binary_1_', binarySliceCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryConcat_Binary_MANY__Binary_1_', binaryConcatCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryZeros_Integer_1__Binary_1_', binaryZerosCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::binary::binaryCompress_Binary_1__Binary_1_', binaryCompressCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::binary::binaryCrc32_Binary_1__Integer_1_', binaryCrc32Coder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryEquals_Binary_1__Binary_1__Boolean_1_', binaryEqualsCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryToHex_Binary_1__String_1_', binaryToHexCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::utf8BytesToString_Binary_1__String_1_', utf8BytesToStringCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -548,7 +550,7 @@ function platform::extensions::language::javascript::translation::safeJsName(nam
                    'this', 'super', 'null', 'true', 'false', 'undefined',
                    'NaN', 'Infinity', 'yield', 'async', 'await', 'export',
                    'import', 'debugger', 'with', 'enum', 'package', 'public',
-                   'private', 'protected', 'interface', 'implements', 'static',
+                   'private', 'protected', 'interface', 'implements', 'extends', 'static',
                    'arguments', 'eval'];
    if ($reserved->contains($name), | '__' + $name, | $name);
 }
@@ -886,7 +888,7 @@ function platform::extensions::language::javascript::translation::translateExpre
       // can walk the AST at runtime, mirroring Java's reflective semantics.
       lam: LambdaFunction<Any>[1] | wrapLambdaWithAst($lam->lambdaArrow($conv), $lam, $conv),
       // Compiled Collection literal -> TS array literal, or the bare value when it is exactly one (`[x]`).
-      col: platform::pure::metamodel::valuespecification::Collection[1] | if ($col->isOneValue(), | $col.values->toOne()->translateExpression($conv), | jsArrayLit($col.values->map(v | $v->translateExpression($conv)))),
+      col: platform::pure::metamodel::valuespecification::Collection[1] | $col->translateCollectionLiteral($conv),
       {fe: FunctionExpression[1] |
          // Parent-reference chains. `~.~.~` (a chain of `~` DotApplications) →
          // `__ctorAt(depth)`; `<~-chain>.prop` → `__ctorAt(depth).prop`. The
@@ -1202,6 +1204,24 @@ function platform::extensions::language::javascript::translation::readsAProperty
 function platform::extensions::language::javascript::translation::isOneValue(c: platform::pure::metamodel::valuespecification::Collection[1]): Boolean[1]
 {
    ($c.values->size() == 1) && $c.values->forAll(v | $v.multiplicity->isExactlyOneMult());
+}
+
+// `[e]` is `e`, the same collection; with several values, or none, an array of its own.
+function platform::extensions::language::javascript::translation::translateCollectionLiteral(col: Collection[1], conv: Convention[1]): Expression[1]
+{
+   if ([pair(| $col->isOneValue(), | $col.values->toOne()->translateExpression($conv)),
+        pair(| $col.values->size() == 1, | $col.values->toOne()->translateExpression($conv)->asAnArray())],
+       | jsArrayLit($col.values->map(v | $v->translateHeldValue($conv))));
+}
+
+// A value written in an array literal. A list holds values, never lists: one that is not exactly one value has what
+// it holds put in (none, one or several): `[a, ...__toMany(many)]`.
+function platform::extensions::language::javascript::translation::translateHeldValue(v: ValueSpecification[1], conv: Convention[1]): Expression[1]
+{
+   let js = $v->translateExpression($conv);
+   if ([pair(| $v.multiplicity->isExactlyOneMult(), | $js),
+        pair(| $v->isAnArrayForSure(), | jsSpread($js))],
+       | jsSpread(jsCall(jsId('__toMany'), [$js])));
 }
 
 function platform::extensions::language::javascript::translation::isAnArrayForSure(vs: ValueSpecification[1]): Boolean[1]
@@ -4408,6 +4428,16 @@ function platform::extensions::language::javascript::translation::binaryConcatCo
 function platform::extensions::language::javascript::translation::binaryZerosCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
    jsCall(jsId('__binaryZeros'), $args->map(a | $a->translateExpression($conv)));
+}
+
+function platform::extensions::language::javascript::translation::binaryCompressCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__binaryCompress'), $args->map(a | $a->translateExpression($conv)));
+}
+
+function platform::extensions::language::javascript::translation::binaryCrc32Coder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__binaryCrc32'), $args->map(a | $a->translateExpression($conv)));
 }
 
 function platform::extensions::language::javascript::translation::binaryEqualsCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]

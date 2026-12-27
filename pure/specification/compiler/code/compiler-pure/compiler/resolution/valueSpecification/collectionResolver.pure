@@ -18,6 +18,19 @@ import platform::pure::metamodel::type::generics::*;
 import platform::pure::compiler::resolution::valueSpecification::valueSpecificationResolver::*;
 import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::*;
+import platform::pure::compiler::helper::multiplicity::*;
+import platform::pure::metamodel::multiplicity::*;
+
+// `[$a, $many]` holds what each of its values holds: as many values as written only when each is exactly one. The
+// parser counted those written, which stands until every value is resolved.
+function platform::pure::compiler::resolution::valueSpecification::collectionResolver::multiplicityOfLiteral(col:Collection[1], values:ValueSpecification[*]):Multiplicity[1]
+{
+    let held = $values->map(v | $v.multiplicity)->filter(m | $m->instanceOf(ConcreteMultiplicity) || $m->instanceOf(MultiplicityParameter));
+    if([pair(| $held->size() != $values->size(), | $col.multiplicity),
+        pair(| $held->forAll(m | ($m->multiplicityLowerBound() == 1) && ($m->multiplicityUpperBound() == 1)), | $col.multiplicity),
+        pair(| $held->size() == 1, | $held->toOne()->asInferredMultiplicity())],
+       | $held->sumOfMultiplicities());
+}
 
 function platform::pure::compiler::resolution::valueSpecification::collectionResolver::resolveCollection(col:Collection[1], scope:VariableExpression[*], context:platform::pure::compiler::CompilerContext[1]):platform::pure::compiler::CompilerResult<ValueSpecification>[1]
 {
@@ -55,7 +68,7 @@ function platform::pure::compiler::resolution::valueSpecification::collectionRes
     let wrappedCommonGT = $commonGT->platform::pure::compiler::helper::genericType::wrapGenericTypeWithPointer($result.context);
 
     ^platform::pure::compiler::CompilerResult<ValueSpecification>(
-        value = ^$col(values = $result.values, genericType = $wrappedCommonGT),
+        value = ^$col(values = $result.values, genericType = $wrappedCommonGT, multiplicity = $col->platform::pure::compiler::resolution::valueSpecification::collectionResolver::multiplicityOfLiteral($result.values)),
         context = $result.context
     );
 }

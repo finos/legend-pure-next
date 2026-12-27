@@ -44,6 +44,10 @@ _FBS_ID_REGISTRIES = {
         "//pure/specification:compiler/code/compiler-pure/test/islands/islandTest-fbs-field-ids.txt",
         "//pure/specification:compiler/generated/islandTest-fbs-field-ids.txt",
     ),
+    "relational": (
+        "//pure/extensions/relational:relational-fbs-field-ids.txt",
+        "//pure/extensions/relational:generated/relational-fbs-field-ids.txt",
+    ),
     "tds": (
         "//pure/extensions/pure/tds:tds-fbs-field-ids.txt",
         "//pure/extensions/pure/tds:generated/tds-fbs-field-ids.txt",
@@ -122,6 +126,14 @@ _PDB_GOLDENS = {
         "pure/extensions/diagram/tests/compiler/definition",
         ".",
         "pure/extensions/diagram/tests/compiler/pdb",
+    ),
+    "relational": (
+        _TRUFFLE_CLI,
+        _TRUFFLE_PRELUDE + ["//pure/extensions/relational:build/relational.pdb", "//pure/extensions/relational:build/relational-tests.pdb"],
+        "platform::extensions::pure::relational::tests::goldenHexOf_String_1__String_1__String_1_",
+        "pure/extensions/relational/tests/compiler/definition",
+        ".",
+        "pure/extensions/relational/tests/compiler/pdb",
     ),
     "tds": (
         _TRUFFLE_CLI,

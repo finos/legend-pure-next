@@ -1,0 +1,121 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table T (a INTEGER, b INTEGER, c INTEGER)
+   Table U (a INTEGER, b INTEGER, c INTEGER)
+   Table W (a INTEGER, b INTEGER)
+   Join J (T.a = U.a)
+   Join K (U.b = W.a)
+   Filter f (T.a = 1)
+   View All
+   (
+      ~filter f
+      ~groupBy (T.a, sum(T.b))
+      ~distinct
+      a : T.a PRIMARY KEY,
+      b[other] : @J | U.b,
+      c : (INNER) @J > (OUTER) [other::db] @K | X.b,
+      d : @J > [other::db] @K > [other::db] @L | concat(X.a, X.b),
+      e : @J,
+      f : concat(@J | U.a, 'x')
+   )
+   View Filtered
+   (
+      ~filter [other::db] f
+      a : T.a
+   )
+   View FilteredThroughJoins
+   (
+      ~filter [my::db] (INNER) @J > @K | [other::db] f
+      a : T.a
+   )
+)
+
+Database other::db
+(
+   include my::db
+   Table X (a INTEGER, b INTEGER)
+   Join K (U.a = X.a)
+   Join L (X.a = {target}.b)
+   Filter f (W.a = 1)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-48:1
+  schema default  @18:1-48:1
+    table T  @20:4-20:44
+      column a SimpleType INTEGER  @20:13-20:21
+      column b SimpleType INTEGER  @20:24-20:32
+      column c SimpleType INTEGER  @20:35-20:43
+    table U  @21:4-21:44
+      column a SimpleType INTEGER  @21:13-21:21
+      column b SimpleType INTEGER  @21:24-21:32
+      column c SimpleType INTEGER  @21:35-21:43
+    table W  @22:4-22:33
+      column a SimpleType INTEGER  @22:13-22:21
+      column b SimpleType INTEGER  @22:24-22:32
+    view All distinct  @26:4-37:4
+      filter [my::db]f  @28:7-28:15
+      groupBy [my::db]default.T@29:17.a@29:19
+      groupBy sum([my::db]default.T@29:26.b@29:28)@29:22
+      column a primary key  @31:7-31:25
+        [my::db]default.T@31:11.a@31:13
+      column b[other]  @32:7-32:25
+        [my::db]@J@32:18 | [my::db]default.U@32:23.b@32:25@32:18
+      column c  @33:7-33:51
+        (INNER)[my::db]@J@33:19 > (OUTER)[other::db]@K@33:44 | [other::db]default.X@33:49.b@33:51@33:11
+      column d  @34:7-34:65
+        [my::db]@J@34:11 > [other::db]@K@34:28 > [other::db]@L@34:45 | concat([other::db]default.X@34:57.a@34:59, [other::db]default.X@34:62.b@34:64)@34:50@34:11
+      column e  @35:7-35:12
+        [my::db]@J@35:11@35:11
+      column f  @36:7-36:31
+        concat([my::db]@J@36:18 | [my::db]default.U@36:23.a@36:25@36:18, String 'x'@36:28)@36:11
+    view Filtered  @38:4-42:4
+      filter [other::db]f  @40:7-40:27
+      column a  @41:7-41:13
+        [my::db]default.T@41:11.a@41:13
+    view FilteredThroughJoins  @43:4-47:4
+      filter (INNER)[my::db]@J@45:32 [my::db]@K@45:37 [other::db]f  @45:7-45:54
+      column a  @46:7-46:13
+        [my::db]default.T@46:11.a@46:13
+  join J  @23:4-23:21
+    equal([my::db]default.T@23:12.a@23:14, [my::db]default.U@23:18.a@23:20)@23:12
+  join K  @24:4-24:21
+    equal([my::db]default.U@24:12.b@24:14, [my::db]default.W@24:18.a@24:20)@24:12
+  filter f  @25:4-25:21
+    equal([my::db]default.T@25:14.a@25:16, Integer 1@25:20)@25:14
+
+database other::db  ~platform::extensions::pure::relational::metamodel::Database  @50:1-57:1
+  include my::db
+  schema default  @50:1-57:1
+    table X  @53:4-53:33
+      column a SimpleType INTEGER  @53:13-53:21
+      column b SimpleType INTEGER  @53:24-53:32
+  join K  @54:4-54:21
+    equal([other::db]default.U@54:12.a@54:14, [other::db]default.X@54:18.a@54:20)@54:12
+  join L  @55:4-55:28
+    equal([other::db]default.X@55:12.a@55:14, [other::db]default.X@55:18.b (target)@55:27)@55:12
+  filter f  @56:4-56:21
+    equal([other::db]default.W@56:14.a@56:16, Integer 1@56:20)@56:14
+
+###ReverseIndex
+my::db:
+  other::db
+other::db:
+  my::db

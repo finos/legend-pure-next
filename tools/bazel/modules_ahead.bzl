@@ -107,5 +107,11 @@ def modules_held(own = [], without = [], only = None):
         if module not in holders
     }
 
+def modules_in(module, ahead, held = {}):
+    """The entries of 'ahead' (modules_ahead) and 'held' (modules_held) a suite of 'module' runs: its own and those of the
+    modules it depends on, each with the one it is translated with."""
+    needed = [m for m in _closure(module) if m in ahead or m in held]
+    return sorted(_unique(needed + [held[m] for m in needed if m in held]))
+
 def _unique(values):
     return {value: True for value in values}.keys()

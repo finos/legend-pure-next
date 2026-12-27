@@ -1,0 +1,79 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table T
+   (
+      id INTEGER PRIMARY KEY,
+      kind Varchar(10) PRIMARY KEY,
+      a CHAR(1) NOT NULL,
+      b BINARY(16),
+      c VARBINARY(32),
+      d NUMERIC(18, 4),
+      e DECIMAL(10, 0),
+      f BIT,
+      g INT,
+      h BIGINT,
+      i SMALLINT,
+      j TINYINT,
+      k TIMESTAMP,
+      l DATE,
+      m FLOAT,
+      n DOUBLE,
+      o REAL,
+      p ARRAY,
+      q OTHER,
+      r SEMISTRUCTURED,
+      s json
+   )
+   Table Empty ()
+)
+
+Database alone ()
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-45:1
+  schema default  @18:1-45:1
+    table T  @20:4-43:4
+      column id SimpleType INTEGER not null  @22:7-22:28
+      column kind SizedType VARCHAR(10) not null  @23:7-23:34
+      column a SizedType CHAR(1) not null  @24:7-24:24
+      column b SizedType BINARY(16)  @25:7-25:18
+      column c SizedType VARBINARY(32)  @26:7-26:21
+      column d DecimalType NUMERIC(18, 4)  @27:7-27:22
+      column e DecimalType DECIMAL(10, 0)  @28:7-28:22
+      column f SimpleType BIT  @29:7-29:11
+      column g SimpleType INTEGER  @30:7-30:11
+      column h SimpleType BIGINT  @31:7-31:14
+      column i SimpleType SMALLINT  @32:7-32:16
+      column j SimpleType TINYINT  @33:7-33:15
+      column k SimpleType TIMESTAMP  @34:7-34:17
+      column l SimpleType DATE  @35:7-35:12
+      column m SimpleType FLOAT  @36:7-36:13
+      column n SimpleType DOUBLE  @37:7-37:14
+      column o SimpleType REAL  @38:7-38:12
+      column p SimpleType ARRAY  @39:7-39:13
+      column q SimpleType OTHER  @40:7-40:13
+      column r SimpleType SEMISTRUCTURED  @41:7-41:22
+      column s SimpleType JSON  @42:7-42:12
+      primaryKey id, kind
+    table Empty  @44:4-44:17
+
+database alone  ~platform::extensions::pure::relational::metamodel::Database  @47:1-47:17
+
+###ReverseIndex
