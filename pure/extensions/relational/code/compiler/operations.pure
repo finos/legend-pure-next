@@ -1,0 +1,85 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Joins, filters and operations: protocol -> metamodel.
+
+import platform::extensions::pure::relational::compiler::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::metamodel::functions::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+
+// `{target}` is the relation the join names beside it. When it names none, `{target}` stays, and pass 3 reports it.
+function platform::extensions::pure::relational::compiler::compileJoin(j: platform::extensions::pure::relational::protocol::Join[1], ctx: CompilerContext[1]): Join[1]
+{
+   let operation = compileOperation($j.operation, $ctx);
+   let named = $operation->columnReferences()->filter(c | !$c.isTarget)->map(c | $c.relation)->head();
+   ^Join(
+      sourceInformation = compileSourceInformation($j.p_sourceInformation, $ctx),
+      name              = $j.name,
+      operation         = if($named->isEmpty(), | $operation, | withTarget($operation, $named->toOne())));
+}
+
+function platform::extensions::pure::relational::compiler::withTarget(operation: Operation[1], target: RelationReference[1]): Operation[1]
+{
+   $operation->match([
+      c: ColumnReference[1] | if($c.isTarget, | ^$c(relation = ^$target(sourceInformation = $c.relation.sourceInformation)), | $c),
+      f: FunctionCall[1]    | ^$f(arguments = $f.arguments->map(a | withTarget($a, $target))),
+      l: LiteralList[1]     | ^$l(values = $l.values->map(v | withTarget($v, $target))),
+      n: JoinNavigation[1]  | ^$n(operation = $n.operation->map(i | withTarget($i, $target))),
+      o: Operation[1]       | $o
+   ]);
+}
+
+function platform::extensions::pure::relational::compiler::compileFilter(f: platform::extensions::pure::relational::protocol::Filter[1], ctx: CompilerContext[1]): Filter[1]
+{
+   let at = compileSourceInformation($f.p_sourceInformation, $ctx);
+   let operation = compileOperation($f.operation, $ctx);
+   $f->match([
+      m: platform::extensions::pure::relational::protocol::MultiGrainFilter[1] | ^MultiGrainFilter(sourceInformation = $at, name = $m.name, operation = $operation),
+      o: platform::extensions::pure::relational::protocol::Filter[1]           | ^Filter(sourceInformation = $at, name = $o.name, operation = $operation)
+   ]);
+}
+
+function platform::extensions::pure::relational::compiler::compileOperation(o: platform::extensions::pure::relational::protocol::Operation[1], ctx: CompilerContext[1]): Operation[1]
+{
+   let at = compileSourceInformation($o.p_sourceInformation, $ctx);
+   $o->match([
+      c: platform::extensions::pure::relational::protocol::ColumnReference[1] | ^ColumnReference(sourceInformation = $at, relation = compileRelationReference($c.relation, $ctx), column = $c.column, isTarget = $c.isTarget),
+      f: platform::extensions::pure::relational::protocol::FunctionCall[1]    | ^FunctionCall(sourceInformation = $at, name = $f.name, arguments = $f.arguments->map(a | compileOperation($a, $ctx))),
+      n: platform::extensions::pure::relational::protocol::JoinNavigation[1]  | ^JoinNavigation(sourceInformation = $at, steps = $n.steps->map(s | compileJoinStep($s, $ctx))->toOneMany(), operation = $n.operation->map(i | compileOperation($i, $ctx))),
+      l: platform::extensions::pure::relational::protocol::LiteralList[1]     | ^LiteralList(sourceInformation = $at, values = $l.values->map(v | compileOperation($v, $ctx))),
+      s: platform::extensions::pure::relational::protocol::StringLiteral[1]   | ^StringLiteral(sourceInformation = $at, value = $s.value),
+      i: platform::extensions::pure::relational::protocol::IntegerLiteral[1]  | ^IntegerLiteral(sourceInformation = $at, value = $i.value),
+      f: platform::extensions::pure::relational::protocol::FloatLiteral[1]    | ^FloatLiteral(sourceInformation = $at, value = $f.value)
+   ]);
+}
+
+function platform::extensions::pure::relational::compiler::compileRelationReference(r: platform::extensions::pure::relational::protocol::RelationReference[1], ctx: CompilerContext[1]): RelationReference[1]
+{
+   ^RelationReference(
+      sourceInformation = compileSourceInformation($r.p_sourceInformation, $ctx),
+      database          = databaseAt($r.database, $ctx),
+      schema            = $r.schema,
+      name              = $r.name);
+}
+
+function platform::extensions::pure::relational::compiler::compileJoinStep(s: platform::extensions::pure::relational::protocol::JoinStep[1], ctx: CompilerContext[1]): JoinStep[1]
+{
+   ^JoinStep(
+      sourceInformation = compileSourceInformation($s.p_sourceInformation, $ctx),
+      database          = databaseAt($s.database, $ctx),
+      join              = $s.join,
+      type              = $s.type);
+}

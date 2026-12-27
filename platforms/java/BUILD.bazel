@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # The Java platform runtime, translated from Pure on the Truffle CLI: the engine (types, the
-# PDB reader, the translator, the functions, the tests), and the diagram and TDS extensions.
+# PDB reader, the translator, the functions, the tests), and the diagram, relational and TDS extensions.
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load(":translation.bzl", "java_translation_srcjar")
@@ -87,6 +87,14 @@ java_translation_srcjar(
         "org/finos/legend/pure/m3/platform/extensions/pure/diagram/",
     ),
     (
+        "relational",
+        "//pure/extensions/relational:build/relational.pdb",
+        "//pure/extensions/relational:build/relational-tests.pdb",
+        "platform::extensions::pure::relational",
+        "org.finos.legend.pure.m3.platform.extensions.pure.relational.RelationalPdbTypes",
+        "org/finos/legend/pure/m3/platform/extensions/pure/relational/",
+    ),
+    (
         "tds",
         "//pure/extensions/pure/tds:build/tds.pdb",
         "//pure/extensions/pure/tds:build/tds-tests.pdb",
@@ -119,6 +127,7 @@ java_translation_srcjar(
     without = [
         ":engine_generated",
         ":diagram_generated",
+        ":relational_generated",
         ":tds_generated",
     ],
 )
@@ -139,6 +148,7 @@ java_translation_srcjar(
     without = [
         ":engine_generated",
         ":diagram_generated",
+        ":relational_generated",
         ":tds_generated",
     ],
 )
@@ -154,6 +164,7 @@ java_library(
     runtime_deps = [":loader_positions"],
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -201,6 +212,7 @@ java_library(
     runtime_deps = [":language_tests_positions"],
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -224,6 +236,7 @@ java_translation_srcjar(
     without = [
         ":engine_generated",
         ":diagram_generated",
+        ":relational_generated",
         ":tds_generated",
     ],
 )
@@ -239,6 +252,7 @@ java_library(
     runtime_deps = [":legacy_positions"],
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -273,6 +287,7 @@ java_library(
     runtime_deps = [":modules_positions"],
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -288,6 +303,8 @@ filegroup(
         "//:shared",
         "//pure/extensions/diagram:build/diagram.pdb",
         "//pure/extensions/diagram:generated/diagram.fbs",
+        "//pure/extensions/relational:build/relational.pdb",
+        "//pure/extensions/relational:generated/relational.fbs",
         "//pure/extensions/pure/tds:build/tds.pdb",
         "//pure/extensions/pure/tds:generated/tds.fbs",
         "//pure/modules/language/java:build/java.pdb",

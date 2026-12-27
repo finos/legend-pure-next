@@ -548,7 +548,7 @@ function platform::extensions::language::javascript::translation::safeJsName(nam
                    'this', 'super', 'null', 'true', 'false', 'undefined',
                    'NaN', 'Infinity', 'yield', 'async', 'await', 'export',
                    'import', 'debugger', 'with', 'enum', 'package', 'public',
-                   'private', 'protected', 'interface', 'implements', 'static',
+                   'private', 'protected', 'interface', 'implements', 'extends', 'static',
                    'arguments', 'eval'];
    if ($reserved->contains($name), | '__' + $name, | $name);
 }

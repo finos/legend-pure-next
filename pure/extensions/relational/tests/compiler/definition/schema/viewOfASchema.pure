@@ -1,0 +1,64 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table U (a INTEGER)
+   Schema S
+   (
+      Table T (a INTEGER)
+      Table X (a INTEGER, b INTEGER)
+      View V
+      (
+         ~groupBy (T.a)
+         own : T.a,
+         afterAJoin : @toX | X.b,
+         inAFunction : concat(T.a, @toX | concat(X.a, X.b)),
+         ofDefault : @toU | default.U.a
+      )
+   )
+   Join toX (S.T.a = S.X.a)
+   Join toU (S.T.a = U.a)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-36:1
+  schema S  @21:4-33:4
+    table T  @23:7-23:25
+      column a SimpleType INTEGER  @23:16-23:24
+    table X  @24:7-24:36
+      column a SimpleType INTEGER  @24:16-24:24
+      column b SimpleType INTEGER  @24:27-24:35
+    view V  @25:7-32:7
+      groupBy [my::db]S.T@27:20.a@27:22
+      column own  @28:10-28:18
+        [my::db]S.T@28:16.a@28:18
+      column afterAJoin  @29:10-29:32
+        [my::db]@toX@29:23 | [my::db]S.X@29:30.b@29:32@29:23
+      column inAFunction  @30:10-30:59
+        concat([my::db]S.T@30:31.a@30:33, [my::db]@toX@30:36 | concat([my::db]S.X@30:50.a@30:52, [my::db]S.X@30:55.b@30:57)@30:43@30:36)@30:24
+      column ofDefault  @31:10-31:39
+        [my::db]@toU@31:22 | [my::db]default.U@31:29.a@31:39@31:22
+  schema default  @18:1-36:1
+    table U  @20:4-20:22
+      column a SimpleType INTEGER  @20:13-20:21
+  join toX  @34:4-34:27
+    equal([my::db]S.T@34:14.a@34:18, [my::db]S.X@34:22.a@34:26)@34:14
+  join toU  @35:4-35:25
+    equal([my::db]S.T@35:14.a@35:18, [my::db]default.U@35:22.a@35:24)@35:14
+
+###ReverseIndex

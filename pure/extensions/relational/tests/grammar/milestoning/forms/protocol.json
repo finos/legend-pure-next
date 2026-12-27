@@ -1,0 +1,370 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 45,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          },
+          "schemas": [
+            {
+              "_type": "Schema",
+              "name": "default",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 1,
+                "endLine": 45,
+                "startColumn": 1,
+                "startLine": 16
+              },
+              "tables": [
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "from_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 17,
+                        "endLine": 25,
+                        "startColumn": 7,
+                        "startLine": 25
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 17,
+                          "endLine": 25,
+                          "startColumn": 14,
+                          "startLine": 25
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "thru_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 30,
+                        "endLine": 25,
+                        "startColumn": 20,
+                        "startLine": 25
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 30,
+                          "endLine": 25,
+                          "startColumn": 27,
+                          "startLine": 25
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "in_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 41,
+                        "endLine": 25,
+                        "startColumn": 33,
+                        "startLine": 25
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 41,
+                          "endLine": 25,
+                          "startColumn": 38,
+                          "startLine": 25
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "out_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 53,
+                        "endLine": 25,
+                        "startColumn": 44,
+                        "startLine": 25
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 53,
+                          "endLine": 25,
+                          "startColumn": 50,
+                          "startLine": 25
+                        }
+                      }
+                    }
+                  ],
+                  "milestoning": [
+                    {
+                      "_type": "BusinessMilestoning",
+                      "from": "from_z",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 55,
+                        "endLine": 22,
+                        "startColumn": 10,
+                        "startLine": 22
+                      },
+                      "thru": "thru_z",
+                      "thruIsInclusive": false
+                    },
+                    {
+                      "_type": "ProcessingMilestoning",
+                      "in": "in_z",
+                      "out": "out_z",
+                      "outIsInclusive": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 65,
+                        "endLine": 23,
+                        "startColumn": 10,
+                        "startLine": 23
+                      }
+                    }
+                  ],
+                  "name": "A",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 26,
+                    "startColumn": 4,
+                    "startLine": 18
+                  }
+                },
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "\"from z\"",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 19,
+                        "endLine": 34,
+                        "startColumn": 7,
+                        "startLine": 34
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 19,
+                          "endLine": 34,
+                          "startColumn": 16,
+                          "startLine": 34
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "thru_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 32,
+                        "endLine": 34,
+                        "startColumn": 22,
+                        "startLine": 34
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 32,
+                          "endLine": 34,
+                          "startColumn": 29,
+                          "startLine": 34
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "in_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 43,
+                        "endLine": 34,
+                        "startColumn": 35,
+                        "startLine": 34
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 43,
+                          "endLine": 34,
+                          "startColumn": 40,
+                          "startLine": 34
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "out_z",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 55,
+                        "endLine": 34,
+                        "startColumn": 46,
+                        "startLine": 34
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 55,
+                          "endLine": 34,
+                          "startColumn": 52,
+                          "startLine": 34
+                        }
+                      }
+                    }
+                  ],
+                  "milestoning": [
+                    {
+                      "_type": "BusinessMilestoning",
+                      "from": "\"from z\"",
+                      "infinityDate": "9999-12-31",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 112,
+                        "endLine": 31,
+                        "startColumn": 10,
+                        "startLine": 31
+                      },
+                      "thru": "thru_z",
+                      "thruIsInclusive": true
+                    },
+                    {
+                      "_type": "ProcessingMilestoning",
+                      "in": "in_z",
+                      "infinityDate": "9999-12-31T00:00:00",
+                      "out": "out_z",
+                      "outIsInclusive": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 129,
+                        "endLine": 32,
+                        "startColumn": 10,
+                        "startLine": 32
+                      }
+                    }
+                  ],
+                  "name": "B",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 35,
+                    "startColumn": 4,
+                    "startLine": 27
+                  }
+                },
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "snap",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 15,
+                        "endLine": 43,
+                        "startColumn": 7,
+                        "startLine": 43
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "DATE",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 15,
+                          "endLine": 43,
+                          "startColumn": 12,
+                          "startLine": 43
+                        }
+                      }
+                    }
+                  ],
+                  "milestoning": [
+                    {
+                      "_type": "BusinessSnapshotMilestoning",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 43,
+                        "endLine": 40,
+                        "startColumn": 10,
+                        "startLine": 40
+                      },
+                      "snapshotDate": "snap"
+                    },
+                    {
+                      "_type": "ProcessingSnapshotMilestoning",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 52,
+                        "endLine": 41,
+                        "startColumn": 10,
+                        "startLine": 41
+                      },
+                      "snapshotDate": "snap"
+                    }
+                  ],
+                  "name": "C",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 44,
+                    "startColumn": 4,
+                    "startLine": 36
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

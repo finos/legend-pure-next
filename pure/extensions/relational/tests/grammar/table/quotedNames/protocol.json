@@ -1,0 +1,278 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "filters": [
+            {
+              "_type": "Filter",
+              "name": "Filter",
+              "operation": {
+                "_type": "FunctionCall",
+                "arguments": [
+                  {
+                    "_type": "ColumnReference",
+                    "column": "\"FISCAL YEAR\"",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 52,
+                      "endLine": 30,
+                      "startColumn": 40,
+                      "startLine": 30
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "\"a table\"",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 38,
+                        "endLine": 30,
+                        "startColumn": 19,
+                        "startLine": 30
+                      },
+                      "schema": "\"a schema\""
+                    }
+                  },
+                  {
+                    "_type": "ColumnReference",
+                    "column": "include",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 83,
+                      "endLine": 30,
+                      "startColumn": 77,
+                      "startLine": 30
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "\"a table\"",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 75,
+                        "endLine": 30,
+                        "startColumn": 56,
+                        "startLine": 30
+                      },
+                      "schema": "\"a schema\""
+                    }
+                  }
+                ],
+                "name": "equal",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 83,
+                  "endLine": 30,
+                  "startColumn": 19,
+                  "startLine": 30
+                }
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 84,
+                "endLine": 30,
+                "startColumn": 4,
+                "startLine": 30
+              }
+            }
+          ],
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 31,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          },
+          "schemas": [
+            {
+              "_type": "Schema",
+              "name": "\"a schema\"",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 4,
+                "endLine": 29,
+                "startColumn": 4,
+                "startLine": 18
+              },
+              "tables": [
+                {
+                  "_type": "Table",
+                  "columns": [
+                    {
+                      "_type": "TableColumn",
+                      "name": "\"FISCAL YEAR\"",
+                      "nullable": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 42,
+                        "endLine": 22,
+                        "startColumn": 10,
+                        "startLine": 22
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 30,
+                          "endLine": 22,
+                          "startColumn": 24,
+                          "startLine": 22
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "include",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 24,
+                        "endLine": 23,
+                        "startColumn": 10,
+                        "startLine": 23
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 24,
+                          "endLine": 23,
+                          "startColumn": 18,
+                          "startLine": 23
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "business",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 25,
+                        "endLine": 24,
+                        "startColumn": 10,
+                        "startLine": 24
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 25,
+                          "endLine": 24,
+                          "startColumn": 19,
+                          "startLine": 24
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "Table",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 22,
+                        "endLine": 25,
+                        "startColumn": 10,
+                        "startLine": 25
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 22,
+                          "endLine": 25,
+                          "startColumn": 16,
+                          "startLine": 25
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "1st",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 20,
+                        "endLine": 26,
+                        "startColumn": 10,
+                        "startLine": 26
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 20,
+                          "endLine": 26,
+                          "startColumn": 14,
+                          "startLine": 26
+                        }
+                      }
+                    },
+                    {
+                      "_type": "TableColumn",
+                      "name": "a$b",
+                      "nullable": true,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 20,
+                        "endLine": 27,
+                        "startColumn": 10,
+                        "startLine": 27
+                      },
+                      "type": {
+                        "_type": "SimpleType",
+                        "kind": "INTEGER",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 20,
+                          "endLine": 27,
+                          "startColumn": 14,
+                          "startLine": 27
+                        }
+                      }
+                    }
+                  ],
+                  "name": "\"a table\"",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 7,
+                    "endLine": 28,
+                    "startColumn": 7,
+                    "startLine": 20
+                  },
+                  "primaryKey": [
+                    "\"FISCAL YEAR\""
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

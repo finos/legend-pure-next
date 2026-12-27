@@ -1,0 +1,807 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 40,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          },
+          "schemas": [
+            {
+              "_type": "Schema",
+              "name": "default",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 1,
+                "endLine": 40,
+                "startColumn": 1,
+                "startLine": 16
+              },
+              "views": [
+                {
+                  "_type": "View",
+                  "columns": [
+                    {
+                      "_type": "ViewColumn",
+                      "name": "a",
+                      "operation": {
+                        "_type": "ColumnReference",
+                        "column": "a",
+                        "isTarget": false,
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 13,
+                          "endLine": 23,
+                          "startColumn": 13,
+                          "startLine": 23
+                        },
+                        "relation": {
+                          "_type": "RelationReference",
+                          "database": {
+                            "_type": "Database_Pointer",
+                            "value": "my::db"
+                          },
+                          "name": "T",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 11,
+                            "endLine": 23,
+                            "startColumn": 11,
+                            "startLine": 23
+                          },
+                          "schema": "default"
+                        }
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 25,
+                        "endLine": 23,
+                        "startColumn": 7,
+                        "startLine": 23
+                      },
+                      "primaryKey": true
+                    },
+                    {
+                      "_type": "ViewColumn",
+                      "name": "b",
+                      "operation": {
+                        "_type": "JoinNavigation",
+                        "operation": {
+                          "_type": "ColumnReference",
+                          "column": "b",
+                          "isTarget": false,
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 25,
+                            "endLine": 24,
+                            "startColumn": 25,
+                            "startLine": 24
+                          },
+                          "relation": {
+                            "_type": "RelationReference",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "value": "my::db"
+                            },
+                            "name": "U",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 23,
+                              "endLine": 24,
+                              "startColumn": 23,
+                              "startLine": 24
+                            },
+                            "schema": "default"
+                          }
+                        },
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 25,
+                          "endLine": 24,
+                          "startColumn": 18,
+                          "startLine": 24
+                        },
+                        "steps": [
+                          {
+                            "_type": "JoinStep",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "value": "my::db"
+                            },
+                            "join": "J",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 19,
+                              "endLine": 24,
+                              "startColumn": 18,
+                              "startLine": 24
+                            }
+                          }
+                        ]
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 25,
+                        "endLine": 24,
+                        "startColumn": 7,
+                        "startLine": 24
+                      },
+                      "primaryKey": false,
+                      "targetSet": "other"
+                    },
+                    {
+                      "_type": "ViewColumn",
+                      "name": "c",
+                      "operation": {
+                        "_type": "JoinNavigation",
+                        "operation": {
+                          "_type": "ColumnReference",
+                          "column": "c",
+                          "isTarget": false,
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 51,
+                            "endLine": 25,
+                            "startColumn": 51,
+                            "startLine": 25
+                          },
+                          "relation": {
+                            "_type": "RelationReference",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "value": "other::db"
+                            },
+                            "name": "U",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 49,
+                              "endLine": 25,
+                              "startColumn": 49,
+                              "startLine": 25
+                            },
+                            "schema": "default"
+                          }
+                        },
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 51,
+                          "endLine": 25,
+                          "startColumn": 11,
+                          "startLine": 25
+                        },
+                        "steps": [
+                          {
+                            "_type": "JoinStep",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "value": "my::db"
+                            },
+                            "join": "J",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 20,
+                              "endLine": 25,
+                              "startColumn": 19,
+                              "startLine": 25
+                            },
+                            "type": "INNER"
+                          },
+                          {
+                            "_type": "JoinStep",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 41,
+                                "endLine": 25,
+                                "startColumn": 33,
+                                "startLine": 25
+                              },
+                              "value": "other::db"
+                            },
+                            "join": "K",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 45,
+                              "endLine": 25,
+                              "startColumn": 44,
+                              "startLine": 25
+                            },
+                            "type": "OUTER"
+                          }
+                        ]
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 51,
+                        "endLine": 25,
+                        "startColumn": 7,
+                        "startLine": 25
+                      },
+                      "primaryKey": false
+                    },
+                    {
+                      "_type": "ViewColumn",
+                      "name": "d",
+                      "operation": {
+                        "_type": "JoinNavigation",
+                        "operation": {
+                          "_type": "FunctionCall",
+                          "arguments": [
+                            {
+                              "_type": "ColumnReference",
+                              "column": "a",
+                              "isTarget": false,
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 42,
+                                "endLine": 26,
+                                "startColumn": 42,
+                                "startLine": 26
+                              },
+                              "relation": {
+                                "_type": "RelationReference",
+                                "database": {
+                                  "_type": "Database_Pointer",
+                                  "value": "other::db"
+                                },
+                                "name": "U",
+                                "p_sourceInformation": {
+                                  "_type": "SourceInformation",
+                                  "endColumn": 40,
+                                  "endLine": 26,
+                                  "startColumn": 40,
+                                  "startLine": 26
+                                },
+                                "schema": "default"
+                              }
+                            },
+                            {
+                              "_type": "ColumnReference",
+                              "column": "b",
+                              "isTarget": false,
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 47,
+                                "endLine": 26,
+                                "startColumn": 47,
+                                "startLine": 26
+                              },
+                              "relation": {
+                                "_type": "RelationReference",
+                                "database": {
+                                  "_type": "Database_Pointer",
+                                  "value": "other::db"
+                                },
+                                "name": "U",
+                                "p_sourceInformation": {
+                                  "_type": "SourceInformation",
+                                  "endColumn": 45,
+                                  "endLine": 26,
+                                  "startColumn": 45,
+                                  "startLine": 26
+                                },
+                                "schema": "default"
+                              }
+                            }
+                          ],
+                          "name": "concat",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 48,
+                            "endLine": 26,
+                            "startColumn": 33,
+                            "startLine": 26
+                          }
+                        },
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 48,
+                          "endLine": 26,
+                          "startColumn": 11,
+                          "startLine": 26
+                        },
+                        "steps": [
+                          {
+                            "_type": "JoinStep",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 20,
+                                "endLine": 26,
+                                "startColumn": 12,
+                                "startLine": 26
+                              },
+                              "value": "other::db"
+                            },
+                            "join": "K",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 24,
+                              "endLine": 26,
+                              "startColumn": 23,
+                              "startLine": 26
+                            }
+                          },
+                          {
+                            "_type": "JoinStep",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 20,
+                                "endLine": 26,
+                                "startColumn": 12,
+                                "startLine": 26
+                              },
+                              "value": "other::db"
+                            },
+                            "join": "L",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 29,
+                              "endLine": 26,
+                              "startColumn": 28,
+                              "startLine": 26
+                            }
+                          }
+                        ]
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 48,
+                        "endLine": 26,
+                        "startColumn": 7,
+                        "startLine": 26
+                      },
+                      "primaryKey": false
+                    },
+                    {
+                      "_type": "ViewColumn",
+                      "name": "e",
+                      "operation": {
+                        "_type": "JoinNavigation",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 12,
+                          "endLine": 27,
+                          "startColumn": 11,
+                          "startLine": 27
+                        },
+                        "steps": [
+                          {
+                            "_type": "JoinStep",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "value": "my::db"
+                            },
+                            "join": "J",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 12,
+                              "endLine": 27,
+                              "startColumn": 11,
+                              "startLine": 27
+                            }
+                          }
+                        ]
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 12,
+                        "endLine": 27,
+                        "startColumn": 7,
+                        "startLine": 27
+                      },
+                      "primaryKey": false
+                    },
+                    {
+                      "_type": "ViewColumn",
+                      "name": "f",
+                      "operation": {
+                        "_type": "FunctionCall",
+                        "arguments": [
+                          {
+                            "_type": "JoinNavigation",
+                            "operation": {
+                              "_type": "ColumnReference",
+                              "column": "a",
+                              "isTarget": false,
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 25,
+                                "endLine": 28,
+                                "startColumn": 25,
+                                "startLine": 28
+                              },
+                              "relation": {
+                                "_type": "RelationReference",
+                                "database": {
+                                  "_type": "Database_Pointer",
+                                  "value": "my::db"
+                                },
+                                "name": "U",
+                                "p_sourceInformation": {
+                                  "_type": "SourceInformation",
+                                  "endColumn": 23,
+                                  "endLine": 28,
+                                  "startColumn": 23,
+                                  "startLine": 28
+                                },
+                                "schema": "default"
+                              }
+                            },
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 25,
+                              "endLine": 28,
+                              "startColumn": 18,
+                              "startLine": 28
+                            },
+                            "steps": [
+                              {
+                                "_type": "JoinStep",
+                                "database": {
+                                  "_type": "Database_Pointer",
+                                  "value": "my::db"
+                                },
+                                "join": "J",
+                                "p_sourceInformation": {
+                                  "_type": "SourceInformation",
+                                  "endColumn": 19,
+                                  "endLine": 28,
+                                  "startColumn": 18,
+                                  "startLine": 28
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "_type": "StringLiteral",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 30,
+                              "endLine": 28,
+                              "startColumn": 28,
+                              "startLine": 28
+                            },
+                            "value": "x"
+                          }
+                        ],
+                        "name": "concat",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 31,
+                          "endLine": 28,
+                          "startColumn": 11,
+                          "startLine": 28
+                        }
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 31,
+                        "endLine": 28,
+                        "startColumn": 7,
+                        "startLine": 28
+                      },
+                      "primaryKey": false
+                    }
+                  ],
+                  "distinct": true,
+                  "filter": {
+                    "_type": "ViewFilter",
+                    "database": {
+                      "_type": "Database_Pointer",
+                      "value": "my::db"
+                    },
+                    "filter": "f",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 15,
+                      "endLine": 20,
+                      "startColumn": 7,
+                      "startLine": 20
+                    }
+                  },
+                  "groupBy": [
+                    {
+                      "_type": "ColumnReference",
+                      "column": "a",
+                      "isTarget": false,
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 19,
+                        "endLine": 21,
+                        "startColumn": 19,
+                        "startLine": 21
+                      },
+                      "relation": {
+                        "_type": "RelationReference",
+                        "database": {
+                          "_type": "Database_Pointer",
+                          "value": "my::db"
+                        },
+                        "name": "T",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 17,
+                          "endLine": 21,
+                          "startColumn": 17,
+                          "startLine": 21
+                        },
+                        "schema": "default"
+                      }
+                    },
+                    {
+                      "_type": "FunctionCall",
+                      "arguments": [
+                        {
+                          "_type": "ColumnReference",
+                          "column": "b",
+                          "isTarget": false,
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 28,
+                            "endLine": 21,
+                            "startColumn": 28,
+                            "startLine": 21
+                          },
+                          "relation": {
+                            "_type": "RelationReference",
+                            "database": {
+                              "_type": "Database_Pointer",
+                              "value": "my::db"
+                            },
+                            "name": "T",
+                            "p_sourceInformation": {
+                              "_type": "SourceInformation",
+                              "endColumn": 26,
+                              "endLine": 21,
+                              "startColumn": 26,
+                              "startLine": 21
+                            },
+                            "schema": "default"
+                          }
+                        }
+                      ],
+                      "name": "sum",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 29,
+                        "endLine": 21,
+                        "startColumn": 22,
+                        "startLine": 21
+                      }
+                    }
+                  ],
+                  "name": "V",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 29,
+                    "startColumn": 4,
+                    "startLine": 18
+                  }
+                },
+                {
+                  "_type": "View",
+                  "columns": [
+                    {
+                      "_type": "ViewColumn",
+                      "name": "a",
+                      "operation": {
+                        "_type": "ColumnReference",
+                        "column": "a",
+                        "isTarget": false,
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 13,
+                          "endLine": 33,
+                          "startColumn": 13,
+                          "startLine": 33
+                        },
+                        "relation": {
+                          "_type": "RelationReference",
+                          "database": {
+                            "_type": "Database_Pointer",
+                            "value": "my::db"
+                          },
+                          "name": "T",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 11,
+                            "endLine": 33,
+                            "startColumn": 11,
+                            "startLine": 33
+                          },
+                          "schema": "default"
+                        }
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 13,
+                        "endLine": 33,
+                        "startColumn": 7,
+                        "startLine": 33
+                      },
+                      "primaryKey": false
+                    }
+                  ],
+                  "distinct": false,
+                  "filter": {
+                    "_type": "ViewFilter",
+                    "database": {
+                      "_type": "Database_Pointer",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 24,
+                        "endLine": 32,
+                        "startColumn": 16,
+                        "startLine": 32
+                      },
+                      "value": "other::db"
+                    },
+                    "filter": "f",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 27,
+                      "endLine": 32,
+                      "startColumn": 7,
+                      "startLine": 32
+                    }
+                  },
+                  "name": "W",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 34,
+                    "startColumn": 4,
+                    "startLine": 30
+                  }
+                },
+                {
+                  "_type": "View",
+                  "columns": [
+                    {
+                      "_type": "ViewColumn",
+                      "name": "a",
+                      "operation": {
+                        "_type": "ColumnReference",
+                        "column": "a",
+                        "isTarget": false,
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 13,
+                          "endLine": 38,
+                          "startColumn": 13,
+                          "startLine": 38
+                        },
+                        "relation": {
+                          "_type": "RelationReference",
+                          "database": {
+                            "_type": "Database_Pointer",
+                            "value": "my::db"
+                          },
+                          "name": "T",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 11,
+                            "endLine": 38,
+                            "startColumn": 11,
+                            "startLine": 38
+                          },
+                          "schema": "default"
+                        }
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 13,
+                        "endLine": 38,
+                        "startColumn": 7,
+                        "startLine": 38
+                      },
+                      "primaryKey": false
+                    }
+                  ],
+                  "distinct": false,
+                  "filter": {
+                    "_type": "ViewFilter",
+                    "database": {
+                      "_type": "Database_Pointer",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 51,
+                        "endLine": 37,
+                        "startColumn": 43,
+                        "startLine": 37
+                      },
+                      "value": "other::db"
+                    },
+                    "filter": "f",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 54,
+                      "endLine": 37,
+                      "startColumn": 7,
+                      "startLine": 37
+                    },
+                    "steps": [
+                      {
+                        "_type": "JoinStep",
+                        "database": {
+                          "_type": "Database_Pointer",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 21,
+                            "endLine": 37,
+                            "startColumn": 16,
+                            "startLine": 37
+                          },
+                          "value": "my::db"
+                        },
+                        "join": "J",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 33,
+                          "endLine": 37,
+                          "startColumn": 32,
+                          "startLine": 37
+                        },
+                        "type": "INNER"
+                      },
+                      {
+                        "_type": "JoinStep",
+                        "database": {
+                          "_type": "Database_Pointer",
+                          "p_sourceInformation": {
+                            "_type": "SourceInformation",
+                            "endColumn": 21,
+                            "endLine": 37,
+                            "startColumn": 16,
+                            "startLine": 37
+                          },
+                          "value": "my::db"
+                        },
+                        "join": "K",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 38,
+                          "endLine": 37,
+                          "startColumn": 37,
+                          "startLine": 37
+                        }
+                      }
+                    ]
+                  },
+                  "name": "X",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 4,
+                    "endLine": 39,
+                    "startColumn": 4,
+                    "startLine": 35
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

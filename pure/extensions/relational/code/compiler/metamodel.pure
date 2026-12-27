@@ -1,0 +1,256 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The `###Relational` language: what a database IS. It describes only: queries are run by execution plans, which read this.
+//
+// A value never points back to its owner, and what is inside a database is named, not held: a RelationReference gives the
+// database, as a pointer, and the schema and relation by name. The compiler checks the names; lookup.pure gives what they
+// name. Holding the table itself would write a copy of it in the PDB for each join, view and filter naming it.
+//
+// TableColumn and ColumnType are not Column and DataType, which m3 has: a PDB names a table by the simple name of its class.
+
+import platform::extensions::pure::relational::metamodel::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::extension::*;
+
+Class platform::extensions::pure::relational::metamodel::Database extends PackageableElement
+{
+   <<ProtocolInfo.pointer>> includes : Database[*];
+   schemas : Schema[*];
+   joins   : Join[*];
+   filters : Filter[*];
+}
+
+// Relations outside any schema are in the schema 'default'.
+Class platform::extensions::pure::relational::metamodel::Schema
+{
+   name             : String[1];
+   <<ProtocolInfo.pointer>> stereotypes : Stereotype[*];
+   taggedValues     : TaggedValue[*];
+   tables           : Table[*];
+   views            : View[*];
+   tabularFunctions : TabularFunction[*];
+}
+
+// ---- Relations ----
+
+// A name is as written: one written "between double quotes" keeps them.
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::metamodel::NamedRelation
+{
+   name : String[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::Table extends NamedRelation
+{
+   <<ProtocolInfo.pointer>> stereotypes : Stereotype[*];
+   taggedValues : TaggedValue[*];
+   columns      : TableColumn[*];
+   // The names of the columns of the primary key.
+   primaryKey   : String[*];
+   milestoning  : Milestoning[*];
+}
+
+Class platform::extensions::pure::relational::metamodel::View extends NamedRelation
+{
+   <<ProtocolInfo.pointer>> stereotypes : Stereotype[*];
+   taggedValues : TaggedValue[*];
+   filter       : ViewFilter[0..1];
+   groupBy      : Operation[*];
+   distinct     : Boolean[1];
+   columns      : ViewColumn[*];
+}
+
+Class platform::extensions::pure::relational::metamodel::TabularFunction extends NamedRelation
+{
+   columns : TableColumn[*];
+}
+
+Class platform::extensions::pure::relational::metamodel::TableColumn
+{
+   name         : String[1];
+   <<ProtocolInfo.pointer>> stereotypes : Stereotype[*];
+   taggedValues : TaggedValue[*];
+   type         : ColumnType[1];
+   nullable     : Boolean[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::ViewColumn
+{
+   name       : String[1];
+   // `name[id] : …`: the id of the set the column joins to.
+   targetSet  : String[0..1];
+   operation  : Operation[1];
+   primaryKey : Boolean[1];
+}
+
+// `~filter [db] @join | [db] name`: `database` is the one of the filter.
+Class platform::extensions::pure::relational::metamodel::ViewFilter
+{
+   <<ProtocolInfo.pointer>> database : Database[1];
+   filter : String[1];
+   steps  : JoinStep[*];
+}
+
+// ---- Column types ----
+
+Enum platform::extensions::pure::relational::metamodel::ColumnTypeKind
+{
+   CHAR, VARCHAR, BINARY, VARBINARY, NUMERIC, DECIMAL, BIT, INTEGER, BIGINT, SMALLINT, TINYINT, TIMESTAMP, DATE, FLOAT,
+   DOUBLE, REAL, ARRAY, OTHER, SEMISTRUCTURED, JSON
+}
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::metamodel::ColumnType
+{
+   kind : ColumnTypeKind[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::SimpleType extends ColumnType
+{
+}
+
+// CHAR, VARCHAR, BINARY and VARBINARY.
+Class platform::extensions::pure::relational::metamodel::SizedType extends ColumnType
+{
+   size : Integer[1];
+}
+
+// NUMERIC and DECIMAL.
+Class platform::extensions::pure::relational::metamodel::DecimalType extends ColumnType
+{
+   precision : Integer[1];
+   scale     : Integer[1];
+}
+
+// ---- Milestoning: each property but the flag and the infinity date is the name of a column of the table ----
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::metamodel::Milestoning
+{
+}
+
+Class platform::extensions::pure::relational::metamodel::BusinessMilestoning extends Milestoning
+{
+   from            : String[1];
+   thru            : String[1];
+   thruIsInclusive : Boolean[1];
+   // As written, without the '%'.
+   infinityDate    : String[0..1];
+}
+
+Class platform::extensions::pure::relational::metamodel::ProcessingMilestoning extends Milestoning
+{
+   in             : String[1];
+   out            : String[1];
+   outIsInclusive : Boolean[1];
+   infinityDate   : String[0..1];
+}
+
+Class platform::extensions::pure::relational::metamodel::BusinessSnapshotMilestoning extends Milestoning
+{
+   snapshotDate : String[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::ProcessingSnapshotMilestoning extends Milestoning
+{
+   snapshotDate : String[1];
+}
+
+// ---- Joins and filters ----
+
+Class platform::extensions::pure::relational::metamodel::Join
+{
+   name      : String[1];
+   operation : Operation[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::Filter
+{
+   name      : String[1];
+   operation : Operation[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::MultiGrainFilter extends Filter
+{
+}
+
+Enum platform::extensions::pure::relational::metamodel::JoinType
+{
+   INNER, OUTER
+}
+
+// One `@join` of a chain: `(INNER) [db] @join`.
+Class platform::extensions::pure::relational::metamodel::JoinStep
+{
+   <<ProtocolInfo.pointer>> database : Database[1];
+   join : String[1];
+   type : JoinType[0..1];
+}
+
+// ---- Operations ----
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::metamodel::Operation
+{
+}
+
+Class platform::extensions::pure::relational::metamodel::RelationReference
+{
+   <<ProtocolInfo.pointer>> database : Database[1];
+   schema : String[1];
+   name   : String[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::ColumnReference extends Operation
+{
+   // Of `{target}.column`: the one relation the join names.
+   relation : RelationReference[1];
+   column   : String[1];
+   isTarget : Boolean[1];
+}
+
+// A function of the database, whose name is not checked. An operator is one (`=` is 'equal'), and so are parentheses ('group').
+Class platform::extensions::pure::relational::metamodel::FunctionCall extends Operation
+{
+   name      : String[1];
+   arguments : Operation[*];
+}
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::metamodel::Literal extends Operation
+{
+}
+
+Class platform::extensions::pure::relational::metamodel::StringLiteral extends Literal
+{
+   value : String[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::IntegerLiteral extends Literal
+{
+   value : Integer[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::FloatLiteral extends Literal
+{
+   value : Float[1];
+}
+
+Class platform::extensions::pure::relational::metamodel::LiteralList extends Operation
+{
+   values : Operation[*];
+}
+
+// `@join > @join | operation`: the operation on what the joins lead to.
+Class platform::extensions::pure::relational::metamodel::JoinNavigation extends Operation
+{
+   steps     : JoinStep[1..*];
+   operation : Operation[0..1];
+}

@@ -12,14 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# The relation functions, and their language manifest, which the Truffle extension packages.
+# The tests of the relation functions, which are in the specification: they need the TDS extension to write relations.
 
 load("//tools/bazel:pure.bzl", "pure_module")
-
-exports_files(
-    ["language_relation.json"],
-    visibility = ["//visibility:public"],
-)
 
 pure_module(
     name = "relation",

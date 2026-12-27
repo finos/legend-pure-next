@@ -1,0 +1,67 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database a::first
+(
+   Table A (id INTEGER)
+   Schema S (Table T (id INTEGER))
+)
+
+Database my::db
+(
+   include a::first
+   Schema S
+   (
+      View V (id : S.U.id)
+      Table U (id INTEGER)
+      TabularFunction F (id INTEGER, name VARCHAR(20))
+   )
+   Table B (id INTEGER)
+   Schema Other ()
+   Filter fromAll (A.id = 1 and S.T.id = 2 and S.F.id = 3 and B.id = 4 and [a::first]A.id = 5)
+)
+
+###CompiledGraph
+database a::first  ~platform::extensions::pure::relational::metamodel::Database  @18:1-22:1
+  schema S  @21:4-21:34
+    table T  @21:14-21:33
+      column id SimpleType INTEGER  @21:23-21:32
+  schema default  @18:1-22:1
+    table A  @20:4-20:23
+      column id SimpleType INTEGER  @20:13-20:22
+
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @24:1-36:1
+  include a::first
+  schema S  @27:4-32:4
+    table U  @30:7-30:26
+      column id SimpleType INTEGER  @30:16-30:25
+    view V  @29:7-29:26
+      column id  @29:15-29:25
+        [my::db]S.U@29:20.id@29:24
+    tabularFunction F  @31:7-31:54
+      column id SimpleType INTEGER  @31:26-31:35
+      column name SizedType VARCHAR(20)  @31:38-31:53
+  schema Other  @34:4-34:18
+  schema default  @24:1-36:1
+    table B  @33:4-33:23
+      column id SimpleType INTEGER  @33:13-33:22
+  filter fromAll  @35:4-35:94
+    and(equal([my::db]default.A@35:20.id@35:22, Integer 1@35:27)@35:20, equal([my::db]S.T@35:33.id@35:37, Integer 2@35:42)@35:33, equal([my::db]S.F@35:48.id@35:52, Integer 3@35:57)@35:48, equal([my::db]default.B@35:63.id@35:65, Integer 4@35:70)@35:63, equal([a::first]default.A@35:86.id@35:88, Integer 5@35:93)@35:76)@35:20
+
+###ReverseIndex
+a::first:
+  my::db

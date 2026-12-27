@@ -9,7 +9,7 @@ below is relative to `platforms/truffle/legend-pure-next-platform-truffle/`.
 |---|---|
 | `…-pure:pdb_reader` | the PDB reader, translated from compiler-pure's |
 | `…-pure:truffle-pure` | the Truffle language: the interpreter, PDB loading, the natives |
-| `…-extensions/…-extensions-{diagram,tds,relation}:extension` | the extensions' grammars and natives |
+| `…-extensions/…-extensions-{diagram,relational,tds}:extension` | the extensions' grammars |
 | `…-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle` | the CLI, on the JVM: `compile`, `execute`; Bazel builds every module and extension PDB with it |
 | `…-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle-native` | the same CLI as a native image (GraalVM `native-image`) |
 | `…-interfaces/legend-pure-next-platform-truffle-ide:pure-ide-truffle` | the IDE server on Truffle |

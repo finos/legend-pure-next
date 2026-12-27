@@ -1,0 +1,83 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Schema S (Table T (a INTEGER))
+   Table T (a INTEGER, b INTEGER, c INTEGER)
+   Filter equality (T.a = T.b)
+   Filter comparisons (T.a > 1 and T.a < 2 and T.a >= -3 and T.a <= +4 and T.a != 1.5 and T.a <> -.5)
+   Filter nulls (T.a is null or T.b is not null)
+   Filter mixed (T.a = 1 and T.b = 2 or T.c = 3)
+   Filter grouped ((T.a = 1 or T.b = 2) and T.c = 3)
+   Filter chained (T.a = T.b = T.c)
+   Filter functions (in(S.T.a, ['x', 'it\'s', [1]]) and [other::db]concat(U.a, [third::db]V.b, now()) = '')
+   MultiGrainFilter grain (T.a = 'x')
+)
+
+Database other::db
+(
+   Table U (a INTEGER)
+)
+
+Database third::db
+(
+   Table V (b INTEGER)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-30:1
+  schema S  @20:4-20:33
+    table T  @20:14-20:32
+      column a SimpleType INTEGER  @20:23-20:31
+  schema default  @18:1-30:1
+    table T  @21:4-21:44
+      column a SimpleType INTEGER  @21:13-21:21
+      column b SimpleType INTEGER  @21:24-21:32
+      column c SimpleType INTEGER  @21:35-21:43
+  filter equality  @22:4-22:30
+    equal([my::db]default.T@22:21.a@22:23, [my::db]default.T@22:27.b@22:29)@22:21
+  filter comparisons  @23:4-23:101
+    and(greaterThan([my::db]default.T@23:24.a@23:26, Integer 1@23:30)@23:24, lessThan([my::db]default.T@23:36.a@23:38, Integer 2@23:42)@23:36, greaterThanEqual([my::db]default.T@23:48.a@23:50, Integer -3@23:55)@23:48, lessThanEqual([my::db]default.T@23:62.a@23:64, Integer 4@23:69)@23:62, notEqual([my::db]default.T@23:76.a@23:78, Float 1.5@23:83)@23:76, notEqualAnsi([my::db]default.T@23:91.a@23:93, Float -0.5@23:98)@23:91)@23:24
+  filter nulls  @24:4-24:48
+    or(isNull([my::db]default.T@24:18.a@24:20)@24:18, isNotNull([my::db]default.T@24:33.b@24:35)@24:33)@24:18
+  filter mixed  @25:4-25:48
+    and(equal([my::db]default.T@25:18.a@25:20, Integer 1@25:24)@25:18, group(or(equal([my::db]default.T@25:30.b@25:32, Integer 2@25:36)@25:30, equal([my::db]default.T@25:41.c@25:43, Integer 3@25:47)@25:41)@25:30)@25:30)@25:18
+  filter grouped  @26:4-26:52
+    and(group(or(equal([my::db]default.T@26:21.a@26:23, Integer 1@26:27)@26:21, equal([my::db]default.T@26:32.b@26:34, Integer 2@26:38)@26:32)@26:21)@26:20, equal([my::db]default.T@26:45.c@26:47, Integer 3@26:51)@26:45)@26:20
+  filter chained  @27:4-27:35
+    equal([my::db]default.T@27:20.a@27:22, equal([my::db]default.T@27:26.b@27:28, [my::db]default.T@27:32.c@27:34)@27:26)@27:20
+  filter functions  @28:4-28:107
+    and(in([my::db]S.T@28:25.a@28:29, [String 'x'@28:33, String 'it's'@28:38, [Integer 1@28:48]@28:47]@28:32)@28:22, equal(concat([other::db]default.U@28:75.a@28:77, [third::db]default.V@28:91.b@28:93, now()@28:96)@28:57, String ''@28:105)@28:57)@28:22
+  multiGrainFilter grain  @29:4-29:37
+    equal([my::db]default.T@29:28.a@29:30, String 'x'@29:34)@29:28
+
+database other::db  ~platform::extensions::pure::relational::metamodel::Database  @32:1-35:1
+  schema default  @32:1-35:1
+    table U  @34:4-34:22
+      column a SimpleType INTEGER  @34:13-34:21
+
+database third::db  ~platform::extensions::pure::relational::metamodel::Database  @37:1-40:1
+  schema default  @37:1-40:1
+    table V  @39:4-39:22
+      column b SimpleType INTEGER  @39:13-39:21
+
+###ReverseIndex
+other::db:
+  my::db
+third::db:
+  my::db

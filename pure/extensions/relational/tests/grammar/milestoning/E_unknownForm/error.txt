@@ -1,0 +1,1 @@
+Parse error in testFile at line 21:28 - mismatched input 'FROM'

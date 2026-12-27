@@ -1,0 +1,356 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Database",
+          "joins": [
+            {
+              "_type": "Join",
+              "name": "simple",
+              "operation": {
+                "_type": "FunctionCall",
+                "arguments": [
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 19,
+                      "endLine": 18,
+                      "startColumn": 19,
+                      "startLine": 18
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "T",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 17,
+                        "endLine": 18,
+                        "startColumn": 17,
+                        "startLine": 18
+                      },
+                      "schema": "default"
+                    }
+                  },
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 25,
+                      "endLine": 18,
+                      "startColumn": 25,
+                      "startLine": 18
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "U",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 23,
+                        "endLine": 18,
+                        "startColumn": 23,
+                        "startLine": 18
+                      },
+                      "schema": "default"
+                    }
+                  }
+                ],
+                "name": "equal",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 25,
+                  "endLine": 18,
+                  "startColumn": 17,
+                  "startLine": 18
+                }
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 26,
+                "endLine": 18,
+                "startColumn": 4,
+                "startLine": 18
+              }
+            },
+            {
+              "_type": "Join",
+              "name": "self",
+              "operation": {
+                "_type": "FunctionCall",
+                "arguments": [
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 17,
+                      "endLine": 19,
+                      "startColumn": 17,
+                      "startLine": 19
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "T",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 15,
+                        "endLine": 19,
+                        "startColumn": 15,
+                        "startLine": 19
+                      },
+                      "schema": "default"
+                    }
+                  },
+                  {
+                    "_type": "ColumnReference",
+                    "column": "b",
+                    "isTarget": true,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 30,
+                      "endLine": 19,
+                      "startColumn": 30,
+                      "startLine": 19
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "{target}",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 28,
+                        "endLine": 19,
+                        "startColumn": 21,
+                        "startLine": 19
+                      },
+                      "schema": "default"
+                    }
+                  }
+                ],
+                "name": "equal",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 30,
+                  "endLine": 19,
+                  "startColumn": 15,
+                  "startLine": 19
+                }
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 31,
+                "endLine": 19,
+                "startColumn": 4,
+                "startLine": 19
+              }
+            },
+            {
+              "_type": "Join",
+              "name": "across",
+              "operation": {
+                "_type": "FunctionCall",
+                "arguments": [
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 19,
+                      "endLine": 20,
+                      "startColumn": 19,
+                      "startLine": 20
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "T",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 17,
+                        "endLine": 20,
+                        "startColumn": 17,
+                        "startLine": 20
+                      },
+                      "schema": "default"
+                    }
+                  },
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 38,
+                      "endLine": 20,
+                      "startColumn": 38,
+                      "startLine": 20
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 32,
+                          "endLine": 20,
+                          "startColumn": 24,
+                          "startLine": 20
+                        },
+                        "value": "other::db"
+                      },
+                      "name": "U",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 36,
+                        "endLine": 20,
+                        "startColumn": 34,
+                        "startLine": 20
+                      },
+                      "schema": "S"
+                    }
+                  }
+                ],
+                "name": "equal",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 38,
+                  "endLine": 20,
+                  "startColumn": 17,
+                  "startLine": 20
+                }
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 39,
+                "endLine": 20,
+                "startColumn": 4,
+                "startLine": 20
+              }
+            },
+            {
+              "_type": "Join",
+              "name": "two words",
+              "operation": {
+                "_type": "FunctionCall",
+                "arguments": [
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 24,
+                      "endLine": 21,
+                      "startColumn": 24,
+                      "startLine": 21
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "T",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 22,
+                        "endLine": 21,
+                        "startColumn": 22,
+                        "startLine": 21
+                      },
+                      "schema": "default"
+                    }
+                  },
+                  {
+                    "_type": "ColumnReference",
+                    "column": "a",
+                    "isTarget": false,
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 30,
+                      "endLine": 21,
+                      "startColumn": 30,
+                      "startLine": 21
+                    },
+                    "relation": {
+                      "_type": "RelationReference",
+                      "database": {
+                        "_type": "Database_Pointer",
+                        "value": "my::db"
+                      },
+                      "name": "U",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 28,
+                        "endLine": 21,
+                        "startColumn": 28,
+                        "startLine": 21
+                      },
+                      "schema": "default"
+                    }
+                  }
+                ],
+                "name": "equal",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 30,
+                  "endLine": 21,
+                  "startColumn": 22,
+                  "startLine": 21
+                }
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 31,
+                "endLine": 21,
+                "startColumn": 4,
+                "startLine": 21
+              }
+            }
+          ],
+          "name": "db",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 22,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          }
+        }
+      ],
+      "parserName": "Relational"
+    }
+  ],
+  "sourceId": "testFile"
+}

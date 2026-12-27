@@ -152,6 +152,8 @@ def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = Non
         **kwargs
     )
 
+_PARSER_MAPPINGS = "//pure/specification:parser-mappings.pdb"
+
 def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_package, protocol_package = None):
     """The generated sources of a language extension, under generated/:
 
@@ -175,12 +177,12 @@ def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_pac
     pure_compile(
         name = name + "_metamodel_compile",
         srcs = ["module.json", metamodel],
-        base_pdbs = [_CORE + ":core.pdb", "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", _CORE + ":core-tests.pdb", "//pure/specification:compiler-tests.pdb"],
+        base_pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", _CORE + ":core-tests.pdb", "//pure/specification:compiler-tests.pdb"],
         outs = ["metamodel/%s.pdb" % name],
         source_dir = native.package_name(),
         tool = "bootstrap",
     )
-    metamodel_pdbs = [_CORE + ":core.pdb", "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", ":metamodel/%s.pdb" % name]
+    metamodel_pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", ":metamodel/%s.pdb" % name]
     target_genrule(
         name = name + "_fbs_generate",
         srcs = metamodel_pdbs + [ids, _M3_FBS],
@@ -220,12 +222,10 @@ def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_pac
             name = name + "_protocol_generate",
             visibility = ["//visibility:public"],
             out = "generated/protocol.pure",
-            pdbs = [_CORE + ":core.pdb", "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", "//pure/modules/protocol:build/protocol.pdb", ":metamodel/%s.pdb" % name],
+            pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", "//pure/modules/protocol:build/protocol.pdb", ":metamodel/%s.pdb" % name],
             function = "platform::pure::protocol::generation::generateProtocol_String_1__String_1__String_1_",
             args = [metamodel_package, protocol_package],
         )
-
-_PARSER_MAPPINGS = "//pure/specification:parser-mappings.pdb"
 
 def pure_module(name, base_pdbs, sources = ["."], generated = {}, srcs = None):
     """A module or extension: 'build/<name>.pdb' and 'build/<name>-tests.pdb', compiled by the Truffle CLI ('pdbs'),

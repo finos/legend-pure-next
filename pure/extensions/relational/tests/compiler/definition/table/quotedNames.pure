@@ -1,0 +1,49 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Schema "a schema"
+   (
+      Table "a table"
+      (
+         "FISCAL YEAR" INTEGER PRIMARY KEY,
+         include INTEGER,
+         business INTEGER,
+         Table INTEGER,
+         1st INTEGER,
+         a$b INTEGER
+      )
+   )
+   Filter Filter ("a schema"."a table"."FISCAL YEAR" = "a schema"."a table".include)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-33:1
+  schema "a schema"  @20:4-31:4
+    table "a table"  @22:7-30:7
+      column "FISCAL YEAR" SimpleType INTEGER not null  @24:10-24:42
+      column include SimpleType INTEGER  @25:10-25:24
+      column business SimpleType INTEGER  @26:10-26:25
+      column Table SimpleType INTEGER  @27:10-27:22
+      column 1st SimpleType INTEGER  @28:10-28:20
+      column a$b SimpleType INTEGER  @29:10-29:20
+      primaryKey "FISCAL YEAR"
+  filter Filter  @32:4-32:84
+    equal([my::db]"a schema"."a table"@32:19."FISCAL YEAR"@32:40, [my::db]"a schema"."a table"@32:56.include@32:77)@32:19
+
+###ReverseIndex

@@ -64,8 +64,8 @@ if (!repoRoot || !genDir) {
 }
 
 // An extension is any directory `<…>/<name>` under pure/extensions or pure/modules that holds `language_<name>.json`;
-// extensions may be grouped (pure/extensions/pure/tds is the Pure language's own `tds`, pure/modules/functions/relation
-// a library of functions). `dir` is the directory relative to its root (`diagram`, `pure/tds`, `functions/relation`).
+// extensions may be grouped (pure/extensions/pure/tds is the Pure language's own `tds`).
+// `dir` is the directory relative to its root (`diagram`, `pure/tds`).
 const findExtensions = (root, rel) => readdirSync(join(root, rel), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .sort((a, b) => a.name.localeCompare(b.name))

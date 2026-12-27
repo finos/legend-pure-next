@@ -1,0 +1,221 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The language is tested the way the specification is, by the specification's own runners: parser fixtures
+// (tests/grammar/<construct>/<case>/grammar.pure beside protocol.json, or E_<error>/grammar_error.pure beside error.txt) and
+// compiler fixtures (tests/compiler/definition/<construct>/<case>.pure with ###CompiledGraph + ###ReverseIndex, or
+// ###Error + ###CompilerStats).
+
+import platform::extensions::pure::relational::compiler::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::tests::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::test::printer::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::extension::*;
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runGrammarTests(testDir: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::test::grammar::runGrammarCorpus($testDir, $reportPath);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runCompilerTests(testDir: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::runCompiledGraphTests($testDir, $reportPath, relationalExtension(),
+      {e: PackageableElement[1], c: CompilerContext[1] | if($e->instanceOf(Database), | printDatabaseElement($e->cast(@Database)), | [])});
+}
+
+// Every tests/compiler/pdb/<construct>/<case>.pdb is what its fixture writes, table by table.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runPdbGoldenTests(testDir: String[1], goldenDir: String[1], m3Fbs: String[1], relationalFbs: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::pdb::runPdbGoldenTests($testDir, $goldenDir, [$m3Fbs, $relationalFbs], $reportPath, relationalExtension());
+}
+
+// Every compiler fixture which compiles, printed, compiles to the same databases: their graphs are equal but for the positions.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runPrinterCorpus(testDir: String[1], reportPath: String[1]): String[1]
+{
+   let start = platform::pure::functions::date::currentTimeMillis();
+   let files = directoryTree($testDir)->filter(f | $f->endsWith('.pure') && !$f->contains('_E_'));
+   let cases = $files->map(f | platform::extensions::pure::relational::tests::printerCase($f, $f->substring($testDir->length() + 1, $f->length() - 5)));
+   let failures = $cases->filter(c | $c.error->isNotEmpty());
+   $failures->map(c | println('  FAIL: ' + $c.id + '\n    ' + $c.error->toOne().message));
+   platform::pure::test::report::writeSuiteReport($reportPath, 'compiledPrinter', platform::pure::functions::date::currentTimeMillis() - $start, $cases);
+   let summary = 'Printer corpus: ' + ($cases->size() - $failures->size())->toString() + ' / ' + $cases->size()->toString() + ' print as a text which compiles to the same';
+   assert($failures->isEmpty(), $summary);
+   $summary;
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printerCase(file: String[1], name: String[1]): platform::pure::test::report::TestCaseReport[1]
+{
+   let start = platform::pure::functions::date::currentTimeMillis();
+   let result = tryEval(| platform::extensions::pure::relational::tests::assertPrintsAsItself(readFile($file), $name));
+   ^platform::pure::test::report::TestCaseReport(id = $name, durationMs = platform::pure::functions::date::currentTimeMillis() - $start, error = $result.failure);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::assertPrintsAsItself(fixture: String[1], name: String[1]): Boolean[1]
+{
+   let relational = $fixture->indexOf('###' + 'Relational');
+   let before = $fixture->substring(0, $relational);
+   let databases = databasesOf($fixture, $name);
+   let printed = $databases->map(d | platform::extensions::pure::relational::printer::printDatabase($d))->joinStrings('\n');
+   let again = databasesOf($before + '###' + 'Relational\n' + $printed, $name);
+   assertEquals(withoutPositions($databases->map(d | printDatabaseElement($d))->joinStrings('\n')), withoutPositions($again->map(d | printDatabaseElement($d))->joinStrings('\n')));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::databasesOf(source: String[1], name: String[1]): Database[*]
+{
+   let result = platform::pure::compiler::compile(platform::pure::functions::meta::parse($name, $source), relationalExtension(), false, true);
+   assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n') + '\n' + $source);
+   $result.elements->filter(e | $e->instanceOf(Database))->cast(@Database);
+}
+
+// `@12:3` and `@12:3-14:1` removed.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::withoutPositions(graph: String[1]): String[1]
+{
+   let parts = $graph->split('@');
+   $parts->at(0) + $parts->tail()->map(p | if($p->matches('[0-9]+:[0-9]+(.|\n)*'), | $p->substring(positionLength($p), $p->length()), | '@' + $p))->joinStrings('');
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::positionLength(text: String[1]): Integer[1]
+{
+   range(0, $text->length())->filter(i | !'0123456789:-'->contains($text->substring($i, $i + 1)))->head()->orElse($text->length());
+}
+
+// The archive a compiler fixture writes, as hex: how a golden is generated. `name` is its path under testDir, without `.pure`.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::goldenHexOf(testDir: String[1], name: String[1]): String[1]
+{
+   platform::pure::compiler::test::pdb::writeFixture(readFile($testDir + '/' + $name + '.pure'), $name, relationalExtension())->platform::pure::functions::binary::binaryToHex();
+}
+
+// A host reads a golden with its own decoder: the database at `path` prints as its fixture's ###CompiledGraph shows it.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::readBack(fixtureFile: String[1], path: String[1]): String[1]
+{
+   let graph = readFile($fixtureFile)->split('###CompiledGraph')->at(1)->split('###')->at(0);
+   let expected = $graph->split('\n\n')->filter(b | $b->trim()->startsWith('database ' + $path + ' '))->map(b | withoutIndentation($b))->toOne();
+   assertEquals($expected, withoutIndentation(printDatabaseElement(platform::pure::functions::meta::pathToElement($path)->cast(@Database))));
+   'READ BACK ' + $path + ': identical to its ###CompiledGraph';
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::withoutIndentation(text: String[1]): String[1]
+{
+   $text->split('\n')->map(l | $l->trim())->filter(l | $l != '')->joinStrings('\n');
+}
+
+// What the protocol.json of a grammar fixture holds: how it is generated, then read before it is kept.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::protocolJsonOf(file: String[1]): String[1]
+{
+   platform::pure::test::grammar::protocolJson(platform::pure::functions::meta::parse('testFile', readFile($file)), true);
+}
+
+// ---- A compiled database, in the ###CompiledGraph style: every property, a class by name, an enumeration by its value ----
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printDatabaseElement(d: Database[1]): String[1]
+{
+   ('database ' + $d->fullPath() + $d->classifierGT() + $d.sourceInformation->printSourceInfo())
+      ->concatenate(printAnnotated('  ', $d.stereotypes, $d.taggedValues))
+      ->concatenate($d.includes->map(i | '  include ' + $i->fullPath()))
+      ->concatenate($d.schemas->map(s | printSchema($s)))
+      ->concatenate($d.joins->map(j | '  join ' + $j.name + $j.sourceInformation->printSourceInfo() + '\n    ' + printOperation($j.operation)))
+      ->concatenate($d.filters->map(f | '  ' + if($f->instanceOf(MultiGrainFilter), | 'multiGrainFilter ', | 'filter ') + $f.name + $f.sourceInformation->printSourceInfo() + '\n    ' + printOperation($f.operation)))
+      ->joinStrings('\n') + '\n';
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printAnnotated(indent: String[1], stereotypes: Stereotype[*], taggedValues: TaggedValue[*]): String[*]
+{
+   $stereotypes->map(s | $indent + '<<' + $s.profile->fullPath() + '.' + $s.value + '>>')
+      ->concatenate($taggedValues->map(t | $indent + '{' + $t.tag.profile->fullPath() + '.' + $t.tag.value + ' = \'' + $t.value + '\'}'));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printSchema(s: Schema[1]): String[*]
+{
+   ('  schema ' + $s.name + $s.sourceInformation->printSourceInfo())
+      ->concatenate(printAnnotated('    ', $s.stereotypes, $s.taggedValues))
+      ->concatenate($s.tables->map(t | printTable($t)))
+      ->concatenate($s.views->map(v | printView($v)))
+      ->concatenate($s.tabularFunctions->map(f | ('    tabularFunction ' + $f.name + $f.sourceInformation->printSourceInfo())->concatenate($f.columns->map(c | printColumn($c)))));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printTable(t: Table[1]): String[*]
+{
+   ('    table ' + $t.name + $t.sourceInformation->printSourceInfo())
+      ->concatenate(printAnnotated('      ', $t.stereotypes, $t.taggedValues))
+      ->concatenate($t.columns->map(c | printColumn($c)))
+      ->concatenate(if($t.primaryKey->isEmpty(), | [], | '      primaryKey ' + $t.primaryKey->joinStrings(', ')))
+      ->concatenate($t.milestoning->map(m | '      ' + printMilestoning($m) + $m.sourceInformation->printSourceInfo()));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printColumn(c: TableColumn[1]): String[*]
+{
+   ('      column ' + $c.name + ' ' + printColumnType($c.type) + if($c.nullable, | '', | ' not null') + $c.sourceInformation->printSourceInfo())
+      ->concatenate(printAnnotated('        ', $c.stereotypes, $c.taggedValues));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printColumnType(type: ColumnType[1]): String[1]
+{
+   $type->match([
+      s: SizedType[1]   | 'SizedType ' + $s.kind->toString() + '(' + $s.size->toString() + ')',
+      d: DecimalType[1] | 'DecimalType ' + $d.kind->toString() + '(' + $d.precision->toString() + ', ' + $d.scale->toString() + ')',
+      o: SimpleType[1]  | 'SimpleType ' + $o.kind->toString()
+   ]);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printMilestoning(milestoning: Milestoning[1]): String[1]
+{
+   $milestoning->match([
+      b: BusinessMilestoning[1]           | 'business from=' + $b.from + ' thru=' + $b.thru + ' thruIsInclusive=' + $b.thruIsInclusive->toString() + ' infinityDate=' + $b.infinityDate->orElse('-'),
+      p: ProcessingMilestoning[1]         | 'processing in=' + $p.in + ' out=' + $p.out + ' outIsInclusive=' + $p.outIsInclusive->toString() + ' infinityDate=' + $p.infinityDate->orElse('-'),
+      s: BusinessSnapshotMilestoning[1]   | 'business snapshotDate=' + $s.snapshotDate,
+      s: ProcessingSnapshotMilestoning[1] | 'processing snapshotDate=' + $s.snapshotDate
+   ]);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printView(v: View[1]): String[*]
+{
+   ('    view ' + $v.name + if($v.distinct, | ' distinct', | '') + $v.sourceInformation->printSourceInfo())
+      ->concatenate(printAnnotated('      ', $v.stereotypes, $v.taggedValues))
+      ->concatenate($v.filter->map(f | '      filter ' + $f.steps->map(s | printStep($s) + ' ')->joinStrings('') + '[' + $f.database->fullPath() + ']' + $f.filter + $f.sourceInformation->printSourceInfo()))
+      ->concatenate($v.groupBy->map(o | '      groupBy ' + printOperation($o)))
+      ->concatenate($v.columns->map(c | printViewColumn($c)));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printViewColumn(c: ViewColumn[1]): String[1]
+{
+   '      column ' + $c.name + $c.targetSet->map(t | '[' + $t + ']')->orElse('') + if($c.primaryKey, | ' primary key', | '') + $c.sourceInformation->printSourceInfo()
+      + '\n        ' + printOperation($c.operation);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printStep(s: JoinStep[1]): String[1]
+{
+   $s.type->map(t | '(' + $t->toString() + ')')->orElse('') + '[' + $s.database->fullPath() + ']@' + $s.join + shortPosition($s.sourceInformation);
+}
+
+// An operation on one line, each part followed by its position.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printOperation(o: Operation[1]): String[1]
+{
+   $o->match([
+      c: ColumnReference[1] | '[' + $c.relation.database->fullPath() + ']' + $c.relation.schema + '.' + $c.relation.name + shortPosition($c.relation.sourceInformation) + '.' + $c.column + if($c.isTarget, | ' (target)', | ''),
+      f: FunctionCall[1]    | $f.name + '(' + $f.arguments->map(a | printOperation($a))->joinStrings(', ') + ')',
+      n: JoinNavigation[1]  | $n.steps->map(s | printStep($s))->joinStrings(' > ') + $n.operation->map(i | ' | ' + printOperation($i))->orElse(''),
+      l: LiteralList[1]     | '[' + $l.values->map(v | printOperation($v))->joinStrings(', ') + ']',
+      s: StringLiteral[1]   | 'String \'' + $s.value + '\'',
+      i: IntegerLiteral[1]  | 'Integer ' + $i.value->toString(),
+      f: FloatLiteral[1]    | 'Float ' + $f.value->toString()
+   ]) + shortPosition($o.sourceInformation);
+}
+
+// `@line:column`, where it starts.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::shortPosition(si: SourceInformation[0..1]): String[1]
+{
+   $si->map(s | '@' + $s.startLine->toOne()->toString() + ':' + $s.startColumn->toOne()->toString())->orElse('');
+}

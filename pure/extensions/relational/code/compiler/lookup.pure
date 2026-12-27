@@ -1,0 +1,245 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What the names in a database name.
+//
+// Each lookup exists twice. The short form is for a compiled database. The other takes `find`, which gives a database complete:
+// while databases compile, those they point to are the empty ones of pass 1, and the compiler finds the complete ones by path.
+// `find` gives nothing for a database which does not exist.
+
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::metamodel::functions::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::function::*;
+
+// A relation, and the database and schema it is in.
+Class platform::extensions::pure::relational::metamodel::functions::FoundRelation
+{
+   database : Database[1];
+   schema   : String[1];
+   relation : NamedRelation[1];
+}
+
+// ---- Databases ----
+
+// The database, then those it includes, and those they include, each once.
+function platform::extensions::pure::relational::metamodel::functions::databases(db: Database[1]): Database[*]
+{
+   databases($db, asIs());
+}
+
+function platform::extensions::pure::relational::metamodel::functions::databases(db: Database[1], find: Function<{Database[1]->Database[0..1]}>[1]): Database[*]
+{
+   visitDatabases($db, [], $find);
+}
+
+function platform::extensions::pure::relational::metamodel::functions::visitDatabases(pending: Database[*], visited: Database[*], find: Function<{Database[1]->Database[0..1]}>[1]): Database[*]
+{
+   let next = $pending->head();
+   if([
+      pair(| $next->isEmpty(),
+           | $visited),
+      pair(| $visited->exists(v | $v->elementToPath() == $next->toOne()->elementToPath()),
+           | visitDatabases($pending->tail(), $visited, $find))
+   ],
+      | let database = $find->eval($next->toOne());
+        visitDatabases($database.includes->concatenate($pending->tail()), $visited->concatenate($database), $find););
+}
+
+function platform::extensions::pure::relational::metamodel::functions::asIs(): Function<{Database[1]->Database[0..1]}>[1]
+{
+   {d: Database[1] | $d};
+}
+
+// ---- Relations ----
+
+function platform::extensions::pure::relational::metamodel::functions::relationsOf(schema: Schema[1]): NamedRelation[*]
+{
+   $schema.tables->cast(@NamedRelation)->concatenate($schema.views)->concatenate($schema.tabularFunctions);
+}
+
+function platform::extensions::pure::relational::metamodel::functions::relations(db: Database[1], schema: String[1], name: String[1]): NamedRelation[*]
+{
+   findRelations($db, $schema, $name, asIs()).relation;
+}
+
+// The relation of the name in each database, `db` and those it includes, whose schema has one.
+function platform::extensions::pure::relational::metamodel::functions::findRelations(db: Database[1], schema: String[1], name: String[1], find: Function<{Database[1]->Database[0..1]}>[1]): FoundRelation[*]
+{
+   $db->databases($find)->map(d |
+      $d.schemas->filter(s | $s.name == $schema)->map(s | $s->relationsOf())->filter(r | $r.name == $name)->head()
+         ->map(r | ^FoundRelation(database = $d, schema = $schema, relation = $r)));
+}
+
+function platform::extensions::pure::relational::metamodel::functions::relation(r: RelationReference[1]): NamedRelation[1]
+{
+   relations($r.database, $r.schema, $r.name)->toOne();
+}
+
+// ---- Columns ----
+
+// Their names, in order.
+function platform::extensions::pure::relational::metamodel::functions::columnNames(r: NamedRelation[1]): String[*]
+{
+   $r->match([
+      t: Table[1]           | $t.columns.name,
+      f: TabularFunction[1] | $f.columns.name,
+      v: View[1]            | $v.columns.name
+   ]);
+}
+
+// A TableColumn, or the ViewColumn of a view.
+function platform::extensions::pure::relational::metamodel::functions::column(c: ColumnReference[1]): Any[1]
+{
+   $c.relation->relation()->match([
+      t: Table[1]           | $t.columns->filter(x | $x.name == $c.column)->toOne(),
+      f: TabularFunction[1] | $f.columns->filter(x | $x.name == $c.column)->toOne(),
+      v: View[1]            | $v.columns->filter(x | $x.name == $c.column)->toOne()
+   ]);
+}
+
+// ---- Joins and filters: the first found, the database itself before those it includes ----
+
+function platform::extensions::pure::relational::metamodel::functions::findJoin(db: Database[1], name: String[1]): Join[0..1]
+{
+   findJoin($db, $name, asIs());
+}
+
+function platform::extensions::pure::relational::metamodel::functions::findJoin(db: Database[1], name: String[1], find: Function<{Database[1]->Database[0..1]}>[1]): Join[0..1]
+{
+   $db->databases($find)->map(d | $d.joins)->filter(j | $j.name == $name)->head();
+}
+
+function platform::extensions::pure::relational::metamodel::functions::join(s: JoinStep[1]): Join[1]
+{
+   findJoin($s.database, $s.join)->toOne();
+}
+
+function platform::extensions::pure::relational::metamodel::functions::findFilter(db: Database[1], name: String[1]): Filter[0..1]
+{
+   findFilter($db, $name, asIs());
+}
+
+function platform::extensions::pure::relational::metamodel::functions::findFilter(db: Database[1], name: String[1], find: Function<{Database[1]->Database[0..1]}>[1]): Filter[0..1]
+{
+   $db->databases($find)->map(d | $d.filters)->filter(f | $f.name == $name)->head();
+}
+
+// ---- Operations ----
+
+// The operation, then every one inside it, in the order they are written.
+function platform::extensions::pure::relational::metamodel::functions::operationsIn(o: Operation[1]): Operation[*]
+{
+   $o->concatenate($o->match([
+      f: FunctionCall[1]   | $f.arguments,
+      l: LiteralList[1]    | $l.values,
+      n: JoinNavigation[1] | $n.operation,
+      other: Operation[1]  | []->cast(@Operation)
+   ])->map(i | operationsIn($i)));
+}
+
+function platform::extensions::pure::relational::metamodel::functions::columnReferences(o: Operation[1]): ColumnReference[*]
+{
+   $o->operationsIn()->filter(i | $i->instanceOf(ColumnReference))->cast(@ColumnReference);
+}
+
+function platform::extensions::pure::relational::metamodel::functions::joinSteps(o: Operation[1]): JoinStep[*]
+{
+   $o->operationsIn()->filter(i | $i->instanceOf(JoinNavigation))->cast(@JoinNavigation)->map(n | $n.steps);
+}
+
+// ---- The main table of a view: the relation its columns start from ----
+
+function platform::extensions::pure::relational::metamodel::functions::mainTable(v: View[1]): RelationReference[1]
+{
+   $v->mainTables()->toOne();
+}
+
+// One, in a database which compiled.
+function platform::extensions::pure::relational::metamodel::functions::mainTables(v: View[1]): RelationReference[*]
+{
+   mainTables($v, asIs());
+}
+
+function platform::extensions::pure::relational::metamodel::functions::mainTables(v: View[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   let starts = $v.columns->map(c | startsOf($c.operation, $find))->eachOnce($find);
+   if($starts->isEmpty(), | firstJoined($v, $find), | $starts);
+}
+
+// When no column says where it starts from: the relation written first in the first join of the view.
+function platform::extensions::pure::relational::metamodel::functions::firstJoined(v: View[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[0..1]
+{
+   $v.columns->map(c | $c.operation->joinSteps())->head()
+      ->map(s | findJoin($s.database, $s.join, $find))
+      ->map(j | $j->joinedRelations($find)->head());
+}
+
+function platform::extensions::pure::relational::metamodel::functions::startsOf(o: Operation[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   $o->match([
+      c: ColumnReference[1] | $c.relation,
+      f: FunctionCall[1]    | $f.arguments->map(a | startsOf($a, $find)),
+      l: LiteralList[1]     | $l.values->map(v | startsOf($v, $find)),
+      n: JoinNavigation[1]  | startsOfNavigation($n, $find),
+      other: Operation[1]   | []->cast(@RelationReference)
+   ])->eachOnce($find);
+}
+
+// The relation the first join leaves, found from the end: each join, last to first, leads to its other relation. The end is the
+// relation of the operation; when it has none, or several, the one of the last join which the join before does not name. With a
+// single join that is either of its two: it says nothing.
+function platform::extensions::pure::relational::metamodel::functions::startsOfNavigation(n: JoinNavigation[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   let joined = $n.steps->map(s | ^List<RelationReference>(values = findJoin($s.database, $s.join, $find)->map(j | $j->joinedRelations($find))));
+   let written = $n.operation->map(o | startsOf($o, $find));
+   let ends = if([
+      pair(| $written->size() == 1, | $written),
+      pair(| $joined->size() == 1, | []->cast(@RelationReference))
+   ],
+      | $joined->last()->toOne().values->without($joined->at($joined->size() - 2).values, $find));
+   if($ends->isEmpty(),
+      | [],
+      | $joined->reverse()->fold({j, end | otherSide($j.values, $end, $find)}, $ends));
+}
+
+// Of the relations of a join, the one which is not `side`; for a self join, the same.
+function platform::extensions::pure::relational::metamodel::functions::otherSide(joined: RelationReference[*], side: RelationReference[*], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   if($joined->size() == 1, | $joined, | $joined->without($side, $find));
+}
+
+function platform::extensions::pure::relational::metamodel::functions::joinedRelations(j: Join[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   $j.operation->columnReferences()->map(c | $c.relation)->eachOnce($find);
+}
+
+// ---- References to the same relation ----
+
+// The same for two references exactly when they name the same relation, be it through different databases.
+function platform::extensions::pure::relational::metamodel::functions::keyOf(r: RelationReference[1], find: Function<{Database[1]->Database[0..1]}>[1]): String[1]
+{
+   findRelations($r.database, $r.schema, $r.name, $find)->map(f | $f.database)->head()->orElse($r.database)->elementToPath() + '.' + $r.schema + '.' + $r.name;
+}
+
+function platform::extensions::pure::relational::metamodel::functions::eachOnce(references: RelationReference[*], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   $references->removeDuplicatesBy(r | keyOf($r, $find));
+}
+
+function platform::extensions::pure::relational::metamodel::functions::without(references: RelationReference[*], others: RelationReference[*], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   let keys = $others->map(o | keyOf($o, $find));
+   $references->filter(r | !$keys->contains(keyOf($r, $find)));
+}

@@ -1,0 +1,223 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Parse tree -> protocol: operations, joins, filters. An operator is a call to the function legend-engine names it by.
+
+import platform::extensions::pure::relational::parser::*;
+import platform::extensions::pure::relational::protocol::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::parser::mappings::*;
+
+function platform::extensions::pure::relational::parser::buildJoin(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Join[1]
+{
+   ^Join(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = nameOf($ctx->getChild('identifier')->toOne()),
+      operation           = buildOperation($ctx->getChild('operation')->toOne(), $scope, $lineOffset));
+}
+
+function platform::extensions::pure::relational::parser::buildFilter(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Filter[1]
+{
+   ^Filter(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = nameOf($ctx->getChild('identifier')->toOne()),
+      operation           = buildOperation($ctx->getChild('operation')->toOne(), $scope, $lineOffset));
+}
+
+function platform::extensions::pure::relational::parser::buildMultiGrainFilter(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): MultiGrainFilter[1]
+{
+   ^MultiGrainFilter(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      name                = nameOf($ctx->getChild('identifier')->toOne()),
+      operation           = buildOperation($ctx->getChild('operation')->toOne(), $scope, $lineOffset));
+}
+
+// ---- and, or ----
+
+// `a and b and c` is one call with three arguments. After the other operator, what is on the right is in a group: `a and b or c`
+// is `a and (b or c)`.
+function platform::extensions::pure::relational::parser::buildOperation(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Operation[1]
+{
+   let left = buildAtomicOperation($ctx->getChild('atomicOperation')->toOne(), $scope, $lineOffset);
+   let operator = $ctx->getChild('booleanOperator');
+   if($operator->isEmpty(),
+      | $left,
+      | let name = if($operator->toOne()->hasToken('AND'), | 'and', | 'or');
+        let right = buildOperation($ctx->getChild('operation')->toOne(), $scope, $lineOffset);
+        call($name, $left->concatenate(rightOf($name, $right)), buildSourceInfo($ctx, $lineOffset)););
+}
+
+function platform::extensions::pure::relational::parser::rightOf(operator: String[1], right: Operation[1]): Operation[*]
+{
+   if([
+      pair(| $right->isCallTo($operator),
+           | $right->cast(@FunctionCall).arguments),
+      pair(| $right->isCallTo(if($operator == 'and', | 'or', | 'and')),
+           | call('group', $right, $right.p_sourceInformation->toOne()))
+   ],
+      | $right);
+}
+
+function platform::extensions::pure::relational::parser::isCallTo(o: Operation[1], name: String[1]): Boolean[1]
+{
+   $o->instanceOf(FunctionCall) && ($o->cast(@FunctionCall).name == $name);
+}
+
+function platform::extensions::pure::relational::parser::call(name: String[1], arguments: Operation[*], at: platform::pure::protocol::grammar::SourceInformation[1]): FunctionCall[1]
+{
+   ^FunctionCall(p_sourceInformation = $at, name = $name, arguments = $arguments);
+}
+
+// ---- Comparisons ----
+
+function platform::extensions::pure::relational::parser::buildAtomicOperation(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Operation[1]
+{
+   let left = buildPrimaryOperation($ctx->getChild('primaryOperation')->toOne(), $scope, $lineOffset);
+   let at = buildSourceInfo($ctx, $lineOffset);
+   if([
+      pair(| $ctx->getChild('atomicOperator')->isNotEmpty(),
+           | let right = buildAtomicOperation($ctx->getChild('atomicOperation')->toOne(), $scope, $lineOffset);
+             call(comparisonOf($ctx->getChild('atomicOperator')->toOne()->getText()), [$left]->concatenate($right), $at);),
+      pair(| $ctx->getChild('atomicSelfOperator')->isNotEmpty(),
+           | call(if($ctx->getChild('atomicSelfOperator')->toOne()->hasToken('IS_NULL'), | 'isNull', | 'isNotNull'), $left, $at))
+   ],
+      | $left);
+}
+
+function platform::extensions::pure::relational::parser::comparisonOf(operator: String[1]): String[1]
+{
+   comparisons()->filter(c | $c.first == $operator)->toOne().second;
+}
+
+// Each comparison operator, and the function it is.
+function platform::extensions::pure::relational::parser::comparisons(): platform::pure::functions::collection::Pair<String, String>[*]
+{
+   [
+      pair('=', 'equal'),
+      pair('!=', 'notEqual'),
+      pair('<>', 'notEqualAnsi'),
+      pair('>', 'greaterThan'),
+      pair('<', 'lessThan'),
+      pair('>=', 'greaterThanEqual'),
+      pair('<=', 'lessThanEqual')
+   ]
+}
+
+// ---- What they compare ----
+
+function platform::extensions::pure::relational::parser::buildPrimaryOperation(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Operation[1]
+{
+   let at = buildSourceInfo($ctx, $lineOffset);
+   if([
+      pair(| $ctx->getChild('groupOperation')->isNotEmpty(),
+           | call('group', buildOperation($ctx->getChild('groupOperation')->toOne()->getChild('operation')->toOne(), $scope, $lineOffset), $at)),
+      // `[db]f(…)`: its arguments are in that database.
+      pair(| $ctx->getChild('functionOperation')->isNotEmpty(),
+           | let function = $ctx->getChild('functionOperation')->toOne();
+             let inner = ^$scope(database = writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)).value);
+             call(nameOf($function->getChild('identifier')->toOne()), $function->getChildren('functionArgument')->map(a | buildArgument($a, $inner, $lineOffset)), $at);),
+      pair(| $ctx->getChild('columnReference')->isNotEmpty(),
+           | buildColumnReference($ctx->getChild('columnReference')->toOne(), writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)), $scope.schema, $lineOffset)),
+      pair(| $ctx->getChild('joinOperation')->isNotEmpty(),
+           | buildJoinNavigation($ctx->getChild('joinOperation')->toOne(), $scope, $lineOffset))
+   ],
+      | buildConstant($ctx->getChild('constant')->toOne(), $lineOffset));
+}
+
+function platform::extensions::pure::relational::parser::buildArgument(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Operation[1]
+{
+   let array = $ctx->getChild('functionArgumentArray');
+   if($array->isEmpty(),
+      | buildOperation($ctx->getChild('operation')->toOne(), $scope, $lineOffset),
+      | ^LiteralList(
+           p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+           values              = $array->toOne()->getChildren('functionArgument')->map(a | buildArgument($a, $scope, $lineOffset))));
+}
+
+function platform::extensions::pure::relational::parser::buildConstant(ctx: AntlrContext[1], lineOffset: Integer[1]): Literal[1]
+{
+   let at = buildSourceInfo($ctx, $lineOffset);
+   if([
+      pair(| $ctx->hasToken('STRING'),
+           | ^StringLiteral(p_sourceInformation = $at, value = stringOf($ctx->getText()))),
+      pair(| $ctx->hasToken('INTEGER'),
+           | ^IntegerLiteral(p_sourceInformation = $at, value = integerOf($ctx->getText(), $ctx, $lineOffset)))
+   ],
+      | ^FloatLiteral(p_sourceInformation = $at, value = $ctx->getText()->parseFloat()));
+}
+
+// `S.T.c`, `T.c` in `schema`, or `{target}.c`, whose relation the compiler finds. It is located at its column, and
+// its relation at what names it.
+function platform::extensions::pure::relational::parser::buildColumnReference(ctx: AntlrContext[1], database: Database_Pointer[1], schema: String[1], lineOffset: Integer[1]): ColumnReference[1]
+{
+   let target = $ctx->getChild('target');
+   let names = $ctx->getChildren('relationalIdentifier');
+   let owner = if($target->isEmpty(), | $names->init(), | $target);
+   assert($owner->isNotEmpty(), | parseErrorAt($ctx, $lineOffset, 'Missing table for column \'' + $ctx->getText() + '\''));
+   ^ColumnReference(
+      p_sourceInformation = buildSourceInfo($names->last()->toOne(), $lineOffset),
+      relation            = ^RelationReference(
+                               p_sourceInformation = ^platform::pure::protocol::grammar::SourceInformation(
+                                  startLine   = $owner->at(0)->getStartLine() + $lineOffset,
+                                  startColumn = $owner->at(0)->getStartColumn(),
+                                  endLine     = $owner->last()->toOne()->getStopLine() + $lineOffset,
+                                  endColumn   = $owner->last()->toOne()->getStopColumn()),
+                               database = $database,
+                               schema   = if([
+                                           pair(| $owner->size() == 2, | $owner->at(0)->getText()),
+                                           pair(| $target->isNotEmpty(), | 'default')
+                                        ],
+                                           | $schema),
+                               name     = $owner->last()->toOne()->getText()),
+      column              = $names->last()->toOne()->getText(),
+      isTarget            = $target->isNotEmpty());
+}
+
+// ---- Joins navigated ----
+
+// What follows `|` is in the database of the last join.
+function platform::extensions::pure::relational::parser::buildJoinNavigation(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): JoinNavigation[1]
+{
+   let steps = buildJoinSteps($ctx->getChild('joinSequence')->toOne(), writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)), $lineOffset);
+   let last = ^$scope(database = $steps->last()->toOne().database.value);
+   ^JoinNavigation(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      steps               = $steps->toOneMany(),
+      operation           = $ctx->getChild('operation')->map(o | buildOperation($o, $last, $lineOffset)));
+}
+
+// `(INNER) @a > (OUTER) [db] @b`: a join is in `database` unless it names its own.
+function platform::extensions::pure::relational::parser::buildJoinSteps(ctx: AntlrContext[1], database: Database_Pointer[1], lineOffset: Integer[1]): JoinStep[*]
+{
+   buildJoinStep($ctx, $database, $lineOffset)
+      ->concatenate($ctx->getChildren('joinStep')->map(s | buildJoinStep($s, writtenDatabase($s, $lineOffset)->orElse($database), $lineOffset)));
+}
+
+function platform::extensions::pure::relational::parser::buildJoinStep(ctx: AntlrContext[1], database: Database_Pointer[1], lineOffset: Integer[1]): JoinStep[1]
+{
+   let pointer = $ctx->getChild('joinPointer')->toOne();
+   ^JoinStep(
+      p_sourceInformation = buildSourceInfo($pointer, $lineOffset),
+      database            = $database,
+      join                = nameOf($pointer->getChild('identifier')->toOne()),
+      type                = $ctx->getChild('joinType')->map(t | joinTypeOf($t, $lineOffset)));
+}
+
+function platform::extensions::pure::relational::parser::joinTypeOf(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::extensions::pure::relational::metamodel::JoinType[1]
+{
+   let name = $ctx->getChild('identifier')->toOne();
+   let types = platform::extensions::pure::relational::metamodel::JoinType->enumValues()->cast(@platform::extensions::pure::relational::metamodel::JoinType)->filter(t | $t->toString() == $name->getText());
+   assert($types->isNotEmpty(), | parseErrorAt($name, $lineOffset, 'Unsupported join type \'' + $name->getText() + '\': the join types are INNER and OUTER'));
+   $types->toOne();
+}

@@ -1,0 +1,76 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Profile a::P
+{
+   stereotypes: [s, s1, s2];
+   tags: [doc, t];
+}
+
+###Relational
+Database <<a::P.s1, a::P.s2>> {a::P.doc = 'the \'db\'', a::P.t = 'x'} my::db
+(
+   Schema <<a::P.s>> {a::P.t = 'schema'} S
+   (
+      Table <<a::P.s>> {a::P.t = 'table'} T
+      (
+         id <<a::P.s>> {a::P.t = 'column'} INTEGER PRIMARY KEY
+      )
+      View <<a::P.s>> {a::P.t = 'view'} V (id : S.T.id)
+   )
+)
+
+###CompiledGraph
+profile a::P  ~@Profile@  @16:1-20:1
+      stereotype s  ~@Stereotype@
+      stereotype s1  ~@Stereotype@
+      stereotype s2  ~@Stereotype@
+      tag doc  ~@Tag@
+      tag t  ~@Tag@
+
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @23:1-33:1
+  <<a::P.s1>>
+  <<a::P.s2>>
+  {a::P.doc = 'the 'db''}
+  {a::P.t = 'x'}
+  schema S  @25:4-32:4
+    <<a::P.s>>
+    {a::P.t = 'schema'}
+    table T  @27:7-30:7
+      <<a::P.s>>
+      {a::P.t = 'table'}
+      column id SimpleType INTEGER not null  @29:10-29:62
+        <<a::P.s>>
+        {a::P.t = 'column'}
+      primaryKey id
+    view V  @31:7-31:55
+      <<a::P.s>>
+      {a::P.t = 'view'}
+      column id  @31:44-31:54
+        [my::db]S.T@31:49.id@31:53
+
+###ReverseIndex
+a::P:
+  my::db
+a::P.doc:
+  my::db
+a::P.s:
+  my::db
+a::P.s1:
+  my::db
+a::P.s2:
+  my::db
+a::P.t:
+  my::db

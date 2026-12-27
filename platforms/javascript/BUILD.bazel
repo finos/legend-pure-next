@@ -50,6 +50,8 @@ _EMIT_PDBS = [
     "//pure/modules/translation/javascript:build/javascript-translation-tests.pdb",
     "//pure/extensions/diagram:build/diagram.pdb",
     "//pure/extensions/diagram:build/diagram-tests.pdb",
+    "//pure/extensions/relational:build/relational.pdb",
+    "//pure/extensions/relational:build/relational-tests.pdb",
     "//pure/extensions/pure/tds:build/tds.pdb",
     "//pure/extensions/pure/tds:build/tds-tests.pdb",
 ]
@@ -89,8 +91,13 @@ _TRANSLATED = {
     "extensions/diagram/grammar/parser.js": ("platform::extensions::pure::diagram::parser", _ALL),
     "extensions/diagram/compiler/compiler.js": ("platform::extensions::pure::diagram::compiler", _ALL),
     "extensions/diagram/tests.js": ("platform::extensions::pure::diagram::tests", _ALL),
-    "extensions/functions/relation/relation.js": ("platform::pure::functions::relation", _ALL),
-    "extensions/functions/relation/tests.js": ("platform::pure::functions::relation::tests", _ALL),
+    "extensions/relational/compiler/metamodel.js": ("platform::extensions::pure::relational::metamodel", _ALL),
+    "extensions/relational/grammar/protocol.js": ("platform::extensions::pure::relational::protocol", _ALL),
+    "extensions/relational/pdb/gen.js": ("platform::extensions::pure::relational::pdb::gen", _ALL),
+    "extensions/relational/grammar/parser.js": ("platform::extensions::pure::relational::parser", _ALL),
+    "extensions/relational/compiler/compiler.js": ("platform::extensions::pure::relational::compiler", _ALL),
+    "extensions/relational/printer/printer.js": ("platform::extensions::pure::relational::printer", _ALL),
+    "extensions/relational/tests.js": ("platform::extensions::pure::relational::tests", _ALL),
     "extensions/pure/tds/compiler/metamodel.js": ("platform::extensions::pure::tds::metamodel", _ALL),
     "extensions/pure/tds/compiler/compiler.js": ("platform::extensions::pure::tds::compiler", _ALL),
     "extensions/pure/tds/pdb/gen.js": ("platform::extensions::pure::tds::pdb::gen", _ALL),
@@ -102,7 +109,7 @@ _TRANSLATED = {
 # 'generated/modules/<its name>.js' and '<its name>-tests.js', which the runtime loads with the PDB of that name
 # (load-runtime.js). Not one the platform translates above, nor one it cannot run (the Java language model and
 # its translator: no Java compiler).
-_OWN = ["javascript", "translation-shared", "javascript-translation", "relation"]
+_OWN = ["javascript", "translation-shared", "javascript-translation"]
 
 _WITHOUT = ["java"]
 
@@ -127,13 +134,6 @@ _TRANSLATED_MODULES = dict([
     for suffix, function in [("", _CODE), ("-tests", _TESTS)]
 ])
 
-# The relation extension is translated from its own PDBs, which _EMIT_PDBS leaves out (its translation was
-# then empty: 'no translated function' for every relation test).
-_RELATION_PDBS = [
-    "//pure/modules/functions/relation:build/relation.pdb",
-    "//pure/modules/functions/relation:build/relation-tests.pdb",
-]
-
 # The layout handed to every translation that imports: each file with the package tree and the half of it it holds.
 _HALVES = {_CODE: "code", _TESTS: "tests", _ALL: "all"}
 
@@ -144,7 +144,7 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
     out = "generated/" + out,
     args = [out, _LAYOUT],
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
-    pdbs = _EMIT_PDBS + (_RELATION_PDBS if out.startswith("extensions/functions/relation/") else []),
+    pdbs = _EMIT_PDBS,
 ) for out, (package, function) in _TRANSLATED.items()]
 
 [pure_generate(
@@ -167,11 +167,12 @@ _LANGUAGE_INPUTS = {
     "pure/specification/language_pure.json": "//pure/specification:language_pure.json",
     "pure/specification/language_test.json": "//pure/specification:language_test.json",
     "pure/extensions/diagram/language_diagram.json": "//pure/extensions/diagram:language_diagram.json",
-    "pure/modules/functions/relation/language_relation.json": "//pure/modules/functions/relation:language_relation.json",
+    "pure/extensions/relational/language_relational.json": "//pure/extensions/relational:language_relational.json",
     "pure/extensions/pure/tds/language_tds.json": "//pure/extensions/pure/tds:language_tds.json",
     "shared/specification/m3.fbs": "//:shared/specification/m3.fbs",
     "shared/specification/islandTest.fbs": "//:shared/specification/islandTest.fbs",
     "pure/extensions/diagram/generated/diagram.fbs": "//pure/extensions/diagram:generated/diagram.fbs",
+    "pure/extensions/relational/generated/relational.fbs": "//pure/extensions/relational:generated/relational.fbs",
     "pure/extensions/pure/tds/generated/tds.fbs": "//pure/extensions/pure/tds:generated/tds.fbs",
 }
 
@@ -181,7 +182,7 @@ _LANGUAGE_OUTPUTS = [
     "generated/pure/language_pure.js",
     "generated/pure/language_test.js",
     "generated/extensions/diagram/language_diagram.js",
-    "generated/extensions/functions/relation/language_relation.js",
+    "generated/extensions/relational/language_relational.js",
     "generated/extensions/pure/tds/language_tds.js",
 ]
 
@@ -209,6 +210,7 @@ _PARSERS = {
     "pure/specification/grammar/antlr": ("generated/pure/grammar/antlr", ["TopLexer", "TopParser"]),
     "pure/specification/grammar/antlr/m3": ("generated/pure/grammar/antlr", ["M3Lexer", "M3Parser"]),
     "pure/extensions/diagram/code/grammar/antlr": ("generated/extensions/diagram/grammar/antlr", ["DiagramLexer", "DiagramParser"]),
+    "pure/extensions/relational/code/grammar/antlr": ("generated/extensions/relational/grammar/antlr", ["RelationalLexer", "RelationalParser"]),
 }
 
 genrule(
@@ -216,6 +218,7 @@ genrule(
     srcs = [
         "//platforms/javascript/node:node_modules/antlr4ng-cli/dir",
         "//pure/extensions/diagram:grammar_antlr",
+        "//pure/extensions/relational:grammar_antlr",
         "//pure/specification:grammar_sources",
     ],
     outs = ["%s/%s.%s" % (out, grammar, ext) for out, grammars in _PARSERS.values() for grammar in grammars for ext in ["js", "interp", "tokens"]],
@@ -286,9 +289,10 @@ _TEST_DATA = _RUNTIME_SOURCES + [
     ":antlr_bundle",
     "//:shared",
     "//pure/extensions/diagram:test_data_in_bin",
+    "//pure/extensions/relational:test_data_in_bin",
     "//pure/extensions/pure/tds:test_data_in_bin",
     "//pure/specification:specification_files_in_bin",
-] + _RELATION_PDBS + [pdb for pdb in _EMIT_PDBS if pdb not in _RUNTIME_SOURCES]
+] + [pdb for pdb in _EMIT_PDBS if pdb not in _RUNTIME_SOURCES]
 
 # {test: (script, report, tags)}
 _NODE_TESTS = {
@@ -369,7 +373,7 @@ copy_to_directory(
         ":monaco",
         "//:shared",
         "//pure/extensions/diagram:build/diagram.pdb",
-        "//pure/modules/functions/relation:build/relation.pdb",
+        "//pure/extensions/relational:build/relational.pdb",
         "//pure/extensions/pure/tds:build/tds.pdb",
         "//pure/modules/language/javascript:build/javascript.pdb",
         "//pure/modules/translation/javascript:build/javascript-translation.pdb",

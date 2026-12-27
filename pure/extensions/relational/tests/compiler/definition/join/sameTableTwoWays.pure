@@ -1,0 +1,46 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database d::base
+(
+   Table T (a INTEGER)
+)
+
+Database my::db
+(
+   include d::base
+   Table U (a INTEGER)
+   Join j ([d::base]T.a = U.a and T.a = U.a)
+)
+
+###CompiledGraph
+database d::base  ~platform::extensions::pure::relational::metamodel::Database  @18:1-21:1
+  schema default  @18:1-21:1
+    table T  @20:4-20:22
+      column a SimpleType INTEGER  @20:13-20:21
+
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @23:1-28:1
+  include d::base
+  schema default  @23:1-28:1
+    table U  @26:4-26:22
+      column a SimpleType INTEGER  @26:13-26:21
+  join j  @27:4-27:44
+    and(equal([d::base]default.T@27:21.a@27:23, [my::db]default.U@27:27.a@27:29)@27:12, equal([my::db]default.T@27:35.a@27:37, [my::db]default.U@27:41.a@27:43)@27:35)@27:12
+
+###ReverseIndex
+d::base:
+  my::db
