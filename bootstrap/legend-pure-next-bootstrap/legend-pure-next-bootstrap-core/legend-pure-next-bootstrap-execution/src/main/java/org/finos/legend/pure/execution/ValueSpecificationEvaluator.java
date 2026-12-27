@@ -492,10 +492,15 @@ public class ValueSpecificationEvaluator
             case Collection col ->
             {
                 MutableList<ValueSpecification> evaluatedValues = org.eclipse.collections.api.factory.Lists.mutable.empty();
-                // A list holds values, never lists: what each value holds goes in.
+                // A list holds values, never lists: what each value holds goes in, and [e] is e.
                 for (ValueSpecification v : col._values())
                 {
-                    evaluatedValues.addAll(_E_ValueSpecification.toCollection(evaluate(v), this.natives.resolver())._values());
+                    ValueSpecification value = evaluate(v);
+                    if (col._values().size() == 1 && value instanceof Collection)
+                    {
+                        yield value;
+                    }
+                    evaluatedValues.addAll(_E_ValueSpecification.toCollection(value, this.natives.resolver())._values());
                 }
                 yield new platform.pure.metamodel.valuespecification.CollectionImpl()
                         ._values(evaluatedValues)
