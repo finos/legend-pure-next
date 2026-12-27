@@ -17,6 +17,9 @@ import platform::pure::test::pct::*;
 import platform::pure::functions::lang::tests::model::*;
 import platform::pure::functions::lang::tests::new::*;
 import platform::pure::functions::lang::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
 
 native function <<PCT.function, PCT.platformOnly, inPlaceUpdate.NewInstanceResult>> platform::pure::functions::lang::new<T>(generic:GenericTypeAndMultiplicityHolder<T|1>[1]):T[1];
 native function <<PCT.function, PCT.platformOnly, inPlaceUpdate.NewInstanceResult>> platform::pure::functions::lang::new(generic:GenericType[1]):Any[1];
@@ -28,6 +31,39 @@ native function
         PCT.grammarCharacters='^'
     }
     platform::pure::functions::lang::new<T>(generic:GenericTypeAndMultiplicityHolder<T|1>[1], keyExpressions:KeyExpression[*]):T[1];
+
+native function
+    <<PCT.function, PCT.platformOnly, inPlaceUpdate.NewInstanceResult>>
+    {
+        doc.doc='Create an instance of a class with a getter override: a property the instance has no value for, given or by default, is what the override gives'
+    }
+    platform::pure::functions::lang::new<T>(generic:GenericTypeAndMultiplicityHolder<T|1>[1], keyExpressions:KeyExpression[*], getters:GetterOverride[1]):T[1];
+
+// Its constraints are the manager's to check: they are not when it is made, nor when it is copied or cast after.
+function
+    <<PCT.function, PCT.platformOnly>>
+    {
+        doc.doc='Create an instance of a class, its constraints not checked: the manager is given the instance, and what it returns is the result'
+    }
+    platform::pure::functions::lang::new<T,R>(generic:GenericTypeAndMultiplicityHolder<T|1>[1], keyExpressions:KeyExpression[*], constraintsManager:Function<{T[1]->R[1]}>[1]):R[1]
+{
+    new($generic, $keyExpressions, ^ConstraintsGetterOverride(), $constraintsManager);
+}
+
+function
+    <<PCT.function, PCT.platformOnly>>
+    {
+        doc.doc='Create an instance of a class with a getter override and a constraints manager'
+    }
+    platform::pure::functions::lang::new<T,R>(generic:GenericTypeAndMultiplicityHolder<T|1>[1], keyExpressions:KeyExpression[*], getters:GetterOverride[1], constraintsManager:Function<{T[1]->R[1]}>[1]):R[1]
+{
+    let override = ^ConstraintsGetterOverride(
+        getterOverrideToOne  = $getters.getterOverrideToOne,
+        getterOverrideToMany = $getters.getterOverrideToMany,
+        hiddenPayload        = $getters.hiddenPayload,
+        constraintsManager   = $constraintsManager->cast(@Function<{Any[1]->Any[1]}>));
+    $constraintsManager->eval(new($generic, $keyExpressions, $override));
+}
 
 
 function <<PCT.test>> platform::pure::functions::lang::tests::new::testDynamicInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
@@ -533,6 +569,45 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testQualified
     assertError(|$f->eval(|^GenericDefault<Integer>(value = 'x').typedQualified), 'Cast exception: String cannot be cast to Integer');
 }
 
+// A qualified property of several expressions, whose last one gives the result.
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Accumulator
+{
+    values: String[*];
+    with(value: String[1], times: Integer[1])
+    {
+        let repeated = range(0, $times)->map(i | $value);
+        let count = $this.values->size() + $repeated->size();
+        ^$this(values += $repeated->concatenate($count->toString()));
+    }: Accumulator[1];
+    described()
+    {
+        let joined = $this.values->joinStrings(',');
+        let size = $this.values->size();
+        $size->toString() + ':' + $joined;
+    }: String[1];
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testQualifiedPropertyOfSeveralExpressions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['a', 'b', 'b', '3'], $f->eval(|^Accumulator(values = 'a').with('b', 2)).values);
+    assertEquals('4:a,b,b,3', $f->eval(|^Accumulator(values = 'a').with('b', 2).described()));
+}
+
+// The same for a property of many: the cast gives back a collection.
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::GenericDefaults<T>
+{
+    values: Any[*];
+    typed: T[*] = $this.values->cast(@T);
+    typedQualified() { $this.values->cast(@T)->toOneMany() }: T[1..*];
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testCollectionCastToTheClassTypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['x', 'y'], $f->eval(|^GenericDefaults<String>(values = ['x', 'y']).typed));
+    assertEquals(['x', 'y'], $f->eval(|^GenericDefaults<String>(values = ['x', 'y']).typedQualified));
+    assertError(|$f->eval(|^GenericDefaults<Integer>(values = ['x', 'y']).typed), 'Cast exception: String cannot be cast to Integer');
+}
+
 // A constraint is checked against the object with its class's type parameters bound to the object's type
 // arguments, like a default or a qualified property: cast(@T) in it checks against them.
 Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::ConstrainedBox<T>
@@ -611,4 +686,157 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewChecks
 {
     assertEquals(1, $f->eval(|^NamedCounted(count = 1, name = 'a').count));
     assertError(|$f->eval(|^NamedCounted(count = 0, name = 'a')), 'Constraint :[positive] violated in the Class Counted');
+}
+
+// A class and its key expressions known only at run time: what @LA_Person is, and the values of its properties, are built.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::newWithValues(type:platform::pure::metamodel::type::Type[1], keyExpressions:KeyExpression[*]):Any[1]
+{
+    let holderType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(
+        type = platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder,
+        typeArguments = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = $type),
+        multiplicityArguments = platform::pure::metamodel::multiplicity::PureOne);
+    new(^platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>(
+            genericType = $holderType, multiplicity = platform::pure::metamodel::multiplicity::PureOne, classifierGenericType = $holderType),
+        $keyExpressions);
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithComputedKeys<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+        let p = newWithValues(LA_Person, [pair('firstName', ['John']), pair('lastName', ['Doe']), pair('otherNames', ['Jo'])]
+                    ->map(kv | ^KeyExpression(name = $kv.first, expression = $kv.second, add = false)))->cast(@LA_Person);
+        assertIs(LA_Person, $p->genericType().type->toOne());
+        assertEquals('John', $p.firstName);
+        assertEquals('Doe', $p.lastName);
+        assertEquals(['Jo'], $p.otherNames);
+        assertEquals('Doe, John', $p.fullName(true));
+    ));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithManyValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+        let p = newWithValues(LA_Person, [
+                    ^KeyExpression(name = 'firstName', expression = 'John', add = false),
+                    ^KeyExpression(name = 'lastName', expression = 'Doe', add = false),
+                    ^KeyExpression(name = 'otherNames', expression = ['Johny', 'Jon'], add = false)])->cast(@LA_Person);
+        assertEquals(['Johny', 'Jon'], $p.otherNames);
+    ));
+}
+
+// Its constraints are checked as those of a class written in the code are: its own, and those of the classes it extends.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassChecksTheConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|newWithValues(Counted, ^KeyExpression(name = 'count', expression = 1))->cast(@Counted).count));
+    assertError(|$f->eval(|newWithValues(Counted, ^KeyExpression(name = 'count', expression = 0))), 'Constraint :[positive] violated in the Class Counted');
+    assertError(|$f->eval(|newWithValues(NamedCounted, [^KeyExpression(name = 'count', expression = 0), ^KeyExpression(name = 'name', expression = 'a')])), 'Constraint :[positive] violated in the Class Counted');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassBindsTheParentTypeParametersInAConstraint<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('x', $f->eval(|newWithValues(StringConstrainedBox, ^KeyExpression(name = 'value', expression = 'x'))->cast(@StringConstrainedBox).value));
+    assertError(|$f->eval(|newWithValues(StringConstrainedBox, ^KeyExpression(name = 'value', expression = 1))), 'Cast exception: Integer cannot be cast to String');
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Checked
+{
+    instance: Counted[1];
+    result: String[1];
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithGetterOverrideChecksTheConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|new(@Counted|1, [keyExpression('count', 1)], ^ConstraintsGetterOverride()).count));
+    assertError(|$f->eval(|new(@Counted|1, [keyExpression('count', 0)], ^ConstraintsGetterOverride())), 'Constraint :[positive] violated in the Class Counted');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithConstraintsManagerDoesNotCheckTheConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(0, $f->eval(|new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | $c}).count));
+    assertEquals(0, $f->eval(|let c = new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | $c}); $c->cast(@Counted).count;));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesWhatTheConstraintsManagerReturns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(5, $f->eval(|new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | ^Counted(count = $c.count + 5)}).count));
+    assertEquals('0 checked', $f->eval(|new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | ^Checked(instance = $c, result = $c.count->toString() + ' checked')}).result));
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Node
+{
+    name: String[1];
+    title: String[0..1];
+    kind: String[1] = 'a kind';
+    parent: Node[0..1];
+    children: Node[*];
+}
+
+// A node whose missing properties are computed: named after the node and the property.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::nodeWithGetterOverride(name:String[1]):Node[1]
+{
+    new(@Node|1,
+        [keyExpression('name', $name)],
+        ^ConstraintsGetterOverride(
+            getterOverrideToOne  = {o:Any[1], p:Property<Nil, Any|0..1>[1] | if($p.name == 'title', | $o->cast(@Node).name + '.' + $p.name->toOne(), | [])},
+            getterOverrideToMany = {o:Any[1], p:Property<Nil, Any|*>[1] | [1, 2]->map(i | ^Node(name = $o->cast(@Node).name + '.' + $p.name->toOne() + $i->toString()))}));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideGivesAPropertyNotSet<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('n.title', $f->eval(|nodeWithGetterOverride('n').title));
+    assertEquals(['n.children1', 'n.children2'], $f->eval(|nodeWithGetterOverride('n').children.name));
+}
+
+// The getter functions are optional: given by an expression that may give none.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideGivenByAnExpression<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('TITLE', $f->eval(|
+        let getters = ^ConstraintsGetterOverride(getterOverrideToOne = ['title', 'name']->filter(n | $n == 'title')->head()->map(n | {o:Any[1], p:Property<Nil, Any|0..1>[1] | $n->toUpper()}));
+        new(@Node|1, [keyExpression('name', 'n')], $getters).title;));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideMayGiveNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEmpty($f->eval(|nodeWithGetterOverride('n').parent));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideDoesNotReplaceAValueNorADefault<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('n', $f->eval(|nodeWithGetterOverride('n').name));
+    assertEquals('a kind', $f->eval(|nodeWithGetterOverride('n').kind));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideOfAPropertyEvaluated<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('n.title', $f->eval(|let title = Node.properties->filter(p | $p.name == 'title')->toOne(); $title->evaluate([^List<Any>(values = nodeWithGetterOverride('n'))]);));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideOfACopy<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('n.title', $f->eval(|copy(nodeWithGetterOverride('n')).title));
+    assertEquals('m.title', $f->eval(|let n = nodeWithGetterOverride('n'); ^$n(name = 'm').title;));
+}
+
+// A constraint fails where the object is made.
+function <<test.Test>> platform::pure::functions::lang::tests::new::testNewFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| ^Counted(count = 0), 'Constraint :[positive] violated in the Class Counted\nPure stack trace:\n    at lambda (lang/creation/new.pure:823c19)');
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::FailingToCheck
+[
+    checked: [3, 4]->at($this.count + 5) == 1
+]
+{
+    count: Integer[1];
+}
+
+function <<test.Test>> platform::pure::functions::lang::tests::new::testNewFailsWhereItsConstraintDoes(): Boolean[1]
+{
+    assertError(| ^FailingToCheck(count = 1), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/creation/new.pure:828c20)\n    at lambda (lang/creation/new.pure:836c19)');
+}
+
+function <<test.Test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassFailsWhereItsConstraintDoes(): Boolean[1]
+{
+    assertError(| newWithValues(FailingToCheck, ^KeyExpression(name = 'count', expression = 1)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/creation/new.pure:828c20)\n    at platform::pure::functions::lang::tests::new::newWithValues (lang/creation/new.pure:698c5)\n    at lambda (lang/creation/new.pure:841c19)');
 }

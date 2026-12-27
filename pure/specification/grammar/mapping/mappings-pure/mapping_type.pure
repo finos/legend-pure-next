@@ -45,7 +45,7 @@ function platform::pure::parser::mappings::buildGenericType(typeCtx: AntlrContex
            typeArguments         = $typeCtx->getChild('typeArguments')
                                             ->map(t | $t->getChildren('typeOrUndefined')->map(c | buildTypeOrUndefined($c, $lineOffset))),
            multiplicityArguments = $typeCtx->getChild('multiplicityArguments')
-                                            ->map(m | $m->getChildren('multiplicityArgument')->map(a | parseMultiplicityArgument($a))),
+                                            ->map(m | $m->getChildren('multiplicityArgument')->map(a | parseMultiplicityArgument($a, $lineOffset))),
            typeVariableValues    = $typeCtx->getChild('typeVariableValues')
                                             ->map(t | $t->getChildren('instanceLiteral')->map(l | buildInstanceLiteral($l, $lineOffset)))
         ),
@@ -64,7 +64,7 @@ function platform::pure::parser::mappings::buildGenericType(typeCtx: AntlrContex
            type = ^platform::pure::protocol::grammar::type::FunctionType(
               parameters          = $typeCtx->getChildren('functionTypePureType')->map(p | buildFunctionTypePureType($p, $lineOffset)),
               returnType          = buildGenericType($typeCtx->getChild('type')->toOne(), $lineOffset),
-              returnMultiplicity  = buildMultiplicity($typeCtx->getChild('multiplicity')->toOne())
+              returnMultiplicity  = buildMultiplicity($typeCtx->getChild('multiplicity')->toOne(), $lineOffset)
            )
         ),
    | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType())));
@@ -91,7 +91,7 @@ function platform::pure::parser::mappings::buildColumnType(ctx: AntlrContext[1],
                                 | buildGenericType($tType->toOne(), $lineOffset),
                                 | []),
       multiplicity        = if($ctx->hasChild('multiplicity'),
-                                | buildMultiplicity($ctx->getChild('multiplicity')->toOne()),
+                                | buildMultiplicity($ctx->getChild('multiplicity')->toOne(), $lineOffset),
                                 | [])
    );
 }
@@ -102,7 +102,7 @@ function platform::pure::parser::mappings::buildFunctionTypePureType(ctx: AntlrC
    ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
       name         = '',
       genericType  = buildGenericType($ctx->getChild('type')->toOne(), $lineOffset),
-      multiplicity = buildMultiplicity($ctx->getChild('multiplicity')->toOne())
+      multiplicity = buildMultiplicity($ctx->getChild('multiplicity')->toOne(), $lineOffset)
    )
 }
 
@@ -181,9 +181,9 @@ function platform::pure::parser::mappings::buildClassGeneralization(typeCtx: Ant
 }
 
 // `[ multiplicityArgument ]` → Multiplicity_Protocol.
-function platform::pure::parser::mappings::buildMultiplicity(mulCtx: AntlrContext[1]): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1]
+function platform::pure::parser::mappings::buildMultiplicity(mulCtx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1]
 {
-   parseMultiplicityArgument($mulCtx->getChild('multiplicityArgument')->toOne())
+   parseMultiplicityArgument($mulCtx->getChild('multiplicityArgument')->toOne(), $lineOffset)
 }
 
 // -----------------------------------------------------------------------
@@ -220,7 +220,7 @@ function platform::pure::parser::mappings::buildMultParamDef(ctx: AntlrContext[1
    )
 }
 
-function platform::pure::parser::mappings::parseMultiplicityArgument(argCtx: AntlrContext[1]): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1]
+function platform::pure::parser::mappings::parseMultiplicityArgument(argCtx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1]
 {
    let fromMul = $argCtx->getChild('fromMultiplicity');
    let toMul   = $argCtx->getChild('toMultiplicity');
@@ -234,9 +234,9 @@ function platform::pure::parser::mappings::parseMultiplicityArgument(argCtx: Ant
            | ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
                 lowerBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(
                    value = if($fromMul->isNotEmpty(),
-                              | parseInteger($fromMul->toOne()->getText()),
-                              | if($toStar, | 0, | parseInteger($toInt->toOne())))
+                              | integerOf($fromMul->toOne()->getText(), $fromMul->toOne(), $lineOffset),
+                              | if($toStar, | 0, | integerOf($toInt->toOne(), $toMul->toOne(), $lineOffset)))
                 ),
-                upperBound = if($toStar, | [], | ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = parseInteger($toInt->toOne())))
+                upperBound = if($toStar, | [], | ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = integerOf($toInt->toOne(), $toMul->toOne(), $lineOffset)))
              )));
 }

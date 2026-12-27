@@ -157,37 +157,7 @@ public final class MatchNode extends PureNode
             Object matchResult = matchCallNode.callWithArgs(mfRaw, args);
             return matchResult;
         }
-        String vtPath = valueType != null
-                ? org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(valueType, resolver)
-                : "n/a";
-        if (vtPath == null) vtPath = "n/a";
-        Object cgt = context.classifierGenericType(value);
-        StringBuilder dbg = new StringBuilder();
-        for (int di = 0; di < fnCount; di++)
-        {
-            Object mfRawD = CollectionHelper.at(matchFns, di);
-            if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(mfRawD,
-                    "platform::pure::metamodel::valuespecification::AtomicValue"))
-            {
-                Object inner = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(mfRawD, SLOT_VALUE);
-                if (inner != null) mfRawD = inner;
-            }
-            Object fdD = mfRawD instanceof RawClosure rcD ? rcD.lambda() : mfRawD;
-            Object pParams = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(fdD, SLOT_PARAMETERS);
-            dbg.append("\n  branch ").append(di).append(": params=").append(pParams);
-            if (pParams instanceof org.finos.legend.pure.truffle.execution.types.PureSequence ps && !ps.isEmpty())
-            {
-                Object p = ps.getBoxed(0);
-                Object mul = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(p, SLOT_MULTIPLICITY);
-                Object lb = mul != null ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(mul, SLOT_LOWER_BOUND) : null;
-                Object ub = mul != null ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(mul, SLOT_UPPER_BOUND) : null;
-                Object lbV = lb != null ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(lb, SLOT_VALUE) : null;
-                Object ubV = ub != null ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(ub, SLOT_VALUE) : null;
-                dbg.append(" mul=").append(mul).append(" lb.value=").append(lbV).append(" ub.value=").append(ubV);
-            }
-        }
-        throw new RuntimeException("No match function matched the value: " + value
-                + " [valueType=" + vtPath + ", cgt=" + (cgt == null ? "NULL" : cgt.getClass().getName()) + ", fnCount=" + fnCount + "]" + dbg);
+        throw MatchFailure.of(value, resolver);
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary

@@ -19,8 +19,6 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.NodeInfo;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 /**
  * Truffle node for {@code round_Number_1__Integer_1_}.
@@ -43,18 +41,7 @@ public final class RoundNumberNode extends PureNode
     public Object executeGeneric(VirtualFrame frame)
     {
         double v = FloatHelper.asDouble(operand.executeGeneric(frame), SIG);
-        return roundHalfEven(v);
-    }
-
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static long roundHalfEven(double v)
-    {
-        // BigDecimal.setScale → BigDecimal.bigTenToThe → BigInteger.pow walks
-        // into BigInteger.squareKaratsuba which is genuinely recursive
-        // (`squareKaratsuba` → `square` → `squareKaratsuba`). Without this
-        // boundary Graal inlines ~490 levels deep before bailing out with
-        // `PermanentBailoutException: Too deep inlining`. Boundary keeps
-        // BigInteger arithmetic as a runtime call, not an inlining target.
-        return BigDecimal.valueOf(v).setScale(0, RoundingMode.HALF_EVEN).longValue();
+        // Beyond 64 bits, the largest Integer or the smallest, as floor and ceiling
+        return (long) Math.rint(v);
     }
 }

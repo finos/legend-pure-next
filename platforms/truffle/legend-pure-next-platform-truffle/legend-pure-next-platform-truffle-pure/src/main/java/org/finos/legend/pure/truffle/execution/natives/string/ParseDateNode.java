@@ -54,6 +54,10 @@ public final class ParseDateNode extends PureNode
     private static PureDate parseDate(String s)
     {
         String dateStr = s.trim();
+        if (!DateHelper.isDate(dateStr))
+        {
+            throw StringHelper.unreadable(dateStr);
+        }
         String result = DateHelper.normalizePureDate(dateStr);
         if (result != null && result.endsWith("Z"))
         {

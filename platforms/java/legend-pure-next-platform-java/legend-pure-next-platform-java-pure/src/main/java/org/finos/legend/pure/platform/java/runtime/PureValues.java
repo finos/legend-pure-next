@@ -225,6 +225,24 @@ public final class PureValues
         return l.get(0);
     }
 
+    /** `value`, when it has as many values as the cast asks for (`cast(@Integer|1)`); no upper bound is -1. */
+    public static <T> T checkedCount(T value, long lower, long upper)
+    {
+        int count = list(value).size();
+        if (count < lower || (upper >= 0 && count > upper))
+        {
+            throw new RuntimeException("Cast exception: multiplicity violation — value count " + count + " does not fit [" + lower + ".." + (upper < 0 ? "*" : upper) + "]");
+        }
+        return value;
+    }
+
+    /** `cast(@T|m)`, m standing for the count of {@code witness}. */
+    public static <T> T checkedCountOf(T value, Object witness)
+    {
+        long count = list(witness).size();
+        return checkedCount(value, count, count);
+    }
+
     /**
      * {@code cast(value, @T)}: every value must be a {@code type}, else {@code Cast exception: <its type> cannot be
      * cast to <name>}, its type named as Pure names it.
@@ -243,6 +261,10 @@ public final class PureValues
 
     private static String pureTypeName(Object v)
     {
+        if (v instanceof byte[])
+        {
+            return "Binary";
+        }
         if (v instanceof Long)
         {
             return "Integer";
@@ -304,7 +326,7 @@ public final class PureValues
     }
 
     /**
-     * `a + b`, `a - b`, `a * b` on two values typed Number, by what they hold: two Integers give an Integer, a Decimal
+     * `a + b`, `a - b`, `a * b`, `a % b` on two values typed Number, by what they hold: two Integers give an Integer, a Decimal
      * makes it a Decimal, anything else a Float, as on every host. Java has no operator for two Numbers; the
      * translator calls these only then (primitiveInfix), concrete operands keeping their own operator.
      */
@@ -321,6 +343,70 @@ public final class PureValues
     public static Number times(Number a, Number b)
     {
         return arithmetic(a, b, (x, y) -> x * y, (x, y) -> x * y, BigDecimal::multiply);
+    }
+
+    public static Number rem(Number a, Number b)
+    {
+        nonZero(a, b);
+        return arithmetic(a, b, (x, y) -> x % y, (x, y) -> x % y, BigDecimal::remainder);
+    }
+
+    public static long rem(long a, long b)
+    {
+        return a % (b == 0 ? nonZero(a, b) : b);
+    }
+
+    public static double rem(long a, double b)
+    {
+        return a % (b == 0 ? nonZero(a, b) : b);
+    }
+
+    public static double rem(double a, double b)
+    {
+        return a % (b == 0 ? nonZero(a, b) : b);
+    }
+
+    public static BigDecimal rem(BigDecimal a, BigDecimal b)
+    {
+        return a.remainder(nonZero(a, b));
+    }
+
+    /** `mod`: never negative, whatever the signs. */
+    public static long mod(long a, long b)
+    {
+        long rem = rem(a, b);
+        return rem < 0 ? rem + Math.abs(b) : rem;
+    }
+
+    /** `divide` to a scale, rounded HALF_UP. */
+    public static BigDecimal divide(BigDecimal a, BigDecimal b, long scale)
+    {
+        return a.divide(nonZero(a, b), (int) scale, java.math.RoundingMode.HALF_UP);
+    }
+
+    /** The divisor, when it is not zero: only a Float has a result for that. */
+    private static <T extends Number> T nonZero(Number dividend, T divisor)
+    {
+        if (divisor instanceof BigDecimal d ? d.signum() == 0 : divisor.doubleValue() == 0)
+        {
+            throw new ArithmeticException("Cannot divide " + PureStrings.toString(dividend) + " by zero");
+        }
+        return divisor;
+    }
+
+    /**
+     * The order of two values typed Number, by what they hold: two Integers as such (a double holds one to 53 bits
+     * only), a Decimal exactly, anything else as a Float.
+     */
+    public static int compareNumbers(Number a, Number b)
+    {
+        if (a instanceof Long x && b instanceof Long y)
+        {
+            return Long.compare(x, y);
+        }
+        return a instanceof BigDecimal || b instanceof BigDecimal
+                ? new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString()))
+                : Double.compare(a.doubleValue(), b.doubleValue());
     }
 
     private static Number arithmetic(Number a, Number b, java.util.function.LongBinaryOperator integer,
@@ -360,5 +446,11 @@ public final class PureValues
             return -((Number) v).doubleValue();
         }
         throw new RuntimeException("Cannot negate " + (v == null ? "[]" : v.getClass().getName()));
+    }
+
+    /** A call of a native this platform has no implementation of: it fails when it is made. */
+    public static Object notImplemented(String why)
+    {
+        throw new UnsupportedOperationException(why);
     }
 }

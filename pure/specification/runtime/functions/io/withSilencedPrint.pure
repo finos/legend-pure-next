@@ -27,3 +27,8 @@ import platform::pure::test::pct::*;
 // closure — surrounding code (progress prints, prompts) is unaffected.
 native function <<functionType.SideEffectFunction, PCT.function, PCT.platformOnly>>
     platform::pure::functions::io::withSilencedPrint<T|m>(body:Function<{->T[m]}>[1]):T[m];
+
+function <<test.Test>> platform::pure::functions::io::tests::testWithSilencedPrintFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| platform::pure::functions::io::withSilencedPrint(| [3, 4]->at(6)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (io/withSilencedPrint.pure:33c76)\n    at lambda (io/withSilencedPrint.pure:33c19)');
+}

@@ -1,0 +1,15 @@
+{
+  "unit": [
+    {
+      "kind": "todo",
+      "reason": "Relation is to be implemented in next first",
+      "tests": [
+        "meta::pure::metamodel::relation::tests::testFunction__Boolean_1_",
+        "meta::pure::metamodel::relation::tests::testStringToTDSPreservesHeaderOnlyCsv__Boolean_1_",
+        "meta::pure::metamodel::relation::tests::testStringToTDSProducesCsvField__Boolean_1_",
+        "meta::pure::metamodel::relation::tests::testStringToTDSWithEmpty__Boolean_1_",
+        "meta::pure::metamodel::relation::tests::testStringToTDSWithQuotedColumns__Boolean_1_"
+      ]
+    }
+  ]
+}

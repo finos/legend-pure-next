@@ -196,3 +196,18 @@ function <<test.Test>> platform::pure::functions::meta::tests::elementPath::test
     assertEquals([$otherRootPkg, $otherPkgPkg], $otherPkgPkg->elementPath());
     assertEquals([$otherRootPkg, $otherPkgPkg, $otherElement], $otherElement->elementPath());
 }
+
+// An element read as one, whichever kind it is.
+function <<test.TestDependency>> platform::pure::functions::meta::tests::elementToPath::nameAndPackage(element:platform::pure::metamodel::type::Any[1]):String[*]
+{
+    $element->match([
+        e: platform::pure::metamodel::PackageableElement[1] | $e.name->concatenate($e.package.name),
+        a: platform::pure::metamodel::type::Any[1] | 'not an element'
+    ])
+}
+
+function <<PCT.test>> platform::pure::functions::meta::tests::elementToPath::testNameOfAFunctionReadAsAnElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['toString_Any_1__String_1_', 'string'], $f->eval(|platform::pure::functions::string::toString_Any_1__String_1_->platform::pure::functions::meta::tests::elementToPath::nameAndPackage()));
+    assertEquals(['CC_Person', 'model'], $f->eval(|platform::pure::functions::meta::tests::model::CC_Person->platform::pure::functions::meta::tests::elementToPath::nameAndPackage()));
+}

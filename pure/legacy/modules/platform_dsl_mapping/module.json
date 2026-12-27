@@ -1,0 +1,7 @@
+{
+  "name": "platform_dsl_mapping",
+  "packagePattern": "(meta::pure::mapping|meta::external::store::model|meta::pure::metamodel)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform", "platform_dsl_store"],
+  "testDependencies": ["core-tests"],
+  "tests": []
+}

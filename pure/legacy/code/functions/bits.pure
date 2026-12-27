@@ -1,0 +1,83 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's operations on the bits of an integer (64, two's complement), which next has none of: an integer as its
+// bits, the lowest first, and back.
+
+function meta::pure::bridge::functions::powersOfTwo(): Integer[*]
+{
+   [1, 2, 4, 8, 16, 32, 64, 128]
+}
+
+function meta::pure::bridge::functions::bitsOf(value: Integer[1]): Integer[*]
+{
+   let bytes = $value->platform::pure::functions::binary::intToLeBytes(8);
+   range(8)->map(i |
+      let byte = $bytes->platform::pure::functions::binary::binaryAt($i);
+      meta::pure::bridge::functions::powersOfTwo()->map(p | floor($byte / $p)->mod(2)););
+}
+
+function meta::pure::bridge::functions::integerOf(bits: Integer[*]): Integer[1]
+{
+   range(8)->map(i | $bits->slice($i * 8, $i * 8 + 8)->zip(meta::pure::bridge::functions::powersOfTwo())
+                        ->fold({b: Pair<Integer, Integer>[1], sum: Integer[1] | $sum + $b.first * $b.second}, 0)
+                        ->platform::pure::functions::binary::intToLeBytes(1))
+      ->platform::pure::functions::binary::binaryConcat()
+      ->platform::pure::functions::binary::binaryLeInt(0, 8);
+}
+
+// Each bit of two integers combined.
+function meta::pure::bridge::functions::combineBits(left: Integer[1], right: Integer[1], f: Function<{Integer[1], Integer[1]->Integer[1]}>[1]): Integer[1]
+{
+   meta::pure::bridge::functions::bitsOf($left)->zip(meta::pure::bridge::functions::bitsOf($right))->map(p | $f->eval($p.first, $p.second))->meta::pure::bridge::functions::integerOf();
+}
+
+function meta::pure::functions::math::bitAnd(arg1: Integer[1], arg2: Integer[1]): Integer[1]
+{
+   $arg1->meta::pure::bridge::functions::combineBits($arg2, {a: Integer[1], b: Integer[1] | $a * $b});
+}
+
+function meta::pure::functions::math::bitOr(arg1: Integer[1], arg2: Integer[1]): Integer[1]
+{
+   $arg1->meta::pure::bridge::functions::combineBits($arg2, {a: Integer[1], b: Integer[1] | $a + $b - $a * $b});
+}
+
+function meta::pure::functions::math::bitXor(arg1: Integer[1], arg2: Integer[1]): Integer[1]
+{
+   $arg1->meta::pure::bridge::functions::combineBits($arg2, {a: Integer[1], b: Integer[1] | if($a == $b, | 0, | 1)});
+}
+
+function meta::pure::functions::math::bitNot(arg: Integer[1]): Integer[1]
+{
+   -1 - $arg;
+}
+
+function meta::pure::functions::math::bitShiftLeft(arg: Integer[1], n: Integer[1]): Integer[1]
+{
+   meta::pure::bridge::functions::checkShift($n);
+   range($n)->map(i | 0)->concatenate(meta::pure::bridge::functions::bitsOf($arg)->take(64 - $n))->meta::pure::bridge::functions::integerOf();
+}
+
+// The sign is kept.
+function meta::pure::functions::math::bitShiftRight(arg: Integer[1], n: Integer[1]): Integer[1]
+{
+   meta::pure::bridge::functions::checkShift($n);
+   let bits = meta::pure::bridge::functions::bitsOf($arg);
+   $bits->drop($n)->concatenate(range($n)->map(i | $bits->at(63)))->meta::pure::bridge::functions::integerOf();
+}
+
+function meta::pure::bridge::functions::checkShift(n: Integer[1]): Boolean[1]
+{
+   assert($n <= 62, | 'Unsupported number of bits to shift - max bits allowed is 62');
+}

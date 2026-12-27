@@ -81,3 +81,19 @@ function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSo
 {
     assertEquals([3, 2, 1], $f->eval(|[2, 3, 1]->sort([], {x:Integer[1], y:Integer[1] | $y->compare($x)})));
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::sort::testSortFailsWhereItsComparatorDoes(): Boolean[1]
+{
+    assertError(| [1, 1]->sort({a, b | [3, 4]->at($a + 5)}), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/order/sort.pure:87c46)\n    at platform::pure::functions::collection::sort (collection/order/sort.pure:34c5)\n    at lambda (collection/order/sort.pure:87c25)');
+}
+
+Enum <<test.TestDependency>> platform::pure::functions::collection::tests::sort::Suit
+{
+    SPADES, CLUBS, HEARTS
+}
+
+// As compare orders them: by name.
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortEnumValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['CLUBS', 'HEARTS', 'SPADES'], $f->eval(|[platform::pure::functions::collection::tests::sort::Suit.SPADES, platform::pure::functions::collection::tests::sort::Suit.CLUBS, platform::pure::functions::collection::tests::sort::Suit.HEARTS]->sort()->map(s|$s.name)));
+}

@@ -137,6 +137,12 @@ public final class PureMemo
 
     private static Object element(Object value)
     {
+        // A function named as a value is the element its path names.
+        Object named = org.finos.legend.pure.platform.java.compiler.module.pdbModule.PureLambda.elementOf(value);
+        if (named != null)
+        {
+            return new Identity(named);
+        }
         return value instanceof String || value instanceof Number || value instanceof Boolean
                 || value instanceof PureDate || value instanceof byte[]
                 ? new Primitive(value)

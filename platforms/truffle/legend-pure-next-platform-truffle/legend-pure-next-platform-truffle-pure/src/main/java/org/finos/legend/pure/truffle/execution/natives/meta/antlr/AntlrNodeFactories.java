@@ -60,6 +60,8 @@ public final class AntlrNodeFactories
         registry.register("platform::pure::functions::meta::antlr::getStartLine_AntlrContext_1__Integer_1_",
                 (args, gt, mul, fe) -> new AntlrNodes.GetStartLineNode(args[0]));
 
+        registry.register("platform::pure::functions::meta::antlr::getSourceId_AntlrContext_1__String_1_",
+                (args, gt, mul, fe) -> new AntlrNodes.GetSourceIdNode(args[0]));
         registry.register("platform::pure::functions::meta::antlr::getStartColumn_AntlrContext_1__Integer_1_",
                 (args, gt, mul, fe) -> new AntlrNodes.GetStartColumnNode(args[0]));
 

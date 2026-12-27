@@ -31,3 +31,11 @@ function <<PCT.test>> platform::pure::functions::string::tests::length::testEmpt
 {
     assertEquals(0, $f->eval(|length('')));
 }
+
+// An escape stands for one character.
+function <<PCT.test>> platform::pure::functions::string::tests::length::testLengthOfEscapes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(9, $f->eval(|'\n\t\r\b\f\"\0\\\''->length()));
+    assertEquals(3, $f->eval(|'a\0b'->length()));
+    assertEquals('a"b', $f->eval(|'a\"b'));
+}

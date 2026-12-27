@@ -1269,7 +1269,7 @@
             "_type" : "SourceInformation",
             "endColumn" : 24,
             "endLine" : 26,
-            "startColumn" : 8,
+            "startColumn" : 20,
             "startLine" : 26
           },
           "parametersValues" : [ {
@@ -1277,7 +1277,7 @@
             "functionName" : "isNumber",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
-              "endColumn" : 24,
+              "endColumn" : 19,
               "endLine" : 26,
               "startColumn" : 8,
               "startLine" : 26

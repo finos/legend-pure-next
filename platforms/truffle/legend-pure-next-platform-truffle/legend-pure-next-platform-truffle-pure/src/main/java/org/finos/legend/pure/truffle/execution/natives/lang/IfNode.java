@@ -41,7 +41,7 @@ import org.finos.legend.pure.truffle.execution.ast.call.RawLambdaCallNode;
  * {@link RawLambdaCallNode}.
  */
 @NodeInfo(shortName = "if")
-public final class IfNode extends PureNode
+public final class IfNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
     @Child
     private PureNode condition;
@@ -101,5 +101,12 @@ public final class IfNode extends PureNode
         }
         Object branchFn = cond ? thenBranch.executeGeneric(frame) : elseBranch.executeGeneric(frame);
         return callNode.call(branchFn);
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        // A LambdaCallNoArgNode calls the lambda, which then has a frame of its own
+        return thenBody != null && child != condition && !(child instanceof LambdaCallNoArgNode);
     }
 }

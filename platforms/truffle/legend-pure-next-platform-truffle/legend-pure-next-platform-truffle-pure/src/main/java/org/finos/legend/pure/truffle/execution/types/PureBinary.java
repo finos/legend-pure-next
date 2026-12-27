@@ -54,30 +54,51 @@ public final class PureBinary
         return out;
     }
 
+    /** The failure of a read past either end, as binarySlice says it: made once the read has failed, at no cost before. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static IllegalArgumentException rangeOutOfBounds(String function, long from, long length, int size)
+    {
+        return new IllegalArgumentException(function + " [" + from + ", " + (from + length) + ") out of bounds for a Binary of " + size + " byte(s)");
+    }
+
     /** Unsigned little-endian integer of {@code width} bytes at {@code pos}. */
     public static long leUInt(byte[] b, int pos, int width)
     {
-        long acc = 0;
-        for (int i = width - 1; i >= 0; i--)
+        try
         {
-            acc = (acc * 256) + (b[pos + i] & 0xFF);
+            long acc = 0;
+            for (int i = width - 1; i >= 0; i--)
+            {
+                acc = (acc * 256) + (b[pos + i] & 0xFF);
+            }
+            return acc;
         }
-        return acc;
+        catch (IndexOutOfBoundsException e)
+        {
+            throw rangeOutOfBounds("binaryLeUInt", pos, width, b.length);
+        }
     }
 
     /** Two's-complement little-endian integer: the top byte carries the sign. */
     public static long leInt(byte[] b, int pos, int width)
     {
-        if (width == 0)
+        try
         {
-            return 0;
+            if (width == 0)
+            {
+                return 0;
+            }
+            long acc = b[pos + width - 1];
+            for (int i = width - 2; i >= 0; i--)
+            {
+                acc = (acc * 256) + (b[pos + i] & 0xFF);
+            }
+            return acc;
         }
-        long acc = b[pos + width - 1];
-        for (int i = width - 2; i >= 0; i--)
+        catch (IndexOutOfBoundsException e)
         {
-            acc = (acc * 256) + (b[pos + i] & 0xFF);
+            throw rangeOutOfBounds("binaryLeInt", pos, width, b.length);
         }
-        return acc;
     }
 
     private static final char[] HEX = "0123456789ABCDEF".toCharArray();
@@ -181,6 +202,11 @@ public final class PureBinary
         }
         throw new IllegalArgumentException(
                 "Expected a Binary, got " + (v == null ? "null" : v.getClass().getName()));
+    }
+
+    public static RuntimeException notEightBytes(int length)
+    {
+        return new IllegalArgumentException("leBytesToFloat expects exactly 8 bytes, got " + length);
     }
 
     public static RuntimeException outOfBounds(String who, long i, int length)

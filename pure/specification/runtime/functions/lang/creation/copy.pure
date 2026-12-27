@@ -699,3 +699,24 @@ function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyKeep
     assertEmpty($f->eval(|let w = ^platform::pure::functions::lang::tests::new::WithOptionalDefaults(); let e = ^$w(maybe = []); ^$e(many = ['z']).maybe;));
     assertEmpty($f->eval(|let w = ^platform::pure::functions::lang::tests::new::WithOptionalDefaults(); let e = ^$w(many = []); ^$e(maybe = 'z').many;));
 }
+
+// The class copied known only at run time.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::copy::copied<T>(object:T[1]):T[1]
+{
+    copy($object);
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfATypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let person = ^LA_Person(firstName='Pierre', lastName='Doe');
+    let other = $f->eval(|$person->platform::pure::functions::lang::tests::copy::copied());
+    assertEquals('Pierre', $other.firstName);
+    assertEquals('Doe', $other.lastName);
+    assert(!$person->is($other));
+}
+
+function <<test.Test>> platform::pure::functions::lang::tests::copy::testCopyFailsWhereItIsCalled(): Boolean[1]
+{
+    let pierre = ^LA_Person(firstName = 'Pierre', lastName = 'Doe', firm = ^LA_Firm(legalName = 'FirmX'));
+    assertError(| ^$pierre(firstName = 'Bob'), 'Immutability violation: association property \'firm\' on \'platform::pure::functions::lang::tests::model::LA_Person\' must be instantiated within the new/copy expression. Use `firm = ^Type(...)`, `firm = ^$x()`, or `firm = []`.\nPure stack trace:\n    at lambda (lang/creation/copy.pure:721c19)');
+}

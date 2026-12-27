@@ -22,7 +22,7 @@ import org.finos.legend.pure.truffle.execution.ast.PureNode;
  *  machinery (Map / List construction) via a delegating call to its static
  *  helpers — only the per-element key extraction is inlined. */
 @NodeInfo(shortName = "inlineGroupBy")
-public final class InlineGroupByNode extends PureNode
+public final class InlineGroupByNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
     @Child private PureNode collection;
     @Children private final PureNode[] body;
@@ -80,5 +80,11 @@ public final class InlineGroupByNode extends PureNode
         {
             to.setObject(lambdaSlots[i], from.getObject(callerSlots[i]));
         }
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        return child != collection;
     }
 }

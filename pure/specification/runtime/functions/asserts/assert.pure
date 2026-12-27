@@ -48,3 +48,9 @@ function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessWith
    assert($f->eval(|assert(2 == 2, 'Test message: %s', [true])));
    assert($f->eval(|assert((1 + 2) == 3, 'Test message: %s', [true])));
 }
+
+// The trace goes through the overload called.
+function <<test.Test>> platform::pure::functions::asserts::tests::testAssertFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| assert(false, 'not so'), 'not so\nPure stack trace:\n    at platform::pure::functions::asserts::assert (asserts/assert.pure:29c5)\n    at lambda (asserts/assert.pure:55c19)');
+}

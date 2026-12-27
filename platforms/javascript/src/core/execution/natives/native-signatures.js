@@ -43,6 +43,7 @@ export const ANTLR_NATIVES = [
     ["hasChild", "platform::pure::functions::meta::antlr::hasChild_AntlrContext_1__String_1__Boolean_1_"],
     ["hasToken", "platform::pure::functions::meta::antlr::hasToken_AntlrContext_1__String_1__Boolean_1_"],
     ["getStartLine", "platform::pure::functions::meta::antlr::getStartLine_AntlrContext_1__Integer_1_"],
+    ["getSourceId", "platform::pure::functions::meta::antlr::getSourceId_AntlrContext_1__String_1_"],
     ["getStartColumn", "platform::pure::functions::meta::antlr::getStartColumn_AntlrContext_1__Integer_1_"],
     ["getStopLine", "platform::pure::functions::meta::antlr::getStopLine_AntlrContext_1__Integer_1_"],
     ["getStopColumn", "platform::pure::functions::meta::antlr::getStopColumn_AntlrContext_1__Integer_1_"],

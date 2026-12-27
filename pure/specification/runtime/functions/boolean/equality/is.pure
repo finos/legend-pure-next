@@ -230,3 +230,18 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAFold
 {
     assert($f->eval(|let start = [1, 2]->map(x|$x); is([1, 2]->filter(x|$x > 5)->fold({e, acc|$acc->add($e)}, $start), $start);));
 }
+
+// A tag or a stereotype is the same one wherever it is used.
+Class <<test.TestDependency>> {doc.doc='first'} platform::pure::functions::boolean::tests::is::Documented
+{
+}
+
+Class <<test.TestDependency>> {doc.doc='second'} platform::pure::functions::boolean::tests::is::DocumentedToo
+{
+}
+
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsATagOfItsProfile<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|is(platform::pure::functions::boolean::tests::is::Documented.taggedValues->at(0).tag, platform::pure::functions::boolean::tests::is::DocumentedToo.taggedValues->at(0).tag)));
+    assert($f->eval(|is(platform::pure::functions::boolean::tests::is::Documented.stereotypes->at(0), platform::pure::functions::boolean::tests::is::DocumentedToo.stereotypes->at(0))));
+}

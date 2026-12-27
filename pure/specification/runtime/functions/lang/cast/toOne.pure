@@ -42,3 +42,18 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOne<Z
     assertEquals(1, $f->eval(|[1, 2, 3]->head()->toOne()));
     assertEquals(1, $f->eval(|[1, 2, 3]->filter(x | $x == 1)->toOne()));
 }
+
+// A collection written with one value is that value.
+function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneOfACollectionOfOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|1 == [1]->toOne()));
+    assert($f->eval(|1 == [1]->toOne('not one')));
+    assertEquals(3, $f->eval(|[1]->toOne() + 2));
+    assertEquals('ab', $f->eval(|['a']->toOne() + 'b'));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneHeldAsAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|platform::pure::functions::lang::toOne_T_MANY__T_1_->eval([1])));
+    assertError(|$f->eval(|platform::pure::functions::lang::toOne_T_MANY__T_1_->eval([1, 2])), 'toOne expected exactly 1 element, got 2');
+}

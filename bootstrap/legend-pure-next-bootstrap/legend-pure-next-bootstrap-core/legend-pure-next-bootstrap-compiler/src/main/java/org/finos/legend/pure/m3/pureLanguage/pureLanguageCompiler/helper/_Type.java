@@ -326,7 +326,7 @@ public final class _Type
      */
     public static boolean isTopType(Type type)
     {
-        return type instanceof PackageableElement pe && "Any".equals(_PackageableElement.simpleName(pe));
+        return isMetamodelType(type, "Any");
     }
 
     /**
@@ -337,7 +337,7 @@ public final class _Type
      */
     public static boolean isBottomType(Type type)
     {
-        return type instanceof PackageableElement pe && "Nil".equals(_PackageableElement.simpleName(pe));
+        return isMetamodelType(type, "Nil");
     }
 
     /**
@@ -369,5 +369,19 @@ public final class _Type
             return true;
         }
         return linearize(subtype, model).contains(supertype);
+    }
+
+    /**
+     * Whether a type is the one of this name in the metamodel: its path is compared, as a class elsewhere may have the
+     * same name (the Any of the grammar protocol). One not in a package yet has its name for path.
+     */
+    private static boolean isMetamodelType(Type type, String name)
+    {
+        if (!(type instanceof PackageableElement pe) || !name.equals(_PackageableElement.simpleName(pe)))
+        {
+            return false;
+        }
+        String path = _PackageableElement.path(pe);
+        return path.equals(name) || path.equals("platform::pure::metamodel::type::" + name);
     }
 }

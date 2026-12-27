@@ -45,6 +45,11 @@ public final class ModIntegerNode extends PureNode
     {
         long a = left.executeLong(frame);
         long b = right.executeLong(frame);
+        if (b == 0)
+        {
+            com.oracle.truffle.api.CompilerDirectives.transferToInterpreter();
+            throw FloatHelper.divisionByZero(a);
+        }
         long result = a % b;
         if (result < 0)
         {

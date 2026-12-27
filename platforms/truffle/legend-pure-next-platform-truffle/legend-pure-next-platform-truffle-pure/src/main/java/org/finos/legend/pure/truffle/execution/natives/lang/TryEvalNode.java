@@ -66,7 +66,7 @@ public final class TryEvalNode extends PureNode
         }
         catch (Throwable t)
         {
-            _Any.write(tryResult, "failure", buildError(t, resolver));
+            _Any.write(tryResult, "failure", buildError(t, this, resolver));
         }
         return tryResult;
     }
@@ -85,7 +85,7 @@ public final class TryEvalNode extends PureNode
                 + (rawFn == null ? "null" : rawFn.getClass().getName()));
     }
 
-    private static Object buildError(Throwable t, MetadataAccess resolver)
+    private static Object buildError(Throwable t, PureNode catching, MetadataAccess resolver)
     {
         Object error = TruffleInstanceFactory.createInstance(ERROR_PATH, resolver);
         String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getName();
@@ -97,7 +97,7 @@ public final class TryEvalNode extends PureNode
             msg = msg.substring(0, idx);
         }
         _Any.write(error, "message", msg);
-        java.util.List<String> frames = PureStackFormatter.frames(t);
+        java.util.List<String> frames = PureStackFormatter.frames(t, catching);
         _Any.write(error, "stack",
                 frames.isEmpty() ? PureSequence.EMPTY : new ObjectSequence(frames.toArray()));
         return error;

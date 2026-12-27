@@ -42,18 +42,23 @@ public final class ChunkNode extends PureNode
     public Object executeGeneric(VirtualFrame frame)
     {
         String s = StringHelper.asString(strArg.executeGeneric(frame), SIG);
-        int size = (int) sizeArg.executeLong(frame);
+        long size = sizeArg.executeLong(frame);
         return doChunk(s, size);
     }
 
     @CompilerDirectives.TruffleBoundary
-    private static Object doChunk(String s, int size)
+    private static Object doChunk(String s, long chunkSize)
     {
+        if (chunkSize < 1)
+        {
+            throw new IllegalArgumentException("chunk size must be at least 1, got " + chunkSize);
+        }
         int len = s.length();
         if (len == 0)
         {
             return new ObjectSequence(new String[0]);
         }
+        int size = (int) Math.min(chunkSize, len);
         String[] parts = new String[(len + size - 1) / size];
         int idx = 0;
         for (int i = 0; i < len; i += size)

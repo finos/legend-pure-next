@@ -1,0 +1,10 @@
+{
+  "name": "core_functions_standard",
+  "packagePattern": "(meta::pure::milestoning|meta::pure::functions)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform", "core_functions_variant", "core_functions_relation"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta"},
+    {"suite": "pct", "runner": "pct", "target": "meta"}
+  ]
+}

@@ -106,7 +106,12 @@ public class BooleanNatives
             boolean isNumA = typeA != null && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.subtypeOf(typeA, pureNumber, resolver);
             boolean isNumB = typeB != null && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.subtypeOf(typeB, pureNumber, resolver);
 
-            if (isNumA && isNumB)
+            if (a instanceof platform.pure.metamodel.type.Enum enumA && b instanceof platform.pure.metamodel.type.Enum enumB)
+            {
+                // Values of an enumeration order by name.
+                cmp = enumA._name().compareTo(enumB._name());
+            }
+            else if (isNumA && isNumB)
             {
                 java.math.BigDecimal bdA = a instanceof java.math.BigDecimal ? (java.math.BigDecimal) a : new java.math.BigDecimal(a.toString());
                 java.math.BigDecimal bdB = b instanceof java.math.BigDecimal ? (java.math.BigDecimal) b : new java.math.BigDecimal(b.toString());

@@ -68,7 +68,7 @@ public final class ParseDecimalNode extends PureNode
         // (~490 levels). String parsing also reaches into JDK reflection
         // (Class.getGenericInfo → SignatureParser.parseClassSignature) on
         // some hot paths. Boundary keeps both off the inlining target list.
-        return new BigDecimal(stripDecimalSuffix(s.trim())).setScale(scale, RoundingMode.HALF_UP);
+        return read(s.trim()).setScale(scale, RoundingMode.HALF_UP);
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
@@ -79,7 +79,19 @@ public final class ParseDecimalNode extends PureNode
         // precise. The TruffleBoundary keeps the parser's deep call chain
         // (NumberFormatException construction, JDK reflection) off PE-time
         // inlining.
-        return new BigDecimal(stripDecimalSuffix(s.trim()));
+        return read(s.trim());
+    }
+
+    private static BigDecimal read(String text)
+    {
+        try
+        {
+            return new BigDecimal(stripDecimalSuffix(text));
+        }
+        catch (NumberFormatException e)
+        {
+            throw StringHelper.unreadable(text);
+        }
     }
 
     /** Drop trailing Decimal-literal suffix 'd'/'D' so BigDecimal accepts the string. */

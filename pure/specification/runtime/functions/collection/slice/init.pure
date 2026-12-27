@@ -37,3 +37,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::init::testIn
 {
     assertEquals([], $f->eval(|[]->init()));
 }
+
+function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOfOneValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEmpty($f->eval(|'abc'->init()));
+}

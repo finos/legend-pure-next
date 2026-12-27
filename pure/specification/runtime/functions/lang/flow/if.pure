@@ -83,3 +83,23 @@ function <<PCT.test>> platform::pure::functions::lang::tests::if::testMultiIf<Z|
                               |4
                         )+3));
 }
+
+function <<test.Test>> platform::pure::functions::lang::tests::if::testIfFailsWhereItsBranchDoes(): Boolean[1]
+{
+    assertError(| if([1]->size() == 1, | [3, 4]->at(6), | 2), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:89c48)\n    at lambda (lang/flow/if.pure:89c19)');
+    assertError(| if([1]->size() == 2, | 2, | [3, 4]->at(6)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:90c53)\n    at lambda (lang/flow/if.pure:90c19)');
+    assertError(| if([1]->size() == 1, {| let y = 6; [3, 4]->at($y);}, | 2), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:91c60)\n    at lambda (lang/flow/if.pure:91c19)');
+}
+
+function <<test.Test>> platform::pure::functions::lang::tests::if::testMultiIfFailsWhereItsBranchDoes(): Boolean[1]
+{
+    assertError(| if([pair(| [1]->size() == 1, | [3, 4]->at(6))], | 2), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:96c56)\n    at lambda (lang/flow/if.pure:96c19)');
+    assertError(| if([pair(| [3, 4]->at(6) == 1, | 1)], | 2), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:97c36)\n    at lambda (lang/flow/if.pure:97c19)');
+    assertError(| if([pair(| [1]->size() == 2, | 1)], | [3, 4]->at(6)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:98c63)\n    at lambda (lang/flow/if.pure:98c19)');
+}
+
+function <<test.Test>> platform::pure::functions::lang::tests::if::testNestedIfFailsWhereItsBranchDoes(): Boolean[1]
+{
+    assertError(| [1]->map(x | if($x == 1, | [3, 4]->at($x + 5), | 2)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:103c52)\n    at lambda (lang/flow/if.pure:103c32)\n    at lambda (lang/flow/if.pure:103c22)');
+    assertError(| if([1]->size() == 1, | [1]->map(x | [3, 4]->at($x + 5)), | [2]), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/flow/if.pure:104c61)\n    at lambda (lang/flow/if.pure:104c45)\n    at lambda (lang/flow/if.pure:104c19)');
+}

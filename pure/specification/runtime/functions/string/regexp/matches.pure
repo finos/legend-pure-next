@@ -28,3 +28,20 @@ function <<PCT.test>> platform::pure::functions::string::tests::matches::testMat
 {
   assertFalse($f->eval(|'abc'->matches('[a-z][a-z][a-z][a-z]')));
 }
+
+function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesAlternatives<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|'b'->matches('a|b')));
+    assertFalse($f->eval(|'axx'->matches('a|b')));
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesOfNoRegularExpressionFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|'abc'->matches('[')), '"[" is not a regular expression');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::string::tests::matches::testMatchesFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(matches('abc', '[')), '"[" is not a regular expression\nPure stack trace:\n    at lambda (string/regexp/matches.pure:46c28)');
+}

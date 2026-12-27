@@ -45,3 +45,20 @@ function <<PCT.test>> platform::pure::functions::string::tests::chunk::testEmpty
 {
     assertEquals([], $f->eval(|''->chunk(3)));
 }
+
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeBelowOneFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|'abc'->chunk(0)), 'chunk size must be at least 1, got 0');
+    assertError(|$f->eval(|'abc'->chunk(-1)), 'chunk size must be at least 1, got -1');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeBeyond32Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['abc'], $f->eval(|'abc'->chunk(4294967296)));
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::string::tests::chunk::testChunkFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| size(chunk('abc', 0)), 'chunk size must be at least 1, got 0\nPure stack trace:\n    at lambda (string/split/chunk.pure:63c24)');
+}

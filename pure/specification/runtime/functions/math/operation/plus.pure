@@ -113,10 +113,28 @@ function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfNu
     assertEquals(3.5, $f->eval(|platform::pure::functions::math::tests::plus::plusNumbers(2.5, 1.0)));
 }
 
+// One operand declared an Integer and the other a Number: the result is of what the two hold.
+function <<test.TestDependency>> platform::pure::functions::math::tests::plus::plusIntegerAndNumber(a:Integer[1], b:Number[1]):Number[1]
+{
+    $a + $b
+}
+
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfAnIntegerAndANumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(13, $f->eval(|platform::pure::functions::math::tests::plus::plusIntegerAndNumber(10, 3)));
+    assertEquals(12.5, $f->eval(|platform::pure::functions::math::tests::plus::plusIntegerAndNumber(10, 2.5)));
+}
+
 // The scale of a sum is the larger scale of its operands; an Integer operand has none.
 function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.30', $f->eval(|(1.10d + 2.2d)->toString()));
     assertEquals('3.0', $f->eval(|(1.5d + 1.5d)->toString()));
     assertEquals('2.50', $f->eval(|(1.50d + 1)->toString()));
+}
+
+// An Integer has 64 bits: beyond them it wraps, without a failure.
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(-9223372036854775807, $f->eval(|9223372036854775807 + 2));
 }

@@ -1,0 +1,63 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Function descriptors: a function written as its path and its types, 'my::f(String[1], Integer[*]):Any[0..1]'.
+
+import platform::pure::functions::string::*;
+
+function meta::pure::functions::meta::isValidFunctionDescriptor(functionDescriptor: String[1]): Boolean[1]
+{
+   let name = '[A-Za-z0-9_$]+(::[A-Za-z0-9_$]+)*';
+   let type = $name + '(~[A-Za-z0-9_$]+)?\\[([A-Za-z0-9_]+|\\*|[0-9]+\\.\\.([0-9]+|\\*))\\]';
+   $functionDescriptor->meta::pure::bridge::functions::plainDescriptor()->regexpLike('^' + $name + '\\((' + $type + '(,' + $type + ')*)?\\):' + $type + '$');
+}
+
+// The name of the function in its package: my::f_String_1__Integer_MANY__Any_$0_1$_
+function meta::pure::functions::meta::functionDescriptorToId(functionDescriptor: String[1]): String[1]
+{
+   assert($functionDescriptor->meta::pure::functions::meta::isValidFunctionDescriptor(), | 'Invalid function descriptor: ' + $functionDescriptor);
+   let plain = $functionDescriptor->meta::pure::bridge::functions::plainDescriptor();
+   let open = $plain->indexOf('(');
+   let close = $plain->indexOf(')');
+   let parameters = $plain->substring($open + 1, $close)->split(',')->filter(p | $p != '');
+   $plain->substring(0, $open) + '_'
+      + $parameters->map(p | $p->meta::pure::bridge::functions::describedTypeId())->joinStrings('_') + '_'
+      + $plain->substring($close + 2, $plain->length())->meta::pure::bridge::functions::describedTypeId();
+}
+
+// A descriptor with no space and no type argument: an id has neither.
+function meta::pure::bridge::functions::plainDescriptor(functionDescriptor: String[1]): String[1]
+{
+   $functionDescriptor->regexpReplace('\\s', '', true)->replace('->', '')->meta::pure::bridge::functions::withoutTypeArguments();
+}
+
+function meta::pure::bridge::functions::withoutTypeArguments(text: String[1]): String[1]
+{
+   let shorter = $text->regexpReplace('<[^<>]*>', '', true);
+   if($shorter == $text, | $text, | $shorter->meta::pure::bridge::functions::withoutTypeArguments());
+}
+
+function meta::pure::bridge::functions::describedTypeId(type: String[1]): String[1]
+{
+   let open = $type->indexOf('[');
+   let name = $type->substring(0, $open)->split('::')->last()->toOne()->replace('~', '$');
+   let bounds = $type->substring($open + 1, $type->length() - 1)->split('..');
+   let lower = $bounds->at(0);
+   let upper = $bounds->last()->toOne();
+   let multiplicity = if([pair(| $upper == '*' && ($lower == '*' || $lower == '0'), | 'MANY'),
+                          pair(| $upper == '*', | '$' + $lower + '_MANY$'),
+                          pair(| $lower == $upper, | $lower)],
+                         | '$' + $lower + '_' + $upper + '$');
+   $name + '_' + $multiplicity + '_';
+}

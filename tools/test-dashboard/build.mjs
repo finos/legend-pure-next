@@ -21,7 +21,7 @@
 // the Pure runners (pure/specification/runtime/test/testReport.pure):
 //   { "schema": 1, "suite": "pct", "durationMs": 754,
 //     "cases": [ { "id": "...", "status": "passed" | "failed" | "skipped", "durationMs": 15,
-//                  "error": { "message": "...", "stack": ["..."] } } ] }
+//                  "error": { "message": "...", "stack": ["..."] }, "todo" or "known": "why it is expected to fail" } ] }
 //
 // Each build also appends a summary snapshot to test-results/history.json when the results
 // changed since the previous one; the Trends view charts those snapshots.
@@ -92,6 +92,17 @@ function readReports() {
     });
 }
 
+// The legacy modules in the order of their dependencies, as their module.json files say: each after those it is built on,
+// the ones built on as many levels by name.
+function legacyModules() {
+  const dirs = ["pure/legacy/platform", ...(existsSync(join(repoRoot, "pure/legacy/modules"))
+    ? readdirSync(join(repoRoot, "pure/legacy/modules")).map(name => `pure/legacy/modules/${name}`) : [])];
+  const dependencies = Object.fromEntries(dirs.map(dir => join(repoRoot, dir, "module.json")).filter(existsSync)
+    .map(file => JSON.parse(readFileSync(file, "utf8"))).map(m => [m.name, m.dependencies ?? []]));
+  const level = name => 1 + Math.max(-1, ...dependencies[name].filter(d => dependencies[d]).map(level));
+  return Object.keys(dependencies).sort((a, b) => level(a) - level(b) || a.localeCompare(b));
+}
+
 function git(...args) {
   try {
     return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -100,7 +111,11 @@ function git(...args) {
   }
 }
 
-const isFailed = c => c.status !== "passed" && c.status !== "skipped";
+// An expected failure (tools/bazel/expected-failures.mjs), to do or known, is counted apart: only the others are failures.
+const failedStatus = c => c.status !== "passed" && c.status !== "skipped";
+const isKnown = c => failedStatus(c) && !!c.known;
+const isTodo = c => failedStatus(c) && !!c.todo;
+const isFailed = c => failedStatus(c) && !c.known && !c.todo;
 
 function snapshotOf(reports, meta) {
   const kinds = {};
@@ -108,14 +123,16 @@ function snapshotOf(reports, meta) {
   const runs = {};
   for (const r of reports) {
     runs[r.path] = { tests: r.cases.length, failed: r.cases.filter(isFailed).length, durationMs: r.durationMs };
-    const k = kinds[r.path.split("/")[0]] ??= { tests: 0, failed: 0, skipped: 0, durationMs: 0 };
+    const k = kinds[r.path.split("/")[0]] ??= { tests: 0, failed: 0, todo: 0, known: 0, skipped: 0, durationMs: 0 };
     k.tests += r.cases.length;
     k.failed += r.cases.filter(isFailed).length;
+    k.todo += r.cases.filter(isTodo).length;
+    k.known += r.cases.filter(isKnown).length;
     k.skipped += r.cases.filter(c => c.status === "skipped").length;
     k.durationMs += r.durationMs;
   }
   // Durations are part of the fingerprint: re-rendering the same reports adds nothing, re-running the tests does.
-  const fingerprint = createHash("sha1").update(JSON.stringify(reports.map(r => [r.path, r.durationMs, r.cases.map(c => [c.id, c.status])]))).digest("hex");
+  const fingerprint = createHash("sha1").update(JSON.stringify(reports.map(r => [r.path, r.durationMs, r.cases.map(c => [c.id, c.status, ...(isKnown(c) ? ["known"] : isTodo(c) ? ["todo"] : [])])]))).digest("hex");
   return { at: meta.generatedAt, commit: meta.commit, dirty: meta.dirty, fingerprint, kinds, runs };
 }
 
@@ -167,10 +184,12 @@ const galleries = Object.fromEntries(GALLERIES.flatMap(([run, built, site]) => {
   const target = published ? join(dirname(outFile), site) : join(repoRoot, built);
   return existsSync(target) ? [[run, relative(dirname(outFile), target).split(sep).join("/")]] : [];
 }));
-const data = JSON.stringify({ meta, reports, notApplicable, history, builds, galleries }).replace(/</g, "\\u003c");
+const data = JSON.stringify({ meta, reports, notApplicable, history, builds, galleries, legacyModules: legacyModules() }).replace(/</g, "\\u003c");
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, pieces[0] + data + pieces[1]);
 
 const tests = reports.reduce((a, r) => a + r.cases.length, 0);
 const failed = reports.reduce((a, r) => a + r.cases.filter(isFailed).length, 0);
-console.log(`wrote ${relative(process.cwd(), outFile)}: ${reports.length} reports, ${tests} tests, ${failed} failed`);
+const todo = reports.reduce((a, r) => a + r.cases.filter(isTodo).length, 0);
+const known = reports.reduce((a, r) => a + r.cases.filter(isKnown).length, 0);
+console.log(`wrote ${relative(process.cwd(), outFile)}: ${reports.length} reports, ${tests} tests, ${failed} failed, ${todo} to do, ${known} known`);

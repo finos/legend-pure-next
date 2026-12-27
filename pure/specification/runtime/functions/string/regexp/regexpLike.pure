@@ -75,3 +75,13 @@ function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::test
 {
   assert($f->eval(|'Foo\nBar'->regexpLike('^BAR', [RegexpParameter.CASE_INSENSITIVE, RegexpParameter.MULTILINE, RegexpParameter.NON_NEWLINE_SENSITIVE])));
 }
+
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLikeOfNoRegularExpressionFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|'abc'->regexpLike('[')), '"[" is not a regular expression');
+}
+
+function <<test.Test>> platform::pure::functions::string::tests::regexpLike::testRegexpLikeFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| 'abc'->regexpLike('['), '"[" is not a regular expression\nPure stack trace:\n    at platform::pure::functions::string::regexpLike (string/regexp/regexpLike.pure:21c10)\n    at lambda (string/regexp/regexpLike.pure:86c24)');
+}

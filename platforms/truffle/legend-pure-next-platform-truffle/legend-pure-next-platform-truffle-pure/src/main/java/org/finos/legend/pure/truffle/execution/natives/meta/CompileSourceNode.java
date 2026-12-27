@@ -67,11 +67,11 @@ public final class CompileSourceNode extends PureNode
     {
         Object file = fileNode.executeGeneric(frame);
         Object dependencies = dependenciesNode.executeGeneric(frame);
-        return doCompile(getContext(), file, dependencies);
+        return doCompile(getContext(), file, dependencies, this);
     }
 
     @CompilerDirectives.TruffleBoundary
-    private static Object doCompile(PureContext ctx, Object file, Object dependencies)
+    private static Object doCompile(PureContext ctx, Object file, Object dependencies, com.oracle.truffle.api.nodes.Node location)
     {
         for (Object dep : asList(dependencies))
         {
@@ -93,7 +93,7 @@ public final class CompileSourceNode extends PureNode
         try
         {
             // silent: a compile inside a program prints no progress bar.
-            Object result = ctx.executeFunction(compileFn, new Object[]{file, ctx.compilerExtensions(), true});
+            Object result = ctx.executeFunction(compileFn, new Object[]{file, ctx.compilerExtensions(), true}, location);
             elements = _Any.read(result, "elements");
             errors = _Any.read(result, "errors");
         }

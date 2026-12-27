@@ -59,6 +59,6 @@ public final class MatchesNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static boolean matches(String s, String regex)
     {
-        return Pattern.matches(regex, s);
+        return RegexpHelper.compile(regex, 0).matcher(s).matches();
     }
 }

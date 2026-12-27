@@ -98,10 +98,21 @@ const testDirOf = (f) => {
     return (outputs >= 0 ? parts.slice(0, outputs) : parts.slice(0, -1)).join(sep);
 };
 
-/** The label of a test, from its directory below 'testlogs'. */
-const labelOf = (testlogs, dir) => {
-    const parts = relative(testlogs, dir).split(sep);
+/** The label of a test, from its directory below 'testlogs', or from the one of a shard of it. */
+export const labelOf = (testlogs, dir) => {
+    const parts = relative(testlogs, dir).split(sep).filter((part) => !/^shard_\d+_of_\d+$/.test(part));
     return `//${parts.slice(0, -1).join("/")}:${parts.at(-1)}`;
+};
+
+/** The files of the last run of each test: Bazel leaves those of a run in no shard, or in another number of them. */
+const ofLastRuns = (testlogs, files) => {
+    const runOf = (f) => (testDirOf(f).match(/shard_\d+(_of_\d+)$/) ?? [])[1] ?? "";
+    const last = files.reduce((acc, f) => {
+        const label = labelOf(testlogs, testDirOf(f));
+        const at = statSync(f).mtimeMs;
+        return at > (acc.get(label)?.at ?? -1) ? acc.set(label, { at, run: runOf(f) }) : acc;
+    }, new Map());
+    return files.filter((f) => last.get(labelOf(testlogs, testDirOf(f))).run === runOf(f));
 };
 
 /** What a failed check said: the end of its log, without the header Bazel writes. */
@@ -158,7 +169,7 @@ export function collectReports(testlogs, root, live, manual = new Set()) {
 function collectInto(testlogs, root, live, manual, record) {
     // No test ran (a step skipped, or a build that failed first): nothing to collect, and nothing to fail on here.
     if (!existsSync(testlogs)) return { reports: 0, classes: 0, checks: 0 };
-    const files = walk(testlogs).filter((f) => !live || live.has(labelOf(testlogs, testDirOf(f))));
+    const files = ofLastRuns(testlogs, walk(testlogs)).filter((f) => !live || live.has(labelOf(testlogs, testDirOf(f))));
     const outputs = files.filter((f) => f.split(sep).includes("test.outputs"));
     const relativeToOutputs = (f) => {
         const parts = f.split(sep);

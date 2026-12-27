@@ -48,6 +48,8 @@ function meta::pure::bridge::m3::overrides::Function_functionName(this: meta::pu
 function meta::pure::bridge::m3::nameOf(x: Any[1]): String[0..1]
 {
    $x->match([
+      // legacy's name for the root package
+      r: platform::pure::metamodel::Package[1] | if($r->platform::pure::functions::boolean::is(::), | 'Root', | $r.name),
       e: platform::pure::metamodel::PackageableElement[1] | $e.name,
       p: platform::pure::metamodel::function::property::AbstractProperty<Any>[1] | $p.name,
       v: platform::pure::metamodel::valuespecification::VariableExpression[1] | $v.name,
@@ -329,6 +331,13 @@ function meta::pure::bridge::m3::overrides::FunctionExpression_originalMilestone
 }
 
 function meta::pure::bridge::m3::overrides::FunctionExpression_originalMilestonedPropertyParametersValues(this: meta::pure::metamodel::valuespecification::FunctionExpression[1]): meta::pure::metamodel::valuespecification::ValueSpecification[*]
+{
+   []
+}
+
+// ---- testables: next has no test attached to an element ----
+
+function meta::pure::bridge::m3::overrides::Testable_tests(this: meta::pure::metamodel::testable::Testable[1]): meta::pure::metamodel::testable::Test[*]
 {
    []
 }

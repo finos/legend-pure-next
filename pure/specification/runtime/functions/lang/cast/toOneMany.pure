@@ -57,3 +57,8 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToO
 {
     assertError(|$f->eval(|[]->cast(@String)->toOneMany()), 'toOneMany expected at least 1 element, got 0');
 }
+
+function <<test.Test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toOneMany([]->cast(@String)), 'toOneMany expected at least 1 element, got 0\nPure stack trace:\n    at lambda (lang/cast/toOneMany.pure:63c19)');
+}

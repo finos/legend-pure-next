@@ -44,3 +44,8 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::toMany
 {
     assertError(|$f->eval(|fromJson('"not an array"')->toMany(@Variant)), 'Expect variant that contains an \'ARRAY\', but got \'STRING\'');
 }
+
+function <<test.Test>> platform::pure::functions::variant::convert::tests::toMany::testToManyFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| fromJson('"a"')->toMany(@Variant), 'Expect variant that contains an \'ARRAY\', but got \'STRING\'\nPure stack trace:\n    at lambda (variant/convert/toMany.pure:50c34)');
+}

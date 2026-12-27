@@ -50,15 +50,29 @@ function platform::extensions::language::javascript::serialization::indentStep()
 // Comments left in the generated code for nodes that carry sourceInformation —
 // the contract between the translator and the runtime's Pure stack traces
 // (runtime-lib __pureStackFrames). Being comments, they cost nothing at run time:
-//   /*@L:C*/              a Pure call site; immediately precedes the emitted code
+//   /*@L:C*/              a Pure call site; immediately precedes the emitted code, and the arguments when the callee is
+//                         an arrow: V8 places the call there, past the call sites of the arrow's body
 //   /*@fn sid:L:C name*/  a Pure function; immediately precedes `function`
+//   /*@fn sid:L:C name*/  also a qualified property, immediately before its arrow
 //   /*@lambda sid:L:C*/   a Pure lambda; immediately precedes the arrow
+//   /*@inline*/           a function of the translator's, part of the one it is written in; immediately precedes the arrow
+//   /*@(L:C*/ ... /*@)*/  the body of a Pure lambda, written in place of the Pure call at L:C
+//   /*@(L:C sid*/ ... /*@)*/  the body of the Pure lambda at sid:L:C, which no call there stands for (a constraint)
 // V8 reports a frame's enclosing-function start at exactly the token a
 // definition marker precedes, and a call site at the callee a call marker
 // precedes, so the runtime maps frames without parsing JavaScript.
 function platform::extensions::language::javascript::serialization::callSiteMarker(n: Node[1]): String[1]
 {
    $n.sourceInformation->map(si | '/*@' + $si.startLine->toString() + ':' + $si.startColumn->toString() + '*/')->joinStrings('');
+}
+
+// What `n` is, `code`, between the markers of a lambda written in place when it is the body of one.
+function platform::extensions::language::javascript::serialization::inlined(code: String[1], n: Node[1]): String[1]
+{
+   let from = $n.inlinedFrom->concatenate($n.inlinedAt)->head();
+   if ($from->isEmpty(),
+      | $code,
+      | '/*' + '@(' + $from.startLine->toOne()->toString() + ':' + $from.startColumn->toOne()->toString() + $n.inlinedFrom.sourceId->map(s | ' ' + $s)->joinStrings('') + '*/' + $code + '/*' + '@)*/');
 }
 
 function platform::extensions::language::javascript::serialization::definitionMarker(n: Node[1], kind: String[1], name: String[0..1]): String[1]
@@ -289,9 +303,9 @@ function platform::extensions::language::javascript::serialization::serializeBlo
 {
    if($b.statements->isEmpty(),
       | '{}',
-      | '{\n' +
-        $b.statements->map(s | $s->serializeStatement($indent + indentStep()))->joinStrings('\n') +
-        '\n' + $indent + '}');
+      | '{' +
+        ('\n' + $b.statements->map(s | $s->serializeStatement($indent + indentStep()))->joinStrings('\n') + '\n' + $indent)->inlined($b) +
+        '}');
 }
 
 function platform::extensions::language::javascript::serialization::serializeIf(ifs: IfStatement[1], indent: String[1]): String[1]
@@ -339,7 +353,7 @@ function platform::extensions::language::javascript::serialization::serializeVar
 function platform::extensions::language::javascript::serialization::serializeExpression(e: Expression[1]): String[1]
 {
    // Arrows carry a lambda marker instead (serializeArrow).
-   if($e->instanceOf(ArrowFunction), | '', | $e->callSiteMarker()) + $e->serializeExpressionBody();
+   (if($e->instanceOf(ArrowFunction), | '', | $e->callSiteMarker()) + $e->serializeExpressionBody())->inlined($e);
 }
 
 function platform::extensions::language::javascript::serialization::serializeExpressionBody(e: Expression[1]): String[1]
@@ -348,8 +362,8 @@ function platform::extensions::language::javascript::serialization::serializeExp
       i:    Identifier[1]                | $i.text,
       t:    ThisExpression[1]            | 'this',
       su:   SuperExpression[1]           | 'super',
-      p:    PropertyAccessExpression[1]  | $p.expression->serializeExpression() + if($p.isOptional == true, | '?.', | '.') + $p.name,
-      c:    CallExpression[1]            | $c.expression->serializeCallee() + if($c.isOptional == true, | '?.', | '') + '(' + $c.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
+      p:    PropertyAccessExpression[1]  | $p.expression->serializeCallee() + if($p.isOptional == true, | '?.', | '.') + $p.name,
+      c:    CallExpression[1]            | $c.expression->serializeCallee() + if($c.isOptional == true, | '?.', | '') + if($c.expression->instanceOf(ArrowFunction), | $c->callSiteMarker(), | '') + '(' + $c.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
       n:    NewExpression[1]             | 'new ' + $n.expression->serializeExpression() + '(' + $n.arguments->map(a | $a->serializeExpression())->joinStrings(', ') + ')',
       b:    BinaryExpression[1]          | $b.left->serializeBinaryOperand() + ' ' + $b.operatorToken + ' ' + if ($b.operatorToken == '=', | $b.right->serializeExpression(), | $b.right->serializeBinaryOperand()),
       ce:   ConditionalExpression[1]     | $ce.condition->serializeConditionOperand() + ' ? ' + $ce.whenTrue->serializeExpression() + ' : ' + $ce.whenFalse->serializeExpression(),
@@ -382,7 +396,7 @@ function platform::extensions::language::javascript::serialization::serializeArr
                           ol: ObjectLiteralExpression[1] | '(' + $ol->serializeExpression() + ')',
                           other: Expression[1]           | $other->serializeExpression()
                        ]));
-   $af->definitionMarker('lambda', []->cast(@String)) + $asyncStr + '(' + $psStr + ')' + ' => ' + $bodyStr;
+   if($af.isWrittenInPlace == true, | '/*' + '@inline*/', | $af->definitionMarker(if($af.pureName->isEmpty(), | 'lambda', | 'fn'), $af.pureName)) + $asyncStr + '(' + $psStr + ')' + ' => ' + $bodyStr;
 }
 
 function platform::extensions::language::javascript::serialization::serializePropAssign(pa: PropertyAssignment[1]): String[1]
@@ -446,14 +460,16 @@ function platform::extensions::language::javascript::serialization::escapeJsStri
      ->replace('\'', '\\\'')
      ->replace('\n', '\\n')
      ->replace('\r', '\\r')
-     ->replace('\t', '\\t');
+     ->replace('\t', '\\t')
+     ->replace('\0', '\\u0000');
 }
 
-// Callee position needs parens around forms whose unparenthesized rendering
+// Callee position, and the receiver of a property access, needs parens around forms whose unparenthesized rendering
 // would either reparse as part of the previous token or change precedence:
 //   - `() => 'x'()`  : without parens, parsed as the arrow returning the
 //                       result of calling `'x'`, not the result of calling
 //                       the arrow.
+//   - `(a ? b : c).d`: ternary needs grouping or `.d` is read of `c` alone.
 //   - `(a ? f : g)()`: ternary needs grouping or `f()` is invoked unconditionally.
 // Identifiers, property accesses, and other call expressions don't need wrapping.
 function platform::extensions::language::javascript::serialization::serializeCallee(e: Expression[1]): String[1]

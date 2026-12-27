@@ -20,9 +20,12 @@ import org.finos.legend.pure.truffle.execution.types.PureDate;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.ChronoField;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Shared helpers for date-native Truffle nodes. Extracts the date string
@@ -41,8 +44,28 @@ public final class DateHelper
             .parseDefaulting(ChronoField.NANO_OF_SECOND, 0)
             .toFormatter();
 
+    private static final Pattern DATE = Pattern.compile(
+            "(\\d{1,9})(?:-(\\d{1,2})(?:-(\\d{1,2})(?:T(\\d{1,2})(?::(\\d{1,2})(?::(\\d{1,2})(?:\\.\\d+)?)?)?(?:[zZ]|[+-](\\d{2})(\\d{2}))?)?)?)?");
+
     private DateHelper()
     {
+    }
+
+    /** Whether the text is a date: a year, then as many of its parts as are written, each within its range. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static boolean isDate(String text)
+    {
+        Matcher m = DATE.matcher(text);
+        return m.matches()
+                && within(m.group(2), 1, 12)
+                && (m.group(3) == null || YearMonth.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))).isValidDay(Integer.parseInt(m.group(3))))
+                && within(m.group(4), 0, 23) && within(m.group(5), 0, 59) && within(m.group(6), 0, 59)
+                && within(m.group(7), 0, 17) && within(m.group(8), 0, 59);
+    }
+
+    private static boolean within(String part, int first, int last)
+    {
+        return part == null || (Integer.parseInt(part) >= first && Integer.parseInt(part) <= last);
     }
 
     public static String asDateString(Object v, String signature)
@@ -185,7 +208,12 @@ public final class DateHelper
             }
 
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("%04d-%02d-%02dT%02d:%02d", year, month, day, hour, minute));
+            sb.append(String.format("%04d-%02d-%02dT%02d", year, month, day, hour));
+            // A date with an hour only keeps that precision, as its literal does
+            if (tp.length > 1)
+            {
+                sb.append(String.format(":%02d", minute));
+            }
             if (hasSeconds)
             {
                 sb.append(String.format(":%02d", second));

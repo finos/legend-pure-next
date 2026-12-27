@@ -180,6 +180,10 @@ Class platform::extensions::language::javascript::metamodel::ArrowFunction exten
    ($this.body->isNotEmpty() && $this.expressionBody->isEmpty())
 ]
 {
+   // A function the translator needs and Pure has not: what it runs is part of the function it is written in.
+   isWrittenInPlace : Boolean[0..1];
+   // The Pure function it is, when it is not a lambda (a qualified property): its name in a stack trace.
+   pureName       : String[0..1];
    parameters     : ParameterDeclaration[*];
    body           : Block[0..1];
    expressionBody : Expression[0..1];

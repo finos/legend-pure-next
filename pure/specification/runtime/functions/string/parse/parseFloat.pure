@@ -29,3 +29,24 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseFloat::test
     assertEquals(0.0, $f->eval(|parseFloat('0.0')));
     assertEquals(-0.0, $f->eval(|parseFloat('-000.000')));
 }
+
+// The texts toString gives of a Float are read back, those of no number included.
+function <<PCT.test>> platform::pure::functions::string::tests::parseFloat::testParseFloatOfNoNumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('NaN', $f->eval(|parseFloat('NaN')->toString()));
+    assertEquals('-Infinity', $f->eval(|parseFloat('-Infinity')->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseFloat::testParseFloatOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|parseFloat('x')), 'For input string: "x"');
+    assertError(|$f->eval(|parseFloat('')), 'For input string: ""');
+    assertError(|$f->eval(|parseFloat('1.5abc')), 'For input string: "1.5abc"');
+    assertError(|$f->eval(|parseFloat('1.5.2')), 'For input string: "1.5.2"');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::string::tests::parseFloat::testParseFloatFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(parseFloat('x')), 'For input string: "x"\nPure stack trace:\n    at lambda (string/parse/parseFloat.pure:51c28)');
+}

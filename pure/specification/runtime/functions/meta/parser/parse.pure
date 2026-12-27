@@ -44,7 +44,7 @@ function <<PCT.test>> platform::pure::functions::meta::testParseUnknownSectionTh
             stuff
             '''
         )),
-        'No parser registered for section: ###Unknown'
+        'Parse error in test at line 4:0 - No parser registered for section: ###Unknown'
     );
 }
 
@@ -100,4 +100,11 @@ function <<PCT.test>> platform::pure::functions::meta::testParseCommentOnlySourc
     let file = $f->eval(|platform::pure::functions::meta::parse('testSource', '// nothing here\n'));
     assertEquals(['Pure'], $file.sections.parserName);
     assertEquals(0, $file.sections->at(0).elements->size());
+}
+
+// The parser is written in Pure: its own functions come first in the trace, then the call.
+function <<test.Test>> platform::pure::functions::meta::testParseFailsWhereItIsCalled(): Boolean[1]
+{
+    let failure = platform::pure::functions::lang::tryEval(| platform::pure::functions::meta::parse('test', '###Unknown\nstuff')).failure->toOne();
+    assert($failure.stack->contains('lambda (meta/parser/parse.pure:108c62)'), | $failure.stack->joinStrings('\n'));
 }

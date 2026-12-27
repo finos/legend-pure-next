@@ -1193,13 +1193,8 @@ public class M3BootstrapReader
         FunctionTypeImpl ft = new FunctionTypeImpl();
 
         // Parse parameters
-        for (Statement paramStmt : listM3Statements(model, ftRes, "parameters"))
+        for (Resource paramRes : extractPropertyResources(model, ftRes, "parameters"))
         {
-            if (!paramStmt.getObject().isResource())
-            {
-                continue;
-            }
-            Resource paramRes = paramStmt.getObject().asResource();
             VariableExpressionImpl ve = new VariableExpressionImpl();
 
             // Name

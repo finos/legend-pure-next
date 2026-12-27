@@ -31,7 +31,7 @@ import org.finos.legend.pure.truffle.execution.ast.PureNode;
  * path — no re-lowering, no slot-override stack.</p>
  */
 @NodeInfo(shortName = "inlineFold")
-public final class InlineFoldNode extends PureNode
+public final class InlineFoldNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
     @Child private PureNode collection;
     @Child private PureNode seed;
@@ -143,5 +143,11 @@ public final class InlineFoldNode extends PureNode
         {
             to.setObject(lambdaSlots[i], from.getObject(callerSlots[i]));
         }
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        return child != collection && child != seed;
     }
 }

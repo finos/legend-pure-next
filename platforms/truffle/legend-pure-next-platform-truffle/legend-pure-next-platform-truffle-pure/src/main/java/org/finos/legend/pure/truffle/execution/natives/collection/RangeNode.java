@@ -68,7 +68,7 @@ public final class RangeNode extends PureNode
         if (step == 0)
         {
             // Contract message — pinned by tests::range::testRangeStepError.
-            throw new org.finos.legend.pure.truffle.execution.ast.PureException.AssertionError("range step must not be 0", null);
+            throw new IllegalArgumentException("range step must not be 0");
         }
         int capacity = (int) Math.max(0, step > 0 ? (stop - start + step - 1) / step : (start - stop - step - 1) / (-step));
         long[] values = new long[capacity];

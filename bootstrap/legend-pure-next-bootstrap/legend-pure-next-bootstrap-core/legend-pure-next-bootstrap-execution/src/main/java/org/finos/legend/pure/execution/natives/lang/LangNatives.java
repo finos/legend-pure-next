@@ -17,7 +17,9 @@ package org.finos.legend.pure.execution.natives.lang;
 
 import platform.pure.metamodel.valuespecification.AtomicValue;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
+import org.eclipse.collections.impl.factory.Lists;
 import org.finos.legend.pure.execution.DynamicInstance;
+import org.finos.legend.pure.execution.natives.NativeRegistry;
 import org.finos.legend.pure.execution.natives.NativeRegistry.LazyNativeImpl;
 import org.finos.legend.pure.execution.natives.NativeRegistry.NativeImpl;
 import org.finos.legend.pure.execution._E_ValueSpecification;
@@ -149,8 +151,11 @@ public class LangNatives
                 // Strip any "\nPure stack trace:..." suffix — we now expose
                 // frames as Error.stack and don't want the message to duplicate.
                 int stackHeaderIdx = msg.indexOf("\nPure stack trace:");
+                // the frames of where it was raised: the stack is unwound to this call by now
+                List<String> frames = eval.getCallStackFrames();
                 if (stackHeaderIdx >= 0)
                 {
+                    frames = Lists.mutable.with(msg.substring(stackHeaderIdx + "\nPure stack trace:".length()).split("\n    at ")).select(frame -> !frame.isEmpty());
                     msg = msg.substring(0, stackHeaderIdx);
                 }
                 DynamicInstance error = new DynamicInstance("platform::pure::functions::lang::Error");
@@ -159,7 +164,7 @@ public class LangNatives
                 error.setClassifierGenericType(
                         new platform.pure.metamodel.type.generics.InferredGenericTypeImpl(resolver)._type(errorType));
                 error.put("message", _E_ValueSpecification.wrap(msg, null, null, resolver));
-                error.put("stack", _E_ValueSpecification.wrap(eval.getCallStackFrames(), null, null, resolver));
+                error.put("stack", _E_ValueSpecification.wrap(frames, null, null, resolver));
                 tryResult.put("failure", _E_ValueSpecification.wrap(error, null, null, resolver));
             }
             return _E_ValueSpecification.wrap(tryResult, genericType, multiplicity, resolver);
@@ -174,7 +179,11 @@ public class LangNatives
                 if (item instanceof AtomicValue av && av._value() instanceof DynamicInstance di)
                 {
                     Object valuesRaw = di.get("values");
-                    if (valuesRaw instanceof Iterable<?> it)
+                    if (valuesRaw == null)
+                    {
+                        fnArgs.add(org.finos.legend.pure.execution.natives.collection.CollectionNatives.makeCollection(List.of(), resolver));
+                    }
+                    else if (valuesRaw instanceof Iterable<?> it)
                     {
                         List<ValueSpecification> wrappedList = new ArrayList<>();
                         for (Object v : it)
@@ -197,6 +206,14 @@ public class LangNatives
                     fnArgs.add(item);
                 }
             }
+            if (_E_ValueSpecification.unwrap(args.get(0)) instanceof platform.pure.metamodel.function.FunctionWithParameters function)
+            {
+                int taken = function._parameters() == null ? 0 : function._parameters().size();
+                if (taken != fnArgs.size())
+                {
+                    throw new IllegalArgumentException("The function takes " + taken + " argument(s), got " + fnArgs.size());
+                }
+            }
             return eval.executeFunction(args.get(0), fnArgs);
         });
 
@@ -216,34 +233,7 @@ public class LangNatives
                 }
                 return eval.executeFunction(mfVS, List.of(args.get(0)));
             }
-            Object val = _E_ValueSpecification.unwrap(args.get(0));
-            StringBuilder diag = new StringBuilder("No match function matched the value: ").append(val);
-            diag.append("\n  Java class: ").append(val == null ? "null" : val.getClass().getName());
-            diag.append("\n  valueType: ");
-            if (valueType == null) diag.append("null");
-            else
-            {
-                diag.append(valueType.getClass().getName());
-                if (valueType instanceof platform.pure.metamodel.PackageableElement vpe) diag.append(" name=").append(vpe._name());
-            }
-            int idx = 0;
-            for (ValueSpecification mfVS : matchFuncCol._values())
-            {
-                Object mf = _E_ValueSpecification.unwrap(mfVS);
-                diag.append("\n  arm[").append(idx++).append("] ");
-                if (mf instanceof platform.pure.metamodel.function.FunctionDefinition fd
-                        && fd._parameters() != null && !fd._parameters().isEmpty())
-                {
-                    var p = fd._parameters().getFirst();
-                    var pt = p._genericType() == null ? null : _GenericType.type(p._genericType());
-                    diag.append("paramType=")
-                            .append(pt == null ? "null"
-                                    : pt.getClass().getName() + (pt instanceof platform.pure.metamodel.PackageableElement ppe ? " name=" + ppe._name() : ""))
-                            .append(" subtypeOf=")
-                            .append(pt == null || valueType == null ? "n/a" : _Type.subtypeOf(valueType, pt, resolver));
-                }
-            }
-            throw new RuntimeException(diag.toString());
+            throw matchFailure(args.get(0), resolver);
         });
 
         // match with extra parameter — match(Any[*], Function[1..*], P[o]) : T[m]
@@ -267,8 +257,23 @@ public class LangNatives
                 }
                 return eval.executeFunction(mfVS, List.of(args.get(0)));
             }
-            throw new RuntimeException("No match function matched the value: " + _E_ValueSpecification.unwrap(args.get(0)));
+            throw matchFailure(args.get(0), resolver);
         });
+    }
+
+    // What a match no arm takes fails with: the value and its type (42 instanceOf Integer), between brackets when there
+    // is not exactly one.
+    private static RuntimeException matchFailure(ValueSpecification value, MetadataAccess resolver)
+    {
+        org.eclipse.collections.api.list.MutableList<String> values = org.eclipse.collections.impl.utility.ListIterate.collect(
+                _E_ValueSpecification.toCollection(value, resolver)._values(),
+                v -> NativeRegistry.pureToString(v) + " instanceOf " + typeName(_E_ValueSpecification.getValueOriginalType(v, resolver)));
+        return new RuntimeException("Match failure: " + (values.size() == 1 ? values.getFirst() : values.makeString("[", ", ", "]")));
+    }
+
+    private static String typeName(platform.pure.metamodel.type.Type type)
+    {
+        return type instanceof platform.pure.metamodel.PackageableElement element ? element._name() : "Any";
     }
 
     /**

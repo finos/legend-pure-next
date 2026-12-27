@@ -114,7 +114,6 @@ public final class SpecializedMatchNode extends PureNode
                 }
             }
         }
-        throw new RuntimeException("No match branch accepts value of Pure type "
-                + (valueType == null ? "null" : valueType));
+        throw MatchFailure.of(value, resolver);
     }
 }

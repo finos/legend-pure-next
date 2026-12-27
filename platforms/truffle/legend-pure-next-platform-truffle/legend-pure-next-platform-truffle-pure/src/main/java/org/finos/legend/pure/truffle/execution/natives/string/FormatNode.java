@@ -68,177 +68,101 @@ public final class FormatNode extends PureNode
                 rawArgs[i] = "";
             }
         }
-        StringBuilder sb = new StringBuilder();
-        int argIdx = 0;
-        int len = formatStr.length();
-        for (int i = 0; i < len; i++)
-        {
-            char c = formatStr.charAt(i);
-            if (c != '%' || i + 1 >= len)
-            {
-                sb.append(c);
-                continue;
-            }
-            char next = formatStr.charAt(i + 1);
-            if (next == '%')
-            {
-                sb.append('%');
-                i++;
-                continue;
-            }
-            if (argIdx >= rawArgs.length)
-            {
-                sb.append(c);
-                continue;
-            }
+        return formatted(formatStr, java.util.Arrays.asList(rawArgs));
+    }
 
-            // Parse format specifier after %
-            if (next == 's' || next == 'd')
+    /**
+     * The text with each of its formats replaced by the next value: {@code %s} its toString, {@code %r} its
+     * representation, {@code %d} and {@code %05d} an integer, {@code %f} and {@code %.2f} a float, {@code %t} and
+     * {@code %t{pattern}} a date, {@code %%} the character itself.
+     */
+    private static String formatted(String format, java.util.List<Object> args)
+    {
+        StringBuilder result = new StringBuilder();
+        int used = 0;
+        int i = 0;
+        int at = format.indexOf('%');
+        while (at >= 0 && at < format.length() - 1)
+        {
+            result.append(format, i, at);
+            if (format.charAt(at + 1) == '%')
             {
-                sb.append(pureToString(rawArgs[argIdx++]));
-                i++;
-            }
-            else if (next == 'f')
-            {
-                sb.append(formatFloat(rawArgs[argIdx++], -1));
-                i++;
-            }
-            else if (next == 'r')
-            {
-                sb.append(toRepresentation(rawArgs[argIdx++]));
-                i++;
-            }
-            else if (next == 't')
-            {
-                // %t or %t{pattern}
-                i++;
-                if (i + 1 < len && formatStr.charAt(i + 1) == '{')
-                {
-                    int closeIdx = formatStr.indexOf('}', i + 2);
-                    if (closeIdx >= 0)
-                    {
-                        String pattern = formatStr.substring(i + 2, closeIdx);
-                        sb.append(formatDateWithPattern(rawArgs[argIdx++], pattern));
-                        i = closeIdx;
-                    }
-                    else
-                    {
-                        sb.append(pureToString(rawArgs[argIdx++]));
-                    }
-                }
-                else
-                {
-                    sb.append(pureToString(rawArgs[argIdx++]));
-                }
-            }
-            else if (next == '.' || (next >= '0' && next <= '9'))
-            {
-                // Parse extended format: %05d, %.2f, etc.
-                int specStart = i + 1;
-                int j = specStart;
-                while (j < len && (formatStr.charAt(j) == '.' || (formatStr.charAt(j) >= '0' && formatStr.charAt(j) <= '9')))
-                {
-                    j++;
-                }
-                if (j < len)
-                {
-                    char specChar = formatStr.charAt(j);
-                    String specBody = formatStr.substring(specStart, j);
-                    if (specChar == 'f')
-                    {
-                        int precision = -1;
-                        if (specBody.startsWith("."))
-                        {
-                            precision = Integer.parseInt(specBody.substring(1));
-                        }
-                        sb.append(formatFloat(rawArgs[argIdx++], precision));
-                        i = j;
-                    }
-                    else if (specChar == 'd')
-                    {
-                        sb.append(formatInt(rawArgs[argIdx++], specBody));
-                        i = j;
-                    }
-                    else
-                    {
-                        sb.append(pureToString(rawArgs[argIdx++]));
-                        i = j;
-                    }
-                }
-                else
-                {
-                    sb.append(pureToString(rawArgs[argIdx++]));
-                    i = j - 1;
-                }
+                result.append('%');
+                i = at + 2;
             }
             else
             {
-                sb.append(pureToString(rawArgs[argIdx++]));
-                i++;
+                i = endOfFormat(format, at + 1);
+                if (i < 0)
+                {
+                    throw new IllegalArgumentException("%" + format.charAt(at + 1) + " is not a format, in \"" + format + "\"");
+                }
+                if (used >= args.size())
+                {
+                    throw new IllegalArgumentException("Too few arguments passed to format function. Format expression \"" + format + "\", number of arguments [" + args.size() + "]");
+                }
+                result.append(formattedValue(format.substring(at + 1, i), args.get(used++)));
             }
+            at = format.indexOf('%', i);
         }
-        return sb.toString();
+        return result.append(format, i, format.length()).toString();
     }
 
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static String formatFloat(Object v, int precision)
+    /** Where the format starting at `from`, after its `%`, ends; -1 when there is none. */
+    private static int endOfFormat(String format, int from)
     {
-        double d;
-        if (v instanceof Double dd)
+        char kind = format.charAt(from);
+        if (kind == 't')
         {
-            d = dd;
+            int close = format.startsWith("{", from + 1) ? format.indexOf('}', from + 2) : -1;
+            return close >= 0 ? close + 1 : from + 1;
         }
-        else if (v instanceof Float ff)
+        if (kind != '.' && kind != '0')
         {
-            d = ff;
+            return "srdf".indexOf(kind) >= 0 ? from + 1 : -1;
         }
-        else if (v instanceof Number n)
+        int end = from + 1;
+        while (end < format.length() && format.charAt(end) >= '0' && format.charAt(end) <= '9')
         {
-            d = n.doubleValue();
+            end++;
         }
-        else
-        {
-            return pureToString(v);
-        }
-        if (precision >= 0)
-        {
-            // Use HALF_DOWN rounding to match Pure's behavior
-            java.math.BigDecimal bd = java.math.BigDecimal.valueOf(d)
-                    .setScale(precision, java.math.RoundingMode.HALF_DOWN);
-            return bd.toPlainString();
-        }
-        return pureToString(v);
+        return end > from + 1 && format.startsWith(kind == '.' ? "f" : "d", end) ? end + 1 : -1;
     }
 
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static String formatInt(Object v, String spec)
+    private static String formattedValue(String format, Object arg)
     {
-        long val;
-        if (v instanceof Long l)
+        switch (format.charAt(0))
         {
-            val = l;
+            case 's':
+                return pureToString(arg);
+            case 'r':
+                return toRepresentation(arg);
+            case 't':
+                return format.length() == 1 ? pureToString(arg) : formatDateWithPattern(arg, format.substring(2, format.length() - 1));
+            default:
+                if (!(arg instanceof Number number))
+                {
+                    throw new IllegalArgumentException("%" + format + " takes a number, got " + pureToString(arg));
+                }
+                return format.endsWith("d")
+                        ? formattedInteger(number.longValue(), format.length() == 1 ? 0 : Integer.parseInt(format.substring(1, format.length() - 1)))
+                        : formattedFloat(number.doubleValue(), format.length() == 1 ? -1 : Integer.parseInt(format.substring(1, format.length() - 1)));
         }
-        else if (v instanceof Number n)
-        {
-            val = n.longValue();
-        }
-        else
-        {
-            return pureToString(v);
-        }
-        // Parse spec like "05" → width=5, zero-padded
-        if (spec.startsWith("0") && spec.length() > 1)
-        {
-            int width = Integer.parseInt(spec.substring(1));
-            String sign = val < 0 ? "-" : "";
-            String digits = String.valueOf(Math.abs(val));
-            while (digits.length() < width)
-            {
-                digits = "0" + digits;
-            }
-            return sign + digits;
-        }
-        return String.valueOf(val);
+    }
+
+    private static String formattedInteger(long value, int digits)
+    {
+        String text = Long.toString(value);
+        String unsigned = value < 0 ? text.substring(1) : text;
+        return (value < 0 ? "-" : "") + "0".repeat(Math.max(0, digits - unsigned.length())) + unsigned;
+    }
+
+    /** To so many decimals, a half rounded down; as toString prints it without. */
+    private static String formattedFloat(double value, int decimals)
+    {
+        return decimals < 0 || !Double.isFinite(value)
+                ? pureToString(value)
+                : java.math.BigDecimal.valueOf(value).setScale(decimals, java.math.RoundingMode.HALF_DOWN).toPlainString();
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary

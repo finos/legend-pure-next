@@ -20,7 +20,7 @@ _TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pur
 
 # Every '//// FILE <path>' line starts a file below $$OUT_DIR, which the following lines fill; a file named twice in one
 # run is appended to. With KEEP set, only the files below that prefix are written.
-_SPLIT = """awk -v root="$$OUT_DIR" -v keep="$$KEEP" '/^\\/\\/\\/\\/ FILE /{ if (file != "") close(file); if (keep == "" || index($$3, keep) == 1) { file = root "/" $$3; dir = file; sub(/\\/[^\\/]*$$/, "", dir); system("mkdir -p \\"" dir "\\"") } else { file = "" } next } file != "" { if (file in seen) print >> file; else { print > file; seen[file] = 1 } }'"""
+_SPLIT = """awk -v root="$$OUT_DIR" -v keep="$$KEEP" '/^\\/\\/\\/\\/ FILE /{ if (file != "") close(file); if (keep == "" || index($$3, keep) == 1) { file = root "/" $$3; dir = file; sub(/\\/[^\\/]*$$/, "", dir); if (!(dir in made)) { system("mkdir -p \\"" dir "\\""); made[dir] = 1 } } else { file = "" } next } file != "" { if (file in seen) print >> file; else { print > file; seen[file] = 1 } }'"""
 
 def java_translation_srcjar(name, steps, without = []):
     """'<name>.srcjar', the Java the steps print, and '<name>-positions.jar', the source position tables (.pos) the
@@ -37,21 +37,36 @@ def java_translation_srcjar(name, steps, without = []):
         library holds already. The translator writes whole classes, the same in every step reaching them.
     """
     held = [rule + suffix for rule in without for suffix in [".srcjar", "-positions.jar"]]
-    pdbs = {pdb: True for step in steps for pdb in step[0]}.keys()
-    runs = "\n".join([
-        "KEEP=\"%s\"; $(execpath %s) execute %s --function \"%s\" --args %s 2> $$T/stderr | grep -v '^\\[graal-tripwire\\]' | %s || { cat $$T/stderr >&2; exit 1; }" % (
-            keep,
-            _TRUFFLE_CLI,
-            " ".join(["--pdb $(execpath %s)" % pdb for pdb in step_pdbs]),
-            function,
-            " ".join(['"%s"' % arg for arg in args]),
-            _SPLIT,
+
+    # What each step prints is an output of its own: a step runs again only when one of the PDBs it loads changes, and the
+    # steps run at the same time. The files are written from them after, in order.
+    printed = []
+    for index, (step_pdbs, function, args, _) in enumerate(steps):
+        step = "%s_%d_%s" % (name, index, args[0].split(",")[0].replace("::", "_"))
+        printed.append(step + ".txt")
+        target_genrule(
+            name = step,
+            srcs = step_pdbs,
+            outs = [step + ".txt"],
+            cmd = """
+                set -eo pipefail
+                T=$$(mktemp -d)
+                $(execpath %s) execute %s --function "%s" --args %s 2> $$T/stderr | grep -v '^\\[graal-tripwire\\]' > $@ || { cat $$T/stderr >&2; exit 1; }
+            """ % (
+                _TRUFFLE_CLI,
+                " ".join(["--pdb $(execpath %s)" % pdb for pdb in step_pdbs]),
+                function,
+                " ".join(['"%s"' % arg for arg in args]),
+            ),
+            tools = [_TRUFFLE_CLI],
         )
-        for step_pdbs, function, args, keep in steps
+    writes = "\n".join([
+        "KEEP=\"%s\"; %s $(execpath %s)" % (steps[index][3], _SPLIT, printed[index])
+        for index in range(len(steps))
     ])
     target_genrule(
         name = name,
-        srcs = list(pdbs) + held,
+        srcs = printed + held,
         outs = [name + ".srcjar", name + "-positions.jar"],
         cmd = """
             set -eo pipefail
@@ -67,9 +82,10 @@ def java_translation_srcjar(name, steps, without = []):
             $$ZIPPER c $$SRCJAR $$(find . -name '*.java' | sed 's|^\\./||' | sort)
             # by an argument file: one small file for each function is more than a command line holds
             find . -name '*.pos' -o -name '*.target' | sed 's|^\\./||' | sort > $$T/positions.txt
-            if [ -s $$T/positions.txt ]; then $$ZIPPER c $$POSITIONS @$$T/positions.txt; else $$ZIPPER c $$POSITIONS; fi
-        """ % (name, name, runs, " ".join(["$(execpath %s)" % jar for jar in held])),
-        tools = [_TRUFFLE_CLI],
+            if [ ! -s $$T/positions.txt ]; then mkdir -p META-INF; echo "Manifest-Version: 1.0" > META-INF/MANIFEST.MF; echo META-INF/MANIFEST.MF > $$T/positions.txt; fi
+            $$ZIPPER c $$POSITIONS @$$T/positions.txt
+        """ % (name, name, writes, " ".join(["$(execpath %s)" % jar for jar in held])),
+        cpus = 1,
         exec_tools = ["@bazel_tools//tools/zip:zipper"],
         visibility = ["//platforms/java:__subpackages__"],
     )

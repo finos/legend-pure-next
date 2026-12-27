@@ -56,3 +56,17 @@ function <<PCT.test>> platform::pure::functions::math::tests::floor::testDecimal
     assertEquals(3, $f->eval(|3.14d->floor()));
     assertEquals(-4, $f->eval(|floor(-3.14d)));
 }
+
+// A value known only as a Number: an Integer, a Float and a Decimal.
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testNumberFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let numbers = [17, 3.14, 3.64]->cast(@Number);
+    assertEquals([17, 3, 3], $f->eval(|$numbers->map(n | $n->floor())));
+}
+
+// Beyond 64 bits, the largest Integer or the smallest.
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testFloorBeyond64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(9223372036854775807, $f->eval(|floor(pow(10, 30))));
+    assertEquals('-9223372036854775808', $f->eval(|floor(-pow(10, 30))->toString()));
+}

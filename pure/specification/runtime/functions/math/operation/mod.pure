@@ -37,3 +37,21 @@ function <<PCT.test>> platform::pure::functions::math::tests::mod::testModInEval
     assertEquals(3, $f->eval(|mod_Integer_1__Integer_1__Integer_1_->eval(-12, 5)));
     assertEquals(2, $f->eval(|mod_Integer_1__Integer_1__Integer_1_->eval($dividend, $divisor)));
 }
+
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testModByZeroFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|mod(5, 0)), 'Cannot divide 5 by zero');
+}
+
+// Never negative: a negative divisor too.
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testModByNegative<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(2, $f->eval(|mod(5, -3)));
+    assertEquals(1, $f->eval(|mod(-5, -3)));
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::math::tests::mod::testModFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(mod(5, 0)), 'Cannot divide 5 by zero\nPure stack trace:\n    at lambda (math/operation/mod.pure:56c28)');
+}

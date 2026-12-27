@@ -31,3 +31,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::forall::test
 {
   assertFalse($f->eval(|[1, 2, 3]->forAll(e | $e > 1)));
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::forall::testForAllFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| [1, 2]->forAll(x | [3, 4]->at($x + 5) == 1), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/boolean/quantification/forAll.pure:37c44)\n    at lambda (collection/boolean/quantification/forAll.pure:37c25)');
+}

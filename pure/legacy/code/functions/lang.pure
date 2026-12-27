@@ -42,12 +42,147 @@ function meta::pure::functions::lang::dynamicNew(class: meta::pure::metamodel::t
 
 function meta::pure::functions::lang::dynamicNew(genericType: meta::pure::metamodel::type::generics::GenericType[1], keyExpressions: meta::pure::functions::lang::KeyValue[*]): Any[1]
 {
-   meta::pure::bridge::m3::unwrap($genericType)->cast(@platform::pure::metamodel::type::generics::GenericType)
-      ->meta::pure::bridge::m3::newWithValues($keyExpressions)
+   $genericType->meta::pure::bridge::functions::nextGenericType()->meta::pure::bridge::m3::newWithValues($keyExpressions)
+}
+
+// The forms with overrides: next's new with an override. Legacy's getter functions are given legacy's view of the property.
+function meta::pure::functions::lang::dynamicNew(class: meta::pure::metamodel::type::Class<Any>[1], keyExpressions: meta::pure::functions::lang::KeyValue[*], getterOverrideToOne: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1]->Any[0..1]}>[0..1], getterOverrideToMany: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]->Any[*]}>[0..1], hiddenPayload: Any[0..1], constraintsManager: platform::pure::metamodel::function::Function<{Any[1]->Any[1]}>[0..1]): Any[1]
+{
+   ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = meta::pure::bridge::m3::unwrap($class)->cast(@platform::pure::metamodel::type::Class<Any>))
+      ->meta::pure::bridge::m3::newWithOverride($keyExpressions, $getterOverrideToOne, $getterOverrideToMany, $hiddenPayload, $constraintsManager)
+}
+
+function meta::pure::functions::lang::dynamicNew(genericType: meta::pure::metamodel::type::generics::GenericType[1], keyExpressions: meta::pure::functions::lang::KeyValue[*], getterOverrideToOne: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1]->Any[0..1]}>[0..1], getterOverrideToMany: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]->Any[*]}>[0..1], hiddenPayload: Any[0..1], constraintsManager: platform::pure::metamodel::function::Function<{Any[1]->Any[1]}>[0..1]): Any[1]
+{
+   $genericType->meta::pure::bridge::functions::nextGenericType()
+      ->meta::pure::bridge::m3::newWithOverride($keyExpressions, $getterOverrideToOne, $getterOverrideToMany, $hiddenPayload, $constraintsManager)
+}
+
+function meta::pure::functions::lang::dynamicNew(class: meta::pure::metamodel::type::Class<Any>[1], keyExpressions: meta::pure::functions::lang::KeyValue[*], getterOverrideToOne: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1]->Any[0..1]}>[0..1], getterOverrideToMany: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]->Any[*]}>[0..1], hiddenPayload: Any[0..1]): Any[1]
+{
+   ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = meta::pure::bridge::m3::unwrap($class)->cast(@platform::pure::metamodel::type::Class<Any>))
+      ->meta::pure::bridge::m3::newWithOverride($keyExpressions, $getterOverrideToOne, $getterOverrideToMany, $hiddenPayload, [])
+}
+
+function meta::pure::functions::lang::dynamicNew(genericType: meta::pure::metamodel::type::generics::GenericType[1], keyExpressions: meta::pure::functions::lang::KeyValue[*], getterOverrideToOne: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1]->Any[0..1]}>[0..1], getterOverrideToMany: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]->Any[*]}>[0..1], hiddenPayload: Any[0..1]): Any[1]
+{
+   $genericType->meta::pure::bridge::functions::nextGenericType()
+      ->meta::pure::bridge::m3::newWithOverride($keyExpressions, $getterOverrideToOne, $getterOverrideToMany, $hiddenPayload, [])
+}
+
+function meta::pure::bridge::m3::newWithOverride(genericType: platform::pure::metamodel::type::generics::GenericType[1], keyExpressions: meta::pure::functions::lang::KeyValue[*], getterOverrideToOne: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1]->Any[0..1]}>[0..1], getterOverrideToMany: platform::pure::metamodel::function::Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]->Any[*]}>[0..1], hiddenPayload: Any[0..1], constraintsManager: platform::pure::metamodel::function::Function<{Any[1]->Any[1]}>[0..1]): Any[1]
+{
+   let holder = $genericType->meta::pure::bridge::m3::holderOf();
+   let values = $keyExpressions->map(k | ^platform::pure::functions::lang::KeyExpression(name = $k.key, expression = $k.value, add = false));
+   let getters = ^platform::pure::metamodel::type::ConstraintsGetterOverride(
+         getterOverrideToOne = $getterOverrideToOne->map(f | {o: Any[1], p: platform::pure::metamodel::function::property::Property<Nil, Any|0..1>[1] | $f->eval($o, meta::pure::bridge::m3::adapt($p)->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|0..1>))}),
+         getterOverrideToMany = $getterOverrideToMany->map(f | {o: Any[1], p: platform::pure::metamodel::function::property::Property<Nil, Any|*>[1] | $f->eval($o, meta::pure::bridge::m3::adapt($p)->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|*>))}),
+         hiddenPayload = $hiddenPayload);
+   if($constraintsManager->isEmpty(),
+      | platform::pure::functions::lang::new($holder, $values, $getters),
+      | platform::pure::functions::lang::new($holder, $values, $getters, $constraintsManager->toOne()));
+}
+
+// What an object made with overrides carries for them.
+function meta::pure::functions::meta::getHiddenPayload(o: Any[1]): Any[1]
+{
+   $o->platform::pure::functions::lang::getHiddenPayload()->toOne()
+}
+
+// An instance of a class with no property set; legacy's id has no use here.
+function meta::pure::functions::lang::new<T>(class: meta::pure::metamodel::type::Class<T>[1], id: String[1]): T[1]
+{
+   ^List<Any>(values = $class->meta::pure::functions::lang::dynamicNew([]))->cast(@List<T>).values->toOne()
+}
+
+// Next's generic type for legacy's, one legacy code built too.
+function meta::pure::bridge::functions::nextGenericType(genericType: meta::pure::metamodel::type::generics::GenericType[1]): platform::pure::metamodel::type::generics::GenericType[1]
+{
+   if($genericType._next->isNotEmpty(),
+      | $genericType._next->toOne()->cast(@platform::pure::metamodel::type::generics::GenericType),
+      | ^platform::pure::metamodel::type::generics::UserDefinedGenericType(
+           type = meta::pure::bridge::m3::unwrap($genericType.rawType->toOne())->cast(@platform::pure::metamodel::type::Type),
+           typeArguments = $genericType.typeArguments->map(a | $a->meta::pure::bridge::functions::nextGenericType())))
 }
 
 function meta::pure::bridge::m3::newWithValues(genericType: platform::pure::metamodel::type::generics::GenericType[1], keyExpressions: meta::pure::functions::lang::KeyValue[*]): Any[1]
 {
-   platform::pure::functions::lang::new($genericType)
-      ->platform::pure::functions::lang::copy($keyExpressions->map(k | platform::pure::functions::lang::keyExpression($k.key, $k.value)))
+   platform::pure::functions::lang::new($genericType->meta::pure::bridge::m3::holderOf(),
+      $keyExpressions->map(k | ^platform::pure::functions::lang::KeyExpression(name = $k.key, expression = $k.value, add = false)));
+}
+
+// What @X is, for a type known at run time: its type is Holder<X|1>, where new finds the class.
+function meta::pure::bridge::m3::holderOf(genericType: platform::pure::metamodel::type::generics::GenericType[1]): platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>[1]
+{
+   let holderType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(
+      type = platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder,
+      typeArguments = $genericType,
+      multiplicityArguments = platform::pure::metamodel::multiplicity::PureOne);
+   ^platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>(
+      genericType = $holderType, multiplicity = platform::pure::metamodel::multiplicity::PureOne, classifierGenericType = $holderType);
+}
+
+// A collection under another multiplicity, its size checked: @[m] is next's holder, and any other expression
+// gives its own multiplicity.
+function meta::pure::functions::lang::toMultiplicity<T|z>(source: T[*], object: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<?|z>[1]): T[z]
+{
+   // the target is the holder type's: Holder<T|m>
+   $object.genericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).multiplicityArguments->map(m | $source->meta::pure::bridge::functions::assertFits($m));
+   $source->platform::pure::functions::lang::cast($object);
+}
+
+function meta::pure::functions::lang::toMultiplicity<T|z>(source: T[*], object: Any[z]): T[z]
+{
+   assert($source->size() == $object->size(), | meta::pure::bridge::functions::castFailure($source->size(), '[' + $object->size()->toString() + ']'));
+   $source->platform::pure::functions::lang::cast(@[z]);
+}
+
+// A multiplicity parameter has no bounds here: next's cast checks what it stands for.
+function meta::pure::bridge::functions::assertFits(source: Any[*], multiplicity: platform::pure::metamodel::multiplicity::Multiplicity[1]): Boolean[1]
+{
+   let size = $source->size();
+   $multiplicity->match([
+      c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] |
+         assert($size >= $c.lowerBound.value->toOne() && ($c.upperBound.value->isEmpty() || $size <= $c.upperBound.value->toOne()),
+            | meta::pure::bridge::functions::castFailure($size, meta::pure::bridge::m3::printMultiplicity($c))),
+      o: Any[1] | true
+   ]);
+}
+
+function meta::pure::bridge::functions::castFailure(size: Integer[1], multiplicity: String[1]): String[1]
+{
+   'Cannot cast a collection of size ' + $size->toString() + ' to multiplicity ' + $multiplicity
+}
+
+// Legacy's toOne and toOneMany, with what they say when they fail.
+function meta::pure::bridge::functions::toOne<T>(values: T[*]): T[1]
+{
+   if($values->size() == 1, | $values->platform::pure::functions::lang::toOne(),
+      | $values->platform::pure::functions::lang::toOne(meta::pure::bridge::functions::castFailure($values->size(), '[1]')))
+}
+
+function meta::pure::bridge::functions::toOneMany<T>(values: T[*]): T[1..*]
+{
+   $values->platform::pure::functions::lang::toOneMany('Cannot cast a collection of size 0 to multiplicity [1..*]')
+}
+
+// An enumeration's value by its name.
+function meta::pure::functions::lang::extractEnumValue<T>(enum: meta::pure::metamodel::type::Enumeration<T>[1], value: String[1]): T[1]
+{
+   let next = meta::pure::bridge::m3::unwrap($enum)->cast(@platform::pure::metamodel::type::Enumeration<Any>);
+   $next->platform::pure::functions::meta::enumValues()->filter(e | $e.name == $value)
+      ->toOne('The enum value \'' + $value + '\' can\'t be found in the enumeration ' + $next->platform::pure::functions::meta::elementToPath('::'))
+      ->meta::pure::bridge::functions::valuesOf($enum)->toOne();
+}
+
+function meta::pure::functions::lang::extractEnumValue<T>(enum: meta::pure::metamodel::type::Enumeration<T>[1], value: String[0..1]): T[0..1]
+{
+   $value->map(v | $enum->meta::pure::functions::lang::extractEnumValue($v))
+}
+
+// Values of an enumeration, typed by it. A list is cast, not the values: T has no value to be known from when the
+// function is evaluated, and a list's elements are not checked.
+function meta::pure::bridge::functions::valuesOf<T>(values: Any[*], enum: meta::pure::metamodel::type::Enumeration<T>[1]): T[*]
+{
+   ^List<Any>(values = $values)->cast(@List<T>).values
 }

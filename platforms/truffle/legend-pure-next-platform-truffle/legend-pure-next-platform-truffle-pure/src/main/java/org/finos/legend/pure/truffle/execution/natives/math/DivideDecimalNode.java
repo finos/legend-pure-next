@@ -57,6 +57,10 @@ public final class DivideDecimalNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static BigDecimal divide(BigDecimal a, BigDecimal b, int scale)
     {
+        if (b.signum() == 0)
+        {
+            throw FloatHelper.divisionByZero(a);
+        }
         return a.divide(b, scale, RoundingMode.HALF_UP);
     }
 

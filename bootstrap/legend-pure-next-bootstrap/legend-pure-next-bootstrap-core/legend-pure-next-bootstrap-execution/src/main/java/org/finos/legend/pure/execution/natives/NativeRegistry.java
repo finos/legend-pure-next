@@ -161,6 +161,12 @@ public class NativeRegistry
         return grammars.get(name);
     }
 
+    /** The names of the registered grammars, sorted. */
+    public java.util.SortedSet<String> grammarNames()
+    {
+        return new java.util.TreeSet<>(grammars.keySet());
+    }
+
 
     public static class Builder
     {
@@ -338,11 +344,16 @@ public class NativeRegistry
         Binding b = binding(signature);
         if (b == null)
         {
-            throw new RuntimeException(NOT_ON_THIS_PLATFORM.containsKey(signature)
-                    ? "The native " + signature + " is not implemented on the bootstrap: " + NOT_ON_THIS_PLATFORM.get(signature)
-                    : "No native implementation for: " + signature);
+            throw notImplemented(signature);
         }
         return b;
+    }
+
+    private static RuntimeException notImplemented(String signature)
+    {
+        return new RuntimeException(NOT_ON_THIS_PLATFORM.containsKey(signature)
+                ? "The native " + signature + " is not implemented on the bootstrap: " + NOT_ON_THIS_PLATFORM.get(signature)
+                : "No native implementation for: " + signature);
     }
 
     public boolean isLazyResolved(Object resolved)
@@ -431,7 +442,7 @@ public class NativeRegistry
         Binding b = binding(signature);
         if (b == null || b.impl == null)
         {
-            throw new RuntimeException("No native implementation for: " + signature);
+            throw notImplemented(signature);
         }
         try
         {

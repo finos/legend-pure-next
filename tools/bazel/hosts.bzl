@@ -62,6 +62,19 @@ def _pdb(module, overrides = {}):
     base = module.removesuffix("-tests")
     return "//%s:build/%s.pdb" % (MODULES[base]["dir"], module)
 
+def _tool_of(host, variant, owner):
+    """The CLI that runs the suites of 'owner': its host's for it, when it has several ("tool_of"), its variant's or its
+    host's."""
+    return host["tool_of"](owner) if "tool_of" in host else variant.get("tool", host["tool"])
+
+def _java_cli_of(owner):
+    """The Java CLI holding what the suites of 'owner' run, generated ahead, and little else: a suite does not wait for
+    the generation of modules it does not run."""
+    directory = MODULES[owner]["dir"]
+    if directory.startswith("pure/specification") or directory.startswith("pure/extensions"):
+        return _JAVA_CLI + "-language"
+    return "//platforms/java:pure-java-legacy" if owner in ["legacy", "legacy_platform"] else _JAVA_CLI
+
 def _closure(names):
     """The modules 'names' need, dependencies first, each once (Starlark has no recursion: a fixed point)."""
     order = []
@@ -166,6 +179,14 @@ _TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pur
 # capability: what it cannot run is derived here, never listed per test), the reason it cannot run those of an owner
 # ('cannot': None when it can; the dashboard shows it), and what its test names add ('suffix'), beside the others of its
 # chain.
+def _on_legacy_platform(module):
+    """Whether it is a legacy module built on the legacy platform (//pure/legacy/modules)."""
+    return "legacy_platform" in MODULES[module]["dependencies"]
+
+def _truffle_first(owner):
+    """Why a host other than Truffle does not run a legacy module built on the legacy platform."""
+    return "the legacy modules built on the legacy platform run on Truffle only for now" if _on_legacy_platform(owner) else None
+
 def _needs_javascript(owner):
     """Why a host that does not run JavaScript (its javascript::execute native is NOT_ON_THIS_PLATFORM) cannot run the
     suites of 'owner': those of the JavaScript translator run the JavaScript they translate."""
@@ -225,6 +246,8 @@ HOSTS = {
                 "prelude": ["core", "parser-mappings", "core-tests", "compiler"],
                 # Interpreted: its PDB goldens take over 15 minutes (Bazel's large timeout) on a CI runner.
                 "timeout": "eternal",
+                # So they run in parts, at the same time (run-suite.sh, PURE_SHARDED).
+                "shards": {"compiler/pdb": 6},
                 "tags": ["manual", "bootstrap"],
                 # And the legacy layer, which passes only on the bootstrap.
                 # The PCT too, with the parser written in Pure: TestPCT runs it from JUnit with the Java parser.
@@ -248,7 +271,7 @@ HOSTS = {
                     "//pure/modules/translation/shared:build/translation-shared.pdb",
                     "//pure/modules/translation/javascript:build/javascript-translation.pdb",
                 ],
-                "cannot": _needs_java,
+                "cannot": lambda owner: _truffle_first(owner) or _needs_java(owner),
             },
             # The PCT through the JavaScript translator: each test translated and run as JavaScript.
             "translated": {
@@ -265,7 +288,7 @@ HOSTS = {
                 "runners": {
                     "pct": ("platform::extensions::language::javascript::translation::runPCTTestsViaTranslator_String_1__String_1__String_1_", ["{target}", "{report}"]),
                 },
-                "runs": lambda owner, test: test["runner"] == "pct",
+                "runs": lambda owner, test: test["runner"] == "pct" and not _on_legacy_platform(owner),
             },
         },
     },
@@ -273,16 +296,18 @@ HOSTS = {
     # modules (PlatformModules), below --root: it is given the others.
     "java": {
         "tool": _JAVA_CLI,
+        "tool_of": _java_cli_of,
         "default": "platform",
         "variants": {
             "platform": {
                 "report": "java@platform",
-                "command": ["execute", "--root", "."],
+                # The build generates the Java of its modules: one it has none for has to fail.
+                "command": ["execute", "--no-generate", "--root", "."],
                 "prelude": ["core-tests"],
                 # The PDBs it loads itself: the languages (language_*.json) and its own modules.
                 "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "java", "translation-shared", "java-translation"],
                 "data": ["//platforms/java:runtime_data"],
-                "cannot": _needs_javascript,
+                "cannot": lambda owner: _truffle_first(owner) or _needs_javascript(owner),
             },
         },
     },
@@ -291,25 +316,31 @@ HOSTS = {
 # Known gaps (Section 2.5): {(host, variant, owner, suite): reason}. Each runs, and its test passes while the suite
 # fails; it fails once the suite passes, asking for its entry to be removed, so the list only shrinks.
 PENDING = {
-    # The legacy layer, which passes only on the bootstrap.
-    ("truffle", "jit", "legacy", "unit"): "3 of 35 bridge tests fail on Truffle: 'type parameter T could not be resolved at runtime' (natives::testEnumValuesOfAView), and a dynamic new from a view returns no value (testDynamicNewFromAViewOf*)",
-    ("truffle", "native", "legacy", "unit"): "3 of 35 bridge tests fail on Truffle: 'type parameter T could not be resolved at runtime' (natives::testEnumValuesOfAView), and a dynamic new from a view returns no value (testDynamicNewFromAViewOf*)",
-    ("truffle", "jit", "legacy_loader", "loader"): "29 of 57 loader tests fail on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
-    ("truffle", "native", "legacy_loader", "loader"): "29 of 57 loader tests fail on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
-    ("java", "platform", "legacy", "unit"): "5 of 35 bridge tests fail on the Java platform: 'No coder for Pure function: platform::pure::functions::lang::keyExpr' (newWithValues, 2), a lambda and a FastList cast to a metamodel class, and one Java compilation",
-    ("javascript", "cli", "legacy", "unit"): "4 of 35 bridge tests fail on the JavaScript platform: 'match: no arm matched value' for one, and three assertions with no message",
-    ("javascript", "cli", "legacy_loader", "loader"): "31 of 57 loader tests fail on the JavaScript platform, as on Truffle: 'String cannot be cast to Any' (and Integer, Boolean) in meta::pure::bridge::loader::rewrite (code/rewrite.pure)",
-    # The legacy platform: legend-pure's own tests, on next through the bridge. What passes is how far the bridge goes.
-    ("truffle", "jit", "legacy_platform", "platform"): "197 of 441 legacy platform tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::meta::deactivate', subTypeOf, genericTypeClass, generalizations, pathToElement, reactivate, collection::first), casts between a legacy metamodel class and next's ('GenericType cannot be cast to GenericType'), and error messages that differ",
-    ("truffle", "native", "legacy_platform", "platform"): "197 of 441 legacy platform tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::meta::deactivate', subTypeOf, genericTypeClass, generalizations, pathToElement, reactivate, collection::first), casts between a legacy metamodel class and next's ('GenericType cannot be cast to GenericType'), and error messages that differ",
-    ("truffle", "jit", "legacy_platform", "platform-pct"): "58 of 485 legacy platform PCT tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::date::date', hour, minute, second) and error messages that differ ('Cannot divide 5 by zero')",
-    ("truffle", "native", "legacy_platform", "platform-pct"): "58 of 485 legacy platform PCT tests fail on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::date::date', hour, minute, second) and error messages that differ ('Cannot divide 5 by zero')",
-    ("java", "platform", "legacy_platform", "platform"): "205 of 441 legacy platform tests fail on the Java platform: as on Truffle (functions with no bridge yet, casts between a legacy metamodel class and next's), and 8 more",
-    ("java", "platform", "legacy_platform", "platform-pct"): "58 of 485 legacy platform PCT tests fail on the Java platform, as on Truffle: functions with no bridge yet ('not bridged: meta::pure::functions::date::date', hour, minute, second) and error messages that differ ('Cannot divide 5 by zero', actual '/ by zero')",
-    ("javascript", "cli", "legacy_platform", "platform"): "0 of 441 legacy platform tests pass on the JavaScript platform: none runs (the suite ends in 60 ms), not looked into yet",
-    ("javascript", "cli", "legacy_platform", "platform-pct"): "0 of 485 legacy platform PCT tests pass on the JavaScript platform: none runs (the suite ends in 60 ms), not looked into yet",
-    ("javascript", "translated", "legacy_platform", "platform-pct"): "0 of 485 legacy platform PCT tests pass through the JavaScript translator: none runs (the suite ends in 60 ms), not looked into yet",
 }
+
+# The modules some of whose tests are expected to fail, listed by name in the file (expected-failures.mjs): their suites fail
+# on any other failure, and on a listed test that passes.
+EXPECTED_FAILURES = {
+    "legacy": "//pure/legacy:expected-failures.json",
+    "legacy_loader": "//pure/legacy/loader:expected-failures.json",
+    "legacy_platform": "//pure/legacy/platform:expected-failures.json",
+    "core_functions_relation": "//pure/legacy/modules/core_functions_relation:expected-failures.json",
+    "core_functions_standard": "//pure/legacy/modules/core_functions_standard:expected-failures.json",
+    "core_functions_unclassified": "//pure/legacy/modules/core_functions_unclassified:expected-failures.json",
+    "platform_dsl_tds": "//pure/legacy/modules/platform_dsl_tds:expected-failures.json",
+    "platform_store_relational": "//pure/legacy/modules/platform_store_relational:expected-failures.json",
+}
+
+_EXPECTED_FAILURES_CHECKER = "//tools/bazel:expected_failures"
+
+def _expected_failures(host_name, variant_name, owner, suite):
+    """The environment run-suite.sh checks the expected failures of a suite with, and the files it reads."""
+    known = EXPECTED_FAILURES.get(owner)
+    if not known:
+        return {}, []
+    return {
+        "PURE_EXPECTED_FAILURES": "$(rootpath %s) $(rootpath %s) %s %s/%s" % (_EXPECTED_FAILURES_CHECKER, known, suite, host_name, variant_name),
+    }, [_EXPECTED_FAILURES_CHECKER, known]
 
 # The CI job of a suite (.github/workflows/build.yml: 'job:<job>' or 'job:<job>/<matrix entry>'). A manual suite has
 # none: tools/bazel/check-job-coverage.sh checks every other test has one.
@@ -381,7 +412,7 @@ def _test_name(test, variant):
 
 def _suite_test(host_name, host, variant_name, variant, owner, test):
     manifest = MODULES[owner]
-    tool = variant.get("tool", host["tool"])
+    tool = _tool_of(host, variant, owner)
     target = test["target"] if test["runner"] in _PACKAGE_RUNNERS else _normalize(manifest["dir"] + "/" + test["target"])
     function, template = variant.get("runners", {}).get(test["runner"]) or _runner(owner, test["runner"])
     owner_fbs = [_owner_fbs(owner)] if [arg for arg in template if "{owner_fbs}" in arg] else []
@@ -402,16 +433,21 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
     report = "%s/%s/%s.json" % (manifest["reportDir"], test["suite"], variant["report"])
     reason = PENDING.get((host_name, variant_name, owner, test["suite"]))
     # In the environment: Bazel splits args as a shell would, and a reason has spaces and quotes.
-    env = {"PURE_PENDING": reason} if reason else {}
+    known_env, known_data = _expected_failures(host_name, variant_name, owner, test["suite"])
+    env = {"PURE_PENDING": reason} if reason else known_env
+    shards = variant.get("shards", {}).get("%s/%s" % (owner, test["suite"]))
+    if shards:
+        env = env | {"PURE_SHARDED": _goldens(target)}
     sh_test(
         name = _test_name(test, variant),
         srcs = ["//tools/bazel:run-suite.sh"],
         args = [report, "$(rootpath %s)" % tool] + command + loads +
                ["--function", function, "--args"] + args,
         # //:shared: the schemas, read as a directory.
-        data = [tool, "//:shared", _M3_FBS] + pdbs + owner_fbs + manifest["data"] + variant.get("data", []),
+        data = [tool, "//:shared", _M3_FBS] + pdbs + owner_fbs + known_data + manifest["data"] + variant.get("data", []),
         env = env,
         size = "large",
+        shard_count = shards,
         timeout = variant.get("timeout"),
         tags = ["host:" + host_name, "kind:" + _KINDS[test["runner"]]] + variant.get("tags", []) + (["pending"] if reason else []) +
                _job_tags(host_name, variant_name, variant, owner, test["suite"]),
@@ -512,7 +548,7 @@ def _read_backs(chain, owner):
     function, fixtures = _READ_BACKS[owner]
     variant_name = chain["variants"][0]
     variant = description["variants"][variant_name]
-    tool = variant.get("tool", description["tool"])
+    tool = _tool_of(description, variant, owner)
     manifest = MODULES[owner]
     pdbs = _variant_loads(owner, variant)
     reason = PENDING.get((host, variant_name, owner, "read-back"))
@@ -551,7 +587,8 @@ _NOT_JAVA_COMPILED = {
     "relation": "its tests hold #TDS islands, and the Java compiler has no handler for an island",
 }
 
-_CHECKED = [module for module in sorted(MODULES.keys()) if module != "core"]
+# Not the legacy modules built on the legacy platform: they run on Truffle only for now.
+_CHECKED = [module for module in sorted(MODULES.keys()) if module != "core" and not _on_legacy_platform(module)]
 
 _TRUFFLE_BUILT = [module for module in _CHECKED if module not in _BOOTSTRAP_BUILT]
 
@@ -570,6 +607,10 @@ def _dependency_pdbs(module):
     tests = manifest["testDependencies"]
     return [_pdb(m) for m in _closure(manifest["dependencies"] + [d for d in tests if not d.endswith("-tests")])] + \
            [_pdb(d) for d in tests if d.endswith("-tests")]
+
+def dependency_pdbs(module):
+    """What pure_module (pure.bzl) is given to compile a module against: its dependencies but those it always adds."""
+    return [pdb for pdb in _dependency_pdbs(module) if pdb not in [_pdb(m) for m in ["core", "parser-mappings", "pdb", "pdb_writer", "compiler"]]]
 
 def _module_compile(chain, module):
     """Step 1: the module compiled again with the compiler of a chain, to compare with: 'recompile', and its PDBs. What

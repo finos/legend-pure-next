@@ -87,6 +87,12 @@ public final class PureAsserts
      */
     public static boolean assertError(Supplier<?> f, String expected)
     {
+        return assertError(f, expected, null, null);
+    }
+
+    /** {@code assertError(f, message, line, column)}: raised there too, each null or empty for any. */
+    public static boolean assertError(Supplier<?> f, String expected, Object line, Object column)
+    {
         try
         {
             f.get();
@@ -102,8 +108,36 @@ public final class PureAsserts
             {
                 throw new AssertionError("expected: " + expected + ", actual: " + actual);
             }
+            String misplaced = notRaisedAt(actual, position(line), position(column));
+            if (misplaced != null)
+            {
+                throw new AssertionError(misplaced);
+            }
             return true;
         }
         throw new AssertionError("expected exception with message: " + expected);
+    }
+
+    /** The position of the first frame of a trace, {@code (<file>:<line>c<column>)}. */
+    private static final java.util.regex.Pattern RAISED_AT = java.util.regex.Pattern.compile("\\nPure stack trace:\\n    at [^\\n]*:(\\d+)c(\\d+)\\)(?:\\n|$)");
+
+    /** Why an error, given as its message and trace, was not raised at this line and column (each null for any); null when it was. */
+    private static String notRaisedAt(String error, Long line, Long column)
+    {
+        if (line == null && column == null)
+        {
+            return null;
+        }
+        java.util.regex.Matcher at = RAISED_AT.matcher(error);
+        boolean found = at.find();
+        return found && (line == null || line == Long.parseLong(at.group(1))) && (column == null || column == Long.parseLong(at.group(2))) ? null
+                : "Expected the error at line " + (line == null ? "any" : line) + " column " + (column == null ? "any" : column) + " but got: '" + error + "'";
+    }
+
+    /** A line or column given as an Integer[0..1]. */
+    private static Long position(Object value)
+    {
+        Object single = value instanceof Iterable<?> many ? many.iterator().hasNext() ? many.iterator().next() : null : value;
+        return single instanceof Number ? Long.valueOf(((Number) single).longValue()) : null;
     }
 }

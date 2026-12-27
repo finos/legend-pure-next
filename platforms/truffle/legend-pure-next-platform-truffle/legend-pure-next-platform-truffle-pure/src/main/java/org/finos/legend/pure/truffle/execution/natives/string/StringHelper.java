@@ -21,6 +21,13 @@ public final class StringHelper
     {
     }
 
+    /** The failure of every native that reads a value from a text it cannot read: the one of parseInteger. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static NumberFormatException unreadable(String text)
+    {
+        return new NumberFormatException("For input string: \"" + text + "\"");
+    }
+
     // @TruffleBoundary — recursive over PureSequence and falls through to
     // ToStringNode.pureToString (already a boundary). The recursion through
     // sequences was inlining ~3000 deep and tripping the budget. Cheap to

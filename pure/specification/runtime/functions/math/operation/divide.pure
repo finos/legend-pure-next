@@ -78,3 +78,27 @@ function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecima
     assertEquals('0.50', $f->eval(|1d->divide(2d, 2)->toString()));
     assertEquals('-31.42', $f->eval(|(-3.1415d)->divide(0.1d, 2)->toString()));
 }
+
+// A Float has an infinity and a NaN, so dividing by zero has a result; a Decimal has none.
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDivideByZero<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('Infinity', $f->eval(|(1 / 0)->toString()));
+    assertEquals('-Infinity', $f->eval(|(-1.0 / 0)->toString()));
+    assertEquals('NaN', $f->eval(|(0.0 / 0.0)->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideByZeroFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|divide(1.5d, 0d, 2)), 'Cannot divide 1.5 by zero');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::math::tests::divide::testDivideFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(divide(1.5d, 0d, 2)), 'Cannot divide 1.5 by zero\nPure stack trace:\n    at lambda (math/operation/divide.pure:98c28)');
+}
+
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideHalf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(0.13d, $f->eval(|divide(1d, 8d, 2)));
+}

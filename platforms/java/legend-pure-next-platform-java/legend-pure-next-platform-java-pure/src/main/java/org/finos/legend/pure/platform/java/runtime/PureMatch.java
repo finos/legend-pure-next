@@ -14,6 +14,7 @@
 
 package org.finos.legend.pure.platform.java.runtime;
 
+import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.list.mutable.FastList;
 import org.finos.legend.pure.platform.java.compiler.module.pdbModule.Metadata;
 
@@ -54,7 +55,7 @@ public final class PureMatch
                 return shaped(result, many);
             }
         }
-        throw new RuntimeException("Match failure: " + value);
+        throw failure(value);
     }
 
     /** Lambdas only known at run time (function values): their parameter is read from the metadata. */
@@ -73,7 +74,7 @@ public final class PureMatch
                 return shaped(result, many);
             }
         }
-        throw new RuntimeException("Match failure: " + value);
+        throw failure(value);
     }
 
     private static List asList(Object value)
@@ -151,7 +152,7 @@ public final class PureMatch
         List<?> values = (List<?>) value;
         if (values.size() != 1)
         {
-            throw new RuntimeException("Match failure: " + value);
+            throw failure(value);
         }
         return values.get(0);
     }
@@ -159,13 +160,23 @@ public final class PureMatch
     /** No arm of a match over one value (the translator's instanceof tests) takes it. */
     public static Object fail(Object value)
     {
-        throw new RuntimeException("Match failure: " + value);
+        throw failure(value);
     }
 
-    /** The same, as what a match written as statements throws: {@code throw PureMatch.failure(value);}. */
+    /**
+     * The same, as what a match written as statements throws: {@code throw PureMatch.failure(value);}. The value is
+     * named with its type ({@code 42 instanceOf Integer}), between brackets when there is not exactly one.
+     */
     public static RuntimeException failure(Object value)
     {
-        return new RuntimeException("Match failure: " + value);
+        MutableList<String> values = FastList.<Object>newList(asList(value)).collect(PureMatch::described);
+        return new RuntimeException("Match failure: " + (values.size() == 1 ? values.getFirst() : values.makeString("[", ", ", "]")));
+    }
+
+    private static String described(Object value)
+    {
+        String type = Metadata.path(Metadata.type(value), "::");
+        return PureStrings.toString(value) + " instanceOf " + type.substring(type.lastIndexOf(':') + 1);
     }
 
     /** An arm's result as the match's multiplicity has it: a List when {@code many}, else one value (null for none). */

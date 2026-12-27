@@ -36,18 +36,26 @@ import platform::pure::metamodel::type::*;
 // shows where it is reached.
 //
 // `tests` sub-packages are skipped: their elements live in -tests PDBs a
-// platform build doesn't load. <<test.TestDependency>> like translatePackageToJs,
-// since the package walk uses platform::pure::test::resolveChild.
+// platform build doesn't load. Nor does it load core-tests, where
+// platform::pure::test::resolveChild is: the package walk has its own.
 // ============================================================================
+
+// The element a package holds: a child may be a pointer to it when it was compiled in memory.
+function platform::extensions::language::java::translation::resolveChild(child: platform::pure::metamodel::PackageableElement[1]): platform::pure::metamodel::PackageableElement[1]
+{
+   if ($child->instanceOf(platform::pure::metamodel::pointer::TempCompilerPointer),
+      | platform::pure::functions::meta::pathToElement($child->cast(@platform::pure::metamodel::pointer::TempCompilerPointer).path),
+      | $child);
+}
 
 // Entry point for the CLI, which passes each argument as one String:
 // `rootPackagePaths` is comma-separated.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatePackagesToJava(rootPackagePaths: String[1]): String[1]
+function platform::extensions::language::java::translation::translatePackagesToJava(rootPackagePaths: String[1]): String[1]
 {
    platform::extensions::language::java::translation::translatePackagesToJava($rootPackagePaths->split(','));
 }
 
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatePackagesToJava(rootPackagePaths: String[*]): String[1]
+function platform::extensions::language::java::translation::translatePackagesToJava(rootPackagePaths: String[*]): String[1]
 {
    platform::extensions::language::java::translation::translatePackagesToJavaFor($rootPackagePaths,
       platform::extensions::language::java::translation::platform::platformRoot(),
@@ -56,7 +64,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 
 // Comma-separated form, for the CLI — mirrors the single-argument
 // translatePackagesToJava above.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatePackagesToJavaFor(rootPackagePaths: String[1], basePackage: String[1], platformPackage: String[1]): String[1]
+function platform::extensions::language::java::translation::translatePackagesToJavaFor(rootPackagePaths: String[1], basePackage: String[1], platformPackage: String[1]): String[1]
 {
    platform::extensions::language::java::translation::translatePackagesToJavaFor($rootPackagePaths->split(','), $basePackage, $platformPackage);
 }
@@ -66,7 +74,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // looks for BOTH groups. Truffle passes the package its PDB reader's only consumer
 // lives in, so the four hooks sit beside it rather than under two sub-packages of their
 // own (see truffle::generate-pdb-reader).
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatePackagesToJavaFor(rootPackagePaths: String[1], basePackage: String[1], platformPackage: String[1], hooksPackage: String[1]): String[1]
+function platform::extensions::language::java::translation::translatePackagesToJavaFor(rootPackagePaths: String[1], basePackage: String[1], platformPackage: String[1], hooksPackage: String[1]): String[1]
 {
    platform::extensions::language::java::translation::translatePackagesToJavaForHost($rootPackagePaths->split(','), $basePackage, $platformPackage, $hooksPackage, $hooksPackage);
 }
@@ -76,7 +84,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // they call into. Truffle generates its own copy of the PDB reader this way, so
 // nothing it compiles reaches into the Java platform's packages — the two hosts
 // share `reader.pure`, not a jar.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatePackagesToJavaFor(rootPackagePaths: String[*], basePackage: String[1], platformPackage: String[1]): String[1]
+function platform::extensions::language::java::translation::translatePackagesToJavaFor(rootPackagePaths: String[*], basePackage: String[1], platformPackage: String[1]): String[1]
 {
    platform::extensions::language::java::translation::translatePackagesToJavaForHost($rootPackagePaths, $basePackage, $platformPackage, platform::extensions::language::java::translation::defaultPdbPackage($platformPackage), platform::extensions::language::java::translation::defaultRuntimePackage($platformPackage));
 }
@@ -84,7 +92,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // Where the generated code looks for the metadata hooks and for the runtime helpers, as
 // two separate packages: the three-argument forms pass the Java platform's `.pdb` and
 // `.runtime`, while a host that keeps both groups together passes the same package twice.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatePackagesToJavaForHost(rootPackagePaths: String[*], basePackage: String[1], platformPackage: String[1], hooksPackage: String[1], runtimePackage: String[1]): String[1]
+function platform::extensions::language::java::translation::translatePackagesToJavaForHost(rootPackagePaths: String[*], basePackage: String[1], platformPackage: String[1], hooksPackage: String[1], runtimePackage: String[1]): String[1]
 {
    let base     = ^(platform::extensions::language::java::translation::conventionsFor($basePackage, $platformPackage))(pdbPackage = $hooksPackage, runtimePkg = $runtimePackage);
    let conv     = ^$base(metadataElements = true);
@@ -112,9 +120,9 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // has no class for is translated and javac'd at run time — a profile of
 // `java::pct` put 52% of samples inside javac. Pre-generating the test wrappers
 // is the same fix that took spec-pdb from hours to seconds.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatableElementsWithTests(pkg: platform::pure::metamodel::Package[1]): platform::pure::metamodel::PackageableElement[*]
+function platform::extensions::language::java::translation::translatableElementsWithTests(pkg: platform::pure::metamodel::Package[1]): platform::pure::metamodel::PackageableElement[*]
 {
-   let children = $pkg.children->map(c | platform::pure::test::resolveChild($c));
+   let children = $pkg.children->map(c | platform::extensions::language::java::translation::resolveChild($c));
    $children->filter(e | $e->instanceOf(UserDefinedFunction) || $e->instanceOf(Class) || $e->instanceOf(Enumeration))
       ->concatenate($children->filter(e | $e->instanceOf(platform::pure::metamodel::Package))->cast(@platform::pure::metamodel::Package)
                              ->map(p | platform::extensions::language::java::translation::translatableElementsWithTests($p)));
@@ -122,10 +130,22 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 
 // The package walk of translatePackagesToJava, but keeping `tests` — what the
 // Java platform prebuilds so the PCT corpus does not translate at run time.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translateTestPackagesToJava(rootPackagePaths: String[1]): String[1]
+function platform::extensions::language::java::translation::translateTestPackagesToJava(rootPackagePaths: String[1]): String[1]
+{
+   $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElementsWithTests())
+      ->platform::extensions::language::java::translation::translateElements();
+}
+
+// These functions, classes and enumerations, and all they reach: what the platform generates for a module the build does
+// not know, from the elements its PDB holds (Generation.java, which finds this function by name).
+function platform::extensions::language::java::translation::translateElementsToJava(paths: String[*]): String[1]
+{
+   $paths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::PackageableElement))->platform::extensions::language::java::translation::translateElements();
+}
+
+function platform::extensions::language::java::translation::translateElements(elements: platform::pure::metamodel::PackageableElement[*]): String[1]
 {
    let conv     = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true);
-   let elements = $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElementsWithTests());
    let seeds    = $elements->filter(e | $e->instanceOf(UserDefinedFunction))->cast(@UserDefinedFunction<Any>);
    let udfs     = $conv->platform::extensions::language::java::translation::closedOverUnits($conv->collectReferencedUdfs($seeds->map(u | $u.expressionSequence), $seeds));
    let types    = $elements->filter(e | $e->instanceOf(Class) || $e->instanceOf(Enumeration))->cast(@Type);
@@ -138,22 +158,25 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
       ->platform::extensions::language::java::translation::withPositionTable() + $conv->platform::extensions::language::java::translation::targetTables($udfs);
 }
 
-// One function and everything it needs, as `//// FILE` blocks: the function's
-// class, every function it reaches, and the platform types they name. The Java
-// platform translates a function this way when it has no class for it yet
-// (a PCT test, which lives in a `tests` package the platform doesn't prebuild).
-function <<test.TestDependency>> platform::extensions::language::java::translation::translateFunctionProgram(functionPath: String[1]): String[1]
+// Every native under the packages, a class each (translateNative): what a native held as a value runs as. A program
+// evaluating an expression it holds calls natives nothing names, so the platform has them all.
+function platform::extensions::language::java::translation::translateNativesToJava(rootPackagePaths: String[1]): String[1]
 {
-   let function = $functionPath->pathToElement();
-   if ($function->instanceOf(platform::pure::metamodel::function::NativeFunction),
-      | let base = defaultConventions(platform::extensions::language::java::translation::platform::platformRoot());
-        ^$base(metadataElements = true)->platform::extensions::language::java::translation::nativeFileOrStub($function->cast(@platform::pure::metamodel::function::NativeFunction<Any>))
-           ->platform::extensions::language::java::serialization::withoutMarkers();,
-      | $function->cast(@UserDefinedFunction<Any>)->translateFunctionValueProgram());
+   let conv = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true);
+   $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->platform::extensions::language::java::translation::nativesUnder())
+      ->map(n | $conv->platform::extensions::language::java::translation::nativeFileOrStub($n))
+      ->joinStrings('\n')
+      ->platform::extensions::language::java::translation::withPositionTable();
 }
 
-// The same, for a function the metadata does NOT hold: one just built by
-// `compileSource` has no path to look up, only the value itself.
+function platform::extensions::language::java::translation::nativesUnder(pkg: platform::pure::metamodel::Package[1]): platform::pure::metamodel::function::NativeFunction<Any>[*]
+{
+   let children = $pkg.children->map(c | platform::extensions::language::java::translation::resolveChild($c));
+   $children->filter(e | $e->instanceOf(platform::pure::metamodel::function::NativeFunction))->cast(@platform::pure::metamodel::function::NativeFunction<Any>)
+      ->concatenate($children->filter(e | $e->instanceOf(platform::pure::metamodel::Package))->cast(@platform::pure::metamodel::Package)
+                             ->map(p | $p->platform::extensions::language::java::translation::nativesUnder()));
+}
+
 // A function VALUE the metadata does not hold, translated on the fly.
 //
 // A NAMED one (compileSource just built it) is emitted as its own UDF class plus
@@ -162,16 +185,18 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // package, so there is no UDF class to name it: it becomes a single program
 // class, the way the PCT adapter emits a lambda.
 //
+// `address` is where the metadata finds an anonymous one: a lambda written inside it says it is written there.
+//
 // Either way the emitted source is compiled against the platform's own classes
 // (JavaSource leaves javac's class path alone), so anything already generated is
 // referenced rather than re-translated.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translateFunctionValueProgram(seed: UserDefinedFunction<Any>[1]): String[1]
+function platform::extensions::language::java::translation::translateFunctionValueProgram(seed: UserDefinedFunction<Any>[1], address: String[1]): String[1]
 {
    let base = defaultConventions(platform::extensions::language::java::translation::platform::platformRoot());
    let conv = ^$base(metadataElements = true);
    if ($seed->instanceOf(platform::pure::metamodel::function::PackageableFunction),
       | $conv->platform::extensions::language::java::translation::namedValueProgram($seed),
-      | $conv->platform::extensions::language::java::translation::lambdaValueProgram($seed));
+      | $conv->platform::extensions::language::java::translation::lambdaValueProgram($seed, $address));
 }
 
 // The simple name a pathless lambda value is emitted under. Must agree with
@@ -180,7 +205,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // Where each function generated ahead is, for the platform to call it knowing only its path (Execute.target): a
 // file named after the function's signature, as its class was when every function had one, holding
 // `<class>#<method>`. Read without any metadata: a program need not have loaded the module the function is from.
-function <<test.TestDependency>> platform::extensions::language::java::translation::targetTables(conv: Conventions[1], udfs: UserDefinedFunction<Any>[*]): String[1]
+function platform::extensions::language::java::translation::targetTables(conv: Conventions[1], udfs: UserDefinedFunction<Any>[*]): String[1]
 {
    let root = platform::extensions::language::java::translation::platform::platformRoot();
    $udfs->filter(u | $u->platform::extensions::language::java::translation::unitSource()->isNotEmpty())
@@ -208,18 +233,18 @@ function platform::extensions::language::java::translation::lambdaValueClassName
    'PureLambdaValue'
 }
 
-function <<test.TestDependency>> platform::extensions::language::java::translation::lambdaValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1]): String[1]
+function platform::extensions::language::java::translation::lambdaValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1], address: String[1]): String[1]
 {
    let canonical = $seed->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
                         ->platform::extensions::pure::translation::canonical::makeCanonical(
                              [platform::extensions::pure::translation::canonical::CanonicalMode.LocalizeOpenVariables]);
-   let sig = $conv->translateFunctionDef($canonical, platform::extensions::language::java::translation::lambdaValueClassName());
+   let sig = ^$conv(owner = $address)->translateFunctionDef($canonical, platform::extensions::language::java::translation::lambdaValueClassName());
    $sig->renderFullSource();
 }
 
-function <<test.TestDependency>> platform::extensions::language::java::translation::namedValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1]): String[1]
+function platform::extensions::language::java::translation::namedValueProgram(conv: Conventions[1], seed: UserDefinedFunction<Any>[1]): String[1]
 {
-   let udfs     = $conv->collectReferencedUdfs($seed.expressionSequence, $seed);
+   let udfs     = $conv->platform::extensions::language::java::translation::withPropertyFunctions([], [], $conv->collectReferencedUdfs($seed.expressionSequence, $seed));
    let support  = $conv->supportClasses(
                      $udfs->map(u | $u.expressionSequence),
                      $udfs->map(u | $u.parameters->map(p | $p.genericType)->concatenate($u.returnGenericType)),
@@ -235,7 +260,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 
 // One function's Java class, without the stub fallback: the failure of a
 // translation, with its stack, rather than a stub.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translateFunctionToJava(functionPath: String[1]): String[1]
+function platform::extensions::language::java::translation::translateFunctionToJava(functionPath: String[1]): String[1]
 {
    let base = defaultConventions(platform::extensions::language::java::translation::platform::platformRoot());
    let conv = ^$base(metadataElements = true);
@@ -244,7 +269,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 }
 
 // The `//// FILE` block of a function's class, or of its stub when it doesn't translate.
-function <<test.TestDependency>> platform::extensions::language::java::translation::udfFileOrStub(conv: Conventions[1], udf: UserDefinedFunction<Any>[1]): String[1]
+function platform::extensions::language::java::translation::udfFileOrStub(conv: Conventions[1], udf: UserDefinedFunction<Any>[1]): String[1]
 {
    let className = $conv->udfClassName($udf);
    let attempt   = tryEval(| $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions());
@@ -255,11 +280,10 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 }
 
 // The `//// FILE` block of a native's class (translateNative), or of its stub when it has no coder or its coder does
-// not translate a call that only passes the native's parameters on. Built on demand (translateFunctionProgram), never
-// with the platform: a coder writes Java for the types of a call site, and from a native's own generic signature
-// some do not compile (ceiling(Number), reverse(T[m]), copy), which would fail the platform build for a native
-// nothing calls as a value.
-function <<test.TestDependency>> platform::extensions::language::java::translation::nativeFileOrStub(conv: Conventions[1], native: platform::pure::metamodel::function::NativeFunction<Any>[1]): String[1]
+// not translate a call that only passes the native's parameters on. All are generated with
+// the platform (translateNativesToJava), so a coder has to write Java that compiles from the types of the native's own
+// signature too (ceiling(Number), copy(T[1])).
+function platform::extensions::language::java::translation::nativeFileOrStub(conv: Conventions[1], native: platform::pure::metamodel::function::NativeFunction<Any>[1]): String[1]
 {
    let className = $conv->udfClassName($native);
    let attempt   = tryEval(| $conv->translateNative($native)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions());
@@ -281,7 +305,8 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 // `(file.pure:61c7)` on a stack frame.
 //
 // ONE TABLE PER JAVA FILE, `Foo.java` -> `Foo.java.pos`, each row
-// `<javaLine>\t<sourceId>:<line>:<column>\t<lambdaDepth>`. Not one shared table: a shared file
+// `<javaLine>\t<sourceId>:<line>:<column>[<<line>:<column>...]\t<lambdaDepth>[\t<method called>]` (after the position,
+// those of the calls whose lambda, written in place, it is in). Not one shared table: a shared file
 // is written by every step that emits classes, so the last one to run
 // truncates the others' rows. Per file, a table is written by whichever step
 // writes its class, with the same overwrite semantics as the class itself, so
@@ -290,13 +315,14 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 //
 // EVERY marker on a physical line is kept, left to right, with how many lambda bodies it sits in: a line can hold
 // a call taking a lambda and the lambda's body, which run in different Java methods (`execute`, `lambda$…`). A frame
-// reports one position — PureStack takes the outermost for a method's frame, the deepest for a lambda's.
+// reports one position — PureStack takes the one of the method the frame was calling, and without one the outermost
+// for a method's frame, the deepest for a lambda's.
 function platform::extensions::language::java::translation::positionFileSuffix(): String[1]
 {
    '.pos'
 }
 
-function <<test.TestDependency>> platform::extensions::language::java::translation::withPositionTable(files: String[1]): String[1]
+function platform::extensions::language::java::translation::withPositionTable(files: String[1]): String[1]
 {
    // Split on a NEWLINE followed by the marker, exactly as the emitter's awk
    // anchors it to the start of a line. Plain '//// FILE ' would also match the
@@ -326,7 +352,8 @@ function <<access.private>> platform::extensions::language::java::translation::p
       ->map(i | $content->at($i)->split($open)->tail()->map(m |
            let marker = $m->split('*/')->at(0);
            let at     = $marker->indexOf('@');
-           ($i + 1)->toString() + '\t' + $marker->substring($at + 1) + '\t' + $marker->substring(0, $at) + '\n';
+           let parts  = $marker->substring($at + 1)->split('@');
+           ($i + 1)->toString() + '\t' + $parts->at(0) + '\t' + $marker->substring(0, $at) + $parts->tail()->map(called | '\t' + $called)->joinStrings('') + '\n';
         )->joinStrings(''))
       ->joinStrings('');
    if ($rows == '',
@@ -335,7 +362,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
 }
 
 // A class `className` whose `execute` takes the function's `arity` arguments and throws "not translated: <reason>".
-function <<test.TestDependency>> platform::extensions::language::java::translation::untranslatedStub(className: String[1], arity: Integer[1], reason: String[1]): String[1]
+function platform::extensions::language::java::translation::untranslatedStub(className: String[1], arity: Integer[1], reason: String[1]): String[1]
 {
    let message = 'not translated: ' + $reason->split('\n')->at(0);
    javaClass(['public'], $className)
@@ -346,9 +373,9 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
 
 // Functions, classes and enumerations under `pkg`, sub-packages included,
 // `tests` sub-packages excluded.
-function <<test.TestDependency>> platform::extensions::language::java::translation::translatableElements(pkg: platform::pure::metamodel::Package[1]): platform::pure::metamodel::PackageableElement[*]
+function platform::extensions::language::java::translation::translatableElements(pkg: platform::pure::metamodel::Package[1]): platform::pure::metamodel::PackageableElement[*]
 {
-   let children = $pkg.children->filter(c | $c.name != ['tests'])->map(c | platform::pure::test::resolveChild($c));
+   let children = $pkg.children->filter(c | $c.name != ['tests'])->map(c | platform::extensions::language::java::translation::resolveChild($c));
    $children->filter(e | $e->instanceOf(UserDefinedFunction) || $e->instanceOf(Class) || $e->instanceOf(Enumeration))
       ->concatenate($children->filter(e | $e->instanceOf(platform::pure::metamodel::Package))->cast(@platform::pure::metamodel::Package)->map(p | $p->translatableElements()));
 }

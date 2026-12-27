@@ -139,6 +139,10 @@ public final class AntlrNatives
             });
 
         put(natives, resolver,
+            "platform::pure::functions::meta::antlr::getSourceId_AntlrContext_1__String_1_",
+            args -> ((ParserRuleContext) args.get(0)).getStart().getInputStream().getSourceName());
+
+        put(natives, resolver,
             "platform::pure::functions::meta::antlr::getStartLine_AntlrContext_1__Integer_1_",
             args -> (long) ((ParserRuleContext) args.get(0)).getStart().getLine());
 
@@ -181,7 +185,7 @@ public final class AntlrNatives
                 if (ext == null)
                 {
                     throw new RuntimeException("Unknown grammar: " + grammar
-                            + " (no GrammarExtension registered; pass it via PureRuntime.Builder.withGrammarExtensions)");
+                            + " (registered: " + String.join(", ", repository.grammarNames()) + ")");
                 }
                 return ext.parse(source, sourceId, lineOffset);
             });

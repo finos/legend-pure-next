@@ -1,0 +1,110 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's to and toMany make instances of classes too, which next's refuse: calls to them are the bridge's (the
+// loader's redirected()). The class is the one asked for, or the one below it that the value names.
+
+import platform::pure::metamodel::variant::*;
+import platform::pure::functions::variant::convert::*;
+import platform::pure::functions::variant::navigation::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+function meta::pure::bridge::functions::toValue<T>(variant: Variant[0..1], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[0..1]): T[0..1]
+{
+   $variant->meta::pure::bridge::functions::toValue($type, '_type', []);
+}
+
+function meta::pure::bridge::functions::toValue<T>(variant: Variant[0..1], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[0..1], typeKeyName: String[1], typeLookup: Pair<String, meta::pure::metamodel::type::Class<Any>>[*]): T[0..1]
+{
+   let class = $type->toOne()->meta::pure::bridge::functions::classToBuild();
+   if($class->isEmpty(),
+      | let converted = platform::pure::functions::lang::tryEval(| $variant->platform::pure::functions::variant::convert::to($type->toOne()));
+        meta::pure::bridge::functions::checkConverted($converted.failure.message);
+        $converted.value;,
+      | list($variant->filter(v | $v->toJson() != 'null')->map(v | $v->meta::pure::bridge::functions::instanceFrom($class->toOne(), $typeKeyName, $typeLookup)))->cast(@List<T>).values->head());
+}
+
+function meta::pure::bridge::functions::toValues<T>(variant: Variant[0..1], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[0..1]): T[*]
+{
+   $variant->meta::pure::bridge::functions::toValues($type, '_type', []);
+}
+
+function meta::pure::bridge::functions::toValues<T>(variant: Variant[0..1], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[0..1], typeKeyName: String[1], typeLookup: Pair<String, meta::pure::metamodel::type::Class<Any>>[*]): T[*]
+{
+   let class = $type->toOne()->meta::pure::bridge::functions::classToBuild();
+   if($class->isEmpty(),
+      | $variant->platform::pure::functions::variant::convert::toMany($type->toOne()),
+      | list($variant->platform::pure::functions::variant::convert::toMany(@Variant)->map(v | $v->meta::pure::bridge::functions::instanceFrom($class->toOne(), $typeKeyName, $typeLookup)))->cast(@List<T>).values);
+}
+
+// Legacy has one message for a value its type cannot have; next names the value's type.
+function meta::pure::bridge::functions::checkConverted(message: String[0..1]): Boolean[1]
+{
+   let refused = ' cannot be converted to ';
+   let text = if($message->isEmpty(), | '', | $message->toOne());
+   assert($message->isEmpty(), | if($text->contains($refused), | $text->substring($text->indexOf($refused) + $refused->length()) + ' is not managed yet!', | $text));
+}
+
+// The class T is, when it is one of the model: a platform's (Variant, Map, List, Any) is next's to convert, or refuse.
+function meta::pure::bridge::functions::classToBuild<T>(type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[1]): Class<Any>[0..1]
+{
+   $type.genericType->cast(@GenericTypeValue).typeArguments->at(0)->cast(@GenericTypeValue).type->meta::pure::bridge::functions::modelClass();
+}
+
+function meta::pure::bridge::functions::modelClass(type: Type[0..1]): Class<Any>[0..1]
+{
+   $type->filter(t | $t->instanceOf(Class))->cast(@Class<Any>)->filter(c | !$c->elementToPath()->startsWith('platform::'))->head();
+}
+
+function meta::pure::bridge::functions::instanceFrom(variant: Variant[1], class: Class<Any>[1], typeKeyName: String[1], typeLookup: Pair<String, meta::pure::metamodel::type::Class<Any>>[*]): Any[1]
+{
+   let built = $variant->meta::pure::bridge::functions::classNamed($class, $typeKeyName, $typeLookup);
+   ^UserDefinedGenericType(type = $built)->meta::pure::bridge::m3::newWithValues(
+      $built->meta::pure::bridge::functions::linearized()->map(t | $t->meta::pure::bridge::functions::modelClass()).properties->map(p |
+         let written = $variant->get($p.name->toOne());
+         let values = if($p.multiplicity->platform::pure::functions::meta::isToOne(), | $written, | $written->platform::pure::functions::variant::convert::toMany(@Variant));
+         let type = $p.genericType->cast(@GenericTypeValue).type->toOne();
+         ^meta::pure::functions::lang::KeyValue(key = $p.name->toOne(),
+            value = $values->filter(v | $v->toJson() != 'null')->map(v | $v->meta::pure::bridge::functions::propertyValue($type, $typeKeyName, $typeLookup)));));
+}
+
+// The class a value names: by the lookup, or by its path, in the package of the class asked for when it has none.
+function meta::pure::bridge::functions::classNamed(variant: Variant[1], class: Class<Any>[1], typeKeyName: String[1], typeLookup: Pair<String, meta::pure::metamodel::type::Class<Any>>[*]): Class<Any>[1]
+{
+   let name = $variant->get($typeKeyName)->platform::pure::functions::variant::convert::to(@String);
+   let known = $typeLookup->filter(p | $p.first == $name).second;
+   if([pair(| $name->isEmpty(), | $class),
+       pair(| $known->isNotEmpty(), | meta::pure::bridge::m3::unwrap($known->at(0))->cast(@Class<Any>))],
+      | let path = if($name->toOne()->contains('::') || $class.package->isEmpty(), | $name->toOne(), | $class.package->toOne()->elementToPath() + '::' + $name->toOne());
+        $path->platform::pure::functions::meta::pathToElement()->cast(@Class<Any>););
+}
+
+function meta::pure::bridge::functions::propertyValue(variant: Variant[1], type: Type[1], typeKeyName: String[1], typeLookup: Pair<String, meta::pure::metamodel::type::Class<Any>>[*]): Any[*]
+{
+   let class = $type->meta::pure::bridge::functions::modelClass();
+   if([pair(| $class->isNotEmpty(), | $variant->meta::pure::bridge::functions::instanceFrom($class->toOne(), $typeKeyName, $typeLookup)),
+       pair(| $type->instanceOf(Enumeration),
+            | let name = $variant->platform::pure::functions::variant::convert::to(@String);
+              $type->cast(@Enumeration<Any>)->platform::pure::functions::meta::enumValues()->filter(e | $e->cast(@Enum).name == $name);),
+       pair(| $type == Variant, | $variant),
+       pair(| $type == String, | $variant->platform::pure::functions::variant::convert::to(@String)),
+       pair(| $type == Integer, | $variant->platform::pure::functions::variant::convert::to(@Integer)),
+       pair(| $type == Boolean, | $variant->platform::pure::functions::variant::convert::to(@Boolean)),
+       pair(| $type == Float || $type == Number, | $variant->platform::pure::functions::variant::convert::to(@Float)),
+       pair(| $type == Decimal, | $variant->platform::pure::functions::variant::convert::to(@Decimal)),
+       pair(| $type == StrictDate, | $variant->platform::pure::functions::variant::convert::to(@StrictDate)),
+       pair(| $type == Date || $type == DateTime, | $variant->platform::pure::functions::variant::convert::to(@DateTime))],
+      | fail($type->cast(@platform::pure::metamodel::PackageableElement).name->toOne() + ' is not managed yet!')->toString());
+}

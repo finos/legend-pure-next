@@ -30,17 +30,17 @@ function <<PCT.test>> platform::pure::functions::asserts::testSimpleAssertError<
 
 function <<PCT.test>> platform::pure::functions::asserts::testSimpleAssertErrorLine<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
-    assert($f->eval(|assertError(|[1,2]->at(3),'The system is trying to get an element at offset 3 where the collection is of size 2', 36, [])));
+    assert($f->eval(|assertError(|[1,2]->at(3),'The system is trying to get an element at offset 3 where the collection is of size 2', 33, [])));
 }
 
 function <<PCT.test>> platform::pure::functions::asserts::testSimpleAssertErrorLineColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
-    assert($f->eval(|assertError(|[1,2]->at(3),'The system is trying to get an element at offset 3 where the collection is of size 2', 44, 29)));
+    assert($f->eval(|assertError(|[1,2]->at(3),'The system is trying to get an element at offset 3 where the collection is of size 2', 38, 40)));
 }
 
 function <<PCT.test>> platform::pure::functions::asserts::testSimpleAssertErrorColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
-    assert($f->eval(|assertError(|[1,2]->at(3),'The system is trying to get an element at offset 3 where the collection is of size 2', [], 29)));
+    assert($f->eval(|assertError(|[1,2]->at(3),'The system is trying to get an element at offset 3 where the collection is of size 2', [], 40)));
 }
 
 // ----------------------------------------------------------------------------
@@ -79,23 +79,23 @@ function <<test.TestDependency>> platform::pure::functions::asserts::tests::stac
 //   3. inner / middle / outer user frames + the `|outer()` arg lambda frame,
 //      each with exact line:col in the unified `(at <sid>:<line>c<col>)` form
 //
-// We stop at the lambda frame because the immediate caller — the 2-arg
-// `platform::pure::functions::asserts::assertError` overload — has its source
-// location stripped on Truffle: AssertErrorNode is annotated
-// `@TruffleBoundary`, and Truffle drops `frame.getLocation()` for any Pure
-// function whose body is mid-evaluation through a Java boundary. Bootstrap
-// keeps the location (no boundary equivalent), so the engines diverge from
-// this frame upward. Everything pinned below this point is identical between
-// engines.
+// We stop at the lambda frame because the frames above it belong to whatever
+// runs the test, and differ from one runner to the next. Everything pinned is
+// the same on every host. Rules every host follows:
+//   - one frame for each running function, named after that function and not
+//     after the one it calls
+//   - its position is the one of the call it is running: the start of the name,
+//     the '->' of an arrow call, the '^' of a new
+//   - a native has no frame of its own: its failure is placed where the native
+//     is called
+//   - a lambda is named `lambda`, whatever the host calls it
+//   - a lambda has a frame of its own, and the function calling it has its own
+//     too: a host that runs the lambda of a map, the branch of an `if`, the arm
+//     of a match or a constraint in place, without a call, writes both all the
+//     same
 //
-// The cross-engine alignment that lets the substring above match byte-for-byte:
-//   - the unified `(at <sid>:<line>c<col>)` source-location syntax
-//   - bootstrap's `executingFnStack` (mirrors Truffle's RootNode chain) so the
-//     name on each frame is the executing function, not the callee
-//   - Truffle's `getFunctionName` returning `_functionName` (unmangled) so it
-//     matches bootstrap's `_functionName`-based path
-//   - normalizing Truffle's anonymous lambda name from `lambda@<file>:<l>:<c>`
-//     down to bare `lambda`
+// The positions pinned below are lines of this file: a line added above them
+// moves them.
 //
 // Stays `<<test.Test>>` (not PCT) on purpose: the pinned substring includes
 // exact `:line:col` offsets of the lambda frame, and wrapping the body in
@@ -111,7 +111,7 @@ function <<test.Test>> platform::pure::functions::asserts::tests::stackTrace::te
         '''
         toOne expected exactly 1 element, got 0
         Pure stack trace:
-            at platform::pure::functions::asserts::tests::stackTrace::inner (asserts/assertError.pure:62c7)
+            at platform::pure::functions::asserts::tests::stackTrace::inner (asserts/assertError.pure:62c22)
             at platform::pure::functions::asserts::tests::stackTrace::middle (asserts/assertError.pure:67c5)
             at platform::pure::functions::asserts::tests::stackTrace::outer (asserts/assertError.pure:72c5)
             at lambda (asserts/assertError.pure:110c11)'''
@@ -122,4 +122,12 @@ function <<test.Test>> platform::pure::functions::asserts::tests::stackTrace::te
 function <<PCT.test>> platform::pure::functions::asserts::testAssertErrorFailsWhenNothingFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(| platform::pure::functions::lang::tryEval(| assertError(| 1, 'never raised')).failure->isNotEmpty()));
+}
+
+// The line and the column are those of the first frame of the trace.
+function <<test.Test>> platform::pure::functions::asserts::testAssertErrorFailsWhenRaisedElsewhere(): Boolean[1]
+{
+    let message = 'The system is trying to get an element at offset 3 where the collection is of size 2';
+    assert(platform::pure::functions::lang::tryEval(| assertError(| [1, 2]->at(3), $message, 1, [])).failure->isNotEmpty());
+    assert(platform::pure::functions::lang::tryEval(| assertError(| [1, 2]->at(3), $message, [], 1)).failure->isNotEmpty());
 }

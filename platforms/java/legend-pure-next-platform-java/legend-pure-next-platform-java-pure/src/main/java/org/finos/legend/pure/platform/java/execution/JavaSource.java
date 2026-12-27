@@ -15,6 +15,10 @@
 
 package org.finos.legend.pure.platform.java.execution;
 
+import org.eclipse.collections.api.factory.Maps;
+import org.eclipse.collections.api.map.MapIterable;
+import org.eclipse.collections.api.map.MutableMap;
+
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
 import javax.tools.FileObject;
@@ -57,6 +61,35 @@ public final class JavaSource
 
     private static Class<?> compile(String source, String className)
     {
+        try
+        {
+            return new InMemoryClassLoader(bytecode(units(className, source), source), GeneratedClasses.loader()).loadClass(className);
+        }
+        catch (ClassNotFoundException e)
+        {
+            throw new RuntimeException("Compiled class '" + className + "' not found after javac succeeded", e);
+        }
+    }
+
+    /** Compiles Java files, by path, against the platform and what was generated: the class files, by path. */
+    static MutableMap<String, byte[]> compileAll(MapIterable<String, String> sources)
+    {
+        MutableMap<String, byte[]> classes = Maps.mutable.empty();
+        if (sources.notEmpty())
+        {
+            List<InMemorySource> units = sources.keyValuesView().collect(file -> new InMemorySource(classNameOf(file.getOne()), file.getTwo())).toList();
+            bytecode(units, "").forEach((name, file) -> classes.put(name.replace('.', '/') + ".class", file.bytes()));
+        }
+        return classes;
+    }
+
+    private static String classNameOf(String path)
+    {
+        return path.replaceAll("\\.java$", "").replace('/', '.');
+    }
+
+    private static Map<String, InMemoryClass> bytecode(List<InMemorySource> units, String source)
+    {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null)
         {
@@ -66,24 +99,17 @@ public final class JavaSource
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
         StandardJavaFileManager standard = compiler.getStandardFileManager(diagnostics, null, null);
         InMemoryFileManager files = new InMemoryFileManager(standard);
-        if (!compiler.getTask(null, files, diagnostics, List.of("-nowarn", "-proc:none"), null, units(className, source)).call())
+        List<String> options = List.of("-nowarn", "-proc:none", "-cp", GeneratedClasses.classPath());
+        if (!compiler.getTask(null, files, diagnostics, options, null, units).call())
         {
             StringBuilder message = new StringBuilder("Java compilation failed:\n");
             for (Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics())
             {
                 message.append("  ").append(diagnostic).append("\n");
             }
-            throw new RuntimeException(message.append("Source:\n").append(source).toString());
+            throw new RuntimeException(message.append(source.isEmpty() ? "" : "Source:\n" + source).toString());
         }
-
-        try
-        {
-            return new InMemoryClassLoader(files.bytecode, JavaSource.class.getClassLoader()).loadClass(className);
-        }
-        catch (ClassNotFoundException e)
-        {
-            throw new RuntimeException("Compiled class '" + className + "' not found after javac succeeded", e);
-        }
+        return files.bytecode;
     }
 
     private static Object execute(Class<?> compiled, String className, String methodName, List<Object> args)
@@ -146,7 +172,7 @@ public final class JavaSource
             {
                 int newline = block.indexOf('\n');
                 String path = block.substring(0, newline).trim();
-                units.add(new InMemorySource(path.replaceAll("\\.java$", "").replace('/', '.'), block.substring(newline + 1)));
+                units.add(new InMemorySource(classNameOf(path), block.substring(newline + 1)));
             }
         }
         return units;

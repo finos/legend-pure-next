@@ -64,6 +64,11 @@ public class AssertNatives
                             "Expected error message containing: '" + expectedMessage
                                     + "' but got: '" + actualMessage + "'");
                 }
+                String misplaced = notRaisedAt(actualMessage, position(args.get(2), resolver), position(args.get(3), resolver));
+                if (misplaced != null)
+                {
+                    throw new PureAssertionError(misplaced);
+                }
                 return _E_ValueSpecification.wrap(true, genericType, multiplicity, resolver);
             }
             // outside the try: this failure is not the error the function was expected to raise
@@ -75,5 +80,28 @@ public class AssertNatives
         // assertFalse(Boolean[1]) : Boolean[1]
 
         // assertFalse(Boolean[1], String[1]) : Boolean[1]
+    }
+
+    /** The position of the first frame of a trace, {@code (<file>:<line>c<column>)}. */
+    private static final java.util.regex.Pattern RAISED_AT = java.util.regex.Pattern.compile("\\nPure stack trace:\\n    at [^\\n]*:(\\d+)c(\\d+)\\)(?:\\n|$)");
+
+    /** Why an error, given as its message and trace, was not raised at this line and column (each null for any); null when it was. */
+    private static String notRaisedAt(String error, Long line, Long column)
+    {
+        if (line == null && column == null)
+        {
+            return null;
+        }
+        java.util.regex.Matcher at = RAISED_AT.matcher(error);
+        boolean found = at.find();
+        return found && (line == null || line == Long.parseLong(at.group(1))) && (column == null || column == Long.parseLong(at.group(2))) ? null
+                : "Expected the error at line " + (line == null ? "any" : line) + " column " + (column == null ? "any" : column) + " but got: '" + error + "'";
+    }
+
+    /** A line or column given as an Integer[0..1]. */
+    private static Long position(platform.pure.metamodel.valuespecification.ValueSpecification value, MetadataAccess resolver)
+    {
+        var values = _E_ValueSpecification.toCollection(value, resolver)._values();
+        return values.isEmpty() ? null : (Long) _E_ValueSpecification.unwrap(values.get(0));
     }
 }

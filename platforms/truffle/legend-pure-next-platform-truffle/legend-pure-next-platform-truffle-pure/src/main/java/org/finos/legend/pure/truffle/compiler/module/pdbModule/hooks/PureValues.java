@@ -156,6 +156,10 @@ public class PureValues
 
     private static String pureTypeName(Object v)
     {
+        if (v instanceof byte[])
+        {
+            return "Binary";
+        }
         if (v instanceof Long)
         {
             return "Integer";
@@ -181,6 +185,18 @@ public class PureValues
         Object ea = org.finos.legend.pure.truffle.compiler.module.pdbModule.hooks.PureLambda.elementOf(x);
         Object eb = org.finos.legend.pure.truffle.compiler.module.pdbModule.hooks.PureLambda.elementOf(y);
         return (ea == null ? x : ea) == (eb == null ? y : eb);
+    }
+
+    /** The order of two values typed Number, by what they hold (a double holds an Integer to 53 bits only). */
+    public static int compareNumbers(Number a, Number b)
+    {
+        if (a instanceof Long x && b instanceof Long y)
+        {
+            return Long.compare(x, y);
+        }
+        return a instanceof java.math.BigDecimal || b instanceof java.math.BigDecimal
+                ? new java.math.BigDecimal(a.toString()).compareTo(new java.math.BigDecimal(b.toString()))
+                : Double.compare(a.doubleValue(), b.doubleValue());
     }
 
     public static Object negate(Object v)

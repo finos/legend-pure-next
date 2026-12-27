@@ -1,0 +1,7 @@
+{
+  "name": "platform_precise_primitives",
+  "packagePattern": "(meta::pure::precisePrimitives)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform"],
+  "testDependencies": ["core-tests"],
+  "tests": []
+}

@@ -20,8 +20,37 @@ function meta::pure::bridge::m3::shapes::legacyShape(x: Any[1]): Any[0..1]
 {
    $x->match([
       d: platform::pure::metamodel::valuespecification::DotApplication[1] | $d->meta::pure::bridge::m3::shapes::enumLiteral(),
+      c: platform::pure::metamodel::type::Class<Any>[1] | $c->meta::pure::bridge::m3::shapes::metamodelClass(),
+      m: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $m->meta::pure::bridge::m3::shapes::packagedMultiplicity(),
       a: Any[1] | []
    ])
+}
+
+// A class of next's metamodel (what a value's type is): legacy's class, which legacy code names.
+function meta::pure::bridge::m3::shapes::metamodelClass(c: platform::pure::metamodel::type::Class<Any>[1]): Any[0..1]
+{
+   let path = $c->platform::pure::functions::meta::elementToPath();
+   if(!$path->startsWith('platform::pure::metamodel::'),
+      | [],
+      | meta::pure::bridge::m3::legacyClassPaths()->get($path)
+           ->map(p | meta::pure::bridge::m3::adapt($p->platform::pure::functions::meta::pathToElement())));
+}
+
+// [1], [0..1], [*] and [1..*] are the packaged multiplicities, wherever they are written.
+function meta::pure::bridge::m3::shapes::packagedMultiplicity(m: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1]): Any[0..1]
+{
+   let shown = meta::pure::bridge::m3::printMultiplicity($m);
+   if([pair(| meta::pure::bridge::m3::shapes::packagedMultiplicities()->exists(p | $p->platform::pure::functions::boolean::is($m)), | []),
+       pair(| $shown == '[1]', | meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::PureOne)),
+       pair(| $shown == '[0..1]', | meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::ZeroOne)),
+       pair(| $shown == '[*]', | meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::ZeroMany)),
+       pair(| $shown == '[1..*]', | meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::OneMany))],
+      | []);
+}
+
+function meta::pure::bridge::m3::shapes::packagedMultiplicities(): platform::pure::metamodel::multiplicity::Multiplicity[*]
+{
+   [platform::pure::metamodel::multiplicity::PureOne, platform::pure::metamodel::multiplicity::ZeroOne, platform::pure::metamodel::multiplicity::ZeroMany, platform::pure::metamodel::multiplicity::OneMany]
 }
 
 // `E.v` — next: a dot named v on the enumeration; legacy: extractEnumValue(E, 'v').

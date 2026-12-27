@@ -128,8 +128,14 @@ public final class TrufflePureParser
 
     public Object parse(String sourceId, String content)
     {
+        return parse(sourceId, content, null);
+    }
+
+    /** The same, called from {@code location}: where the caller is in the stack trace. */
+    public Object parse(String sourceId, String content, com.oracle.truffle.api.nodes.Node location)
+    {
         // Text before the first header is the grammar's implicit section, read as Pure.
-        TopLexer lexer = new TopLexer(CharStreams.fromString(content));
+        TopLexer lexer = new TopLexer(CharStreams.fromString(content, sourceId));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         TopParser parser = new TopParser(tokens);
         // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
@@ -160,7 +166,7 @@ public final class TrufflePureParser
                             + "Register a PdbModule for shared/parser-mappings.pdb.");
         }
         return PureLanguage.get(null).executeFunction(parseDocumentFn,
-                new Object[] {document, sourceId, pureSectionRegistry});
+                new Object[] {document, sourceId, pureSectionRegistry}, location);
     }
 
     public static final class Builder

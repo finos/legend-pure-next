@@ -46,3 +46,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::find::testFi
     let func = {p:CO_Person[1] | !$p.lastName->isEmpty() && ($p.lastName->toOne()->length() < 6)};
     assertEquals($smith, $f->eval(|[$smith, $branche, $doe]->find($func)));
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::find::testFindFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| [1, 2]->find(x | [3, 4]->at($x + 5) == 1), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/iteration/find.pure:52c42)\n    at lambda (collection/iteration/find.pure:52c25)');
+}

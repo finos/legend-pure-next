@@ -137,7 +137,7 @@ function <<test.TestDependency>> platform::extensions::language::java::translati
         | pair(true, ''));
 }
 
-function platform::extensions::language::java::translation::gallery::sourceIdOf(
+function <<test.TestDependency>> platform::extensions::language::java::translation::gallery::sourceIdOf(
     el: platform::pure::metamodel::PackageableElement[1]
 ): String[1]
 {
@@ -148,7 +148,7 @@ function platform::extensions::language::java::translation::gallery::sourceIdOf(
 // Translate one captured lambda. Returns (ok, source-or-error) so the
 // renderer can mark partially-translated cards distinctly from fully OK
 // or fully failed ones.
-function platform::extensions::language::java::translation::gallery::translateOneLambda(
+function <<test.TestDependency>> platform::extensions::language::java::translation::gallery::translateOneLambda(
     lambda: platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1]
 ): platform::pure::functions::collection::Pair<Boolean, String>[1]
 {
@@ -163,7 +163,7 @@ function platform::extensions::language::java::translation::gallery::translateOn
 // metadata-backed native (genericType, parse, compileSource, the ANTLR ones)
 // reports "No coder", so a passing test would show a failed translation.
 // Canonicalization plays no part here either — the lambda is what runs.
-function platform::extensions::language::java::translation::gallery::translateLambdaToJavaSource(
+function <<test.TestDependency>> platform::extensions::language::java::translation::gallery::translateLambdaToJavaSource(
     lambda: platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1]
 ): String[1]
 {
@@ -182,14 +182,14 @@ function platform::extensions::language::java::translation::gallery::translateLa
 // the eval receiver — any `eval` with at least one arg whose first param
 // is a lambda-bearing AtomicValue counts. False positives are vanishingly
 // rare in practice and would only widen the gallery, not break it.
-function platform::extensions::language::java::translation::gallery::collectAdapterEvalLambdas(
+function <<test.TestDependency>> platform::extensions::language::java::translation::gallery::collectAdapterEvalLambdas(
     exprs: platform::pure::metamodel::valuespecification::ValueSpecification[*]
 ): platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[*]
 {
     $exprs->map(e | $e->collectAdapterEvalLambdasOne());
 }
 
-function platform::extensions::language::java::translation::gallery::collectAdapterEvalLambdasOne(
+function <<test.TestDependency>> platform::extensions::language::java::translation::gallery::collectAdapterEvalLambdasOne(
     vs: platform::pure::metamodel::valuespecification::ValueSpecification[1]
 ): platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[*]
 {
@@ -207,7 +207,7 @@ function platform::extensions::language::java::translation::gallery::collectAdap
     ])
 }
 
-function platform::extensions::language::java::translation::gallery::extractLambdaArg(
+function <<test.TestDependency>> platform::extensions::language::java::translation::gallery::extractLambdaArg(
     vs: platform::pure::metamodel::valuespecification::ValueSpecification[1]
 ): platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[*]
 {

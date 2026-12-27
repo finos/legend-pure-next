@@ -122,11 +122,11 @@ function test::factory::qualifiedName_TestType_1__String_1_(t:test::factory::Tes
 function test::factory::collectAnnotationTypes_TestClass_1__TestType_MANY_(c:test::factory::TestClass[1]):test::factory::TestType[*]  ~UserDefinedFunction<{test::factory::TestClass[1]->test::factory::TestType[*]}>
   resultUpdatableInPlace
   doesNotKeep c
-  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:17-64:131
+  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:90-64:131
     typeParam T -> #test::factory::TestType#
-    ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:17-64:131
+    ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:53-64:89
       typeParam T -> #test::factory::TestType#
-      ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:17-64:131
+      ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @64:17-64:52
         typeParam T -> #test::factory::TestType#
         DotApplication test::factory::TestClass.annotations :#test::factory::TestType##[*]#  ~@DotApplication@  @64:5-64:16
           Variable c :#test::factory::TestClass##[1]#  ~@VariableExpression@  @64:3-64:4
@@ -158,15 +158,15 @@ function test::factory::collectAnnotationTypes_TestClass_1__TestType_MANY_(c:tes
 function test::factory::collectStructuralTypes_TestClass_1__TestType_MANY_(c:test::factory::TestClass[1]):test::factory::TestType[*]  ~UserDefinedFunction<{test::factory::TestClass[1]->test::factory::TestType[*]}>
   resultUpdatableInPlace
   doesNotKeep c
-  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
+  ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:193-69:233
     typeParam T -> #test::factory::TestType#
-    ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
+    ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:157-69:192
       typeParam T -> #test::factory::TestType#
-      ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
+      ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:121-69:156
         typeParam T -> #test::factory::TestType#
-        ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
+        ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:87-69:120
           typeParam T -> #test::factory::TestType#
-          ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:233
+          ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @69:16-69:86
             typeParam T -> #test::factory::TestType#
             DotApplication test::factory::TestClass.interfaces :#test::factory::TestType##[*]#  ~@DotApplication@  @69:5-69:15
               Variable c :#test::factory::TestClass##[1]#  ~@VariableExpression@  @69:3-69:4
@@ -239,9 +239,9 @@ function test::factory::inferImportsLike_TestClass_1__String_MANY_(c:test::facto
     typeParam T -> #test::factory::TestType#
     mulParam m -> #[*]#
     AtomicValue  'allTypes' :@String@[1]  ~@AtomicValue@  @76:7-76:14
-    ArrowInvocation removeDuplicatesBy_T_MANY__Function_1__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @76:34-76:106
+    ArrowInvocation removeDuplicatesBy_T_MANY__Function_1__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @76:66-76:106
       typeParam T -> #test::factory::TestType#
-      ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @76:34-76:106
+      ArrowInvocation concatenate_T_MANY__T_MANY__T_MANY_ :#test::factory::TestType##[*]#  ~@ArrowInvocation@  @76:34-76:65
         typeParam T -> #test::factory::TestType#
         Variable structuralTypes :#test::factory::TestType##[*]#  ~@VariableExpression@  @76:18-76:33  updatableInPlace
         Variable annotationsTypes :#test::factory::TestType##[*]#  ~@VariableExpression@  @76:48-76:64  updatableInPlace
@@ -282,10 +282,10 @@ function test::factory::inferImportsLike_TestClass_1__String_MANY_(c:test::facto
                   Variable s :#test::factory::TestType##[1]#  ~@VariableExpression@  @78:78-78:79  updatableInPlaceIf s
                 FunctionInvocation test::factory::qualifiedName_TestType_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @78:85-78:101
                   Variable t :#test::factory::TestType##[1]#  ~@VariableExpression@  @78:99-78:100
-  ArrowInvocation sort_T_m__T_m_ :#String##[*]#  ~@ArrowInvocation@  @79:12-79:45
+  ArrowInvocation sort_T_m__T_m_ :#String##[*]#  ~@ArrowInvocation@  @79:38-79:45
     typeParam T -> #String#
     mulParam m -> #[*]#
-    ArrowInvocation map_T_m__Function_1__V_m_ :#String##[*]#  ~@ArrowInvocation@  @79:12-79:45
+    ArrowInvocation map_T_m__Function_1__V_m_ :#String##[*]#  ~@ArrowInvocation@  @79:12-79:37
       typeParam T -> #test::factory::TestType#
       typeParam V -> #String#
       mulParam m -> #[*]#

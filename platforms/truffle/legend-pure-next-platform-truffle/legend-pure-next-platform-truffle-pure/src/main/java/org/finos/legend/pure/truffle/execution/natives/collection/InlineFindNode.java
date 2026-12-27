@@ -22,7 +22,7 @@ import org.finos.legend.pure.truffle.execution.types.PureSequence;
  *  first element for which the predicate is true, or empty. Subframe pattern
  *  — see {@link InlineFoldNode}. */
 @NodeInfo(shortName = "inlineFind")
-public final class InlineFindNode extends PureNode
+public final class InlineFindNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
     @Child private PureNode collection;
     @Children private final PureNode[] body;
@@ -74,5 +74,11 @@ public final class InlineFindNode extends PureNode
         {
             to.setObject(lambdaSlots[i], from.getObject(callerSlots[i]));
         }
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        return child != collection;
     }
 }

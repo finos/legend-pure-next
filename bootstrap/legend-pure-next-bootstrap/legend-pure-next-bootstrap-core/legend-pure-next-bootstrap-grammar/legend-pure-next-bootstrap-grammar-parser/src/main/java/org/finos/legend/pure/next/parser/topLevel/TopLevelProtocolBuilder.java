@@ -52,11 +52,11 @@ public class TopLevelProtocolBuilder
     }
 
     /** Look up the section parser by name and apply it to the section body. */
-    protected org.eclipse.collections.api.list.MutableList<platform.pure.protocol.grammar.PackageableElement> dispatchSection(String name, String content, String sourceId, int lineOffset)
+    protected org.eclipse.collections.api.list.MutableList<platform.pure.protocol.grammar.PackageableElement> dispatchSection(String name, String content, org.antlr.v4.runtime.ParserRuleContext section, String sourceId, int lineOffset)
     {
         if (content == null || content.isEmpty()) return org.eclipse.collections.impl.factory.Lists.mutable.empty();
         org.finos.legend.pure.next.parser.ParserExtension ext = parserExtensions == null ? null : parserExtensions.get(name);
-        if (ext == null) throw new RuntimeException("No parser registered for section: ###" + name);
+        if (ext == null) throw new RuntimeException("Parse error in " + sourceId + " at line " + section.getStart().getLine() + ":" + section.getStart().getCharPositionInLine() + " - No parser registered for section: ###" + name);
         return org.eclipse.collections.impl.factory.Lists.mutable.withAll(ext.parseSection(content, sourceId, lineOffset));
     }
 
@@ -86,7 +86,7 @@ public class TopLevelProtocolBuilder
         TopParser.ImplicitSectionContext implicit = ctx.implicitSection();
         boolean keepImplicit = ctx.section().isEmpty() || !implicit.importStatement().isEmpty() || !sectionText(implicit.sectionContent()).isEmpty();
         MutableList<Section> sections = keepImplicit
-                ? Lists.mutable.with(buildSectionBody("Pure", implicit.importStatement(), implicit.sectionContent()))
+                ? Lists.mutable.with(buildSectionBody("Pure", implicit, implicit.importStatement(), implicit.sectionContent()))
                 : Lists.mutable.empty();
         ListAdapter.adapt(ctx.section()).collect(this::buildSection, sections);
         return new PureFileImpl()._sourceId(sourceId)._sections(sections);
@@ -95,14 +95,14 @@ public class TopLevelProtocolBuilder
     protected Section buildSection(final TopParser.SectionContext ctx)
     {
         String sectionName = ctx.SECTION_HEADER().getText().substring("###".length());
-        return buildSectionBody(sectionName, ctx.importStatement(), ctx.sectionContent());
+        return buildSectionBody(sectionName, ctx, ctx.importStatement(), ctx.sectionContent());
     }
 
-    protected Section buildSectionBody(String sectionName, java.util.List<TopParser.ImportStatementContext> importStatements, TopParser.SectionContentContext sectionContent)
+    protected Section buildSectionBody(String sectionName, org.antlr.v4.runtime.ParserRuleContext section, java.util.List<TopParser.ImportStatementContext> importStatements, TopParser.SectionContentContext sectionContent)
     {
         MutableList<String> imports = ListAdapter.adapt(importStatements).collect(this::buildImport);
         int lineOffset = computeFirstNonNewlineLine(sectionContent);
-        MutableList<PackageableElement> elements = dispatchSection(sectionName, sectionText(sectionContent), sourceId, lineOffset);
+        MutableList<PackageableElement> elements = dispatchSection(sectionName, sectionText(sectionContent), section, sourceId, lineOffset);
         return new SectionImpl()._parserName(sectionName)._imports(imports)._elements(elements);
     }
 

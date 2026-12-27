@@ -205,19 +205,8 @@ function platform::extensions::pure::translation::decompile::toProtocolValueSpec
             && $av.value->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
                   .openVariables->exists(ov | $captureMap->get($ov.name->toOne())->isNotEmpty());
          if ($isCapturingThunk,
-            | let thunk = $av.value->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>);
-              let protoLambda = ^platform::pure::protocol::grammar::function::LambdaFunction(
-                 parameters         = $thunk.parameters->cast(@platform::pure::metamodel::valuespecification::VariableExpression)->map(p | $p->toProtocolParameter()),
-                 expressionSequence = $thunk.expressionSequence->map(e | $e->toProtocolValueSpec($captureMap))
-              );
-              // Wrap the protocol lambda in an AtomicValue (its `value` slot is
-              // `Any`); compileAtomicValue's lambda arm re-runs compileLambda,
-              // which re-infers the (now-substituted) thunk's FunctionType.
-              ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
-                 value = $protoLambda,
-                 genericType = $av.genericType->toProtocolGenericType(),
-                 multiplicity = ^platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity()
-              );,
+            | $av.value->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
+                 ->platform::extensions::pure::translation::decompile::lambdaToProtocol($av.genericType->toProtocolGenericType(), $captureMap),
             | // Non-lambda literal: AtomicValue.genericType is cast to
               // GenericTypeValue inside the valueSpecificationCompiler's `any`
               // branch, so emit a GenericTypeValue (e.g. UserDefinedGenericType
@@ -363,6 +352,27 @@ function platform::extensions::pure::translation::decompile::captureToProtocol(
    );
 }
 
+// A lambda with what it captured in place of its open variables, as the protocol AtomicValue the compiler re-resolves.
+function platform::extensions::pure::translation::decompile::lambdaToProtocol(
+   lambda: platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1],
+   genericType: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1],
+   captureMap: Map<String, List<Any>>[1]
+): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let protoLambda = ^platform::pure::protocol::grammar::function::LambdaFunction(
+      parameters         = $lambda.parameters->cast(@platform::pure::metamodel::valuespecification::VariableExpression)->map(p | $p->toProtocolParameter()),
+      expressionSequence = $lambda.expressionSequence->map(e | $e->toProtocolValueSpec($captureMap))
+   );
+   // Wrap the protocol lambda in an AtomicValue (its `value` slot is
+   // `Any`); compileAtomicValue's lambda arm re-runs compileLambda,
+   // which re-infers the (now-substituted) lambda's FunctionType.
+   ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
+      value = $protoLambda,
+      genericType = $genericType,
+      multiplicity = ^platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity()
+   );
+}
+
 // Single captured value → protocol expression. Scalars wrap in AtomicValue;
 // class instances build a `new`-FunctionExpression with key=value pairs.
 function platform::extensions::pure::translation::decompile::singleValueToProtocol(
@@ -389,8 +399,14 @@ function platform::extensions::pure::translation::decompile::singleValueToProtoc
    |if ($v->instanceOf(platform::pure::metamodel::type::Enum)
         && !$v->instanceOf(platform::pure::metamodel::type::Enumeration),
       | $v->enumValueToProtocol(),
+   // A captured lambda with captures of its own brings them: as an instance it would name variables of a scope that
+   // is not there any more. Its type is left for the compiler to infer, as for a lambda just parsed.
+   |if ($v->instanceOf(platform::pure::metamodel::function::LambdaFunction)
+        && $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>).openVariables->isNotEmpty(),
+      | let lambda = $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>);
+        $lambda->platform::extensions::pure::translation::decompile::lambdaToProtocol(^platform::pure::protocol::grammar::type::generics::CompilerNotSetGenericType(), $lambda->platform::extensions::pure::translation::canonical::realOpenVariableCaptures());,
       | $v->classInstanceToProtocol()
-   ));
+   )));
 }
 
 // Captured Enum VALUE → protocol DotApplication of the form

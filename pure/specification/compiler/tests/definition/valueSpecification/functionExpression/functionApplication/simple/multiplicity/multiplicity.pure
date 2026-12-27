@@ -1,3 +1,17 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 import pack::*;
 
@@ -35,21 +49,21 @@ native function pack::doStuff_String_MANY__String_1_(a:@String@[*]):@String@[1] 
 native function pack::global_String_MANY__String_1_(a:@String@[*]):@String@[1]  ~NativeFunction<{@String@[*]->@String@[1]}>
 
 function pack::computeSubsumes_String_1__String_1_(x:@String@[1]):@String@[1]  ~UserDefinedFunction<{@String@[1]->@String@[1]}>
-  ArrowInvocation pack::global_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @12:5-12:14
-    Variable x :#String##[1]#  ~@VariableExpression@  @12:3-12:4
+  ArrowInvocation pack::global_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @26:5-26:14
+    Variable x :#String##[1]#  ~@VariableExpression@  @26:3-26:4
 
 function pack::compute_String_MANY__String_1_(x:@String@[*]):@String@[1]  ~UserDefinedFunction<{@String@[*]->@String@[1]}>
-  ArrowInvocation pack::doStuff_String_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @17:5-17:26
-    ArrowInvocation pack::doStuff_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @17:5-17:26
-      Variable x :#String##[*]#  ~@VariableExpression@  @17:3-17:4  updatableInPlaceIf x
+  ArrowInvocation pack::doStuff_String_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @31:16-31:26
+    ArrowInvocation pack::doStuff_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @31:5-31:15
+      Variable x :#String##[*]#  ~@VariableExpression@  @31:3-31:4  updatableInPlaceIf x
 
 function pack::testOverloadNumber_String_1__String_1_(n:@String@[1]):@String@[1]  ~UserDefinedFunction<{@String@[1]->@String@[1]}>
-  ArrowInvocation pack::doStuff_String_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @22:5-22:15
-    Variable n :#String##[1]#  ~@VariableExpression@  @22:3-22:4
+  ArrowInvocation pack::doStuff_String_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @36:5-36:15
+    Variable n :#String##[1]#  ~@VariableExpression@  @36:3-36:4
 
 function pack::testOverloadString_String_MANY__String_1_(s:@String@[*]):@String@[1]  ~UserDefinedFunction<{@String@[*]->@String@[1]}>
-  ArrowInvocation pack::doStuff_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @27:5-27:15
-    Variable s :#String##[*]#  ~@VariableExpression@  @27:3-27:4  updatableInPlaceIf s
+  ArrowInvocation pack::doStuff_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @41:5-41:15
+    Variable s :#String##[*]#  ~@VariableExpression@  @41:3-41:4  updatableInPlaceIf s
 
 ###ReverseIndex
 pack::doStuff_String_1__String_1_:

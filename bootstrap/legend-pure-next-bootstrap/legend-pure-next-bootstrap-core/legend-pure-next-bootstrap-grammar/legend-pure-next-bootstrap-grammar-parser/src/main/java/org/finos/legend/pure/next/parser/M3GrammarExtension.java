@@ -37,7 +37,7 @@ public final class M3GrammarExtension implements GrammarExtension
     @Override
     public ParserRuleContext parse(String source, String sourceId, int lineOffset)
     {
-        M3Lexer lexer = new M3Lexer(CharStreams.fromString(source));
+        M3Lexer lexer = new M3Lexer(CharStreams.fromString(source, sourceId));
         M3Parser parser = new M3Parser(new CommonTokenStream(lexer));
         // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
         BaseErrorListener errors = new BaseErrorListener()

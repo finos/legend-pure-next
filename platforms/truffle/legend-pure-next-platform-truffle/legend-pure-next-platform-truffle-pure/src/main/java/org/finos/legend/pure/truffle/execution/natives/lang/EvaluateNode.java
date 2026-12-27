@@ -37,6 +37,7 @@ public final class EvaluateNode extends PureNode
 {
 
     private static final int SLOT_VALUES = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("values");
+    private static final int SLOT_PARAMETERS = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("parameters");
     @Children
     private PureNode[] children;
 
@@ -90,6 +91,15 @@ public final class EvaluateNode extends PureNode
         }
 
         Object[] args = unwrappedArgs.toArray();
+        Object function = fn instanceof org.finos.legend.pure.truffle.execution.types.RawClosure closure ? closure.lambda() : fn;
+        if (org.finos.legend.pure.truffle.compiler.helper._Any.isType(function, "platform::pure::metamodel::function::FunctionWithParameters", evaluator.resolver()))
+        {
+            int taken = CollectionHelper.size(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(function, SLOT_PARAMETERS));
+            if (taken != args.length)
+            {
+                throw new IllegalArgumentException("The function takes " + taken + " argument(s), got " + args.length);
+            }
+        }
         return EvalNode.dispatch(evaluator, fn, args, propertyReader);
     }
 

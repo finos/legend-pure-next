@@ -126,3 +126,9 @@ function <<PCT.test>> platform::pure::functions::collection::tests::range::testR
 {
     assertError(| $f->eval(|range(0, 5, 0)), 'range step must not be 0');
 }
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::collection::tests::range::testRangeFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| size(range(0, 5, 0)), 'range step must not be 0\nPure stack trace:\n    at lambda (collection/range/range.pure:133c24)');
+}

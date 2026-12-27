@@ -212,3 +212,30 @@ function <<PCT.test>> platform::pure::functions::date::tests::testAdjustedDateDa
     assertEquals(20000, $f->eval(|%1970-01-01->dateDiff(%1970-01-01->adjust(20000, DurationUnit.DAYS), DurationUnit.DAYS)));
     assertEquals(2, $f->eval(|%2015-04-15T13:00:00.000->adjust(1, DurationUnit.HOURS)->dateDiff(%2015-04-15T13:00:00.000->adjust(3, DurationUnit.HOURS), DurationUnit.HOURS)));
 }
+
+function <<PCT.test>> platform::pure::functions::date::tests::testAdjustADateWithoutTimeByATimeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|%2020-01-01->adjust(1, DurationUnit.HOURS)), 'Cannot adjust 2020-01-01 by HOURS: it has no time');
+    assertError(|$f->eval(|%2020-01-01->adjust(1, DurationUnit.MINUTES)), 'Cannot adjust 2020-01-01 by MINUTES: it has no time');
+    assertError(|$f->eval(|%2020-01-01->adjust(1, DurationUnit.SECONDS)), 'Cannot adjust 2020-01-01 by SECONDS: it has no time');
+    assertError(|$f->eval(|%2020-01-01->adjust(1, DurationUnit.MILLISECONDS)), 'Cannot adjust 2020-01-01 by MILLISECONDS: it has no time');
+}
+
+function <<PCT.test>> platform::pure::functions::date::tests::testAdjustOutOfRangeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|%2020-01-01->adjust(9223372036854775807, DurationUnit.YEARS)), 'Cannot adjust 2020-01-01 by 9223372036854775807 YEARS: the year is out of range');
+    assertError(|$f->eval(|%2020-01-01->adjust(1000000000, DurationUnit.YEARS)), 'Cannot adjust 2020-01-01 by 1000000000 YEARS: the year is out of range');
+    assertError(|$f->eval(|%2020-01-01->adjust(9223372036854775807, DurationUnit.DAYS)), 'Cannot adjust 2020-01-01 by 9223372036854775807 DAYS: the year is out of range');
+}
+
+// More milliseconds than a Java long holds nanoseconds.
+function <<PCT.test>> platform::pure::functions::date::tests::testAdjustByMillisecondsOfThreeCenturies<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(%2286-11-20T17:46:39.999, $f->eval(|%1970-01-01T00:00:00.000->adjust(9999999999999, DurationUnit.MILLISECONDS)));
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::date::tests::testAdjustFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(adjust(%2020-01-01, 1, DurationUnit.HOURS)), 'Cannot adjust 2020-01-01 by HOURS: it has no time\nPure stack trace:\n    at lambda (date/operation/adjust.pure:240c28)');
+}

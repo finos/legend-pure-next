@@ -61,3 +61,9 @@ function <<PCT.test>> platform::pure::functions::math::tests::abs::testDecimalAb
     assertEquals('3.10', $f->eval(|abs(-3.10d)->toString()));
     assertEquals('3.0', $f->eval(|abs(3.0d)->toString()));
 }
+
+// An Integer has 64 bits: beyond them it wraps, without a failure.
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testAbsWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('-9223372036854775808', $f->eval(|abs((-9223372036854775807 - 1))->toString()));
+}

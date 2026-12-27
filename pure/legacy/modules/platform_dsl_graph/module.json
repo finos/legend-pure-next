@@ -1,0 +1,7 @@
+{
+  "name": "platform_dsl_graph",
+  "packagePattern": "(meta::pure::graphFetch|meta::pure::functions::meta)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform"],
+  "testDependencies": ["core-tests"],
+  "tests": []
+}

@@ -96,6 +96,10 @@ public final class MetaHelper
             // earlier branches above).
             return resolver.getElement("platform::pure::metamodel::type::primitives::String");
         }
+        if (value instanceof byte[])
+        {
+            return resolver.getElement("platform::pure::metamodel::type::primitives::Binary");
+        }
         if (value instanceof java.math.BigDecimal)
         {
             return resolver.getElement("platform::pure::metamodel::type::primitives::Decimal");

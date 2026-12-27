@@ -54,4 +54,10 @@ Class platform::extensions::language::javascript::metamodel::Node
    // serializer turns it into a position marker comment (see serialization.pure)
    // from which the runtime renders Pure stack traces.
    sourceInformation : platform::pure::metamodel::SourceInformation[0..1];
+   // The Pure call this node stands for, when it is the body of a lambda written where it is called (a branch of an
+   // `if`, an arm of a `match`): JavaScript sees no call, and the stack trace gives the lambda its line from this.
+   inlinedAt : platform::pure::metamodel::SourceInformation[0..1];
+   // The Pure lambda this node is the body of, when it is written away from the function running it and maybe in
+   // another file: a constraint, checked where an instance is created.
+   inlinedFrom : platform::pure::metamodel::SourceInformation[0..1];
 }

@@ -32,3 +32,8 @@ sh_binary(
     data = [_M3_PROTOCOL],
     tags = ["manual"],
 )
+
+exports_files(
+    ["expected-failures.json"],
+    visibility = ["//platforms:__subpackages__", "//bootstrap:__subpackages__"],
+)

@@ -76,7 +76,7 @@ final class Grammars
             {
                 try
                 {
-                    Lexer lexer = (Lexer) lexerCtor.newInstance(CharStreams.fromString(source));
+                    Lexer lexer = (Lexer) lexerCtor.newInstance(CharStreams.fromString(source, sourceId));
                     Parser parser = (Parser) parserCtor.newInstance(new CommonTokenStream(lexer));
                     // On the lexer too: by default it logs the characters it cannot read, drops them and goes on.
                     BaseErrorListener errors = new BaseErrorListener()

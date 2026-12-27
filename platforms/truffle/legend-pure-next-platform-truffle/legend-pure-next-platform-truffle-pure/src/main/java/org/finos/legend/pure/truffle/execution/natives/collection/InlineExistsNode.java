@@ -20,7 +20,7 @@ import org.finos.legend.pure.truffle.execution.ast.PureNode;
 /** {@code exists} / {@code forAll} with body inlined as {@code @Child}.
  *  Subframe pattern — see {@link InlineFoldNode} for design. */
 @NodeInfo(shortName = "inlineExists")
-public final class InlineExistsNode extends PureNode
+public final class InlineExistsNode extends PureNode implements org.finos.legend.pure.truffle.execution.ast.InlinesLambdas
 {
     @Child private PureNode collection;
     @Children private final PureNode[] body;
@@ -75,5 +75,11 @@ public final class InlineExistsNode extends PureNode
         {
             to.setObject(lambdaSlots[i], from.getObject(callerSlots[i]));
         }
+    }
+
+    @Override
+    public boolean isLambdaBody(com.oracle.truffle.api.nodes.Node child)
+    {
+        return child != collection;
     }
 }

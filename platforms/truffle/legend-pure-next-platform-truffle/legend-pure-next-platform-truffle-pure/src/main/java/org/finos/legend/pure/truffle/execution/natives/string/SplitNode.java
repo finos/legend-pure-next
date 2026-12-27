@@ -55,7 +55,22 @@ public final class SplitNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static Object doSplit(String s, String delimiter)
     {
+        if (delimiter.isEmpty())
+        {
+            // Split by nothing: its characters
+            return new ObjectSequence(charactersOf(s));
+        }
         String[] parts = s.split(Pattern.quote(delimiter), -1);
         return new ObjectSequence(parts);
+    }
+
+    private static Object[] charactersOf(String s)
+    {
+        Object[] characters = new Object[s.length()];
+        for (int i = 0; i < characters.length; i++)
+        {
+            characters[i] = s.substring(i, i + 1);
+        }
+        return characters;
     }
 }

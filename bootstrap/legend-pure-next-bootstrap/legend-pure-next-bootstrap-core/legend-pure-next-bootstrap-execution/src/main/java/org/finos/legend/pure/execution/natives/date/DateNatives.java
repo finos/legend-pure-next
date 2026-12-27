@@ -178,20 +178,32 @@ public class DateNatives
             long amount = (Long) _E_ValueSpecification.unwrap(args.get(1));
             String unitStr = ((platform.pure.metamodel.type.Enum) _E_ValueSpecification.unwrap(args.get(2)))._name();
             
-            LocalDateTime result = switch (unitStr)
+            if (originalDateStr.indexOf('T') < 0 && java.util.Set.of("HOURS", "MINUTES", "SECONDS", "MILLISECONDS", "MICROSECONDS", "NANOSECONDS").contains(unitStr))
             {
-                case "YEARS" -> d1.plusYears(amount);
-                case "MONTHS" -> d1.plusMonths(amount);
-                case "WEEKS" -> d1.plusWeeks(amount);
-                case "DAYS" -> d1.plusDays(amount);
-                case "HOURS" -> d1.plusHours(amount);
-                case "MINUTES" -> d1.plusMinutes(amount);
-                case "SECONDS" -> d1.plusSeconds(amount);
-                case "MILLISECONDS" -> d1.plus(amount, ChronoUnit.MILLIS);
-                case "MICROSECONDS" -> d1.plus(amount, ChronoUnit.MICROS);
-                case "NANOSECONDS" -> d1.plus(amount, ChronoUnit.NANOS);
-                default -> throw new RuntimeException("Unsupported DurationUnit: " + unitStr);
-            };
+                throw new IllegalArgumentException("Cannot adjust " + originalDateStr + " by " + unitStr + ": it has no time");
+            }
+            LocalDateTime result;
+            try
+            {
+                result = switch (unitStr)
+                {
+                    case "YEARS" -> d1.plusYears(amount);
+                    case "MONTHS" -> d1.plusMonths(amount);
+                    case "WEEKS" -> d1.plusWeeks(amount);
+                    case "DAYS" -> d1.plusDays(amount);
+                    case "HOURS" -> d1.plusHours(amount);
+                    case "MINUTES" -> d1.plusMinutes(amount);
+                    case "SECONDS" -> d1.plusSeconds(amount);
+                    case "MILLISECONDS" -> d1.plus(amount, ChronoUnit.MILLIS);
+                    case "MICROSECONDS" -> d1.plus(amount, ChronoUnit.MICROS);
+                    case "NANOSECONDS" -> d1.plus(amount, ChronoUnit.NANOS);
+                    default -> throw new RuntimeException("Unsupported DurationUnit: " + unitStr);
+                };
+            }
+            catch (java.time.DateTimeException | ArithmeticException e)
+            {
+                throw new IllegalArgumentException("Cannot adjust " + originalDateStr + " by " + amount + " " + unitStr + ": the year is out of range");
+            }
             
             String formatted = null;
             if (!originalDateStr.contains("T")) {

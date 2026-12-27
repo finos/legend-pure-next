@@ -129,7 +129,7 @@ public final class AnnotationCompiler
         }
         return new TaggedValueImpl(model)
                 ._tag(found)
-                ._value(grammarTV._value());
+                ._value(ValueSpecificationCompiler.unescapePureString(grammarTV._value()));
     }
 
     private static Profile resolveProfile(String profilePath, MutableList<String> imports, MetadataAccess model, CompilationContext context, SourceInformation sourceInformation)

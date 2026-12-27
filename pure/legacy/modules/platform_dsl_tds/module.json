@@ -1,0 +1,9 @@
+{
+  "name": "platform_dsl_tds",
+  "packagePattern": "(meta::pure::metamodel::relation)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta"}
+  ]
+}

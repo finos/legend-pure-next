@@ -57,6 +57,10 @@ def _package_of(module):
 
 def _translatable(module, own, without):
     manifest = MODULES[module]
+
+    # Those built on the legacy platform run on Truffle only for now, which translates nothing ahead.
+    if "legacy_platform" in manifest["dependencies"]:
+        return False
     return len([root for root in _ROOTS if manifest["dir"].startswith(root)]) > 0 and manifest["testsMode"] == "split" and \
            module not in own and len([m for m in _closure(module) if m in without]) == 0
 
@@ -66,10 +70,11 @@ def _held_by(module, candidates):
     return [m for m in _closure(module) if m != module and m in candidates and _package_of(m) == _package_of(module)]
 
 def modules_ahead(own = [], without = [], only = None):
-    """{module: {"package": the root of its package tree, "pdbs": its PDBs after those of its dependencies}}.
+    """{module: {"package": the root of its package tree, "pdbs": its PDBs after those of its dependencies, "tests": the
+    language's own tests PDBs its tests need ('core-tests', 'compiler-tests')}}.
 
     A module defining the package tree of one it depends on (the legacy platform, on the bridge) is translated
-    with it: its PDBs are among those of that one, and it has no entry.
+    with it: its PDBs are among those of that one, and it has no entry (modules_held says which).
 
     Args:
       own: the modules the platform translates itself, by name: left out.
@@ -82,8 +87,24 @@ def modules_ahead(own = [], without = [], only = None):
         module: {
             "package": _package_of(module),
             "pdbs": _unique([pdb for m in [module] + [c for c in candidates if module in _held_by(c, candidates)] for pdb in _pdbs(m)]),
+            "tests": _unique([
+                name
+                for m in [module] + [c for c in candidates if module in _held_by(c, candidates)]
+                for name in ["core-tests"] + MODULES[m]["testDependencies"]
+                if name.endswith("-tests") and not _built(name.removesuffix("-tests"))
+            ]),
         }
         for module in holders
+    }
+
+def modules_held(own = [], without = [], only = None):
+    """{module: the module it is translated with}: those modules_ahead, given the same, has no entry for."""
+    candidates = [module for module in sorted(MODULES.keys()) if _translatable(module, own, without) and (only == None or module in only)]
+    holders = [module for module in candidates if not _held_by(module, candidates)]
+    return {
+        module: [holder for holder in _held_by(module, candidates) if holder in holders][0]
+        for module in candidates
+        if module not in holders
     }
 
 def _unique(values):

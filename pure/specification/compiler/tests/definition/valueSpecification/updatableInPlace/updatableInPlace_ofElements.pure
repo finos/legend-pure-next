@@ -1,3 +1,17 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 import test::updatableInPlace::*;
 
@@ -139,305 +153,211 @@ function test::updatableInPlace::storedList(): Item[*]
 }
 
 ###CompiledGraph
-class test::updatableInPlace::Item extends Any  ~Class<test::updatableInPlace::Item>  @4:1-7:1
+class test::updatableInPlace::Item extends Any  ~Class<test::updatableInPlace::Item>  @18:1-21:1
   property v :@Integer@[1]  ~Property<test::updatableInPlace::Item, @Integer@|1>
 
 function test::updatableInPlace::mapOverFresh__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @11:3-11:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @25:3-25:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @11:7-11:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @11:18-11:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @25:7-25:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @25:18-25:39
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @11:12-11:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @11:13-11:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @11:16-11:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @11:24-11:38
+      Collection :#Integer#[2]  ~@Collection@  @25:12-25:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @25:13-25:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @25:16-25:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @25:24-25:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @11:26-11:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @25:26-25:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @11:26-11:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @11:26-11:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @11:32-11:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @11:32-11:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @11:36-11:37
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @12:6-12:24
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @25:26-25:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @25:26-25:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:32-25:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @25:32-25:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @25:36-25:37
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @26:6-26:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @12:3-12:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @12:12-12:23
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @26:3-26:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @26:12-26:23
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @12:14-12:23
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @26:14-26:23
         typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @12:15-12:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @12:14-12:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @12:18-12:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @12:18-12:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @12:22-12:22
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @26:15-26:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @26:14-26:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @26:18-26:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @26:18-26:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @26:22-26:22
 
 function test::updatableInPlace::chained__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @17:9-17:49
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @31:31-31:49
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @17:9-17:49  elementsUpdatableInPlace
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @31:9-31:30  elementsUpdatableInPlace
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @17:3-17:8
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @17:4-17:4
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @17:7-17:7
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @17:15-17:29
+      Collection :#Integer#[2]  ~@Collection@  @31:3-31:8
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @31:4-31:4
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @31:7-31:7
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @31:15-31:29
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @17:17-17:29
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @31:17-31:29
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @17:17-17:29
-          Collection :#KeyExpression#[1]  ~@Collection@  @17:17-17:29
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @17:23-17:28
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @17:23-17:28
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @17:27-17:28
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @17:37-17:48
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @31:17-31:29
+          Collection :#KeyExpression#[1]  ~@Collection@  @31:17-31:29
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @31:23-31:28
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @31:23-31:28
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @31:27-31:28
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @31:37-31:48
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @17:39-17:48
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @31:39-31:48
         typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @17:40-17:41  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @17:39-17:48
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @17:43-17:47
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @17:43-17:47
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @17:47-17:47
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @31:40-31:41  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @31:39-31:48
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @31:43-31:47
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @31:43-31:47
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @31:47-31:47
 
 function test::updatableInPlace::throughFilter__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @22:3-22:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @36:3-36:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @22:7-22:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @22:18-22:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @36:7-36:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @36:18-36:39
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @22:12-22:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @22:13-22:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @22:16-22:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @22:24-22:38
+      Collection :#Integer#[2]  ~@Collection@  @36:12-36:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @36:13-36:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @36:16-36:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @36:24-36:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @22:26-22:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @36:26-36:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @22:26-22:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @22:26-22:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @22:32-22:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @22:32-22:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @22:36-22:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[*]#  ~@FunctionInvocation@  @23:3-23:34
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @36:26-36:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @36:26-36:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @36:32-36:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @36:32-36:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @36:36-36:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[*]#  ~@FunctionInvocation@  @37:3-37:34
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[*]#
-    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @23:7-23:8
-    ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @23:15-23:34
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @37:7-37:8
+    ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @37:15-37:34
       typeParam T -> #test::updatableInPlace::Item#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @23:12-23:14  updatableInPlace
-      Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @23:24-23:33
-        FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @23:28-23:33
-          DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @23:28-23:29
-            Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @23:26-23:27
-          AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @23:33-23:33
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @24:6-24:24
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @37:12-37:14  updatableInPlace
+      Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @37:24-37:33
+        FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @37:28-37:33
+          DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @37:28-37:29
+            Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @37:26-37:27
+          AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @37:33-37:33
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @38:6-38:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[*]#
-    Variable ys :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @24:3-24:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @24:12-24:23
+    Variable ys :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @38:3-38:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @38:12-38:23
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @24:14-24:23
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @38:14-38:23
         typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @24:15-24:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @24:14-24:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @24:18-24:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @24:18-24:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @24:22-24:22
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @38:15-38:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @38:14-38:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @38:18-38:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @38:18-38:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @38:22-38:22
 
 function test::updatableInPlace::literalOfNew__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @29:3-29:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @43:3-43:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> [2]
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @29:7-29:8
-    Collection :#test::updatableInPlace::Item#[2]  ~@Collection@  @29:12-29:39
-      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @29:13-29:24
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @43:7-43:8
+    Collection :#test::updatableInPlace::Item#[2]  ~@Collection@  @43:12-43:39
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @43:13-43:24
         typeParam T -> test::updatableInPlace::Item
-        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @29:13-29:24
-        Collection :#KeyExpression#[1]  ~@Collection@  @29:13-29:24
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @29:19-29:23
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @29:19-29:23
-            AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @29:23-29:23
-      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @29:27-29:38
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @43:13-43:24
+        Collection :#KeyExpression#[1]  ~@Collection@  @43:13-43:24
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @43:19-43:23
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @43:19-43:23
+            AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @43:23-43:23
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @43:27-43:38
         typeParam T -> test::updatableInPlace::Item
-        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @29:27-29:38
-        Collection :#KeyExpression#[1]  ~@Collection@  @29:27-29:38
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @29:33-29:37
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @29:33-29:37
-            AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @29:37-29:37
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @30:6-30:24
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @43:27-43:38
+        Collection :#KeyExpression#[1]  ~@Collection@  @43:27-43:38
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @43:33-43:37
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @43:33-43:37
+            AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @43:37-43:37
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @44:6-44:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @30:3-30:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @30:12-30:23
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @44:3-44:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @44:12-44:23
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @30:14-30:23
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @44:14-44:23
         typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @30:15-30:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @30:14-30:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @30:18-30:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @30:18-30:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @30:22-30:22
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @44:15-44:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @44:14-44:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @44:18-44:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @44:18-44:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @44:22-44:22
 
 function test::updatableInPlace::foldOverFresh__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @35:3-35:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @49:3-49:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @35:7-35:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @35:18-35:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @49:7-49:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @49:18-49:39
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @35:12-35:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @35:13-35:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @35:16-35:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @35:24-35:38
+      Collection :#Integer#[2]  ~@Collection@  @49:12-49:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @49:13-49:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @49:16-49:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @49:24-49:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @35:26-35:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @49:26-49:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @35:26-35:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @35:26-35:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @35:32-35:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @35:32-35:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @35:36-35:37
-  ArrowInvocation fold_T_MANY__Function_1__V_MANY__V_MANY_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @36:6-36:60
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @49:26-49:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @49:26-49:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @49:32-49:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @49:32-49:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @49:36-49:37
+  ArrowInvocation fold_T_MANY__Function_1__V_MANY__V_MANY_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @50:6-50:60
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @36:3-36:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#, acc:#test::updatableInPlace::Item##[*]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#, #test::updatableInPlace::Item##[*]#->#test::updatableInPlace::Item##[1..*]#}#>#[1]  ~@AtomicValue@  @36:13-36:42
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @50:3-50:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#, acc:#test::updatableInPlace::Item##[*]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#, #test::updatableInPlace::Item##[*]#->#test::updatableInPlace::Item##[1..*]#}#>#[1]  ~@AtomicValue@  @50:13-50:42
       resultUpdatableInPlace
-      ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @36:25-36:41
+      ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @50:25-50:41
         typeParam T -> #test::updatableInPlace::Item#
-        Variable acc :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @36:21-36:24  updatableInPlaceIf acc
-        FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @36:31-36:40
+        Variable acc :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @50:21-50:24  updatableInPlaceIf acc
+        FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @50:31-50:40
           typeParam T -> #test::updatableInPlace::Item#
-          Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @36:32-36:33  updatableInPlaceIf x
-          Collection :#KeyExpression#[1]  ~@Collection@  @36:31-36:40
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @36:35-36:39
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @36:35-36:39
-              AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @36:39-36:39
-    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#test::updatableInPlace::Item##[0]#  ~@ArrowInvocation@  @36:47-36:59
+          Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @50:32-50:33  updatableInPlaceIf x
+          Collection :#KeyExpression#[1]  ~@Collection@  @50:31-50:40
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @50:35-50:39
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @50:35-50:39
+              AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @50:39-50:39
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#test::updatableInPlace::Item##[0]#  ~@ArrowInvocation@  @50:47-50:59
       typeParam T -> test::updatableInPlace::Item
       mulParam m -> [0]
-      Collection :#Nil#[0]  ~@Collection@  @36:45-36:46
-      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|?>  @36:54-36:58
+      Collection :#Nil#[0]  ~@Collection@  @50:45-50:46
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|?>  @50:54-50:58
 
 function test::updatableInPlace::readThenMap__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @41:3-41:39
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @41:7-41:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @41:18-41:39
-      typeParam T -> #Integer#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @41:12-41:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @41:13-41:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @41:16-41:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @41:24-41:38
-        resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @41:26-41:38
-          typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @41:26-41:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @41:26-41:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @41:32-41:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @41:32-41:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @41:36-41:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @42:3-42:21
-    typeParam T -> #Integer#
-    mulParam m -> #[1]#
-    AtomicValue  'n' :@String@[1]  ~@AtomicValue@  @42:7-42:7
-    ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @42:14-42:21
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @42:11-42:13
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @43:6-43:24
-    typeParam T -> #test::updatableInPlace::Item#
-    typeParam V -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @43:3-43:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @43:12-43:23
-      resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @43:14-43:23
-        typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @43:15-43:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @43:14-43:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @43:18-43:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @43:18-43:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @43:22-43:22
-
-function test::updatableInPlace::readingLambdaFirst__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @48:3-48:39
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @48:7-48:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @48:18-48:39
-      typeParam T -> #Integer#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @48:12-48:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @48:13-48:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @48:16-48:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @48:24-48:38
-        resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @48:26-48:38
-          typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @48:26-48:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @48:26-48:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @48:32-48:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @48:32-48:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @48:36-48:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @49:3-49:27
-    typeParam T -> #Integer#
-    mulParam m -> #[2]#
-    AtomicValue  'vs' :@String@[1]  ~@AtomicValue@  @49:7-49:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @49:15-49:27
-      typeParam T -> #test::updatableInPlace::Item#
-      typeParam V -> #Integer#
-      mulParam m -> #[2]#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @49:12-49:14
-      Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @49:21-49:26
-        DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @49:25-49:26
-          Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @49:23-49:24
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @50:6-50:24
-    typeParam T -> #test::updatableInPlace::Item#
-    typeParam V -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @50:3-50:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @50:12-50:23
-      resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @50:14-50:23
-        typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @50:15-50:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @50:14-50:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @50:18-50:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @50:18-50:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @50:22-50:22
-
-function test::updatableInPlace::identityAtLastUse__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @55:3-55:39
@@ -460,164 +380,160 @@ function test::updatableInPlace::identityAtLastUse__Item_MANY_():test::updatable
             FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @55:32-55:37
               AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @55:32-55:37
               Variable i :#Integer##[1]#  ~@VariableExpression@  @55:36-55:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @56:3-56:25
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @56:7-56:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @56:15-56:25
-      typeParam T -> #test::updatableInPlace::Item#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> #[2]#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @56:12-56:14  updatableInPlace  elementsUpdatableInPlace
-      Lambda(e:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @56:21-56:24
-        resultUpdatableInPlaceIf e
-        Variable e :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @56:23-56:24
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @56:3-56:21
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    AtomicValue  'n' :@String@[1]  ~@AtomicValue@  @56:7-56:7
+    ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @56:14-56:21
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @56:11-56:13
   ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @57:6-57:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    Variable ys :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @57:3-57:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(y:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @57:12-57:23
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @57:3-57:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @57:12-57:23
       resultUpdatableInPlace
       FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @57:14-57:23
         typeParam T -> #test::updatableInPlace::Item#
-        Variable y :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @57:15-57:16  updatableInPlaceIf y
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @57:15-57:16  updatableInPlaceIf x
         Collection :#KeyExpression#[1]  ~@Collection@  @57:14-57:23
           FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @57:18-57:22
             AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @57:18-57:22
             AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @57:22-57:22
 
+function test::updatableInPlace::readingLambdaFirst__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @62:3-62:39
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @62:7-62:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @62:18-62:39
+      typeParam T -> #Integer#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @62:12-62:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @62:13-62:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @62:16-62:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @62:24-62:38
+        resultUpdatableInPlace
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @62:26-62:38
+          typeParam T -> test::updatableInPlace::Item
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @62:26-62:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @62:26-62:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @62:32-62:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @62:32-62:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @62:36-62:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[2]#  ~@FunctionInvocation@  @63:3-63:27
+    typeParam T -> #Integer#
+    mulParam m -> #[2]#
+    AtomicValue  'vs' :@String@[1]  ~@AtomicValue@  @63:7-63:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @63:15-63:27
+      typeParam T -> #test::updatableInPlace::Item#
+      typeParam V -> #Integer#
+      mulParam m -> #[2]#
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @63:12-63:14
+      Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @63:21-63:26
+        DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @63:25-63:26
+          Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @63:23-63:24
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @64:6-64:24
+    typeParam T -> #test::updatableInPlace::Item#
+    typeParam V -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @64:3-64:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @64:12-64:23
+      resultUpdatableInPlace
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @64:14-64:23
+        typeParam T -> #test::updatableInPlace::Item#
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @64:15-64:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @64:14-64:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @64:18-64:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @64:18-64:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @64:22-64:22
+
+function test::updatableInPlace::identityAtLastUse__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @69:3-69:39
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @69:7-69:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @69:18-69:39
+      typeParam T -> #Integer#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @69:12-69:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @69:13-69:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @69:16-69:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @69:24-69:38
+        resultUpdatableInPlace
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @69:26-69:38
+          typeParam T -> test::updatableInPlace::Item
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @69:26-69:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @69:26-69:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @69:32-69:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @69:32-69:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @69:36-69:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @70:3-70:25
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @70:7-70:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @70:15-70:25
+      typeParam T -> #test::updatableInPlace::Item#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> #[2]#
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @70:12-70:14  updatableInPlace  elementsUpdatableInPlace
+      Lambda(e:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @70:21-70:24
+        resultUpdatableInPlaceIf e
+        Variable e :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @70:23-70:24
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @71:6-71:24
+    typeParam T -> #test::updatableInPlace::Item#
+    typeParam V -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    Variable ys :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @71:3-71:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(y:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @71:12-71:23
+      resultUpdatableInPlace
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @71:14-71:23
+        typeParam T -> #test::updatableInPlace::Item#
+        Variable y :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @71:15-71:16  updatableInPlaceIf y
+        Collection :#KeyExpression#[1]  ~@Collection@  @71:14-71:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @71:18-71:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @71:18-71:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @71:22-71:22
+
 function test::updatableInPlace::returnsFresh__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @62:9-62:30
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @76:9-76:30
     typeParam T -> #Integer#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> [2]
-    Collection :#Integer#[2]  ~@Collection@  @62:3-62:8
-      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @62:4-62:4
-      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @62:7-62:7
-    Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @62:15-62:29
+    Collection :#Integer#[2]  ~@Collection@  @76:3-76:8
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @76:4-76:4
+      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @76:7-76:7
+    Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @76:15-76:29
       resultUpdatableInPlace
-      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @62:17-62:29
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @76:17-76:29
         typeParam T -> test::updatableInPlace::Item
-        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @62:17-62:29
-        Collection :#KeyExpression#[1]  ~@Collection@  @62:17-62:29
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @62:23-62:28
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @62:23-62:28
-            Variable i :#Integer##[1]#  ~@VariableExpression@  @62:27-62:28
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @76:17-76:29
+        Collection :#KeyExpression#[1]  ~@Collection@  @76:17-76:29
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @76:23-76:28
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @76:23-76:28
+            Variable i :#Integer##[1]#  ~@VariableExpression@  @76:27-76:28
 
 function test::updatableInPlace::throughACall__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[*]#  ~@FunctionInvocation@  @67:3-67:25
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[*]#  ~@FunctionInvocation@  @81:3-81:25
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[*]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @67:7-67:8
-    FunctionInvocation test::updatableInPlace::returnsFresh__Item_MANY_ :#test::updatableInPlace::Item##[*]#  ~@FunctionInvocation@  @67:12-67:25
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @68:6-68:24
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @81:7-81:8
+    FunctionInvocation test::updatableInPlace::returnsFresh__Item_MANY_ :#test::updatableInPlace::Item##[*]#  ~@FunctionInvocation@  @81:12-81:25
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @82:6-82:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[*]#
-    Variable xs :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @68:3-68:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @68:12-68:23
-      resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @68:14-68:23
-        typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @68:15-68:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @68:14-68:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @68:18-68:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @68:18-68:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @68:22-68:22
-
-function test::updatableInPlace::addFresh__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @73:3-73:39
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @73:7-73:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @73:18-73:39
-      typeParam T -> #Integer#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @73:12-73:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @73:13-73:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @73:16-73:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @73:24-73:38
-        resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @73:26-73:38
-          typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @73:26-73:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @73:26-73:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @73:32-73:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @73:32-73:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @73:36-73:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1..*]#  ~@FunctionInvocation@  @74:3-74:33
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[1..*]#
-    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @74:7-74:8
-    ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @74:15-74:33
-      typeParam T -> #test::updatableInPlace::Item#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @74:12-74:14  updatableInPlace
-      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @74:21-74:32
-        typeParam T -> test::updatableInPlace::Item
-        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @74:21-74:32
-        Collection :#KeyExpression#[1]  ~@Collection@  @74:21-74:32
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @74:27-74:31
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @74:27-74:31
-            AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @74:31-74:31
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @75:6-75:24
-    typeParam T -> #test::updatableInPlace::Item#
-    typeParam V -> #test::updatableInPlace::Item#
-    mulParam m -> #[1..*]#
-    Variable ys :#test::updatableInPlace::Item##[1..*]#  ~@VariableExpression@  @75:3-75:5  updatableInPlace  elementsUpdatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @75:12-75:23
-      resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @75:14-75:23
-        typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @75:15-75:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @75:14-75:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @75:18-75:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @75:18-75:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @75:22-75:22
-
-function test::updatableInPlace::sharedElementReadByAt__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @80:3-80:39
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @80:7-80:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @80:18-80:39
-      typeParam T -> #Integer#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @80:12-80:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @80:13-80:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @80:16-80:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @80:24-80:38
-        resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @80:26-80:38
-          typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @80:26-80:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @80:26-80:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @80:32-80:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @80:32-80:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @80:36-80:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @81:3-81:20
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[1]#
-    AtomicValue  'e' :@String@[1]  ~@AtomicValue@  @81:7-81:7
-    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#test::updatableInPlace::Item##[1]#  ~@ArrowInvocation@  @81:14-81:20
-      typeParam T -> #test::updatableInPlace::Item#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @81:11-81:13
-      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @81:19-81:19
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @82:6-82:24
-    typeParam T -> #test::updatableInPlace::Item#
-    typeParam V -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @82:3-82:5  updatableInPlace
+    Variable xs :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @82:3-82:5  updatableInPlace  elementsUpdatableInPlace
     Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @82:12-82:23
       resultUpdatableInPlace
       FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @82:14-82:23
@@ -628,8 +544,9 @@ function test::updatableInPlace::sharedElementReadByAt__Item_MANY_():test::updat
             AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @82:18-82:22
             AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @82:22-82:22
 
-function test::updatableInPlace::identityThenListRead__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+function test::updatableInPlace::addFresh__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
+  resultElementsUpdatableInPlace
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @87:3-87:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
@@ -650,220 +567,238 @@ function test::updatableInPlace::identityThenListRead__Integer_MANY_():@Integer@
             FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @87:32-87:37
               AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @87:32-87:37
               Variable i :#Integer##[1]#  ~@VariableExpression@  @87:36-87:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @88:3-88:25
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1..*]#  ~@FunctionInvocation@  @88:3-88:33
     typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
+    mulParam m -> #[1..*]#
     AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @88:7-88:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @88:15-88:25
+    ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @88:15-88:33
       typeParam T -> #test::updatableInPlace::Item#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> #[2]#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @88:12-88:14
-      Lambda(e:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @88:21-88:24
-        resultUpdatableInPlaceIf e
-        Variable e :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @88:23-88:24
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @89:3-89:33
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @88:12-88:14  updatableInPlace
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @88:21-88:32
+        typeParam T -> test::updatableInPlace::Item
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @88:21-88:32
+        Collection :#KeyExpression#[1]  ~@Collection@  @88:21-88:32
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @88:27-88:31
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @88:27-88:31
+            AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @88:31-88:31
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @89:6-89:24
+    typeParam T -> #test::updatableInPlace::Item#
+    typeParam V -> #test::updatableInPlace::Item#
+    mulParam m -> #[1..*]#
+    Variable ys :#test::updatableInPlace::Item##[1..*]#  ~@VariableExpression@  @89:3-89:5  updatableInPlace  elementsUpdatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @89:12-89:23
+      resultUpdatableInPlace
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @89:14-89:23
+        typeParam T -> #test::updatableInPlace::Item#
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @89:15-89:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @89:14-89:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @89:18-89:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @89:18-89:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @89:22-89:22
+
+function test::updatableInPlace::sharedElementReadByAt__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @94:3-94:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'zs' :@String@[1]  ~@AtomicValue@  @89:7-89:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @89:15-89:33
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @94:7-94:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @94:18-94:39
+      typeParam T -> #Integer#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @94:12-94:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @94:13-94:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @94:16-94:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @94:24-94:38
+        resultUpdatableInPlace
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @94:26-94:38
+          typeParam T -> test::updatableInPlace::Item
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @94:26-94:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @94:26-94:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @94:32-94:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @94:32-94:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @94:36-94:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @95:3-95:20
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[1]#
+    AtomicValue  'e' :@String@[1]  ~@AtomicValue@  @95:7-95:7
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#test::updatableInPlace::Item##[1]#  ~@ArrowInvocation@  @95:14-95:20
+      typeParam T -> #test::updatableInPlace::Item#
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @95:11-95:13
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @95:19-95:19
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @96:6-96:24
+    typeParam T -> #test::updatableInPlace::Item#
+    typeParam V -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @96:3-96:5  updatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @96:12-96:23
+      resultUpdatableInPlace
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @96:14-96:23
+        typeParam T -> #test::updatableInPlace::Item#
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @96:15-96:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @96:14-96:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @96:18-96:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @96:18-96:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @96:22-96:22
+
+function test::updatableInPlace::identityThenListRead__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @101:3-101:39
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @101:7-101:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @101:18-101:39
+      typeParam T -> #Integer#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @101:12-101:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @101:13-101:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @101:16-101:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @101:24-101:38
+        resultUpdatableInPlace
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @101:26-101:38
+          typeParam T -> test::updatableInPlace::Item
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @101:26-101:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @101:26-101:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @101:32-101:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @101:32-101:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @101:36-101:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @102:3-102:25
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @102:7-102:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @102:15-102:25
       typeParam T -> #test::updatableInPlace::Item#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> #[2]#
-      Variable ys :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @89:12-89:14  updatableInPlace
-      Lambda(y:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @89:21-89:32
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @102:12-102:14
+      Lambda(e:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @102:21-102:24
+        resultUpdatableInPlaceIf e
+        Variable e :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @102:23-102:24
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @103:3-103:33
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'zs' :@String@[1]  ~@AtomicValue@  @103:7-103:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @103:15-103:33
+      typeParam T -> #test::updatableInPlace::Item#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> #[2]#
+      Variable ys :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @103:12-103:14  updatableInPlace
+      Lambda(y:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @103:21-103:32
         resultUpdatableInPlace
-        FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @89:23-89:32
+        FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @103:23-103:32
           typeParam T -> #test::updatableInPlace::Item#
-          Variable y :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @89:24-89:25  updatableInPlaceIf y
-          Collection :#KeyExpression#[1]  ~@Collection@  @89:23-89:32
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @89:27-89:31
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @89:27-89:31
-              AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @89:31-89:31
-  FunctionInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@FunctionInvocation@  @90:6-90:7
+          Variable y :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @103:24-103:25  updatableInPlaceIf y
+          Collection :#KeyExpression#[1]  ~@Collection@  @103:23-103:32
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @103:27-103:31
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @103:27-103:31
+              AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @103:31-103:31
+  FunctionInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@FunctionInvocation@  @104:6-104:7
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #Integer#
     mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @90:3-90:5  updatableInPlace
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @104:3-104:5  updatableInPlace
     Lambda(v_automap:#test::updatableInPlace::Item#[1]) :#LambdaFunction<#{#test::updatableInPlace::Item#[1]->#Integer##[1]#}#>#[1]  ~@AtomicValue@
-      DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @90:6-90:7
+      DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @104:6-104:7
         Variable v_automap :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@
 
 function test::updatableInPlace::listReadAfter__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
   resultUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @95:3-95:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @109:3-109:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @95:7-95:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @95:18-95:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @109:7-109:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @109:18-109:39
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @95:12-95:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @95:13-95:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @95:16-95:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @95:24-95:38
+      Collection :#Integer#[2]  ~@Collection@  @109:12-109:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @109:13-109:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @109:16-109:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @109:24-109:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @95:26-95:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @109:26-109:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @95:26-95:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @95:26-95:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @95:32-95:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @95:32-95:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @95:36-95:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @96:3-96:33
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @109:26-109:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @109:26-109:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @109:32-109:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @109:32-109:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @109:36-109:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @110:3-110:33
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @96:7-96:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @96:15-96:33
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @110:7-110:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @110:15-110:33
       typeParam T -> #test::updatableInPlace::Item#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> #[2]#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @96:12-96:14
-      Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @96:21-96:32
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @110:12-110:14
+      Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @110:21-110:32
         resultUpdatableInPlace
-        FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @96:23-96:32
+        FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @110:23-110:32
           typeParam T -> #test::updatableInPlace::Item#
-          Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @96:24-96:25  updatableInPlaceIf x
-          Collection :#KeyExpression#[1]  ~@Collection@  @96:23-96:32
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @96:27-96:31
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @96:27-96:31
-              AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @96:31-96:31
-  FunctionInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@FunctionInvocation@  @97:6-97:7
+          Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @110:24-110:25  updatableInPlaceIf x
+          Collection :#KeyExpression#[1]  ~@Collection@  @110:23-110:32
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @110:27-110:31
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @110:27-110:31
+              AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @110:31-110:31
+  FunctionInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@FunctionInvocation@  @111:6-111:7
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #Integer#
     mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @97:3-97:5  updatableInPlace
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @111:3-111:5  updatableInPlace
     Lambda(v_automap:#test::updatableInPlace::Item#[1]) :#LambdaFunction<#{#test::updatableInPlace::Item#[1]->#Integer##[1]#}#>#[1]  ~@AtomicValue@
-      DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @97:6-97:7
+      DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @111:6-111:7
         Variable v_automap :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@
 
 function test::updatableInPlace::filterLambdaCopies__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @102:3-102:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @116:3-116:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @102:7-102:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @102:18-102:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @116:7-116:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @116:18-116:39
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @102:12-102:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @102:13-102:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @102:16-102:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @102:24-102:38
+      Collection :#Integer#[2]  ~@Collection@  @116:12-116:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @116:13-116:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @116:16-116:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @116:24-116:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @102:26-102:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @116:26-116:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @102:26-102:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @102:26-102:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @102:32-102:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @102:32-102:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @102:36-102:37
-  ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @103:6-103:34
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @116:26-116:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @116:26-116:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @116:32-116:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @116:32-116:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @116:36-116:37
+  ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @117:6-117:34
     typeParam T -> #test::updatableInPlace::Item#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @103:3-103:5  updatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @103:15-103:33
-      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @103:27-103:33
-        DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @103:27-103:28
-          FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @103:17-103:26
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @117:3-117:5  updatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @117:15-117:33
+      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @117:27-117:33
+        DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @117:27-117:28
+          FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @117:17-117:26
             typeParam T -> #test::updatableInPlace::Item#
-            Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @103:18-103:19  updatableInPlaceIf x
-            Collection :#KeyExpression#[1]  ~@Collection@  @103:17-103:26
-              FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @103:21-103:25
-                AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @103:21-103:25
-                AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @103:25-103:25
-        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @103:33-103:33
+            Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @117:18-117:19  updatableInPlaceIf x
+            Collection :#KeyExpression#[1]  ~@Collection@  @117:17-117:26
+              FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @117:21-117:25
+                AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @117:21-117:25
+                AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @117:25-117:25
+        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @117:33-117:33
 
 function test::updatableInPlace::aParameter_Item_MANY__Item_MANY_(xs:test::updatableInPlace::Item[*]):test::updatableInPlace::Item[*]  ~UserDefinedFunction<{test::updatableInPlace::Item[*]->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
   resultMayHoldElementsOf xs
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @108:6-108:24
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[*]#  ~@ArrowInvocation@  @122:6-122:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[*]#
-    Variable xs :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @108:3-108:5  updatableInPlaceIf xs
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @108:12-108:23
-      resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @108:14-108:23
-        typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @108:15-108:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @108:14-108:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @108:18-108:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @108:18-108:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @108:22-108:22
-
-function test::updatableInPlace::objectTwice__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @113:3-113:22
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[1]#
-    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @113:7-113:7
-    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @113:11-113:22
-      typeParam T -> test::updatableInPlace::Item
-      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @113:11-113:22
-      Collection :#KeyExpression#[1]  ~@Collection@  @113:11-113:22
-        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @113:17-113:21
-          AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @113:17-113:21
-          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @113:21-113:21
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @114:3-114:19
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> [2]
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @114:7-114:8
-    Collection :#test::updatableInPlace::Item#[2]  ~@Collection@  @114:12-114:19
-      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @114:13-114:14
-      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @114:17-114:18
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @115:6-115:24
-    typeParam T -> #test::updatableInPlace::Item#
-    typeParam V -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @115:3-115:5  updatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @115:12-115:23
-      resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @115:14-115:23
-        typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @115:15-115:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @115:14-115:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @115:18-115:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @115:18-115:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @115:22-115:22
-
-function test::updatableInPlace::lambdaReturnsCapture__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @120:3-120:22
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[1]#
-    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @120:7-120:7
-    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @120:11-120:22
-      typeParam T -> test::updatableInPlace::Item
-      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @120:11-120:22
-      Collection :#KeyExpression#[1]  ~@Collection@  @120:11-120:22
-        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @120:17-120:21
-          AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @120:17-120:21
-          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @120:21-120:21
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @121:3-121:28
-    typeParam T -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @121:7-121:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @121:18-121:28
-      typeParam T -> #Integer#
-      typeParam V -> #test::updatableInPlace::Item#
-      mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @121:12-121:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @121:13-121:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @121:16-121:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @121:24-121:27
-        openVar a :#test::updatableInPlace::Item##[1]#
-        Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @121:26-121:27
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @122:6-122:24
-    typeParam T -> #test::updatableInPlace::Item#
-    typeParam V -> #test::updatableInPlace::Item#
-    mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @122:3-122:5  updatableInPlace
+    Variable xs :#test::updatableInPlace::Item##[*]#  ~@VariableExpression@  @122:3-122:5  updatableInPlaceIf xs
     Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @122:12-122:23
       resultUpdatableInPlace
       FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @122:14-122:23
@@ -874,7 +809,7 @@ function test::updatableInPlace::lambdaReturnsCapture__Item_MANY_():test::updata
             AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @122:18-122:22
             AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @122:22-122:22
 
-function test::updatableInPlace::elementAddedStillHeld__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
+function test::updatableInPlace::objectTwice__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @127:3-127:22
@@ -888,103 +823,182 @@ function test::updatableInPlace::elementAddedStillHeld__Item_MANY_():test::updat
         FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @127:17-127:21
           AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @127:17-127:21
           AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @127:21-127:21
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @128:3-128:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @128:3-128:19
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> [2]
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @128:7-128:8
+    Collection :#test::updatableInPlace::Item#[2]  ~@Collection@  @128:12-128:19
+      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @128:13-128:14
+      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @128:17-128:18
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @129:6-129:24
+    typeParam T -> #test::updatableInPlace::Item#
+    typeParam V -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @129:3-129:5  updatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @129:12-129:23
+      resultUpdatableInPlace
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @129:14-129:23
+        typeParam T -> #test::updatableInPlace::Item#
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @129:15-129:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @129:14-129:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @129:18-129:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @129:18-129:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @129:22-129:22
+
+function test::updatableInPlace::lambdaReturnsCapture__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @134:3-134:22
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[1]#
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @134:7-134:7
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @134:11-134:22
+      typeParam T -> test::updatableInPlace::Item
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @134:11-134:22
+      Collection :#KeyExpression#[1]  ~@Collection@  @134:11-134:22
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @134:17-134:21
+          AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @134:17-134:21
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @134:21-134:21
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @135:3-135:28
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @128:7-128:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @128:18-128:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @135:7-135:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @135:18-135:28
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @128:12-128:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @128:13-128:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @128:16-128:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @128:24-128:38
+      Collection :#Integer#[2]  ~@Collection@  @135:12-135:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @135:13-135:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @135:16-135:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @135:24-135:27
+        openVar a :#test::updatableInPlace::Item##[1]#
+        Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @135:26-135:27
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @136:6-136:24
+    typeParam T -> #test::updatableInPlace::Item#
+    typeParam V -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @136:3-136:5  updatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @136:12-136:23
+      resultUpdatableInPlace
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @136:14-136:23
+        typeParam T -> #test::updatableInPlace::Item#
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @136:15-136:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @136:14-136:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @136:18-136:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @136:18-136:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @136:22-136:22
+
+function test::updatableInPlace::elementAddedStillHeld__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
+  resultUpdatableInPlace
+  resultElementsUpdatableInPlace
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @141:3-141:22
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[1]#
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @141:7-141:7
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @141:11-141:22
+      typeParam T -> test::updatableInPlace::Item
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @141:11-141:22
+      Collection :#KeyExpression#[1]  ~@Collection@  @141:11-141:22
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @141:17-141:21
+          AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @141:17-141:21
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @141:21-141:21
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @142:3-142:39
+    typeParam T -> #test::updatableInPlace::Item#
+    mulParam m -> #[2]#
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @142:7-142:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @142:18-142:39
+      typeParam T -> #Integer#
+      typeParam V -> #test::updatableInPlace::Item#
+      mulParam m -> [2]
+      Collection :#Integer#[2]  ~@Collection@  @142:12-142:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @142:13-142:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @142:16-142:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @142:24-142:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @128:26-128:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @142:26-142:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @128:26-128:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @128:26-128:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @128:32-128:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @128:32-128:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @128:36-128:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1..*]#  ~@FunctionInvocation@  @129:3-129:23
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @142:26-142:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @142:26-142:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @142:32-142:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @142:32-142:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @142:36-142:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[1..*]#  ~@FunctionInvocation@  @143:3-143:23
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[1..*]#
-    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @129:7-129:8
-    ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @129:15-129:23
+    AtomicValue  'ys' :@String@[1]  ~@AtomicValue@  @143:7-143:8
+    ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @143:15-143:23
       typeParam T -> #test::updatableInPlace::Item#
-      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @129:12-129:14  updatableInPlace
-      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @129:21-129:22
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @130:3-130:14
+      Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @143:12-143:14  updatableInPlace
+      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @143:21-143:22
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @144:3-144:14
     typeParam T -> #Integer#
     mulParam m -> #[1]#
-    AtomicValue  'n' :@String@[1]  ~@AtomicValue@  @130:7-130:7
-    DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @130:13-130:14
-      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @130:11-130:12
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @131:6-131:24
+    AtomicValue  'n' :@String@[1]  ~@AtomicValue@  @144:7-144:7
+    DotApplication test::updatableInPlace::Item.v :#Integer##[1]#  ~@DotApplication@  @144:13-144:14
+      Variable a :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @144:11-144:12
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[1..*]#  ~@ArrowInvocation@  @145:6-145:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[1..*]#
-    Variable ys :#test::updatableInPlace::Item##[1..*]#  ~@VariableExpression@  @131:3-131:5  updatableInPlace
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @131:12-131:23
+    Variable ys :#test::updatableInPlace::Item##[1..*]#  ~@VariableExpression@  @145:3-145:5  updatableInPlace
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @145:12-145:23
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @131:14-131:23
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @145:14-145:23
         typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @131:15-131:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @131:14-131:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @131:18-131:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @131:18-131:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @131:22-131:22
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @145:15-145:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @145:14-145:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @145:18-145:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @145:18-145:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @145:22-145:22
 
 function test::updatableInPlace::storedList__Item_MANY_():test::updatableInPlace::Item[*]  ~UserDefinedFunction<{->test::updatableInPlace::Item[*]}>
   resultUpdatableInPlace
   resultElementsUpdatableInPlace
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @136:3-136:39
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::updatableInPlace::Item##[2]#  ~@FunctionInvocation@  @150:3-150:39
     typeParam T -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @136:7-136:8
-    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @136:18-136:39
+    AtomicValue  'xs' :@String@[1]  ~@AtomicValue@  @150:7-150:8
+    ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @150:18-150:39
       typeParam T -> #Integer#
       typeParam V -> #test::updatableInPlace::Item#
       mulParam m -> [2]
-      Collection :#Integer#[2]  ~@Collection@  @136:12-136:17
-        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @136:13-136:13
-        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @136:16-136:16
-      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @136:24-136:38
+      Collection :#Integer#[2]  ~@Collection@  @150:12-150:17
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @150:13-150:13
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @150:16-150:16
+      Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @150:24-150:38
         resultUpdatableInPlace
-        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @136:26-136:38
+        FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @150:26-150:38
           typeParam T -> test::updatableInPlace::Item
-          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @136:26-136:38
-          Collection :#KeyExpression#[1]  ~@Collection@  @136:26-136:38
-            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @136:32-136:37
-              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @136:32-136:37
-              Variable i :#Integer##[1]#  ~@VariableExpression@  @136:36-136:37
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#List<test::updatableInPlace::Item>##[1]#  ~@FunctionInvocation@  @137:3-137:35
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::updatableInPlace::Item|1>  @150:26-150:38
+          Collection :#KeyExpression#[1]  ~@Collection@  @150:26-150:38
+            FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @150:32-150:37
+              AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @150:32-150:37
+              Variable i :#Integer##[1]#  ~@VariableExpression@  @150:36-150:37
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#List<test::updatableInPlace::Item>##[1]#  ~@FunctionInvocation@  @151:3-151:35
     typeParam T -> #List<test::updatableInPlace::Item>#
     mulParam m -> #[1]#
-    AtomicValue  'l' :@String@[1]  ~@AtomicValue@  @137:7-137:7
-    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#List<test::updatableInPlace::Item>##[1]#  ~@FunctionInvocation@  @137:11-137:35
+    AtomicValue  'l' :@String@[1]  ~@AtomicValue@  @151:7-151:7
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#List<test::updatableInPlace::Item>##[1]#  ~@FunctionInvocation@  @151:11-151:35
       typeParam T -> List<test::updatableInPlace::Item>
-      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<List<test::updatableInPlace::Item>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<List<test::updatableInPlace::Item>|1>  @137:11-137:35
-      Collection :#KeyExpression#[1]  ~@Collection@  @137:11-137:35
-        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @137:23-137:34
-          AtomicValue  'values' :@String@[1]  ~@AtomicValue@  @137:23-137:34
-          Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @137:32-137:34
-  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @138:6-138:24
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<List<test::updatableInPlace::Item>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<List<test::updatableInPlace::Item>|1>  @151:11-151:35
+      Collection :#KeyExpression#[1]  ~@Collection@  @151:11-151:35
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @151:23-151:34
+          AtomicValue  'values' :@String@[1]  ~@AtomicValue@  @151:23-151:34
+          Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @151:32-151:34
+  ArrowInvocation map_T_m__Function_1__V_m_ :#test::updatableInPlace::Item##[2]#  ~@ArrowInvocation@  @152:6-152:24
     typeParam T -> #test::updatableInPlace::Item#
     typeParam V -> #test::updatableInPlace::Item#
     mulParam m -> #[2]#
-    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @138:3-138:5
-    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @138:12-138:23
+    Variable xs :#test::updatableInPlace::Item##[2]#  ~@VariableExpression@  @152:3-152:5
+    Lambda(x:#test::updatableInPlace::Item##[1]#) :#LambdaFunction<#{#test::updatableInPlace::Item##[1]#->#test::updatableInPlace::Item##[1]#}#>#[1]  ~@AtomicValue@  @152:12-152:23
       resultUpdatableInPlace
-      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @138:14-138:23
+      FunctionInvocation copy_T_1__KeyExpression_MANY__T_1_ :#test::updatableInPlace::Item##[1]#  ~@FunctionInvocation@  @152:14-152:23
         typeParam T -> #test::updatableInPlace::Item#
-        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @138:15-138:16  updatableInPlaceIf x
-        Collection :#KeyExpression#[1]  ~@Collection@  @138:14-138:23
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @138:18-138:22
-            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @138:18-138:22
-            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @138:22-138:22
+        Variable x :#test::updatableInPlace::Item##[1]#  ~@VariableExpression@  @152:15-152:16  updatableInPlaceIf x
+        Collection :#KeyExpression#[1]  ~@Collection@  @152:14-152:23
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @152:18-152:22
+            AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @152:18-152:22
+            AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @152:22-152:22
 
 ###ReverseIndex
 platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:

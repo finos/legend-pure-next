@@ -64,3 +64,14 @@ function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty:
     assertEquals('by index 4', $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.id == 'get_Integer_1_')->toOne()->evaluate([^List<Any>(values=^QP_Shelf()), ^List<Any>(values=4)])));
     assertEquals('by label b', $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.id == 'get_String_1_')->toOne()->evaluate([^List<Any>(values=^QP_Shelf()), ^List<Any>(values='b')])));
 }
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::qualifiedProperty::QP_Failing
+{
+    past(offset: Integer[1]) {[3, 4]->at($offset)}: Integer[1];
+}
+
+// It has its own line in the trace, named as it is in its class.
+function <<test.Test>> platform::pure::functions::lang::tests::qualifiedProperty::testQualifiedPropertyFailsWhereItsBodyDoes(): Boolean[1]
+{
+    assertError(| ^QP_Failing().past(6), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at past (lang/qualifiedProperty.pure:70c37)\n    at lambda (lang/qualifiedProperty.pure:76c32)');
+}

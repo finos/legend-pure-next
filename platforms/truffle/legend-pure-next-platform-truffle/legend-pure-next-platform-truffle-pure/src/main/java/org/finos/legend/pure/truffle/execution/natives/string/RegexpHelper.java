@@ -76,6 +76,13 @@ public final class RegexpHelper
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public static Pattern compile(String regex, int flags)
     {
-        return Pattern.compile(regex, flags);
+        try
+        {
+            return Pattern.compile(regex, flags);
+        }
+        catch (java.util.regex.PatternSyntaxException e)
+        {
+            throw new IllegalArgumentException("\"" + regex + "\" is not a regular expression");
+        }
     }
 }

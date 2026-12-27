@@ -17,12 +17,16 @@ package org.finos.legend.pure.platform.java.cli;
 import org.finos.legend.pure.platform.java.compiler.module.ModuleRegistry;
 import org.finos.legend.pure.platform.java.compiler.module.pdbModule.PdbModule;
 import org.finos.legend.pure.platform.java.execution.Execute;
+import org.finos.legend.pure.platform.java.execution.GeneratedClasses;
+import org.finos.legend.pure.platform.java.execution.Generation;
 import org.finos.legend.pure.platform.java.execution.PureStack;
 import org.finos.legend.pure.platform.java.extensions.diagram.DiagramLanguage;
 import org.finos.legend.pure.platform.java.extensions.tds.TdsLanguage;
 import org.finos.legend.pure.platform.java.runtime.PureRuntime;
 
 import org.eclipse.collections.api.factory.Lists;
+import org.eclipse.collections.api.list.ImmutableList;
+import org.eclipse.collections.api.list.ListIterable;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.block.factory.Functions;
 
@@ -39,6 +43,12 @@ import java.nio.file.Path;
  * ({@code platform::pure::functions::string::joinStrings_String_MANY__String_1__String_1_}); arguments are
  * passed as Strings and the result is printed. {@code --schema m3.fbs} overrides the schema the platform
  * ships; it is not needed.</p>
+ *
+ * <p>JAVA IS GENERATED BEFORE THE PROGRAM STARTS, never as it runs. The modules of the build have theirs with the
+ * platform. {@code execute} generates that of a {@code --pdb} without any first, into a cache it is read from the next
+ * time ({@link #CACHE}); {@code --no-generate} leaves that out (the build's own runs: a module it forgot has to fail).
+ * {@code generate} writes the Java of the {@code --pdb} modules into a jar, which {@code --generated} gives to
+ * {@code execute}: no Java compiler is needed then.</p>
  *
  * <p>THE LANGUAGES AND THE PLATFORM'S OWN MODULES ARE BUILT IN — a caller names neither. The Pure
  * language and every extension this CLI was linked against are installed here, and the runtime registers
@@ -61,15 +71,22 @@ public final class PureJava
     {
     }
 
+    /** Where the Java generated for the modules the platform was not built with is kept: a jar for each version of each. */
+    private static final Path CACHE = Path.of(System.getProperty("user.home"), ".cache", "legend-pure", "java");
+
     private static final String COMPILE_MODULE =
             "platform::pure::compiler::archive::compileModule_String_MANY__String_1__String_1__CompilerExtension_MANY__String_MANY_";
 
+    private static final ImmutableList<String> COMMANDS = Lists.immutable.with("execute", "generate", "compile");
+
     private static final String USAGE = "usage: PureJava execute [--root <dir>] [--pdb a.pdb ...] --function <path> [--args v ...] [--schema m3.fbs]\n"
+            + "                        [--generated a.jar ...] [--no-generate]\n"
+            + "       PureJava generate [--root <dir>] --pdb a.pdb ... --output <jar>\n"
             + "       PureJava compile [--root <dir>] --base-pdb a.pdb ... --source <dir> ... --output-dir <dir> [--tests {none|split|with}]";
 
     public static void main(String[] args) throws Exception
     {
-        if (args.length == 0 || !(args[0].equals("execute") || args[0].equals("compile")))
+        if (args.length == 0 || !COMMANDS.contains(args[0]))
         {
             System.err.println(USAGE);
             System.exit(2);
@@ -82,6 +99,9 @@ public final class PureJava
         MutableList<String> sources = Lists.mutable.empty();
         String outputDir = null;
         String tests = "none";
+        MutableList<Path> generated = Lists.mutable.empty();
+        boolean generateMissing = true;
+        Path output = null;
         for (int i = 1; i < args.length; i++)
         {
             switch (args[i])
@@ -111,6 +131,15 @@ public final class PureJava
                 case "--output-dir":
                     outputDir = args[++i];
                     break;
+                case "--generated":
+                    generated.add(Path.of(args[++i]));
+                    break;
+                case "--no-generate":
+                    generateMissing = false;
+                    break;
+                case "--output":
+                    output = Path.of(args[++i]);
+                    break;
                 case "--tests":
                     tests = args[++i];
                     break;
@@ -119,7 +148,8 @@ public final class PureJava
             }
         }
         boolean compile = args[0].equals("compile");
-        if (compile ? (sources.isEmpty() || outputDir == null) : function == null)
+        boolean generate = args[0].equals("generate");
+        if (compile ? (sources.isEmpty() || outputDir == null) : generate ? (archives.isEmpty() || output == null) : function == null)
         {
             System.err.println(USAGE);
             System.exit(2);
@@ -129,8 +159,9 @@ public final class PureJava
         // declare first, so core.pdb leads whatever order these come in. The languages: ###Pure, then each
         // extension this CLI was linked against — inert until its own module is loaded, so naming one
         // costs nothing when it is not used.
+        ListIterable<PdbModule> modules = archives.collect(Functions.throwing(PdbModule::open));
         PureRuntime.Builder builder = PureRuntime.builder()
-                .withRegistry(new ModuleRegistry().registerAll(archives.collect(Functions.throwing(PdbModule::open))))
+                .withRegistry(new ModuleRegistry().registerAll(modules))
                 .withLanguages(DiagramLanguage.all().newWithAll(TdsLanguage.all()))
                 .withModuleRoot(root);
         if (schema != null)
@@ -141,9 +172,23 @@ public final class PureJava
         }
         // build() installs the metadata translated code reads, which is what `call` resolves through —
         // the same path the embedding example takes.
+        GeneratedClasses.add(generated);
         PureRuntime runtime = builder.build();
         try
         {
+            ListIterable<PdbModule> missing = compile ? Lists.immutable.empty() : Generation.missing(modules);
+            if (generate)
+            {
+                Generation.generate(missing, output);
+                System.out.println("Generated the Java of " + missing.collect(PdbModule::name) + " into '" + output + "'");
+                return;
+            }
+            if (generateMissing && missing.notEmpty())
+            {
+                Generation.load(missing, runtime.registry(), CACHE);
+                // Nothing decoded before the classes were there is kept.
+                runtime = builder.build();
+            }
             System.out.println(compile
                     ? Execute.call(COMPILE_MODULE, sources, outputDir, tests, runtime.compilerExtensions())
                     : Execute.call(function, functionArgs.toArray()));

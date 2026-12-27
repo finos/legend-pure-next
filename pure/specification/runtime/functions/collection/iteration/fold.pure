@@ -111,3 +111,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::fold::testFo
 {
     assertEquals(4, $f->eval(|[1, 2, 3]->fold({x:Integer[1], y:Integer[*] | $x + $y->size()}, [])->toOne()));
 }
+
+function <<test.Test>> platform::pure::functions::collection::tests::fold::testFoldFailsWhereItsLambdaDoes(): Boolean[1]
+{
+    assertError(| [1, 2]->fold({x, sum | [3, 4]->at($x + 5) + $sum}, 0), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (collection/iteration/fold.pure:117c48)\n    at lambda (collection/iteration/fold.pure:117c25)');
+}

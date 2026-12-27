@@ -95,7 +95,7 @@ public final class EvalNode extends PureNode
                 Object[] fullArgs = new Object[args.length + 1];
                 fullArgs[0] = rc;
                 System.arraycopy(args, 0, fullArgs, 1, args.length);
-                return ct.call(fullArgs);
+                return ct.call(propertyReader, fullArgs);
             }
             throw new RuntimeException("Cannot compile lambda CallTarget");
         }
@@ -109,7 +109,7 @@ public final class EvalNode extends PureNode
                 Object[] fullArgs = new Object[args.length + 1];
                 fullArgs[0] = closure;
                 System.arraycopy(args, 0, fullArgs, 1, args.length);
-                return ct.call(fullArgs);
+                return ct.call(propertyReader, fullArgs);
             }
             throw new RuntimeException("Cannot compile lambda CallTarget");
         }
@@ -129,7 +129,7 @@ public final class EvalNode extends PureNode
         if (org.finos.legend.pure.truffle.compiler.helper._Any.isType(fn,
                 "platform::pure::metamodel::function::FunctionDefinition", resolver))
         {
-            return evaluator.executeFunction(fn, args);
+            return evaluator.executeFunction(fn, args, propertyReader);
         }
         // NativeFunction (leaf concrete type) — match via Pure path.
         if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(fn,
@@ -143,12 +143,12 @@ public final class EvalNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static Object executeNativeViaRegistry(org.finos.legend.pure.truffle.execution.PureContext evaluator, Object nf, Object[] args)
     {
-        String signature = (String) org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(nf, SLOT_NAME);
         NativeRegistry registry = evaluator.astBuilder().specialized();
         NativeRegistry.Factory factory = registry.lookupNative(nf, evaluator.resolver());
         if (factory == null)
         {
-            throw new RuntimeException("eval: no specialized node for native: " + signature);
+            throw org.finos.legend.pure.truffle.execution.PureASTBuilder.notImplemented(
+                    org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(nf, evaluator.resolver()));
         }
         // Wrap each raw arg in an AtomicValueNode so the factory can build a
         // Truffle node tree. Then execute in a temporary frame.

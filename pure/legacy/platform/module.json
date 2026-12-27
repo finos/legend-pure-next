@@ -4,7 +4,7 @@
   "dependencies": ["core", "compiler", "tds", "legacy"],
   "testDependencies": ["core-tests"],
   "tests": [
-    {"suite": "platform", "runner": "tests", "target": "meta"},
-    {"suite": "platform-pct", "runner": "pct", "target": "meta"}
+    {"suite": "unit", "runner": "tests", "target": "meta"},
+    {"suite": "pct", "runner": "pct", "target": "meta"}
   ]
 }

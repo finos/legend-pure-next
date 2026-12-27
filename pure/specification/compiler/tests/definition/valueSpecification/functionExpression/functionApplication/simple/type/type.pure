@@ -50,8 +50,8 @@ function pack::test_Number_1__Number_1__Number_1_(a:@Number@[1], b:@Number@[1]):
     Variable b :#Number##[1]#  ~@VariableExpression@  @24:12-24:13
 
 function pack::compute_Number_1__Number_1__Number_1_(x:@Number@[1], y:@Number@[1]):@Number@[1]  ~UserDefinedFunction<{@Number@[1], @Number@[1]->@Number@[1]}>
-  ArrowInvocation minus_Number_1__Number_1__Number_1_ :#Number##[1]#  ~@ArrowInvocation@  @29:5-29:25
-    ArrowInvocation plus_Number_1__Number_1__Number_1_ :#Number##[1]#  ~@ArrowInvocation@  @29:5-29:25
+  ArrowInvocation minus_Number_1__Number_1__Number_1_ :#Number##[1]#  ~@ArrowInvocation@  @29:15-29:25
+    ArrowInvocation plus_Number_1__Number_1__Number_1_ :#Number##[1]#  ~@ArrowInvocation@  @29:5-29:14
       Variable x :#Number##[1]#  ~@VariableExpression@  @29:3-29:4
       Variable y :#Number##[1]#  ~@VariableExpression@  @29:12-29:13
     Variable x :#Number##[1]#  ~@VariableExpression@  @29:23-29:24

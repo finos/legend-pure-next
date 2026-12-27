@@ -188,52 +188,16 @@ public final class CastNode extends PureNode
             }
         }
 
-        // Validate type compatibility for scalar values.
-        // Skip when:
-        //   - target is UndefinedType (`<?|m>` variant — T inferred from source)
-        //   - input is a collection (per-element check is the caller's job)
-        //   - input is itself a TypeParameter/MultiplicityParameter (cast on
-        //     a type symbol passes through)
+        // Validate type compatibility, of each value of a collection.
+        // Skipped when the target is UndefinedType (`<?|m>` variant — T inferred from source).
         // targetType is guaranteed not to be a TypeParameter here — the
         // resolution block above either bound it or threw.
-        if (!targetTypeUndefined
-                && inputResult != null
-                && !(inputResult instanceof org.finos.legend.pure.truffle.execution.types.PureSequence)
-                // A value that IS a type symbol is checked like any other: the
-                // exemption that used to sit here made the same cast throw on the
-                // compiled hosts and pass here. See helper::type::typeName.
-                && targetType != null)
+        // A value that IS a type symbol is checked like any other: the
+        // exemption that used to sit here made the same cast throw on the
+        // compiled hosts and pass here. See helper::type::typeName.
+        if (!targetTypeUndefined && inputResult != null && targetType != null)
         {
-            String targetPath = org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(targetType, resolver);
-            if (targetPath != null
-                    && !"platform::pure::metamodel::type::Any".equals(targetPath)
-                    && !targetPath.startsWith("platform::pure::metamodel::valuespecification::"))
-            {
-                Object sourceType = MetaHelper.getRawValueType(inputResult, resolver);
-                if (sourceType != null)
-                {
-                    String sourcePath = org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(sourceType, resolver);
-                    if (sourcePath != null && !"platform::pure::metamodel::type::Nil".equals(sourcePath))
-                    {
-                        boolean related = false;
-                        try
-                        {
-                            related = org.finos.legend.pure.truffle.compiler.helper._Type.subtypeOf(sourceType, targetType, resolver)
-                                    || org.finos.legend.pure.truffle.compiler.helper._Type.subtypeOf(targetType, sourceType, resolver);
-                        }
-                        catch (Exception e)
-                        {
-                            throw new RuntimeException("Type hierarchy check failed during cast", e);
-                        }
-                        if (!related)
-                        {
-                            Object srcName = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(sourceType, SLOT_NAME);
-                            Object tgtName = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(targetType, SLOT_NAME);
-                            throw new RuntimeException("Cast exception: " + srcName + " cannot be cast to " + tgtName);
-                        }
-                    }
-                }
-            }
+            checkType(inputResult, targetType, resolver);
         }
 
         // Constraint validation
@@ -247,6 +211,60 @@ public final class CastNode extends PureNode
         // of the object. The object retains its original classifierGenericType
         // so that polymorphic QP dispatch resolves to the correct override.
         return inputResult;
+    }
+
+    /**
+     * Throws unless the type of the value, or of each value of a collection, is related to {@code targetType}. Values of
+     * the same type following each other are checked once.
+     */
+    private static void checkType(Object input, Object targetType, MetadataAccess resolver)
+    {
+        String targetPath = org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(targetType, resolver);
+        if (targetPath == null
+                || "platform::pure::metamodel::type::Any".equals(targetPath)
+                || targetPath.startsWith("platform::pure::metamodel::valuespecification::"))
+        {
+            return;
+        }
+        if (!(input instanceof org.finos.legend.pure.truffle.execution.types.PureSequence values))
+        {
+            checkType(MetaHelper.getRawValueType(input, resolver), targetType, null, resolver);
+            return;
+        }
+        boolean oneType = values instanceof org.finos.legend.pure.truffle.execution.types.LongSequence
+                || values instanceof org.finos.legend.pure.truffle.execution.types.PrependLongSequence;
+        int count = oneType ? Math.min(1, values.size()) : values.size();
+        Object checked = null;
+        for (int i = 0; i < count; i++)
+        {
+            checked = checkType(MetaHelper.getRawValueType(values.getBoxed(i), resolver), targetType, checked, resolver);
+        }
+    }
+
+    private static Object checkType(Object sourceType, Object targetType, Object checked, MetadataAccess resolver)
+    {
+        if (sourceType == null || sourceType == checked
+                || "platform::pure::metamodel::type::Nil".equals(org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(sourceType, resolver)))
+        {
+            return sourceType;
+        }
+        boolean related;
+        try
+        {
+            related = org.finos.legend.pure.truffle.compiler.helper._Type.subtypeOf(sourceType, targetType, resolver)
+                    || org.finos.legend.pure.truffle.compiler.helper._Type.subtypeOf(targetType, sourceType, resolver);
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException("Type hierarchy check failed during cast", e);
+        }
+        if (!related)
+        {
+            Object srcName = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(sourceType, SLOT_NAME);
+            Object tgtName = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(targetType, SLOT_NAME);
+            throw new RuntimeException("Cast exception: " + srcName + " cannot be cast to " + tgtName);
+        }
+        return sourceType;
     }
 
     /**
@@ -344,7 +362,7 @@ public final class CastNode extends PureNode
         }
         // Cache hit avoids the recursive generalization walk entirely for
         // the common "no constraints in hierarchy" case (~95% of types).
-        if (!needsConstraintValidation(type))
+        if (!needsConstraintValidation(type) || NewWithKeysNode.constraintsManager(value, resolver) != null)
         {
             return;
         }

@@ -69,6 +69,10 @@ public final class UnescapePureStringNode extends PureNode
                     case 'n':  sb.append('\n'); i++; break;
                     case 't':  sb.append('\t'); i++; break;
                     case 'r':  sb.append('\r'); i++; break;
+                    case 'b':  sb.append('\b'); i++; break;
+                    case 'f':  sb.append('\f'); i++; break;
+                    case '"':  sb.append('"'); i++; break;
+                    case '0':  sb.append('\0'); i++; break;
                     case 'u':
                         int hexStart = i + 2;
                         int hexEnd = hexStart;

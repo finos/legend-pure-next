@@ -34,3 +34,16 @@ function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::test
     // U+20AC EURO SIGN, offset past a leading ASCII byte
     assertEquals('€', $f->eval(|0x61E282AC->binaryUtf8(1, 3)));
 }
+
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testBinaryUtf8OutOfBoundsFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|binaryUtf8(stringToUtf8Bytes('ab'), 0, 4)), 'binaryUtf8 [0, 4) out of bounds for a Binary of 2 byte(s)');
+    assertError(|$f->eval(|binaryUtf8(stringToUtf8Bytes('ab'), 1, 2)), 'binaryUtf8 [1, 3) out of bounds for a Binary of 2 byte(s)');
+    assertError(|$f->eval(|binaryUtf8(stringToUtf8Bytes('ab'), -1, 2)), 'binaryUtf8 [-1, 1) out of bounds for a Binary of 2 byte(s)');
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::binary::tests::binaryUtf8::testBinaryUtf8FailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| length(binaryUtf8(stringToUtf8Bytes('ab'), 0, 4)), 'binaryUtf8 [0, 4) out of bounds for a Binary of 2 byte(s)\nPure stack trace:\n    at lambda (binary/binaryUtf8.pure:48c26)');
+}

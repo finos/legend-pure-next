@@ -377,6 +377,8 @@ function platform::extensions::language::java::translation::conventionsFor(baseP
          pair('platform::pure::pdb::archive::entryNames_Binary_1__String_MANY_', entryNamesCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::pdb::archive::entryBytes_Binary_1__String_1__Binary_1_', entryBytesCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::genericType_Any_MANY__GenericTypeValue_1_', genericTypeCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::lang::keyExpression_String_1__Any_MANY__Boolean_1__KeyExpression_1_', keyExpressionCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_', keyExpressionCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::lang::copy_T_1__KeyExpression_MANY__T_1_', copyCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::lang::copy_T_1__T_1_', copyCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::collection::size_Any_MANY__Integer_1_', sizeCoder_FunctionExpression_1__Conventions_1__Code_1_),
@@ -417,6 +419,7 @@ function platform::extensions::language::java::translation::conventionsFor(baseP
          pair('platform::pure::functions::meta::antlr::hasToken_AntlrContext_1__String_1__Boolean_1_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::antlr::getChildTextAt_AntlrContext_1__Integer_1__String_$0_1$_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::antlr::getStartLine_AntlrContext_1__Integer_1_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::meta::antlr::getSourceId_AntlrContext_1__String_1_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::antlr::getStartColumn_AntlrContext_1__Integer_1_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::antlr::getStopLine_AntlrContext_1__Integer_1_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::antlr::getStopColumn_AntlrContext_1__Integer_1_', antlrCoder_FunctionExpression_1__Conventions_1__Code_1_),
@@ -437,6 +440,7 @@ function platform::extensions::language::java::translation::conventionsFor(baseP
          pair('platform::pure::functions::meta::pathToElement_String_1__String_1__PackageableElement_1_', pathToElementCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::lenientPathToElement_String_1__String_1__PackageableElement_$0_1$_', pathToElementCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_', newCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__GetterOverride_1__T_1_', newCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_', newCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::lang::new_GenericType_1__Any_1_', newCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::meta::instanceOf_Any_1__Type_1__Boolean_1_', instanceOfCoder_FunctionExpression_1__Conventions_1__Code_1_),
@@ -484,11 +488,18 @@ function <<access.private>> platform::extensions::language::java::translation::b
       | $conv->primitiveInfix($fe, $factory));
 }
 
+// The name of the function a call calls, without the package it may be written with.
+function <<access.private>> platform::extensions::language::java::translation::calledName(fe: FunctionExpression[1]): String[1]
+{
+   $fe.functionName->toOne()->split('::')->last()->toOne();
+}
+
 // Pure arithmetic on a Decimal is exact: both operands become BigDecimal and
 // the BigDecimal method named for the function runs — Truffle's rule too.
 function <<access.private>> platform::extensions::language::java::translation::decimalArithmetic(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
 {
-   let method = if ($fe.functionName == 'plus', | 'add', |if ($fe.functionName == 'minus', | 'subtract', | 'multiply'));
+   let name   = $fe->calledName();
+   let method = if ($name == 'plus', | 'add', |if ($name == 'minus', | 'subtract', | 'multiply'));
    $conv->asBigDecimal($fe.parametersValues->at(0))->j_invoke($method, [$conv->asBigDecimal($fe.parametersValues->at(1))], javaBigDecimal());
 }
 
@@ -537,12 +548,12 @@ function <<access.private>> platform::extensions::language::java::translation::p
    // are typed by its signature): compare or compute on their values.
    let compares  = ($resultTypeOpt->isNotEmpty() && $resultTypeOpt->toOne() == Boolean)
                    || ($left.type == javaNumber() && $right.type == javaNumber());
-   // Arithmetic on two Numbers computes on what they hold (PureValues): two Integers give an Integer, where
-   // doubleValue() would give a Float. Operands of a concrete type keep Java's own operator.
-   let numbers   = $left.type == javaNumber() && $right.type == javaNumber()
-                   && ['plus', 'minus', 'times']->contains($fe.functionName->toOne());
+   // Arithmetic with a Number computes on what the two hold (PureValues): two Integers give an Integer, where
+   // doubleValue() would give a Float. Operands both of a concrete type keep Java's own operator.
+   let numbers   = ($leftCast.type == javaNumber() || $rightCast.type == javaNumber())
+                   && ['plus', 'minus', 'times']->contains($fe->calledName());
    if ($numbers,
-      | $conv->runtimeCall('PureValues', $fe.functionName->toOne(), [$left, $right], javaNumber()),
+      | $conv->runtimeCall('PureValues', $fe->calledName(), [$leftCast, $rightCast], javaNumber()),
       | $factory->eval($leftCast->numericOperand($compares), $rightCast->numericOperand($compares)));
 }
 
@@ -571,7 +582,7 @@ function <<access.private>> platform::extensions::language::java::translation::a
       | $code->j_castWithoutChecks(javaNumber())->j_invoke('doubleValue', [], javaDouble()));
 }
 
-// A Number where a comparison needs a primitive: its double value.
+// A Number where a comparison, or a rounding, needs a primitive: its double value.
 function <<access.private>> platform::extensions::language::java::translation::numericOperand(code: Code[1], compares: Boolean[1]): Code[1]
 {
    if ($compares && $code.type == javaNumber(),
@@ -644,10 +655,10 @@ function <<access.private>> platform::extensions::language::java::translation::d
    assert($fe.parametersValues->size() == 2 || $fe.parametersValues->size() == 3, | 'divideCoder expects 2 or 3 arguments, got ' + $fe.parametersValues->size()->toString());
    if ($fe.parametersValues->size() == 3,
       | // divide(Decimal, Decimal, scale): exact, rounded HALF_UP to the scale.
-        $conv->asBigDecimal($fe.parametersValues->at(0))->j_invoke('divide', [
+        $conv->runtimeCall('PureValues', 'divide', [
+           $conv->asBigDecimal($fe.parametersValues->at(0)),
            $conv->asBigDecimal($fe.parametersValues->at(1)),
-           $conv->translateExpression($fe.parametersValues->at(2))->j_cast(javaLong())->j_cast(javaInt()),
-           j_field(javaClass('java.math.RoundingMode'), 'HALF_UP', javaClass('java.math.RoundingMode'))], javaBigDecimal()),
+           $conv->translateExpression($fe.parametersValues->at(2))->j_cast(javaLong())], javaBigDecimal()),
       | $conv->floatDivide($fe));
 }
 
@@ -711,10 +722,12 @@ function <<access.private>> platform::extensions::language::java::translation::t
       | $cmpVsZero->eval(j_invoke(javaClass('java.lang.Boolean'), 'compare', [$a, $b], javaInt()), j_int(0)),
    |if ($leftRaw == String || $leftRaw->isDateOrTimeType(),
       | $cmpVsZero->eval($a->j_invoke('compareTo', [$b], javaInt()), j_int(0)),
-      // Java has no operator for two `Number`s (a function reference's
-      // parameters are typed by its signature): compare their values.
-      | $numericFactory->eval($a->numericOperand(true), $b->numericOperand(true))
-   )));
+   // Java has no operator for a `Number` (a function reference's parameters are
+   // typed by its signature): the runtime compares what the two hold.
+   |if ($a.type == javaNumber() || $b.type == javaNumber(),
+      | $cmpVsZero->eval($conv->runtimeCall('PureValues', 'compareNumbers', [$a, $b], javaInt()), j_int(0)),
+      | $numericFactory->eval($a, $b)
+   ))));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::lessThanCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -983,7 +996,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
    |if ($n == 1,
       | // Math.rint rounds half-to-even (16.5 -> 16, -17.5 -> -18) as Pure does;
         // Math.round would round half up.
-        j_cast(j_invoke(javaMath(), 'rint', [$conv->translateExpression($fe.parametersValues->at(0))], javaDouble()), javaLong()),
+        j_cast(j_invoke(javaMath(), 'rint', [$conv->translateExpression($fe.parametersValues->at(0))->numericOperand(true)], javaDouble()), javaLong()),
       | $conv->roundWithScale($fe.parametersValues->at(0), $fe.parametersValues->at(1))
    )));
 }
@@ -1020,14 +1033,14 @@ function <<access.private>> platform::extensions::language::java::translation::f
 {
    assert($fe.parametersValues->size() == 1, | 'floorCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    if ($fe.parametersValues->at(0)->isDecimalTyped(), | $conv->decimalToInteger($fe.parametersValues->at(0), 'FLOOR'), |
-   j_cast(j_invoke(javaMath(), 'floor', [$conv->translateExpression($fe.parametersValues->at(0))], javaDouble()), javaLong()));
+   j_cast(j_invoke(javaMath(), 'floor', [$conv->translateExpression($fe.parametersValues->at(0))->numericOperand(true)], javaDouble()), javaLong()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::ceilingCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'ceilingCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    if ($fe.parametersValues->at(0)->isDecimalTyped(), | $conv->decimalToInteger($fe.parametersValues->at(0), 'CEILING'), |
-   j_cast(j_invoke(javaMath(), 'ceil', [$conv->translateExpression($fe.parametersValues->at(0))], javaDouble()), javaLong()));
+   j_cast(j_invoke(javaMath(), 'ceil', [$conv->translateExpression($fe.parametersValues->at(0))->numericOperand(true)], javaDouble()), javaLong()));
 }
 
 // toOne(x) — Pure's multiplicity narrower. For scalar values it's a pure
@@ -1095,32 +1108,14 @@ function <<access.private>> platform::extensions::language::java::translation::d
    $conv->lazyStageCode($fe, 'drop')->j_invoke('toList', [], javaPureList())->j_castWithoutChecks(javaPureList());
 }
 
-// map's second arg is an AtomicValue holding a LambdaFunction; the scalar
-// dispatch in translateScalarAtomicValue lifts it into a Java lambda via
-// translateLambdaValue, which becomes the Function passed to Stream.map.
-// A function ARGUMENT as something `Stream.map` can take. A lambda already
-// translates to a `java.util.function.Function`; a function held as metadata
-// does not — `$vals->map($property)`, where `$property` came from
-// `M_Person.properties->...->toOne()`, is a PropertyImpl typed Object, and
-// `.map(property)` does not compile. Adapt it through `Metadata.invoke`, which
-// knows how to apply a property (it reads it) as well as any other function
-// value.
-//
-// Keyed off the PURE argument, not the Java type: a Pure `Property` IS a
-// `Function`, so `$f.type` claims `java.util.function.Function` while the local
-// is emitted as `Object`. Only a function reached through a VARIABLE needs the
-// adapter; an inline lambda already translates to a real Java lambda.
-function <<access.private>> platform::extensions::language::java::translation::asJavaFunctionValue(conv: Conventions[1], f: Code[1], adapt: Boolean[1]): Code[1]
+// A function ARGUMENT as a java.util.function.Function. A lambda or a function written there is one already. One held
+// in a variable, or computed, may be held as metadata (`$vals->map($property)`, a property): what it is is only known
+// when it is there, so Metadata.asFunction gives it as it is, or as what calls it.
+function <<access.private>> platform::extensions::language::java::translation::asJavaFunctionValue(conv: Conventions[1], f: Code[1], argument: ValueSpecification[1]): Code[1]
 {
-   if (!$adapt,
+   if (!$conv.metadataElements || $argument->instanceOf(AtomicValue),
       | $f,
-      | j_lambda([j_parameter(javaObject(), 'pureFnArg')],
-           j_block([j_return(
-              j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke',
-                 [$f->toObjectCode(),
-                  newPureList([j_variable(javaObject(), 'pureFnArg')], javaPureList())],
-                 javaObject()))]))
-           ->j_castWithoutChecks(javaClass('java.util.function.Function')));
+      | j_invoke(javaClass($conv->pdbClass('Metadata')), 'asFunction', [$f->toObjectCode()], javaClass('java.util.function.Function'))->castToObject());
 }
 
 // The function a `map` applies, as a java.util.function.Function.
@@ -1129,7 +1124,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
    let fnArg = $fe.parametersValues->at(1);
    $conv->platform::extensions::language::java::translation::asJavaFunctionValue(
       ^$conv(elementParameterUpdatableInPlace = $fe.parametersValues->at(0)->elementsMarkedUpdatableInPlace() && $fnArg->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))->callingOnly($fnArg)->translateExpression($fnArg),
-      $fnArg->instanceOf(platform::pure::metamodel::valuespecification::VariableExpression));
+      $fnArg);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1373,7 +1368,7 @@ function <<access.private>> platform::extensions::language::java::translation::l
    let args   = $fe.parametersValues;
    let source = $conv->translateAsSource($args->at(0), $args->tail());
    if ($stage == 'map',    | $conv->collectCode($source, $conv->mapFunctionValue($fe), $args->at(1)->platform::extensions::language::java::translation::mapResultShape() == 'One', true),
-   |if ($stage == 'filter', | $source->selectCode($conv->callingOnly($args->at(1))->translateExpression($args->at(1)), true),
+   |if ($stage == 'filter', | $source->selectCode($conv->platform::extensions::language::java::translation::asJavaFunctionValue($conv->callingOnly($args->at(1))->translateExpression($args->at(1)), $args->at(1)), true),
    |if ($stage == 'take',   | $source->asLazyCode()->j_invoke('take', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->asRawIterable(),
    |if ($stage == 'drop',   | $source->asLazyCode()->j_invoke('drop', [$conv->countCode($conv->translateExpression($args->at(1)))], javaIterable())->asRawIterable(),
    |if ($stage == 'tail',   | $source->asLazyCode()->j_invoke('drop', [j_int(1)], javaIterable())->asRawIterable(),
@@ -1413,7 +1408,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
    let f    = $conv->mapFunctionValue($fe);
    // Pure's map concatenates the results: a to-many result is flattened and an
    // empty one (null) dropped.
-   let mapped = $conv->collectCode($coll, $f, $fe.parametersValues->at(1)->platform::extensions::language::java::translation::mapResultShape() == 'One', false);
+   let mapped = $conv->collectCode($coll, $f, $fe.parametersValues->at(1)->platform::extensions::language::java::translation::mapResultShape() == 'One', false)->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation);
    // PureCollections.map always produces a List, but map's OWN multiplicity decides how
    // the result is represented: `$x->map(f)` where both are [0..1] is [0..1], a
    // single value, so the declared type is the element type and the List has to
@@ -1455,9 +1450,9 @@ function <<access.private>> platform::extensions::language::java::translation::e
    // The call is built inside the arms: `let` is eager, and the fallback
    // refuses arities the inlining fast path handles happily.
    if ($inlined->isNotEmpty(),
-      | $inlined->toOne()->fitToType($type, $conv),
+      | $inlined->toOne()->platform::extensions::language::java::translation::writtenInPlace($lambdaArg, $fe.sourceInformation)->fitToType($type, $conv),
    |if ($fe->coderName() == 'evaluate' && $conv.metadataElements,
-      | $conv->evaluateCoder($lambdaArg, $argVals)->platform::extensions::language::java::translation::dynamicResult($type, $fe.multiplicity->isSingleValued(), $conv),
+      | $conv->evaluateCoder($lambdaArg, $argVals)->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation)->platform::extensions::language::java::translation::dynamicResult($type, $fe.multiplicity->isSingleValued(), $conv),
       // A function typed as giving EXACTLY ONE value gives it as itself: a function value's shape is the one its
       // own multiplicity says (a lambda's, fitted where it is written; a function's, by its declaration), and
       // nothing that gives none or many fits a type that says one. No look.
@@ -1483,6 +1478,17 @@ function <<access.private>> platform::extensions::language::java::translation::e
             [$lambdaCode, $argsCode], javaObject());
 }
 
+// The arguments of a call to a function value, each in the shape its parameter is held in: whoever calls gives it
+// (rebindLambdaParameter), so one value handed to a parameter that is not [1] goes in a collection.
+function <<access.private>> platform::extensions::language::java::translation::argumentsShapedFor(conv: Conventions[1], function: ValueSpecification[1], arguments: ValueSpecification[*]): Code[*]
+{
+   let parameters = $function->ownFunctionType()->map(t | $t.parameters);
+   range($arguments->size())->map(i |
+      let argument = $arguments->at($i);
+      let many     = $i < $parameters->size() && $parameters->at($i).multiplicity->holdsManyValues();
+      if ($many, | $conv->translateAsList($argument), | $conv->translateExpression($argument)););
+}
+
 // Original evalCoder path — cast the lambda to Supplier / Function /
 // BiFunction by arity and invoke .get / .apply. Used when β-reduction
 // can't apply (non-literal lambda, multi-statement body, arity mismatch).
@@ -1493,7 +1499,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
 ): Code[1]
 {
    let lambdaCode = $conv->translateExpression($lambdaArg);
-   let evalArgs   = $argVals->map(p | $conv->translateExpression($p));
+   let evalArgs   = $conv->argumentsShapedFor($lambdaArg, $argVals);
    // On the platform the callee may be a function of the metadata (a test the
    // runner discovered), which is called through its translated class.
    // Up to three arguments are passed as they are (Metadata.call): a lambda value is then called directly, and no
@@ -1580,9 +1586,11 @@ function <<access.private>> platform::extensions::language::java::translation::t
          genericType = $fnType.parameters->at($i).genericType,
          multiplicity = $fnType.parameters->at($i).multiplicity));
    let call   = $conv->tryInlinePackageableFunction($fn, $vars);
-   assert($call->isNotEmpty(), | 'translateFunctionReference: no coder or helper for ' + $fn.functionName->toOne());
-   let lambda = j_lambda($vars->map(v | j_parameter(javaTypeVar('var'), $v.name + '_pureArg')),
-                         j_block($vars->map(v | $conv->rebindParameterOfAnyShape($v))->concatenate(j_return($call->toOne()))));
+   // One that cannot be called says why when it is.
+   let body   = if ($call->isEmpty(),
+                   | j_block(j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string($fn->withoutCoder())]))),
+                   | j_block($vars->map(v | $conv->rebindParameterOfAnyShape($v))->concatenate(j_return($call->toOne()))));
+   let lambda = j_lambda($vars->map(v | j_parameter(javaTypeVar('var'), $v.name + '_pureArg')), $body);
    $conv->withElementIdentity($lambda, $fn, $vars->size());
 }
 
@@ -1858,15 +1866,15 @@ function <<access.private>> platform::extensions::language::java::translation::m
    let n = $pairs->size();
    range(0, $n)->fold({i, acc |
       let pr = $pairs->at($n - 1 - $i);
-      $conv->typedConditional($fe, $conv->thunkArgToBody($pr.parametersValues->at(0))->j_castWithoutChecks(javaClass('java.lang.Boolean'))->j_cast(javaBoolean()), $conv->thunkArgToBody($pr.parametersValues->at(1)), $acc);
-   }, $conv->thunkArgToBody($fe.parametersValues->at(1)));
+      $conv->typedConditional($fe, $conv->branchBody($pr.parametersValues->at(0), $fe.sourceInformation)->j_castWithoutChecks(javaClass('java.lang.Boolean'))->j_cast(javaBoolean()), $conv->branchBody($pr.parametersValues->at(1), $fe.sourceInformation), $acc);
+   }, $conv->branchBody($fe.parametersValues->at(1), $fe.sourceInformation));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::simpleIf(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
 {
    let cond = $conv->translateExpression($fe.parametersValues->at(0));
-   let thenBody = $conv->thunkArgToBody($fe.parametersValues->at(1));
-   let elseBody = $conv->thunkArgToBody($fe.parametersValues->at(2));
+   let thenBody = $conv->branchBody($fe.parametersValues->at(1), $fe.sourceInformation);
+   let elseBody = $conv->branchBody($fe.parametersValues->at(2), $fe.sourceInformation);
    $conv->typedConditionalOf($fe, $cond, $thenBody, $elseBody, $fe.parametersValues->at(1)->thunkGivesOne(), $fe.parametersValues->at(2)->thunkGivesOne());
 }
 
@@ -1999,6 +2007,30 @@ function <<access.private>> platform::extensions::language::java::translation::d
       | $code->singleValueOfAny($conv)->j_castWithoutChecks($type));
 }
 
+// What a branch of an `if` gives, where the call `call` needs it (thunkArgToBody): its body written in place, or the
+// call of the function it is.
+function <<access.private>> platform::extensions::language::java::translation::branchBody(conv: Conventions[1], vs: ValueSpecification[1], call: platform::pure::metamodel::SourceInformation[0..1]): Code[1]
+{
+   let body = $conv->thunkArgToBody($vs);
+   if ($vs->platform::extensions::language::java::translation::lambdaWritten().expressionSequence->size() == 1,
+      | $body->platform::extensions::language::java::translation::writtenInPlace($vs, $call),
+      | $body->platform::extensions::language::java::translation::withPureSource($call));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::lambdaWritten(vs: ValueSpecification[1]): LambdaFunction<Any>[0..1]
+{
+   $vs->filter(v | $v->instanceOf(AtomicValue))->cast(@AtomicValue).value->filter(v | $v->instanceOf(LambdaFunction))->cast(@LambdaFunction<Any>)->head();
+}
+
+// `code`, the body of the lambda `vs` is (if it is one), standing for the call `call`: see Code.inlinedLambdas.
+function <<access.private>> platform::extensions::language::java::translation::writtenInPlace(code: Code[1], vs: ValueSpecification[1], call: platform::pure::metamodel::SourceInformation[0..1]): Code[1]
+{
+   let lambda = $vs->platform::extensions::language::java::translation::lambdaWritten();
+   if ($lambda->isEmpty() || $call->isEmpty(),
+      | $code,
+      | ^$code(inlinedLambdas = $code.inlinedLambdas->concatenate(^platform::extensions::language::java::metamodel::InlinedLambda(lambda = $lambda.sourceInformation, call = $call->toOne()))));
+}
+
 function <<access.private>> platform::extensions::language::java::translation::thunkArgToBody(conv: Conventions[1], vs: ValueSpecification[1]): Code[1]
 {
    if ($vs->instanceOf(AtomicValue),
@@ -2121,13 +2153,12 @@ function <<access.private>> platform::extensions::language::java::translation::r
    $conv->updatableInPlaceCall($fe.parametersValues->at(0), 'reverse', [$conv->translateAsList($fe.parametersValues->at(0))]);
 }
 
-// `parseFloat(str)` — Pure: returns Float. Java: {@code Double.parseDouble(s)}
-// since Pure's Float maps to Java double (see pureTypeToJavaType).
+// `parseFloat(str)` — a Java double (see pureTypeToJavaType).
 function <<access.private>> platform::extensions::language::java::translation::parseFloatCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'parseFloatCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
    let s = $conv->translateExpression($fe.parametersValues->at(0));
-   j_invoke(javaClass('java.lang.Double'), 'parseDouble', [$s->j_cast(javaString())], javaDouble());
+   $conv->runtimeCall('PureStrings', 'parseFloat', [$s->j_cast(javaString())], javaDouble());
 }
 
 // `parseInteger(str)` — Pure: returns Integer. Java: {@code Long.parseLong(s)}.
@@ -2155,7 +2186,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
 function <<access.private>> platform::extensions::language::java::translation::parseDateCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1, | 'parseDateCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
-   j_invoke($conv->javaPureDateType(), 'of', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())], $conv->javaPureDateType());
+   j_invoke($conv->javaPureDateType(), 'parse', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())], $conv->javaPureDateType());
 }
 
 // ----------------------------------------------------------------------------
@@ -2216,11 +2247,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
    assert($fe.parametersValues->size() == 2, | 'splitCoder expects exactly 2 arguments');
    let s     = $conv->translateExpression($fe.parametersValues->at(0));
    let token = $conv->translateExpression($fe.parametersValues->at(1));
-   // Pure's separator is literal text; Java's split takes a regex, so `'.'`
-   // would split on every character. -1 keeps trailing empty strings, as Pure does.
-   let quoted = j_invoke(javaClass('java.util.regex.Pattern'), 'quote', [$token->j_cast(javaString())], javaString());
-   let array = $s->j_cast(javaString())->j_invoke('split', [$quoted, j_int(-1)], javaObject());
-   newPureList([$array], javaPureList(javaString()));
+   $conv->runtimeCall('PureStrings', 'split', [$s->j_cast(javaString()), $token->j_cast(javaString())], javaPureList(javaString()));
 }
 
 // `matches(s, regexp)` — Java's String.matches anchors implicitly to the
@@ -2230,7 +2257,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
    assert($fe.parametersValues->size() == 2, | 'matchesCoder expects exactly 2 arguments');
    let s = $conv->translateExpression($fe.parametersValues->at(0));
    let r = $conv->translateExpression($fe.parametersValues->at(1));
-   $s->j_cast(javaString())->j_invoke('matches', [$r->j_cast(javaString())], javaBoolean());
+   $conv->runtimeCall('PureStrings', 'matches', [$s->j_cast(javaString()), $r->j_cast(javaString())], javaBoolean());
 }
 
 // regexpReplace(s, regex, replacement, replaceAll, parameters).
@@ -2259,8 +2286,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
    assert($fe.parametersValues->size() == 2, | 'modCoder expects exactly 2 arguments');
    let a = $conv->translateExpression($fe.parametersValues->at(0));
    let b = $conv->translateExpression($fe.parametersValues->at(1));
-   j_invoke(javaClass('java.lang.Math'), 'floorMod',
-      [$a->j_cast(javaLong()), $b->j_cast(javaLong())], javaLong());
+   $conv->runtimeCall('PureValues', 'mod', [$a->j_cast(javaLong()), $b->j_cast(javaLong())], javaLong());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::atan2Coder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -2477,7 +2503,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
 {
    assert($fe.parametersValues->size() == 2, | 'findCoder expects exactly 2 arguments');
    let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
-   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   let pred = $conv->platform::extensions::language::java::translation::asJavaFunctionValue($conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1)), $fe.parametersValues->at(1));
    // The runtime takes a raw list and gives an Object; cast back to the element's boxed type.
    $coll->j_invoke('detect', [$pred->asBlockPredicate()], javaObject())->nullableAsCollection($fe, $conv);
 }
@@ -2487,7 +2513,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
 {
    assert($fe.parametersValues->size() == 2, | 'forAllCoder expects exactly 2 arguments');
    let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
-   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   let pred = $conv->platform::extensions::language::java::translation::asJavaFunctionValue($conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1)), $fe.parametersValues->at(1));
    $coll->j_invoke('allSatisfy', [$pred->asBlockPredicate()], javaBoolean());
 }
 
@@ -3009,7 +3035,8 @@ function <<access.private>> platform::extensions::language::java::translation::a
    let fn = j_variable(javaSupplier(javaObject()), 'fn');
    j_lambda([], j_block([
       j_declare(javaSupplier(javaObject()), 'fn', $conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaSupplier(javaObject()))),
-      j_return($conv->runtimeCall('PureAsserts', 'assertError', [$fn, $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaString())], javaBoolean()))
+      j_return($conv->runtimeCall('PureAsserts', 'assertError', [$fn, $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaString())]
+         ->concatenate($fe.parametersValues->slice(2, $n)->map(p | $conv->translateExpression($p)->j_cast(javaObject()))), javaBoolean()))
    ]))->j_cast(javaSupplier(javaBoolean()))->j_invoke('get', [], javaBoolean());
 }
 
@@ -3080,7 +3107,7 @@ function <<access.private>> platform::extensions::language::java::translation::f
 {
    assert($fe.parametersValues->size() == 2, | 'filterCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
    let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
-   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   let pred = $conv->platform::extensions::language::java::translation::asJavaFunctionValue($conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1)), $fe.parametersValues->at(1));
    $coll->selectCode($pred, false);
 }
 
@@ -3303,14 +3330,36 @@ function <<access.private>> platform::extensions::language::java::translation::n
 
 function <<access.private>> platform::extensions::language::java::translation::translateTypeHolder(conv: Conventions[1], holder: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1]): Code[1]
 {
-   // The VS's own type is the HOLDER (that is what `@X` evaluates to); the type
-   // it names is that holder's type argument.
-   let raw = $holder.genericType->map(g | $g->namedTypeOfHolder())
-                ->filter(t | $t->instanceOf(platform::pure::metamodel::PackageableElement))
-                ->cast(@platform::pure::metamodel::PackageableElement);
-   assert($conv.metadataElements && $raw->isNotEmpty(), | 'No coder for Pure function: genericTypeHolder');
+   // The VS's own type is the HOLDER (that is what `@X` evaluates to); the type and the multiplicity it names are
+   // that holder's arguments, each left out when it names none (`@X`, `@[1]`).
+   let types = $holder.genericType->match([
+      v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.typeArguments,
+      o: platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::type::generics::GenericType)
+   ])->map(t | $t->rawType());
+   let multiplicities = $conv->heldMultiplicities($holder);
+   assert($conv.metadataElements && $types->forAll(t | $t->instanceOf(platform::pure::metamodel::PackageableElement)), | 'No coder for Pure function: genericTypeHolder');
    j_invoke(javaClass($conv->pdbClass('Metadata')), 'genericTypeHolderOf',
-            [j_string($raw->toOne()->elementToPath())], javaObject());
+            [if ($types->isEmpty(), | j_null(), | j_string($types->at(0)->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())),
+             newPureList($multiplicities, javaPureList(javaObject()))], javaObject());
+}
+
+// The multiplicity `@X|m` names, as a value: a parameter is the count of the argument it stands for here.
+function <<access.private>> platform::extensions::language::java::translation::heldMultiplicities(conv: Conventions[1], holder: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1]): Code[*]
+{
+   $holder.genericType->platform::extensions::language::java::translation::multiplicityArgumentsOf()->map(m | $m->match([
+      c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1]  | $conv->translateMetamodelValue($c),
+      p: platform::pure::metamodel::multiplicity::MultiplicityParameter[1] | $conv->multiplicityWitness($p)->map(w |
+            j_invoke(javaClass($conv->pdbClass('Metadata')), 'multiplicityOf', [j_variable(javaObject(), $w.parameter)], javaObject())),
+      o: platform::pure::metamodel::multiplicity::Multiplicity[1]          | []->cast(@Code)
+   ]));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::multiplicityArgumentsOf(g: platform::pure::metamodel::type::generics::GenericType[*]): platform::pure::metamodel::multiplicity::Multiplicity[*]
+{
+   $g->match([
+      v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.multiplicityArguments,
+      o: platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::multiplicity::Multiplicity)
+   ]);
 }
 
 // `genericTypeHolder(value)` — the value's own type and multiplicity, as a value.
@@ -3381,6 +3430,7 @@ function <<access.private>> platform::extensions::language::java::translation::w
    j_invoke(javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureOut')), 'silenced',
             [j_lambda([], j_block([j_return($body->toObjectCode())]))->j_castWithoutChecks(javaSupplier(javaObject()))],
             javaObject())
+      ->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation)
       ->fitToType($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)->toBoxed(), $conv);
 }
 
@@ -3431,7 +3481,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 {
    let s     = $conv->translateExpression($args->at(0));
    let start = $conv->translateExpression($args->at(1));
-   $s->j_invoke('substring', [j_cast($start, javaInt())], javaString());
+   $conv->runtimeCall('PureStrings', 'substring', [$s->j_cast(javaString()), $start->j_cast(javaLong())], javaString());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::substring3(conv: Conventions[1], args: ValueSpecification[*]): Code[1]
@@ -3439,7 +3489,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
    let s     = $conv->translateExpression($args->at(0));
    let start = $conv->translateExpression($args->at(1));
    let end   = $conv->translateExpression($args->at(2));
-   $s->j_invoke('substring', [j_cast($start, javaInt()), j_cast($end, javaInt())], javaString());
+   $conv->runtimeCall('PureStrings', 'substring', [$s->j_cast(javaString()), $start->j_cast(javaLong()), $end->j_cast(javaLong())], javaString());
 }
 
 // `indexOf(s, val)` — String.indexOf or List.indexOf returns int → cast to
@@ -3467,10 +3517,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
 function <<access.private>> platform::extensions::language::java::translation::parseDecimalCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 1 || $fe.parametersValues->size() == 3, | 'parseDecimalCoder expects 1 or 3 arguments, got ' + $fe.parametersValues->size()->toString());
-   // A trailing d / D (Pure's Decimal literal suffix) is accepted.
-   let text   = $conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())->j_invoke('trim', [], javaString())
-                   ->j_invoke('replaceFirst', [j_string('[dD]$'), j_string('')], javaString());
-   let parsed = j_new(javaBigDecimal(), [$text]);
+   let parsed = $conv->runtimeCall('PureStrings', 'parseDecimal', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())], javaBigDecimal());
    if ($fe.parametersValues->size() == 1,
       | $parsed,
       | $parsed->j_invoke('setScale', [
@@ -3482,9 +3529,8 @@ function <<access.private>> platform::extensions::language::java::translation::p
 function <<access.private>> platform::extensions::language::java::translation::regexpLikeCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() == 3, | 'regexpLikeCoder: the native takes 3 arguments, got ' + $fe.parametersValues->size()->toString());
-   j_invoke(javaClass('java.util.regex.Pattern'), 'compile', [$conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaString()), $conv->regexpFlagsCode($fe.parametersValues->at(2))], javaClass('java.util.regex.Pattern'))
-      ->j_invoke('matcher', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString())], javaClass('java.util.regex.Matcher'))
-      ->j_invoke('find', [], javaBoolean());
+   $conv->runtimeCall('PureStrings', 'regexpLike', [$conv->translateExpression($fe.parametersValues->at(0))->j_cast(javaString()), $conv->translateExpression($fe.parametersValues->at(1))->j_cast(javaString()),
+      $conv->regexpFlagsCode($fe.parametersValues->at(2))], javaBoolean());
 }
 
 // The java.util.regex flags of a RegexpParameter[1..*] argument: read here when its values are written, else at
@@ -3551,7 +3597,7 @@ function <<access.private>> platform::extensions::language::java::translation::e
 {
    assert($fe.parametersValues->size() == 2, | 'existsCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
    let coll = $conv->translateAsSource($fe.parametersValues->at(0), []);
-   let pred = $conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1));
+   let pred = $conv->platform::extensions::language::java::translation::asJavaFunctionValue($conv->callingOnly($fe.parametersValues->at(1))->translateExpression($fe.parametersValues->at(1)), $fe.parametersValues->at(1));
    $coll->j_invoke('anySatisfy', [$pred->asBlockPredicate()], javaBoolean());
 }
 
@@ -3752,7 +3798,7 @@ function <<access.private>> platform::extensions::language::java::translation::r
 {
    assert($fe.parametersValues->size() == 2, | 'remCoder expects exactly 2 arguments, got ' + $fe.parametersValues->size()->toString());
    if ($fe.parametersValues->exists(p | $p->isDecimalTyped()),
-      | $conv->asBigDecimal($fe.parametersValues->at(0))->j_invoke('remainder', [$conv->asBigDecimal($fe.parametersValues->at(1))], javaBigDecimal()),
+      | $conv->runtimeCall('PureValues', 'rem', $fe.parametersValues->map(p | $conv->asBigDecimal($p)), javaBigDecimal()),
       | $conv->primitiveRem($fe));
 }
 
@@ -3760,7 +3806,10 @@ function <<access.private>> platform::extensions::language::java::translation::p
 {
    let a = $conv->translateExpression($fe.parametersValues->at(0));
    let b = $conv->translateExpression($fe.parametersValues->at(1));
-   ^platform::extensions::language::java::metamodel::InfixExpression(left=$a, op='%', right=$b, type=javaDouble());
+   // Java has no operator for two Numbers, as for plus (primitiveInfix)
+   if ($a.type->platform::extensions::language::java::metamodel::isJavaPrimitive() && $b.type->platform::extensions::language::java::metamodel::isJavaPrimitive(),
+      | $conv->runtimeCall('PureValues', 'rem', [$a, $b], javaDouble()),
+      | $conv->runtimeCall('PureValues', 'rem', [$a, $b]->map(o | $o->toObjectCode()->j_cast(javaNumber())), javaNumber()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::valueRepresentation(conv: Conventions[1], fe: FunctionExpression[1]): Code[1]
@@ -3782,7 +3831,12 @@ function <<access.private>> platform::extensions::language::java::translation::w
 {
    let direct    = $parameters->map(p | $p->witnessOfParameter())->filter(w | $w->isNotEmpty());
    let arguments = $parameters->map(p | $p->witnessesAsTypeArguments())->filter(w | !$direct.first->contains($w.first));
-   let witnesses = $direct->concatenate($arguments);
+   // A multiplicity parameter stands for the count of any argument that has it, whatever the type of that argument.
+   let counted   = $parameters->filter(p | $p.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter))->map(p |
+      let name = $p.multiplicity->cast(@platform::pure::metamodel::multiplicity::MultiplicityParameter).name->toOne();
+      pair('|' + $name, ^TypeVarWitness(parameter = $p.name->platform::extensions::language::java::translation::safeJavaName(), mulParameter = $name));
+   );
+   let witnesses = $direct->concatenate($arguments)->concatenate($counted);
    if ($witnesses->isEmpty(),
       | []->cast(@Map<String, TypeVarWitness>),
       | newMap($witnesses));
@@ -3831,7 +3885,18 @@ function <<access.private>> platform::extensions::language::java::translation::w
 function <<access.private>> platform::extensions::language::java::translation::castCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() >= 1, | 'castCoder expects at least 1 argument, got ' + $fe.parametersValues->size()->toString());
-   let value  = $conv->translateExpression($fe.parametersValues->at(0));
+   let value  = $conv->checkedCount($conv->translateExpression($fe.parametersValues->at(0)), $fe);
+   // `cast($holder)`: to the type and the multiplicity a held `@X|m` names, read off that value at run time.
+   let held   = $fe.parametersValues->tail()->filter(h | $conv.metadataElements && !$h->instanceOf(platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder));
+   if ($held->isNotEmpty(),
+      | j_invoke(javaClass($conv->pdbClass('Metadata')), 'castHeld', [$value->toObjectCode(), $conv->translateExpression($held->at(0))->toObjectCode()], javaObject())
+           ->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation)->platform::extensions::language::java::translation::shapedAs($value),
+      | $conv->castToWrittenType($value, $fe));
+}
+
+// `cast(@X)`, the type written in the cast.
+function <<access.private>> platform::extensions::language::java::translation::castToWrittenType(conv: Conventions[1], value: Code[1], fe: FunctionExpression[1]): Code[1]
+{
    let raw    = $fe.genericType->rawType();
    let target = if ($raw->isNotEmpty() && $raw->toOne()->isCheckedCastTarget(), | $raw->toOne(), | []->cast(@platform::pure::metamodel::type::Type));
    // Any other class (the metamodel's, a function type) is cast unchecked to
@@ -3846,6 +3911,31 @@ function <<access.private>> platform::extensions::language::java::translation::c
    |if ($target->isNotEmpty(), | $conv->withConstraints($conv->checkedCast($value, $target->toOne(), $fe), $target->toOne(), $fe)->platform::extensions::language::java::translation::shapedAs($value),
    |if ($typed,               | $value->throughObjectWhereNeeded($fe.parametersValues->at(0))->fitToType($conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity())->toBoxed(), $conv),
                               | $value)));
+}
+
+// `cast(@Integer|1)`, `cast(@T|m)`: the count the cast asks for, checked at run time where the source's own does not
+// say it. A parameter asks for the count of the argument it stands for, one value where it is [1] in this method.
+function <<access.private>> platform::extensions::language::java::translation::checkedCount(conv: Conventions[1], value: Code[1], fe: FunctionExpression[1]): Code[1]
+{
+   let source = $fe.parametersValues->at(0).multiplicity;
+   let checked = {method: String[1], bounds: Code[*] | $conv->runtimeCall('PureValues', $method, $value->concatenate($bounds), $value.type)
+                                                          ->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation)};
+   $fe.parametersValues->tail()->filter(h | $h->instanceOf(platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder))->map(h | $h.genericType)
+      ->platform::extensions::language::java::translation::multiplicityArgumentsOf()->filter(m | $m != $source)->match([
+         c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1]  | $checked->eval('checkedCount', [j_long($c.lowerBound.value->toOne()), j_long(if ($c.upperBound->isEmpty(), | -1, | $c.upperBound->toOne().value->toOne()))]),
+         p: platform::pure::metamodel::multiplicity::MultiplicityParameter[1] |
+            let witness = $conv->multiplicityWitness($p);
+            if ([pair(| $witness->isNotEmpty(), | $checked->eval('checkedCountOf', j_variable(javaObject(), $witness->toOne().parameter))),
+                 pair(| $fe.multiplicity->isExactlyOne() && $value.type->platform::extensions::language::java::translation::isCollectionType(), | $checked->eval('checkedCount', [j_long(1), j_long(1)]))],
+                | $value);,
+         o: platform::pure::metamodel::multiplicity::Multiplicity[*]          | $value
+      ]);
+}
+
+// The argument whose count a multiplicity parameter of the function being translated stands for.
+function <<access.private>> platform::extensions::language::java::translation::multiplicityWitness(conv: Conventions[1], m: platform::pure::metamodel::multiplicity::MultiplicityParameter[1]): TypeVarWitness[0..1]
+{
+   $conv.typeVarWitness->map(w | $w->values())->filter(w | $w.mulParameter->isNotEmpty() && $w.mulParameter == $m.name)->head();
 }
 
 // A checked cast gives back what it was given: a collection stays typed as one, so what reads it knows its shape.
@@ -3864,30 +3954,20 @@ function <<access.private>> platform::extensions::language::java::translation::w
       | $conv.typeVarWitness->toOne()->get($t.name->toOne()));
 }
 
-// `Metadata.castTo(value, Metadata.witnessType(witness))`, and when the cast
-// names the multiplicity parameter the same witness binds (`cast(@T|m)`), the
-// check covers the count too.
+// `Metadata.castTo(value, Metadata.witnessType(witness))`. (Its count, for `cast(@T|m)`, is checkedCount's.)
 function <<access.private>> platform::extensions::language::java::translation::witnessedCast(conv: Conventions[1], value: Code[1], witness: TypeVarWitness[1], fe: FunctionExpression[1]): Code[1]
 {
    let metadata  = javaClass($conv->pdbClass('Metadata'));
    let witnessed = j_variable(javaObject(), $witness.parameter);
-   let bindsMul  = $witness.mulParameter->isNotEmpty()
-                   && !$fe.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity)
-                   && $fe.multiplicity->cast(@platform::pure::metamodel::multiplicity::MultiplicityParameter).name == $witness.mulParameter;
-   // `cast(@T|m)` where `m` is [1] here (the function's method for that shape) and the value a collection: the
-   // count is still checked against the witness, and the one value taken out.
-   // (The witness no longer names `m`: it is [1] in this method's signature. A collection cast to ONE value says it.)
-   let narrowsToOne = $fe.multiplicity->isExactlyOne()
-                      && $value.type->platform::extensions::language::java::translation::isCollectionType();
-   if ($narrowsToOne,
-      | j_invoke($metadata, 'castToWitness', [$value->toObjectCode(), $witnessed], javaObject())->asRawIterable()->singleValueOf($conv),
-   |if ($witness.declaringClass->isNotEmpty(),
-      | j_invoke($metadata, 'castTo', [$value->toObjectCode(),
-                 j_invoke($metadata, 'witnessClassTypeParameter', [$witnessed, j_string($witness.declaringClass->toOne()), j_string($witness.classParameter->toOne())], javaObject())], javaObject()),
-   |if ($bindsMul,
-      | j_invoke($metadata, 'castToWitness', [$value->toObjectCode(), $witnessed], javaObject()),
-      | j_invoke($metadata, 'castTo', [$value->toObjectCode(),
-                 j_invoke($metadata, 'witnessType', [$witnessed], javaObject())], javaObject()))));
+   let ofClass   = $witness.declaringClass->isNotEmpty();
+   let type      = if ($ofClass,
+                       | j_invoke($metadata, 'witnessClassTypeParameter', [$witnessed, j_string($witness.declaringClass->toOne()), j_string($witness.classParameter->toOne())], javaObject()),
+                       | j_invoke($metadata, 'witnessType', [$witnessed], javaObject()));
+   let cast      = j_invoke($metadata, 'castTo', [$value->toObjectCode(), $type], javaObject());
+   // A collection cast to one value, `m` being [1] in this method: its count is checked, and the one value taken out.
+   if ([pair(| $fe.multiplicity->isExactlyOne() && $value.type->platform::extensions::language::java::translation::isCollectionType(), | $cast->asRawIterable()->singleValueOf($conv)),
+        pair(| $ofClass, | $cast->platform::extensions::language::java::translation::shapedAs($value))],
+       | $cast);
 }
 
 // `cast(@P(8))` where P carries constraints: each is checked on the value, with
@@ -3957,11 +4037,22 @@ function <<access.private>> platform::extensions::language::java::translation::c
    let bindThis  = j_declare($valueType, 'this_', j_variable(javaObject(), 'pureConstrainedV')->j_castWithoutChecks($valueType));
    let bindings  = $typeBindings->concatenate($bindThis);
    let checks    = $constraints->map(c | $conv->constraintCheck($c, $target));
-   let body      = $bindings->concatenate($checks)->concatenate(j_return(j_variable(javaObject(), 'pureConstrainedV')));
+   let body      = $conv->unlessManaged($target, $fe)->concatenate($bindings)->concatenate($checks)->concatenate(j_return(j_variable(javaObject(), 'pureConstrainedV')));
    let checked   = j_lambda([j_parameter(javaObject(), 'pureConstrainedV')], j_block($body))
                       ->j_cast(javaFunction(javaObject(), javaObject()))
                       ->j_invoke('apply', [$code->toObjectCode()], javaObject());
    $checked->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity())->toBoxed());
+}
+
+// An object made with a constraints manager is not checked: its constraints are the manager's. Only a `new` with an
+// override makes one, and a cast may be given one.
+function <<access.private>> platform::extensions::language::java::translation::unlessManaged(conv: Conventions[1], target: platform::pure::metamodel::type::Type[1], fe: FunctionExpression[1]): Code[*]
+{
+   let mayBeManaged = $target->instanceOf(platform::pure::metamodel::type::Class) && ($fe.functionName != 'new' || $fe.parametersValues->size() > 2);
+   if (!$mayBeManaged,
+      | [],
+      | j_if(j_invoke(javaClass($conv->pdbClass('Metadata')), 'hasConstraintsManager', [j_variable(javaObject(), 'pureConstrainedV')], javaBoolean()),
+             j_return(j_variable(javaObject(), 'pureConstrainedV'))));
 }
 
 // `<type> x = <value>;` for each type variable the cast target binds (`@P(8)`).
@@ -4220,11 +4311,11 @@ function <<access.private>> platform::extensions::language::java::translation::c
       | j_cast($conv->asBigDecimal($fe.parametersValues->at(0))->j_invoke('compareTo', [$conv->asBigDecimal($fe.parametersValues->at(1))], javaInt()), javaLong()),
       | let a = $conv->translateExpression($fe.parametersValues->at(0));
         let b = $conv->translateExpression($fe.parametersValues->at(1));
-        if ($fe.parametersValues->at(0).genericType->rawType() != $fe.parametersValues->at(1).genericType->rawType(),
-           | // Values of unrelated types order by their Java class name first, as
-             // on the Truffle runtime; same-class values by their natural order.
-             $conv->runtimeCall('PureCollections', 'compare', [$a->toObjectCode(), $b->toObjectCode()], javaLong()),
-           | j_cast(j_invoke($a->j_cast(javaClass('java.lang.Comparable')), 'compareTo', [$b], javaInt()), javaLong())););
+        let types = $fe.parametersValues->map(p | $p.genericType->rawType());
+        // Java's own comparison of two numbers of one type, or two booleans, answers -1, 0 or 1 as Pure's does.
+        if ($types->size() == 2 && $types->at(0) == $types->at(1) && [Integer, Float, Boolean]->cast(@platform::pure::metamodel::type::Type)->contains($types->at(0)),
+           | j_cast(j_invoke($a->j_cast(javaClass('java.lang.Comparable')), 'compareTo', [$b], javaInt()), javaLong()),
+           | $conv->runtimeCall('PureCollections', 'compare', [$a->toObjectCode(), $b->toObjectCode()], javaLong())););
 }
 
 // `value->match([p1:T1[m1]|body1, p2:T2[m2]|body2, ...])` and the 3-argument
@@ -4545,9 +4636,15 @@ function <<access.private>> platform::extensions::language::java::translation::m
    // A class arm tests the platform interface: a function type would otherwise
    // test the Java functional interface it is called through (or Object), which
    // a metamodel LambdaFunction read from a PDB is not, and anything would match.
-   if ($p->platform::extensions::language::java::translation::matchArmClasses()->isEmpty(),
-      | $conv->pureTypeToJavaType($p.genericType, PureOne)->toBoxed(),
-      | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType(PureOne, platform::extensions::language::java::translation::platform::platformRoot()));
+   // A class of another hierarchy named Any (the grammar protocol has one) is declared as Object, since a property of
+   // it can hold a literal, but is tested as the class it is: a literal is not one.
+   let classes = $p->platform::extensions::language::java::translation::matchArmClasses();
+   let root    = platform::extensions::language::java::translation::platform::platformRoot();
+   if ([
+      pair(| $classes->isEmpty(), | $conv->pureTypeToJavaType($p.genericType, PureOne)->toBoxed()),
+      pair(| $classes->platform::extensions::language::java::translation::platform::isTopType(),
+           | javaClass($classes->toOne()->cast(@platform::pure::metamodel::PackageableElement)->platform::extensions::language::java::translation::platform::platformTypeName($root)))],
+      | $p.genericType->platform::extensions::language::java::translation::platform::platformValueType(PureOne, $root));
 }
 
 // True when a lambda can match the arm. A Pure function value is either a metamodel object (read from a PDB) or a
@@ -4936,6 +5033,15 @@ function platform::extensions::language::java::translation::notOnThisPlatform():
          'there is no store of instances to read: the instances of a class exist only where a query is translated')]
 }
 
+// Why a function without a coder cannot be called.
+function <<access.private>> platform::extensions::language::java::translation::withoutCoder(f: platform::pure::metamodel::function::PackageableFunction<Any>[1]): String[1]
+{
+   let notHere = platform::extensions::language::java::translation::notOnThisPlatform()->filter(p | $p.first == $f->elementToPath());
+   if ($notHere->isNotEmpty(),
+      | 'The native ' + $notHere->toOne().first + ' is not implemented on the Java platform: ' + $notHere->toOne().second,
+      | 'No coder for Pure function: ' + $f.functionName->toOne());
+}
+
 // random() : Float[1] — at least 0 and below 1.
 function <<access.private>> platform::extensions::language::java::translation::randomCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
@@ -4985,16 +5091,17 @@ function <<access.private>> platform::extensions::language::java::translation::t
             | $conv->translateUdfCall($fe),
             | if ($conv->isPropertyAccessLike($fe),
                   | $conv->translatePropertyAccess($fe),
-                  | let id = $fe.func->filter(f | $f->instanceOf(platform::pure::metamodel::function::NativeFunction))->map(f | $f->cast(@platform::pure::metamodel::function::NativeFunction<Any>)->elementToPath());
-                    let notHere = platform::extensions::language::java::translation::notOnThisPlatform()->filter(p | $p.first == $id);
-                    fail(if ($notHere->isNotEmpty(),
-                            | 'The native ' + $notHere->toOne().first + ' is not implemented on the Java platform: ' + $notHere->toOne().second,
-                            | 'No coder for Pure function: ' + $fe.functionName));
-                    j_null();
+                  | let native = $fe.func->filter(f | $f->instanceOf(platform::pure::metamodel::function::NativeFunction))->cast(@platform::pure::metamodel::function::NativeFunction<Any>);
+                    if ($native->exists(n | platform::extensions::language::java::translation::notOnThisPlatform()->exists(p | $p.first == $n->elementToPath())),
+                       | // The call fails, when it is made: what surrounds it is translated and runs.
+                         $conv->runtimeCall('PureValues', 'notImplemented', [j_string($native->toOne()->platform::extensions::language::java::translation::withoutCoder())], javaObject())
+                              ->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe.multiplicity)),
+                       | fail(if ($native->isNotEmpty(), | $native->toOne()->platform::extensions::language::java::translation::withoutCoder(), | 'No coder for Pure function: ' + $fe.functionName));
+                         j_null(););
               )
         ))
    )));
-   $code->optionalAsCollection($fe, $conv)->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation);
+   $code->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation)->optionalAsCollection($fe, $conv)->platform::extensions::language::java::translation::withPureSource($fe.sourceInformation);
 }
 
 // A call of [0..1] IS A COLLECTION of none or one. What still gives the value or null for it — a generated getter,
@@ -5010,7 +5117,8 @@ function <<access.private>> platform::extensions::language::java::translation::o
 // of none or one a [0..1] call is. Nothing is looked at but the null.
 function <<access.private>> platform::extensions::language::java::translation::nullableAsCollection(code: Code[1], fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
-   $conv->runtimeCall('PureValues', 'optional', [$code->toObjectCode()], javaPureList())->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity()));
+   // The value is what the call gives: it has the call's position, also where it is read without its collection (nullableUnder).
+   $conv->runtimeCall('PureValues', 'optional', [$code->platform::extensions::language::java::translation::withPureSourceIfNone($fe.sourceInformation)->toObjectCode()], javaPureList())->j_castWithoutChecks($conv->pureTypeToJavaType($fe.genericType, $fe->resolvedMultiplicity()));
 }
 
 // The value-or-null a collection was just made from (nullableAsCollection), when `code` is that and nothing more.
@@ -5041,7 +5149,18 @@ function <<access.private>> platform::extensions::language::java::translation::c
 // for nothing.
 function <<access.private>> platform::extensions::language::java::translation::withPureSource(code: platform::extensions::language::java::metamodel::Code[1], si: platform::pure::metamodel::SourceInformation[0..1]): platform::extensions::language::java::metamodel::Code[1]
 {
-   if ($si->isEmpty(), | $code, | ^$code(sourceInformation = $si));
+   // the body of a lambda written in place keeps its own position: the call it stands for is in inlinedLambdas
+   if ($si->isEmpty() || $code.inlinedLambdas->isNotEmpty(), | $code, | $code->match([
+      // the call is what is cast
+      p: platform::extensions::language::java::metamodel::CastProxy[1] | ^$p(sourceInformation = $si, proxy = $p.proxy->platform::extensions::language::java::translation::withPureSourceIfNone($si)),
+      c: platform::extensions::language::java::metamodel::Cast[1]      | ^$c(sourceInformation = $si, expression = $c.expression->platform::extensions::language::java::translation::withPureSourceIfNone($si)),
+      c: platform::extensions::language::java::metamodel::Code[1]      | ^$c(sourceInformation = $si)
+   ]));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::withPureSourceIfNone(code: platform::extensions::language::java::metamodel::Code[1], si: platform::pure::metamodel::SourceInformation[0..1]): platform::extensions::language::java::metamodel::Code[1]
+{
+   if ($code.sourceInformation->isEmpty(), | $code->platform::extensions::language::java::translation::withPureSource($si), | $code);
 }
 
 function <<access.private>> platform::extensions::language::java::translation::isUserDefinedFunctionCall(conv: Conventions[1], fe: FunctionExpression[1]): Boolean[1]
@@ -5131,7 +5250,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::udfArgument(conv: Conventions[1], fe: FunctionExpression[1], params: platform::pure::metamodel::valuespecification::VariableExpression[*], i: Integer[1]): Code[1]
 {
    let slot = if ($i >= $params->size(), | []->cast(@platform::pure::metamodel::type::FunctionType),
-                 | $params->at($i).genericType->functionTypeOf()->filter(t | $t.returnMultiplicity->isParameterised() || $t.parameters->exists(p | $p.multiplicity->isParameterised())));
+                 | $params->at($i).genericType->filter(g | $g->isOfAFunctionClass())->map(g | $g->functionTypeOf())->filter(t | $t.returnMultiplicity->isParameterised() || $t.parameters->exists(p | $p.multiplicity->isParameterised())));
    let raw = if ($slot->isEmpty() || !$params->at($i).multiplicity->isSingleValued(),
                 | $conv->udfArgumentRaw($fe, $params, $i),
                 | $conv->translateFunctionForSlot($fe.parametersValues->at($i), $slot->toOne()));
@@ -5144,7 +5263,20 @@ function <<access.private>> platform::extensions::language::java::translation::u
                                         && !$p.genericType->rawType()->toOne()->instanceOf(platform::pure::metamodel::type::generics::TypeParameter));
    if ($concrete->isEmpty(),
       | $raw,
-      | $raw->fitToType($conv->pureTypeToJavaType($concrete->toOne().genericType, $concrete->toOne().multiplicity)->toBoxed(), $conv));
+      | $raw->fitToParameter($conv->pureTypeToJavaType($concrete->toOne().genericType, $concrete->toOne().multiplicity)->toBoxed(), $conv));
+}
+
+// An argument as the type its parameter declares. A function held as an Object may be an element of the metadata (a
+// property found by its name), which no Java function interface is implemented by: it is made one that calls it.
+function <<access.private>> platform::extensions::language::java::translation::fitToParameter(code: Code[1], type: platform::extensions::language::java::metamodel::Type[1], conv: Conventions[1]): Code[1]
+{
+   let adapter = [
+      pair('asSupplier', javaClass('java.util.function.Supplier')),
+      pair('asFunction', javaClass('java.util.function.Function')),
+      pair('asBiFunction', javaClass('java.util.function.BiFunction'))]->filter(p | $p.second == $type);
+   if ($conv.metadataElements && $code.type == javaObject() && $adapter->isNotEmpty(),
+      | j_invoke(javaClass($conv->pdbClass('Metadata')), $adapter->at(0).first, [$code], $type),
+      | $code->fitToType($type, $conv));
 }
 
 // An argument as the call writes it, before it is fitted to the declaration.
@@ -5292,7 +5424,7 @@ function platform::extensions::language::java::translation::unitFiles(conv: Conv
 }
 
 // One class: the methods of its functions. A function that cannot be translated is a method that says so when
-// called (untranslatedMethod); which ones are looked for one by one only when the class as a whole fails.
+// called (untranslatedMethods); which ones are looked for one by one only when the class as a whole fails.
 function platform::extensions::language::java::translation::unitFile(conv: Conventions[1], className: String[1], udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]): String[1]
 {
    let whole  = tryEval(| $className->unitSourceText($udfs->map(u | $conv->translateUdf($u).methods)));
@@ -5310,14 +5442,27 @@ function platform::extensions::language::java::translation::udfMethodsOrStub(con
    let attempt = tryEval(| $className->unitSourceText($conv->translateUdf($udf).methods));
    if ($attempt.failure->isEmpty(),
       | $conv->translateUdf($udf).methods,
-      | $udf->untranslatedMethod($udf->elementToPath() + ': ' + $attempt.failure->toOne().message));
+      | $conv->untranslatedMethods($udf, $udf->elementToPath() + ': ' + $attempt.failure->toOne().message));
 }
 
-// `name(a0, a1, ...)` throwing "not translated: <reason>".
-function platform::extensions::language::java::translation::untranslatedMethod(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1], reason: String[1]): platform::extensions::language::java::metamodel::Method[1]
+// The methods its callers may name (translateFunctionClass), of the types they are called with, each throwing
+// "not translated: <reason>": `name(a0, a1, ...)`, the variants of one value, and those told what may be updated.
+function platform::extensions::language::java::translation::untranslatedMethods(conv: Conventions[1], udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1], reason: String[1]): platform::extensions::language::java::metamodel::Method[*]
 {
-   javaMethod(['public', 'static'], javaObject(), $udf->udfMethodName(), range($udf.parameters->size())->map(i | j_parameter(javaObject(), 'a' + $i->toString())),
-      j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string('not translated: ' + $reason->split('\n')->at(0))])));
+   let variants = $udf->bindableMultiplicityParameters()->nonEmptySubsets()->map(names | $conv->untranslatedMethod($udf->bindToOne($names.values), $names.values->oneVariantSuffix(), $reason));
+   $conv->untranslatedMethod($udf, '', $reason)->concatenate($variants);
+}
+
+function <<access.private>> platform::extensions::language::java::translation::untranslatedMethod(conv: Conventions[1], udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1], suffix: String[1], reason: String[1]): platform::extensions::language::java::metamodel::Method[*]
+{
+   let typed  = tryEval(| $conv->pureTypeToJavaType($udf.returnGenericType, $udf.returnMultiplicity));
+   let type   = if ($typed.failure->isEmpty(), | $typed.value->toOne(), | javaObject());
+   let params = range($udf.parameters->size())->map(i | j_parameter(javaObject(), 'a' + $i->toString()));
+   let fails  = j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string('not translated: ' + $reason->split('\n')->at(0))]));
+   let method = javaMethod(['public', 'static'], $type, $udf->udfMethodName() + $suffix, $params, $fails);
+   if ($udf->updatableInPlaceParameters()->isEmpty(),
+      | $method,
+      | [$method, javaMethod(['public', 'static'], $type, $udf->udfInPlaceMethodName() + $suffix, $params->concatenate(j_parameter(javaLong(), 'pureUpdatableInPlace')), $fails)]);
 }
 
 // Property-access heuristic: an FE is property-like when its `func` slot
@@ -5594,11 +5739,11 @@ function <<access.private>> platform::extensions::language::java::translation::n
    // `^X(p = v)` writes its keys as `keyExpression(...)` calls, which are read
    // here; a program can also BUILD KeyExpression values and hand them over, and
    // those are only known when `new` runs.
-   let writtenKeys = $keyExprs->forAll(k | $k.functionName == 'keyExpression');
+   let writtenKeys = $fe.parametersValues->size() < 2 || $fe.parametersValues->at(1)->platform::extensions::language::java::translation::isWrittenKeys();
    let built = if (!$writtenKeys,
       | j_invoke(javaClass($conv->pdbClass('Metadata')), 'setKeysFrom',
                  [if ($dynamic, | $fresh, | $ctor), $conv->translateAsList($fe.parametersValues->at(1))], javaObject())
-           ->j_castWithoutChecks($cls),
+           ->j_castWithoutChecks(if ($dynamic, | javaObject(), | $cls)),
    |if ($dynamic,                                                    | $conv->setKeysDynamically($fresh, $keyExprs),
    |if ($conv->newNeedsConstructionScope($pureClass, $keyExprs),     | $conv->scopedConstruction($ctor, $cls, $pureClass, $keyExprs),
    // Nothing of an association is set and nothing refers to the object being built: only its keys are set. One of
@@ -5606,7 +5751,14 @@ function <<access.private>> platform::extensions::language::java::translation::n
    // it was built inside it: it is noted as built here (PureNew.fresh), with no scope or lambda of its own.
    |if ($pureClass->exists(c | $c->hasAssociationProperties()),     | j_invoke(javaClass($conv->pdbClass('PureNew')), 'fresh', [$conv->constructedWithKeys($cls, $pureClass, $keyExprs, $fe.genericType, $typeVarValues, $ctor)], javaObject())->j_castWithoutChecks($cls),
                                                                     | $conv->constructedWithKeys($cls, $pureClass, $keyExprs, $fe.genericType, $typeVarValues, $ctor)))));
-   $conv->withClassConstraints($built, $pureClass, $fe, $typeVarValues);
+   // `new(@X|1, keys, override)`: the instance holds the override before anything reads it, its constraints first.
+   let overridden = if ($fe.parametersValues->size() < 3,
+      | $built,
+      | let held = j_invoke(javaClass($conv->pdbClass('Metadata')), 'withOverride', [$built->toObjectCode(), $conv->translateExpression($fe.parametersValues->at(2))->toObjectCode()], javaObject());
+        if ($dynamic, | $held, | $held->j_castWithoutChecks($cls)););
+   if ($dynamic && $fe.parametersValues->size() > 1,
+      | j_invoke(javaClass($conv->pdbClass('Metadata')), 'checked', [$overridden->toObjectCode()], javaObject()),
+      | $conv->withClassConstraints($overridden, $pureClass, $fe, $typeVarValues));
 }
 
 // A class may constrain its instances (`[wx(~function:$this.text->size() < $x)]`), and so may the classes
@@ -5881,7 +6033,10 @@ function <<access.private>> platform::extensions::language::java::translation::c
    // scope (associations to link, `~` references) is still a copy. UpdatableInPlace if a parameter was passed updatableInPlace: its
    // flag chooses.
    let updatableInPlace  = if ($clsOpt->isEmpty() || $conv->needsConstructionScope($pureClass, $keyExprs), | j_boolean(false), | $conv->updatableInPlaceCode($src));
-   let copy   = {| $conv->setKeys($typedSrc->j_invoke('_copy', [], $copyType), $copyType, $keyExprs, $typedSrc, $pureClass)};
+   let ofNoClass = $clsOpt->isEmpty() && $srcCode.type == javaObject();
+   assert(!$ofNoClass || $fe.parametersValues->size() == 1, | 'A copy setting properties needs the class of what it copies');
+   let copied = if ($ofNoClass, | j_invoke(javaClass($conv->pdbClass('Metadata')), 'copyOf', [$typedSrc], $copyType), | $typedSrc->j_invoke('_copy', [], $copyType));
+   let copy   = {| $conv->setKeys($copied, $copyType, $keyExprs, $typedSrc, $pureClass)};
    let reuse  = {| $conv->reusedForCopy($typedSrc, $copyType, $keyExprs, $pureClass, $keyExprs->platform::extensions::pure::translation::inPlaceUpdate::writtenInOrderOn($src))};
    // A key-less copy (`^$x()`) only registers as fresh: like the other
    // platforms, it doesn't re-check or re-link the association values it copies.
@@ -6038,7 +6193,7 @@ function <<access.private>> platform::extensions::language::java::translation::g
    // translateExpression handles both — closure literals land as Java
    // lambdas which auto-conform to java.util.function.Function.
    let fn  = $conv->translateExpression($fe.parametersValues->at(2));
-   $conv->pureMapCall('getIfAbsentPutWithKey', [$m, $key, $fn], javaObject());
+   $conv->pureMapCall('getIfAbsentPutWithKey', [$m, $key, $fn->fitToParameter(javaClass('java.util.function.Function'), $conv)], javaObject());
 }
 
 // Pull the target Class name from a `new`'s first arg. Common shapes:
@@ -6098,6 +6253,27 @@ function <<access.private>> platform::extensions::language::java::translation::c
       | $arg->cast(@Collection).values->map(v | $conv->asKeyExpressionFE($v))->cast(@FunctionExpression),
       | $conv->asKeyExpressionFE($arg);
    );
+}
+
+// `keyExpression(name, value)` as a value, given to anything but the native `new` and `copy`, which read what is written.
+function <<access.private>> platform::extensions::language::java::translation::keyExpressionCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
+{
+   let cls = javaClass(KeyExpression->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot()) + 'Impl');
+   ['name', 'expression', 'add']->zip($fe.parametersValues)->fold(
+      {key, built | $built->j_invoke('_' + $key.first, [$conv->translateExpression($key.second)->toObjectCode()], $cls)},
+      j_new($cls, []));
+}
+
+// Whether the key expressions given to `new` are all written in place. A variable, or any other call, gives values
+// known only when it runs.
+function <<access.private>> platform::extensions::language::java::translation::isWrittenKeys(keys: ValueSpecification[1]): Boolean[1]
+{
+   $keys->match([
+      c: Collection[1]         | $c.values->forAll(v | $v->platform::extensions::language::java::translation::isWrittenKeys()),
+      f: FunctionExpression[1] | $f.functionName == 'keyExpression',
+      v: VariableExpression[1] | false,
+      o: Any[1]                | true
+   ]);
 }
 
 function <<access.private>> platform::extensions::language::java::translation::asKeyExpressionFE(conv: Conventions[1], vs: ValueSpecification[1]): FunctionExpression[*]
@@ -6406,6 +6582,42 @@ function <<access.private>> platform::extensions::language::java::translation::p
       | javaMethod($modifiers, $returnType, $name, $params, $conv->qualifiedPropertyBody($qp, $cls, $javaRoot, $returnType, $lazy)));
 }
 
+// `__checkConstraints()`: the constraints of a class and of every class it extends, checked on `this`. What a `new` of a class
+// known only at run time calls (Metadata.checked); none when there is no constraint. An ancestor whose constraints read type
+// variables is not checked: nothing here gives them values (as in withClassConstraints).
+function platform::extensions::language::java::translation::classConstraintsMethod(conv: Conventions[1], cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1], javaRoot: String[1]): platform::extensions::language::java::metamodel::Method[0..1]
+{
+   let inherited = $cls->platform::extensions::language::java::translation::ancestorClasses()->filter(a | $a.typeVariables->isEmpty());
+   let checked   = $cls->concatenate($inherited)->filter(c | $c.constraints->isNotEmpty());
+   if ($checked->isEmpty(),
+      | [],
+      | let attempt = tryEval(| $checked->map(c | j_block($conv->constraintsOfOneClass($c, $cls, $javaRoot))));
+        let body    = if ($attempt.failure->isEmpty(),
+           | $attempt.value->cast(@platform::extensions::language::java::metamodel::Code),
+           | j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string('not translated: the constraints of ' + $cls->elementToPath() + ': ' + $attempt.failure->toOne().message->split('\n')->at(0))])));
+        javaMethod(['protected'], javaVoid(), '__checkConstraints', [], $body););
+}
+
+// The checks of the constraints `owner` declares on `this`, an instance of `cls`: `$this`, the type variables, each constraint.
+function <<access.private>> platform::extensions::language::java::translation::constraintsOfOneClass(conv: Conventions[1], owner: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1], cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1], javaRoot: String[1]): Code[*]
+{
+   let receiver = j_declare(javaClass($owner->platform::extensions::language::java::translation::platform::platformTypeName($javaRoot)), 'this_',
+                            j_this(javaClass($cls->platform::extensions::language::java::translation::platform::implementationName($javaRoot, false))));
+   let checking = $conv->classTypeParameterWitnesses($owner);
+   $receiver->concatenate($conv->typeVariablesOfThis($owner))->concatenate($owner.constraints->map(c | $checking->constraintCheck($c, $owner)));
+}
+
+// `Class X(x:Integer[1])`: what `$x` is for `this`, which carries it on its classifier.
+function <<access.private>> platform::extensions::language::java::translation::typeVariablesOfThis(conv: Conventions[1], cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]): Code[*]
+{
+   $cls.typeVariables->map(v |
+      j_declare($conv->pureTypeToJavaType($v.genericType, $v.multiplicity)->toBoxed(),
+                $v.name->platform::extensions::language::java::translation::safeJavaName(),
+                j_invoke(javaClass($conv->pdbClass('Metadata')), 'typeVariable',
+                         [j_variable(javaObject(), 'this'), j_string($v.name->toOne())], javaObject())
+                   ->j_castWithoutChecks($conv->pureTypeToJavaType($v.genericType, $v.multiplicity)->toBoxed())));
+}
+
 function <<access.private>> platform::extensions::language::java::translation::qualifiedPropertyBody(
    conv: Conventions[1],
    qp: platform::pure::metamodel::function::property::QualifiedProperty<platform::pure::metamodel::type::Any>[1],
@@ -6419,14 +6631,7 @@ function <<access.private>> platform::extensions::language::java::translation::q
    // Bodies are emitted on the implementation only, so `this` is the Impl, held as the class's interface.
    let selfType = javaClass($cls->platform::extensions::language::java::translation::platform::platformTypeName($javaRoot));
    let receiver = j_declare($selfType, 'this_', j_this(javaClass($cls->platform::extensions::language::java::translation::platform::implementationName($javaRoot, $lazy))));
-   // `Class X(x:Integer[1])` — its qualified properties read `$x`, which the
-   // instance carries on its classifier.
-   let typeVars = $cls.typeVariables->map(v |
-      j_declare($conv->pureTypeToJavaType($v.genericType, $v.multiplicity)->toBoxed(),
-                $v.name->platform::extensions::language::java::translation::safeJavaName(),
-                j_invoke(javaClass($conv->pdbClass('Metadata')), 'typeVariable',
-                         [j_variable(javaObject(), 'this'), j_string($v.name->toOne())], javaObject())
-                   ->j_castWithoutChecks($conv->pureTypeToJavaType($v.genericType, $v.multiplicity)->toBoxed())));
+   let typeVars = $conv->typeVariablesOfThis($cls);
    // its class's type parameters are the receiver's type arguments (testQualifiedPropertyBindsTheClassTypeParameters)
    let bodyConv = ^$conv(typeVarWitness = $qp.parameters->witnessesOfTypeParameters());
    let attempt  = tryEval(| let raw = $bodyConv->buildJavaBodyReturning($qp.expressionSequence->toOneMany(), $qp.multiplicity->holdsSeveralValues());
@@ -6434,7 +6639,7 @@ function <<access.private>> platform::extensions::language::java::translation::q
                                | $raw->returningType($returnType, $conv),
                                | $raw->returningNormalized($conv)););
    if ($attempt.failure->isEmpty(),
-      | $receiver->concatenate($typeVars)->concatenate($attempt.value->toOne()->cast(@platform::extensions::language::java::metamodel::Code)),
+      | $receiver->concatenate($typeVars)->concatenate($attempt.value->cast(@platform::extensions::language::java::metamodel::Code)),
       | j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string('not translated: ' + $cls->elementToPath() + '.' + $qp->platform::extensions::language::java::translation::platform::qualifiedPropertyName() + ': ' + $attempt.failure->toOne().message->split('\n')->at(0))])));
 }
 
@@ -6851,6 +7056,14 @@ function <<access.private>> platform::extensions::language::java::translation::f
       ->cast(@platform::pure::metamodel::type::FunctionType)->head();
 }
 
+// Whether a type is a function class. Another class may take a function type too (`Class Holder<F> { f: Function<F>[1]; }`),
+// and its instances are not functions.
+function <<access.private>> platform::extensions::language::java::translation::isOfAFunctionClass(g: platform::pure::metamodel::type::generics::GenericType[1]): Boolean[1]
+{
+   // A type parameter has no path.
+   $g->rawType()->exists(t | $t->instanceOf(platform::pure::metamodel::PackageableElement) && $t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->startsWith('platform::pure::metamodel::function::'));
+}
+
 function <<access.private>> platform::extensions::language::java::translation::isParameterised(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Boolean[1]
 {
    !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
@@ -6982,7 +7195,8 @@ function <<access.private>> platform::extensions::language::java::translation::b
       $f.expressionSequence,
       []->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>));
 
-   let support = $conv->supportClasses($f.expressionSequence, $f.parameters->map(p | $p.genericType), $udfs, []);
+   let own     = $f.parameters->map(p | $p.genericType);
+   let support = $conv->supportClasses($f.expressionSequence, $own, $conv->withPropertyFunctions($f.expressionSequence, $own, $udfs), []);
    ^FunctionSignature(
       class = $javaCls->addMethod($javaMtd),
       method = $javaMtd,
@@ -6991,20 +7205,14 @@ function <<access.private>> platform::extensions::language::java::translation::b
    );
 }
 
-// The classes a translated program needs besides its own: one per referenced
-// UDF (its `execute`) and one per user class and enumeration the Java can
-// name. The runtime classes the code calls (PureMap, PureMatch, Variant,
-// PureDate, PureFormat, PureBytes) are the platform's, see
-// the runtime library in the platform's sources. `bodies` and `signatureTypes`
-// are the program's own; `udfs` are translated and scanned too; `extraTypes`
-// are classes/enumerations to generate even when nothing references them.
-function <<access.private>> platform::extensions::language::java::translation::supportClasses(
+// The classes and enumerations a program names (supportClasses' parameters), but those the platform prebuilds.
+function <<access.private>> platform::extensions::language::java::translation::supportedTypes(
    conv: Conventions[1],
    ownBodies: ValueSpecification[*],
    signatureTypes: platform::pure::metamodel::type::generics::GenericType[*],
    udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*],
    extraTypes: platform::pure::metamodel::type::Type[*]
-): platform::extensions::language::java::translation::SupportCode[1]
+): platform::pure::metamodel::type::Type[*]
 {
    // Every user class and enumeration the Java can name — through a type in a
    // signature, a value specification's type, a type literal or a captured
@@ -7031,12 +7239,47 @@ function <<access.private>> platform::extensions::language::java::translation::s
                         ->withSuperclasses();
    // Platform types for every Pure class the program uses (with its
    // generalizations) and every enumeration, except those the platform prebuilds.
-   let pureClasses = $classRefs->map(cr | $cr.purePath->map(p | $p->lenientPathToElement()))
+   $classRefs->map(cr | $cr.purePath->map(p | $p->lenientPathToElement()))
                         ->filter(e | $e->instanceOf(platform::pure::metamodel::type::Class))
                         ->cast(@platform::pure::metamodel::type::Type)
                         ->concatenate($referenced->filter(t | $t->instanceOf(platform::pure::metamodel::type::Enumeration)))
                         ->platform::extensions::language::java::translation::platform::withReferencedTypes(true)
                         ->filter(t | !$t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->platform::extensions::language::java::translation::platform::isPrebuiltType());
+}
+
+// The functions of a program translated at run time with those its generated classes call: a class carries its
+// qualified properties, whose bodies nothing else reaches. (Generated ahead, a package has every function of its own.)
+function platform::extensions::language::java::translation::withPropertyFunctions(
+   conv: Conventions[1],
+   ownBodies: ValueSpecification[*],
+   signatureTypes: platform::pure::metamodel::type::generics::GenericType[*],
+   udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   let properties = $conv->supportedTypes($ownBodies, $signatureTypes, $udfs, [])
+                         ->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))
+                         ->cast(@platform::pure::metamodel::type::Class<Any>)
+                         ->map(c | $c->platform::extensions::language::java::translation::platform::allPlatformQualifiedProperties());
+   let all        = $conv->collectReferencedUdfs($properties.expressionSequence, $udfs);
+   if ($all->size() == $udfs->size(), | $udfs, | $conv->withPropertyFunctions($ownBodies, $signatureTypes, $all));
+}
+
+// The classes a translated program needs besides its own: one per referenced
+// UDF (its `execute`) and one per user class and enumeration the Java can
+// name. The runtime classes the code calls (PureMap, PureMatch, Variant,
+// PureDate, PureFormat, PureBytes) are the platform's, see
+// the runtime library in the platform's sources. `bodies` and `signatureTypes`
+// are the program's own; `udfs` are translated and scanned too; `extraTypes`
+// are classes/enumerations to generate even when nothing references them.
+function <<access.private>> platform::extensions::language::java::translation::supportClasses(
+   conv: Conventions[1],
+   ownBodies: ValueSpecification[*],
+   signatureTypes: platform::pure::metamodel::type::generics::GenericType[*],
+   udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*],
+   extraTypes: platform::pure::metamodel::type::Type[*]
+): platform::extensions::language::java::translation::SupportCode[1]
+{
+   let pureClasses  = $conv->supportedTypes($ownBodies, $signatureTypes, $udfs, $extraTypes);
    let enumerations = $pureClasses->filter(t | $t->instanceOf(platform::pure::metamodel::type::Enumeration))->cast(@platform::pure::metamodel::type::Enumeration<Any>);
    let classes      = $pureClasses->filter(t | !$t->instanceOf(platform::pure::metamodel::type::Enumeration))->cast(@platform::pure::metamodel::type::Class<Any>);
    let root  = platform::extensions::language::java::translation::platform::platformRoot();

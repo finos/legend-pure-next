@@ -39,6 +39,20 @@ function platform::pure::parser::mappings::buildSourceInfo(ctx: AntlrContext[1],
    )
 }
 
+// What the parsers of the hosts say of a syntax error, for one found while its tree is read: the column counts from 0.
+function platform::pure::parser::mappings::parseErrorAt(ctx: AntlrContext[1], lineOffset: Integer[1], reason: String[1]): String[1]
+{
+   'Parse error in ' + $ctx->getSourceId() + ' at line ' + ($ctx->getStartLine() + $lineOffset)->toString() + ':' + ($ctx->getStartColumn() - 1)->toString() + ' - ' + $reason;
+}
+
+// The Integer `text`, digits only, is. Any 18 digits make one; more may be beyond the 64 bits it has.
+function platform::pure::parser::mappings::integerOf(text: String[1], ctx: AntlrContext[1], lineOffset: Integer[1]): Integer[1]
+{
+   assert($text->length() < 19 || platform::pure::functions::lang::tryEval(| parseInteger($text)).failure->isEmpty(),
+          | parseErrorAt($ctx, $lineOffset, '\'' + $text + '\' is not an Integer: it is beyond 64 bits'));
+   parseInteger($text);
+}
+
 // `foo::bar::Baz` → simple name `Baz`. Bare `Baz` → `Baz`.
 function platform::pure::parser::mappings::simpleNameOf(qualifiedName: String[1]): String[1]
 {

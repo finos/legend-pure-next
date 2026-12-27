@@ -336,6 +336,10 @@ public class MetaNatives
                 // path). If we batch-evaluated paramSpecs.get(1) up front,
                 // `~.typeParameters` inside a later slot would read the instance
                 // BEFORE typeParameters has been written.
+                if (paramSpecs.size() > 2)
+                {
+                    holdOverride(instance, (platform.pure.metamodel.type.ElementOverride) _E_ValueSpecification.unwrap(eval.evaluate(paramSpecs.get(2))));
+                }
                 eval.pushConstruction(instance);
                 try
                 {
@@ -413,6 +417,10 @@ public class MetaNatives
                 eval.popFreshScopeAndRegister(newResult);
             }
         });
+
+        // The same with a getter override, its third argument, which the instance holds.
+        lazyNatives.put("platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__GetterOverride_1__T_1_",
+                lazyNatives.get("platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_"));
 
         // keyExpression — creates a key-value pair
         NativeImpl keyExprFn = (args, eval, genericType, multiplicity) ->
@@ -801,38 +809,27 @@ public class MetaNatives
                 }
             }
 
-            // Validate type compatibility for scalar values.
-            // Skip Collections — their common element type is lossy and cast is per-element.
+            // Validate type compatibility, of each value of a collection.
             // Skip when targetType is UndefinedType (variant 2: T inferred from source).
+            // A value that IS a type symbol used to be exempt from the check
+            // here and on Truffle; the compiled hosts (JavaScript, the Java
+            // platform) never were, so the same cast threw on some hosts and
+            // passed on others. The one place that relied on it — reading a
+            // name off a property's type, which can be a TypeParameter — now
+            // asks for the name by shape (helper::type::typeName).
             Object value = _E_ValueSpecification.unwrap(inputVs);
-            if (!targetTypeUndefined
-                    && value != null
-                    && !(inputVs instanceof platform.pure.metamodel.valuespecification.Collection)
-                    && targetType instanceof PackageableElement targetPe)
-                    // A value that IS a type symbol used to be exempt from the check
-                    // here and on Truffle; the compiled hosts (JavaScript, the Java
-                    // platform) never were, so the same cast threw on some hosts and
-                    // passed on others. The one place that relied on it — reading a
-                    // name off a property's type, which can be a TypeParameter — now
-                    // asks for the name by shape (helper::type::typeName).
+            if (!targetTypeUndefined && value != null && targetType instanceof PackageableElement)
             {
-                String targetPath = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(targetPe);
-                if (!"platform::pure::metamodel::type::Any".equals(targetPath))
+                if (inputVs instanceof platform.pure.metamodel.valuespecification.Collection collection)
                 {
-                    platform.pure.metamodel.type.Type sourceType = _E_ValueSpecification.getValueOriginalType(inputVs, resolver);
-                    if (sourceType instanceof PackageableElement sourcePe)
+                    for (ValueSpecification one : collection._values())
                     {
-                        String sourcePath = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(sourcePe);
-                        if (!"platform::pure::metamodel::type::Nil".equals(sourcePath))
-                        {
-                            boolean related = _Type.subtypeOf(sourceType, targetType, resolver)
-                                    || _Type.subtypeOf(targetType, sourceType, resolver);
-                            if (!related)
-                            {
-                                throw new RuntimeException("Cast exception: " + sourcePe._name() + " cannot be cast to " + targetPe._name());
-                            }
-                        }
+                        checkCast(one, targetType, resolver);
                     }
+                }
+                else
+                {
+                    checkCast(inputVs, targetType, resolver);
                 }
             }
 
@@ -854,6 +851,11 @@ public class MetaNatives
                 // A cast keeps the collection (is.pure): the copy only restamps its type.
                 _E_ValueSpecification.recordOrigin(result, col);
                 return result;
+            }
+            // A date is held as a String: only its type says it is one, so a cast to a type above it (Any) keeps it
+            if (value instanceof String && isDate(inputVs, resolver) && !isDateType(targetType, resolver))
+            {
+                return inputVs;
             }
             return _E_ValueSpecification.wrap(value, targetGT, inputVs._multiplicity(), resolver);
         });
@@ -914,6 +916,16 @@ public class MetaNatives
     // =========================================================================
     // Helper methods
     // =========================================================================
+
+    private static boolean isDate(ValueSpecification value, MetadataAccess resolver)
+    {
+        return value._genericType() != null && isDateType(_GenericType.type(value._genericType()), resolver);
+    }
+
+    private static boolean isDateType(platform.pure.metamodel.type.Type type, MetadataAccess resolver)
+    {
+        return type != null && _Type.subtypeOf(type, (platform.pure.metamodel.type.Type) resolver.getElement("platform::pure::metamodel::type::primitives::Date"), resolver);
+    }
 
     /**
      * After copying a SimplePropertyOwner, update property owners and nested
@@ -1075,6 +1087,43 @@ public class MetaNatives
         return cgt;
     }
 
+    private static void holdOverride(Object instance, platform.pure.metamodel.type.ElementOverride override)
+    {
+        if (instance instanceof DynamicInstance di)
+        {
+            di.put("elementOverride", override);
+        }
+        else
+        {
+            ((Any) instance)._elementOverride(override);
+        }
+    }
+
+    /** The constraints manager an object was made with, null for any other: its constraints are the manager's to check. */
+    private static Object constraintsManager(Object value)
+    {
+        Object override = value instanceof DynamicInstance di ? di.get("elementOverride") : value instanceof Any any ? any._elementOverride() : null;
+        return override instanceof platform.pure.metamodel.type.ConstraintsOverride constraints ? constraints._constraintsManager() : null;
+    }
+
+    /** Throws unless the type of the value, which is not a collection, is related to the type it is cast to. */
+    private static void checkCast(ValueSpecification value, platform.pure.metamodel.type.Type targetType, MetadataAccess resolver)
+    {
+        String targetPath = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path((PackageableElement) targetType);
+        if ("platform::pure::metamodel::type::Any".equals(targetPath))
+        {
+            return;
+        }
+        platform.pure.metamodel.type.Type sourceType = _E_ValueSpecification.getValueOriginalType(value, resolver);
+        if (sourceType instanceof PackageableElement source
+                && !"platform::pure::metamodel::type::Nil".equals(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(source))
+                && !_Type.subtypeOf(sourceType, targetType, resolver)
+                && !_Type.subtypeOf(targetType, sourceType, resolver))
+        {
+            throw new RuntimeException("Cast exception: " + source._name() + " cannot be cast to " + ((PackageableElement) targetType)._name());
+        }
+    }
+
     public static void validateConstraints(platform.pure.metamodel.type.Type type,
                                     platform.pure.metamodel.type.generics.GenericType targetGT,
                                     Object value, ValueSpecificationEvaluator eval,
@@ -1125,7 +1174,7 @@ public class MetaNatives
             return;
         }
         org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.constraint.Constraint> constraints = ewc._constraints();
-        if (constraints == null || constraints.isEmpty())
+        if (constraints == null || constraints.isEmpty() || constraintsManager(value) != null)
         {
             return;
         }

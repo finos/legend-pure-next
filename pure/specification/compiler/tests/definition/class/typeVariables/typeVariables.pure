@@ -61,8 +61,8 @@ class platform::pure::test::MyClassWithTypeVariables extends Any  ~Class<platfor
           FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @23:15-23:64
             FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @23:15-23:55
               AtomicValue  'Error ' :@String@[1]  ~@AtomicValue@  @23:15-23:22
-              ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @23:36-23:55
-                ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @23:36-23:55
+              ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @23:44-23:55
+                ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @23:36-23:43
                   DotApplication platform::pure::test::MyClassWithTypeVariables.text :#String##[*]#  ~@DotApplication@  @23:31-23:35
                     Variable this :#platform::pure::test::MyClassWithTypeVariables##[1]#  ~@VariableExpression@  @23:26-23:30
             AtomicValue  ' >= ' :@String@[1]  ~@AtomicValue@  @23:59-23:64

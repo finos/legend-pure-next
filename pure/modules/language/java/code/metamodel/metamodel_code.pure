@@ -27,6 +27,19 @@ Class platform::extensions::language::java::metamodel::Code
    // differ only in where they came from are still the same code, and Code
    // equality is relied on elsewhere.
    sourceInformation     : platform::pure::metamodel::SourceInformation[0..1];
+   // The lambdas this code is the body of, written where they are called instead of called (a branch of an `if`),
+   // innermost first. Java sees no call: the position markers in this code say so, for the lambda to have its line in
+   // a stack trace. Not an equality key either.
+   inlinedLambdas        : platform::extensions::language::java::metamodel::InlinedLambda[*];
+}
+
+Class platform::extensions::language::java::metamodel::InlinedLambda
+{
+   // Where the lambda is written. What is in this code from elsewhere (an argument put in the place of a parameter)
+   // is not in the lambda.
+   lambda : platform::pure::metamodel::SourceInformation[0..1];
+   // The Pure call the body stands for.
+   call   : platform::pure::metamodel::SourceInformation[1];
 }
 
 Class platform::extensions::language::java::metamodel::SimpleCode extends Code

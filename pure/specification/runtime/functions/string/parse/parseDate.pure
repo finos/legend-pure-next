@@ -23,6 +23,14 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-2-27T10:01:35.231')));
 }
 
+// A date has the parts it is written with: an hour alone does not get minutes.
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithHourOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(%2014-02-27T10, $f->eval(|parseDate('2014-02-27T10')));
+    assertEquals('2014-02-27T10', $f->eval(|parseDate('2014-2-27T10')->toString()));
+    assertEquals('2014-02-27T10', $f->eval(|%2014-02-27T10->toString()));
+}
+
 function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithZ<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-02-27T10:01:35.231Z')));
@@ -48,3 +56,36 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
 //   assertInstanceOf($date, StrictDate);
 //   assertFalse($date->hasHour());
 //}
+
+// A date is a year followed by as many of its parts as are written, each within its range.
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|parseDate('x')), 'For input string: "x"');
+    assertError(|$f->eval(|parseDate('')), 'For input string: ""');
+    assertError(|$f->eval(|parseDate('2014-')), 'For input string: "2014-"');
+    assertError(|$f->eval(|parseDate('2014-02-27T')), 'For input string: "2014-02-27T"');
+    assertError(|$f->eval(|parseDate('2014-02-27 10:01')), 'For input string: "2014-02-27 10:01"');
+    assertError(|$f->eval(|parseDate('20140227x')), 'For input string: "20140227x"');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOutOfRangeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|parseDate('2014-13-01')), 'For input string: "2014-13-01"');
+    assertError(|$f->eval(|parseDate('2014-00-01')), 'For input string: "2014-00-01"');
+    assertError(|$f->eval(|parseDate('2014-02-29')), 'For input string: "2014-02-29"');
+    assertError(|$f->eval(|parseDate('2014-04-31')), 'For input string: "2014-04-31"');
+    assertError(|$f->eval(|parseDate('2014-02-27T24:00:00')), 'For input string: "2014-02-27T24:00:00"');
+    assertError(|$f->eval(|parseDate('2014-02-27T10:60:00')), 'For input string: "2014-02-27T10:60:00"');
+    assertError(|$f->eval(|parseDate('2014-02-27T10:01:60')), 'For input string: "2014-02-27T10:01:60"');
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOfALeapDay<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(%2012-02-29, $f->eval(|parseDate('2012-02-29')));
+}
+
+// The trace starts at the call of the native, not at the one it is an argument of.
+function <<test.Test>> platform::pure::functions::string::tests::parseDate::testParseDateFailsWhereItIsCalled(): Boolean[1]
+{
+    assertError(| toString(parseDate('x')), 'For input string: "x"\nPure stack trace:\n    at lambda (string/parse/parseDate.pure:90c28)');
+}

@@ -177,6 +177,10 @@ public class CollectionNatives
                 {
                     return Double.compare(nA.doubleValue(), nB.doubleValue());
                 }
+                if (rawA instanceof platform.pure.metamodel.type.Enum enumA && rawB instanceof platform.pure.metamodel.type.Enum enumB)
+                {
+                    return enumA._name().compareTo(enumB._name());
+                }
                 if (rawA instanceof Comparable c && rawA.getClass().isInstance(rawB))
                 {
                     return c.compareTo(rawB);
@@ -527,7 +531,7 @@ public class CollectionNatives
                 DynamicInstance pair = (DynamicInstance) _E_ValueSpecification.unwrap(pairVS);
                 ValueSpecification kVS = _E_ValueSpecification.wrap(pair.get("first"), org.finos.legend.pure.execution.PureTypeResolver.getClassifierGenericType(pair.get("first"), resolver), null, resolver);
                 ValueSpecification vVS = _E_ValueSpecification.wrap(pair.get("second"), org.finos.legend.pure.execution.PureTypeResolver.getClassifierGenericType(pair.get("second"), resolver), null, resolver);
-                map.put(kVS, vVS);
+                putKeepingPosition(map, kVS, vVS, resolver);
             }
             return _E_ValueSpecification.wrap(new PureMap(map), genericType, multiplicity, resolver);
         });

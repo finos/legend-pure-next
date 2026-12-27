@@ -173,7 +173,7 @@ function platform::pure::parser::mappings::buildOneColSpecColumn(ctx: AntlrConte
                         | buildGenericType($ctx->getChild('type')->toOne(), $lineOffset),
                         | []),
       multiplicity = if($ctx->hasChild('multiplicity'),
-                        | buildMultiplicity($ctx->getChild('multiplicity')->toOne()),
+                        | buildMultiplicity($ctx->getChild('multiplicity')->toOne(), $lineOffset),
                         | [])
    )
 }
