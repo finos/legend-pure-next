@@ -1,0 +1,42 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table A (id INTEGER, b INTEGER)
+   Table B (id INTEGER)
+   Join '"a join"' (A.b = B.id)
+   View V (id : A.id, b : @'"a join"' | B.id)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-24:1
+  schema default  @18:1-24:1
+    table A  @20:4-20:34
+      column id SimpleType INTEGER  @20:13-20:22
+      column b SimpleType INTEGER  @20:25-20:33
+    table B  @21:4-21:23
+      column id SimpleType INTEGER  @21:13-21:22
+    view V  @23:4-23:45
+      column id  @23:12-23:20
+        [my::db]default.A@23:17.id@23:19
+      column b  @23:23-23:44
+        [my::db]@"a join"@23:27 | [my::db]default.B@23:41.id@23:43@23:27
+  join "a join"  @22:4-22:31
+    equal([my::db]default.A@22:21.b@22:23, [my::db]default.B@22:27.id@22:29)@22:21
+
+###ReverseIndex

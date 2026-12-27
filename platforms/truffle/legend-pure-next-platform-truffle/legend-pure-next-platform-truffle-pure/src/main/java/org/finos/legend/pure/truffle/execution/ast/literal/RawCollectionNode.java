@@ -18,19 +18,25 @@ package org.finos.legend.pure.truffle.execution.ast.literal;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
 import com.oracle.truffle.api.nodes.NodeInfo;
+import com.oracle.truffle.api.profiles.BranchProfile;
+import org.finos.legend.pure.truffle.execution.natives.collection.CollectionHelper;
 import org.finos.legend.pure.truffle.execution.types.ObjectSequence;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
 
 /**
  * Evaluates child nodes and produces a raw PureSequence/ObjectSequence
- * (or PureSequence.EMPTY for empty, or a single scalar for size=1).
+ * (or PureSequence.EMPTY for empty, or a single scalar for size=1). A list holds
+ * values, never lists: what each child holds goes in, none, one or several values.
  */
 @NodeInfo(shortName = "collection")
 public final class RawCollectionNode extends PureNode
 {
     @Children
     private PureNode[] children;
+
+    // Whether a value was ever something else than exactly one value.
+    private final BranchProfile holdsList = BranchProfile.create();
 
     public int childCount() { return children.length; }
 
@@ -50,7 +56,13 @@ public final class RawCollectionNode extends PureNode
         {
             return children[0].executeGeneric(frame);
         }
-        return new ObjectSequence(evaluateChildren(frame));
+        Object[] values = evaluateChildren(frame);
+        if (holdsOnlySingleValues(values))
+        {
+            return new ObjectSequence(values);
+        }
+        holdsList.enter();
+        return flattened(values);
     }
 
     @ExplodeLoop
@@ -62,5 +74,38 @@ public final class RawCollectionNode extends PureNode
             values[i] = children[i].executeGeneric(frame);
         }
         return values;
+    }
+
+    @ExplodeLoop
+    private boolean holdsOnlySingleValues(Object[] values)
+    {
+        for (int i = 0; i < children.length; i++)
+        {
+            if (values[i] == null || values[i] instanceof PureSequence)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Object flattened(Object[] values)
+    {
+        int size = 0;
+        for (Object value : values)
+        {
+            size += CollectionHelper.size(value);
+        }
+        Object[] held = new Object[size];
+        int next = 0;
+        for (Object value : values)
+        {
+            int count = CollectionHelper.size(value);
+            for (int i = 0; i < count; i++)
+            {
+                held[next++] = CollectionHelper.at(value, i);
+            }
+        }
+        return size == 0 ? PureSequence.EMPTY : new ObjectSequence(held);
     }
 }

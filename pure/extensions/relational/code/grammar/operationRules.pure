@@ -125,7 +125,7 @@ function platform::extensions::pure::relational::parser::buildPrimaryOperation(c
       // `[db]f(…)`: its arguments are in that database.
       pair(| $ctx->getChild('functionOperation')->isNotEmpty(),
            | let function = $ctx->getChild('functionOperation')->toOne();
-             let inner = ^$scope(database = writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)).value);
+             let inner = $scope->inDatabase(writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)));
              call(nameOf($function->getChild('identifier')->toOne()), $function->getChildren('functionArgument')->map(a | buildArgument($a, $inner, $lineOffset)), $at);),
       pair(| $ctx->getChild('columnReference')->isNotEmpty(),
            | buildColumnReference($ctx->getChild('columnReference')->toOne(), writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)), $scope.schema, $lineOffset)),
@@ -154,7 +154,15 @@ function platform::extensions::pure::relational::parser::buildConstant(ctx: Antl
       pair(| $ctx->hasToken('INTEGER'),
            | ^IntegerLiteral(p_sourceInformation = $at, value = integerOf($ctx->getText(), $ctx, $lineOffset)))
    ],
-      | ^FloatLiteral(p_sourceInformation = $at, value = $ctx->getText()->parseFloat()));
+      | ^FloatLiteral(p_sourceInformation = $at, value = floatOf($ctx->getText(), $ctx, $lineOffset)));
+}
+
+// The Float `text` is. One beyond 64 bits would be an infinity.
+function platform::extensions::pure::relational::parser::floatOf(text: String[1], ctx: AntlrContext[1], lineOffset: Integer[1]): Float[1]
+{
+   let value = $text->parseFloat();
+   assert(!$value->toString()->contains('Infinity'), | parseErrorAt($ctx, $lineOffset, '\'' + $text + '\' is not a Float: it is too large'));
+   $value;
 }
 
 // `S.T.c`, `T.c` in `schema`, or `{target}.c`, whose relation the compiler finds. It is located at its column, and
@@ -190,7 +198,7 @@ function platform::extensions::pure::relational::parser::buildColumnReference(ct
 function platform::extensions::pure::relational::parser::buildJoinNavigation(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): JoinNavigation[1]
 {
    let steps = buildJoinSteps($ctx->getChild('joinSequence')->toOne(), writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)), $lineOffset);
-   let last = ^$scope(database = $steps->last()->toOne().database.value);
+   let last = $scope->inDatabase($steps->last()->toOne().database);
    ^JoinNavigation(
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       steps               = $steps->toOneMany(),

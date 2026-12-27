@@ -22,8 +22,10 @@ import platform::pure::parser::mappings::*;
 // The database and the schema a name belongs to when none is written: in a view of a schema, that schema.
 Class platform::extensions::pure::relational::parser::Scope
 {
-   database : String[1];
-   schema   : String[1];
+   database   : String[1];
+   // Where it is written, if it is.
+   databaseAt : platform::pure::protocol::grammar::SourceInformation[0..1];
+   schema     : String[1];
 }
 
 function platform::extensions::pure::relational::parser::buildDatabases(ctx: AntlrContext[1], lineOffset: Integer[1]): Database[*]
@@ -74,7 +76,13 @@ function platform::extensions::pure::relational::parser::writtenDatabase(ctx: An
 
 function platform::extensions::pure::relational::parser::enclosingDatabase(scope: Scope[1]): Database_Pointer[1]
 {
-   ^Database_Pointer(value = $scope.database);
+   ^Database_Pointer(p_sourceInformation = $scope.databaseAt, value = $scope.database);
+}
+
+// The scope of what comes after `database` is named.
+function platform::extensions::pure::relational::parser::inDatabase(scope: Scope[1], database: Database_Pointer[1]): Scope[1]
+{
+   ^$scope(database = $database.value, databaseAt = $database.p_sourceInformation);
 }
 
 // ---- Schemas ----

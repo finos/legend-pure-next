@@ -51,11 +51,17 @@ function platform::extensions::pure::relational::printer::commaSeparated(lines: 
 
 // ---- Names ----
 
-// A name between single quotes where it is not a word, or is one which means something else. "Double quotes" are part of the name.
+// A name between single quotes where it is not a word, or is one which means something else.
 function platform::extensions::pure::relational::printer::identifier(name: String[1]): String[1]
 {
    let word = $name->matches('[A-Za-z0-9_][A-Za-z0-9_$]*') && !$name->matches('[0-9]+') && !['true', 'false']->contains($name);
-   if($word || $name->startsWith('"'), | $name, | '\'' + escapeStringLiteral($name) + '\'');
+   if($word, | $name, | '\'' + escapeStringLiteral($name) + '\'');
+}
+
+// The name of a schema or of a column, which may be between "double quotes": they are part of the name.
+function platform::extensions::pure::relational::printer::anyIdentifier(name: String[1]): String[1]
+{
+   if($name->startsWith('"'), | $name, | identifier($name));
 }
 
 function platform::extensions::pure::relational::printer::databasePrefix(db: Database[1], enclosing: String[0..1]): String[1]
@@ -81,7 +87,7 @@ function platform::extensions::pure::relational::printer::printSchema(schema: Sc
                    ->concatenate($schema.tabularFunctions->map(f | block('TabularFunction ' + $f.name, $f.columns->map(c | printColumn($c, false))->commaSeparated())));
    let isLoose = $schema.name == 'default' && $inside->isNotEmpty() && $schema.stereotypes->isEmpty() && $schema.taggedValues->isEmpty()
                     && ($db.schemas->last()->toOne().name == 'default');
-   if($isLoose, | $inside, | block('Schema ' + annotations($schema.stereotypes, $schema.taggedValues) + identifier($schema.name), $inside));
+   if($isLoose, | $inside, | block('Schema ' + annotations($schema.stereotypes, $schema.taggedValues) + anyIdentifier($schema.name), $inside));
 }
 
 function platform::extensions::pure::relational::printer::printTable(table: Table[1]): String[*]
@@ -113,10 +119,10 @@ function platform::extensions::pure::relational::printer::printColumnType(type: 
 function platform::extensions::pure::relational::printer::printMilestoning(milestoning: Milestoning[1]): String[1]
 {
    $milestoning->match([
-      b: BusinessMilestoning[1]           | 'business(BUS_FROM = ' + identifier($b.from) + ', BUS_THRU = ' + identifier($b.thru) + if($b.thruIsInclusive, | ', THRU_IS_INCLUSIVE = true', | '') + infinityDate($b.infinityDate) + ')',
-      p: ProcessingMilestoning[1]         | 'processing(PROCESSING_IN = ' + identifier($p.in) + ', PROCESSING_OUT = ' + identifier($p.out) + if($p.outIsInclusive, | ', OUT_IS_INCLUSIVE = true', | '') + infinityDate($p.infinityDate) + ')',
-      s: BusinessSnapshotMilestoning[1]   | 'business(BUS_SNAPSHOT_DATE = ' + identifier($s.snapshotDate) + ')',
-      s: ProcessingSnapshotMilestoning[1] | 'processing(PROCESSING_SNAPSHOT_DATE = ' + identifier($s.snapshotDate) + ')'
+      b: BusinessMilestoning[1]           | 'business(BUS_FROM = ' + anyIdentifier($b.from) + ', BUS_THRU = ' + anyIdentifier($b.thru) + if($b.thruIsInclusive, | ', THRU_IS_INCLUSIVE = true', | '') + infinityDate($b.infinityDate) + ')',
+      p: ProcessingMilestoning[1]         | 'processing(PROCESSING_IN = ' + anyIdentifier($p.in) + ', PROCESSING_OUT = ' + anyIdentifier($p.out) + if($p.outIsInclusive, | ', OUT_IS_INCLUSIVE = true', | '') + infinityDate($p.infinityDate) + ')',
+      s: BusinessSnapshotMilestoning[1]   | 'business(BUS_SNAPSHOT_DATE = ' + anyIdentifier($s.snapshotDate) + ')',
+      s: ProcessingSnapshotMilestoning[1] | 'processing(PROCESSING_SNAPSHOT_DATE = ' + anyIdentifier($s.snapshotDate) + ')'
    ]);
 }
 
@@ -144,7 +150,7 @@ function platform::extensions::pure::relational::printer::printViewFilter(filter
 
 function platform::extensions::pure::relational::printer::printViewColumn(column: ViewColumn[1], enclosing: Scope[1]): String[1]
 {
-   identifier($column.name) + $column.targetSet->map(t | '[' + identifier($t) + ']')->orElse('') + ' : '
+   anyIdentifier($column.name) + $column.targetSet->map(t | '[' + identifier($t) + ']')->orElse('') + ' : '
       + printOperation($column.operation, $enclosing) + if($column.primaryKey, | ' PRIMARY KEY', | '');
 }
 

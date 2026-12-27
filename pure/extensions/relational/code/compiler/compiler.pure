@@ -95,10 +95,10 @@ function platform::extensions::pure::relational::compiler::findDatabase(path: St
 }
 
 // The database at the path. One which is not there is named all the same, by its whole path, so that the rest compiles: pass 3
-// reports it, once, and checks nothing behind it.
+// reports it, once, where it is written, and checks nothing behind it.
 function platform::extensions::pure::relational::compiler::databaseAt(pointer: platform::extensions::pure::relational::protocol::Database_Pointer[1], ctx: CompilerContext[1]): Database[1]
 {
-   findDatabase($pointer.value, $ctx)->orElse(^Database(name = $pointer.value));
+   findDatabase($pointer.value, $ctx)->orElse(^Database(name = $pointer.value, sourceInformation = $pointer.p_sourceInformation->map(s | compileSourceInformation($s, $ctx))));
 }
 
 // ---- Stereotypes and tagged values: compiling one records what it refers to, so the context goes through each ----

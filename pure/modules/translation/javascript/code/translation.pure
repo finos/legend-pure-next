@@ -886,7 +886,7 @@ function platform::extensions::language::javascript::translation::translateExpre
       // can walk the AST at runtime, mirroring Java's reflective semantics.
       lam: LambdaFunction<Any>[1] | wrapLambdaWithAst($lam->lambdaArrow($conv), $lam, $conv),
       // Compiled Collection literal -> TS array literal, or the bare value when it is exactly one (`[x]`).
-      col: platform::pure::metamodel::valuespecification::Collection[1] | if ($col->isOneValue(), | $col.values->toOne()->translateExpression($conv), | jsArrayLit($col.values->map(v | $v->translateExpression($conv)))),
+      col: platform::pure::metamodel::valuespecification::Collection[1] | if ($col->isOneValue(), | $col.values->toOne()->translateExpression($conv), | jsArrayLit($col.values->map(v | $v->translateHeldValue($conv)))),
       {fe: FunctionExpression[1] |
          // Parent-reference chains. `~.~.~` (a chain of `~` DotApplications) →
          // `__ctorAt(depth)`; `<~-chain>.prop` → `__ctorAt(depth).prop`. The
@@ -1202,6 +1202,16 @@ function platform::extensions::language::javascript::translation::readsAProperty
 function platform::extensions::language::javascript::translation::isOneValue(c: platform::pure::metamodel::valuespecification::Collection[1]): Boolean[1]
 {
    ($c.values->size() == 1) && $c.values->forAll(v | $v.multiplicity->isExactlyOneMult());
+}
+
+// A value written in an array literal. A list holds values, never lists: one that is not exactly one value has what
+// it holds put in (none, one or several): `[a, ...__toMany(many)]`.
+function platform::extensions::language::javascript::translation::translateHeldValue(v: ValueSpecification[1], conv: Convention[1]): Expression[1]
+{
+   let js = $v->translateExpression($conv);
+   if ([pair(| $v.multiplicity->isExactlyOneMult(), | $js),
+        pair(| $v->isAnArrayForSure(), | jsSpread($js))],
+       | jsSpread(jsCall(jsId('__toMany'), [$js])));
 }
 
 function platform::extensions::language::javascript::translation::isAnArrayForSure(vs: ValueSpecification[1]): Boolean[1]

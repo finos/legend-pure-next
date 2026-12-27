@@ -1,0 +1,63 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+function a::f<T|m>(one: Integer[1], maybe: Integer[0..1], some: Integer[1..*], many: Integer[*], of: T[m]): Any[*]
+{
+  [$one, $one];
+  [$one, $maybe];
+  [$maybe];
+  [$one, $some];
+  [$one, $many, $one];
+  [$many];
+  [$one, [$one, $one]];
+  [$one, []];
+  [$of];
+  [$one, $of];
+}
+
+###CompiledGraph
+function a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_(one:@Integer@[1], maybe:@Integer@[0..1], some:@Integer@[1..*], many:@Integer@[*], of:T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]):@Any@[*]  ~UserDefinedFunction<{@Integer@[1], @Integer@[0..1], @Integer@[1..*], @Integer@[*], T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]->@Any@[*]}>
+  resultUpdatableInPlace
+  Collection :#Integer#[2]  ~@Collection@  @17:3-17:14
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @17:4-17:7
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @17:10-17:13
+  Collection :#Integer##[1..2]#  ~@Collection@  @18:3-18:16
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @18:4-18:7
+    Variable maybe :#Integer##[0..1]#  ~@VariableExpression@  @18:10-18:15
+  Collection :#Integer##[0..1]#  ~@Collection@  @19:3-19:10
+    Variable maybe :#Integer##[0..1]#  ~@VariableExpression@  @19:4-19:9
+  Collection :#Integer##[2..*]#  ~@Collection@  @20:3-20:15
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @20:4-20:7
+    Variable some :#Integer##[1..*]#  ~@VariableExpression@  @20:10-20:14
+  Collection :#Integer##[2..*]#  ~@Collection@  @21:3-21:21
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @21:4-21:7
+    Variable many :#Integer##[*]#  ~@VariableExpression@  @21:10-21:14
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @21:17-21:20
+  Collection :#Integer##[*]#  ~@Collection@  @22:3-22:9
+    Variable many :#Integer##[*]#  ~@VariableExpression@  @22:4-22:8
+  Collection :#Integer##[3]#  ~@Collection@  @23:3-23:22
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @23:4-23:7
+    Collection :#Integer#[2]  ~@Collection@  @23:10-23:21
+      Variable one :#Integer##[1]#  ~@VariableExpression@  @23:11-23:14
+      Variable one :#Integer##[1]#  ~@VariableExpression@  @23:17-23:20
+  Collection :#Integer##[1]#  ~@Collection@  @24:3-24:12
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @24:4-24:7
+    Collection :#Nil#[0]  ~@Collection@  @24:10-24:11
+  Collection :#T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_##[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]#  ~@Collection@  @25:3-25:7
+    Variable of :#T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_##[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]#  ~@VariableExpression@  @25:4-25:6
+  Collection :#Integer##[1..*]#  ~@Collection@  @26:3-26:13
+    Variable one :#Integer##[1]#  ~@VariableExpression@  @26:4-26:7
+    Variable of :#T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_##[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]#  ~@VariableExpression@  @26:10-26:12
+
+###ReverseIndex

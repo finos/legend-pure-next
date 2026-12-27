@@ -492,14 +492,17 @@ public class ValueSpecificationEvaluator
             case Collection col ->
             {
                 MutableList<ValueSpecification> evaluatedValues = org.eclipse.collections.api.factory.Lists.mutable.empty();
+                // A list holds values, never lists: what each value holds goes in.
                 for (ValueSpecification v : col._values())
                 {
-                    evaluatedValues.add(evaluate(v));
+                    evaluatedValues.addAll(_E_ValueSpecification.toCollection(evaluate(v), this.natives.resolver())._values());
                 }
                 yield new platform.pure.metamodel.valuespecification.CollectionImpl()
                         ._values(evaluatedValues)
                         ._genericType(vs._genericType())
-                        ._multiplicity(vs._multiplicity());
+                        ._multiplicity(evaluatedValues.size() == col._values().size()
+                                ? vs._multiplicity()
+                                : org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.concreteMultiplicity(evaluatedValues.size(), evaluatedValues.size(), this.natives.resolver()));
             }
             // GenericTypeAndMultiplicityHolder (and subtypes) carry type annotations — pass through as-is
             case GenericTypeAndMultiplicityHolder gmh -> (ValueSpecification) gmh;

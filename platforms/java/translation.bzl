@@ -58,6 +58,8 @@ def java_translation_srcjar(name, steps, without = []):
                 function,
                 " ".join(['"%s"' % arg for arg in args]),
             ),
+            # As fast on 2 CPUs as on 4: on a machine of 4, two steps run at the same time.
+            cpus = 2,
             tools = [_TRUFFLE_CLI],
         )
     writes = "\n".join([

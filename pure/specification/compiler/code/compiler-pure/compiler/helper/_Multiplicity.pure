@@ -182,6 +182,20 @@ function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(
 }
 
 
+// The multiplicity of the values of all of them together: what a collection literal holds. One that is not concrete
+// (a multiplicity parameter) holds any number of values.
+
+function platform::pure::compiler::helper::multiplicity::sumOfMultiplicities(multiplicities:Multiplicity[*]):Multiplicity[1]
+{
+    let lower  = $multiplicities->map(m | $m->multiplicityLowerBound())->fold({l, sum | $sum + $l}, 0);
+    let uppers = $multiplicities->map(m | $m->multiplicityUpperBound());
+    if($uppers->contains(-1),
+        | buildInferredAdHocMultiplicity($lower),
+        | buildInferredAdHocMultiplicity($lower, $uppers->fold({u, sum | $sum + $u}, 0))
+    );
+}
+
+
 // The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
 // accept, a function taking [*] taking [1] too. Empty when they share none ([0] and [1]). One that is not
 // concrete has no bounds to compare: the widest then, as before.
@@ -223,6 +237,18 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
     // PureZero + PureOne share none
     assert([PureZero, PureOne]->findSharedMultiplicity()->isEmpty());
     assert([]->cast(@Multiplicity)->findSharedMultiplicity()->isEmpty());
+}
+
+function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testSumOfMultiplicities():Boolean[1]
+{
+    let one = buildInferredAdHocMultiplicity(1, 1);
+    let optional = buildInferredAdHocMultiplicity(0, 1);
+    let some = buildInferredAdHocMultiplicity(1);
+    assertEquals('[2]', [$one, $one]->sumOfMultiplicities()->printMultiplicity());
+    assertEquals('[1..2]', [$one, $optional]->sumOfMultiplicities()->printMultiplicity());
+    assertEquals('[2..*]', [$one, $some]->sumOfMultiplicities()->printMultiplicity());
+    assertEquals('[1..*]', [$one, ^UserDefinedMultiplicityParameter(name = 'm')]->sumOfMultiplicities()->printMultiplicity());
+    assertEquals('[0]', []->cast(@Multiplicity)->sumOfMultiplicities()->printMultiplicity());
 }
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testMultiplicityLowerBound():Boolean[1]

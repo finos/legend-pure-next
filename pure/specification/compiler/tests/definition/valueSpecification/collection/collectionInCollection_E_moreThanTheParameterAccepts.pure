@@ -1,0 +1,30 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+No matching function 'a::one' found for argument types (Integer[*]) (at valueSpecification/collection/collectionInCollection_E_moreThanTheParameterAccepts:25c3-25c17)
+
+###Pure
+function a::one(x: Integer[1]): Integer[1]
+{
+  $x;
+}
+
+function a::f(many: Integer[*]): Integer[1]
+{
+  a::one([$many]);
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 1

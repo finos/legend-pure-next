@@ -132,8 +132,7 @@ java_translation_srcjar(
     ],
 )
 
-# The loader of legacy sources alone, translated ahead, and the CLI with it: what generates the legacy platform
-# (//pure/legacy/platform), which ':modules' is in turn translated from, so not the CLI itself.
+# The loader of legacy sources alone, translated ahead, and the CLI with it: what the commands of pure/legacy/tools run.
 _LOADER_AHEAD = modules_ahead(only = ["legacy_loader"])
 
 java_translation_srcjar(

@@ -161,6 +161,13 @@
                             "_type": "RelationReference",
                             "database": {
                               "_type": "Database_Pointer",
+                              "p_sourceInformation": {
+                                "_type": "SourceInformation",
+                                "endColumn": 41,
+                                "endLine": 25,
+                                "startColumn": 33,
+                                "startLine": 25
+                              },
                               "value": "other::db"
                             },
                             "name": "U",
@@ -255,6 +262,13 @@
                                 "_type": "RelationReference",
                                 "database": {
                                   "_type": "Database_Pointer",
+                                  "p_sourceInformation": {
+                                    "_type": "SourceInformation",
+                                    "endColumn": 20,
+                                    "endLine": 26,
+                                    "startColumn": 12,
+                                    "startLine": 26
+                                  },
                                   "value": "other::db"
                                 },
                                 "name": "U",
@@ -283,6 +297,13 @@
                                 "_type": "RelationReference",
                                 "database": {
                                   "_type": "Database_Pointer",
+                                  "p_sourceInformation": {
+                                    "_type": "SourceInformation",
+                                    "endColumn": 20,
+                                    "endLine": 26,
+                                    "startColumn": 12,
+                                    "startLine": 26
+                                  },
                                   "value": "other::db"
                                 },
                                 "name": "U",

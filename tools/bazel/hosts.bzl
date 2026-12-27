@@ -532,6 +532,11 @@ _READ_BACKS = {
                 "database/annotations",
                 "database/mutualIncludes",
                 "view/views",
+                "join/joins",
+                "operation/numbers",
+                "schema/viewOfASchema",
+                "table/quotedNames",
+                "view/onTabularFunction",
             ]
         },
     ),

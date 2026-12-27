@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-Database my::db: Cannot find database 'x::y' (at database/unknownDatabase_E_:23c18-23c18)
+Database my::db: Cannot find database 'x::y' (at database/unknownDatabase_E_:23c13-23c16)
 
 ###Pure
 

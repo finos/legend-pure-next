@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-Database my::db: A join can only refer to 2 tables: use a chain of joins (with '>') to go through more (at join/join_E_targetAndTwoTables:24c4-24c42)
+Database my::db: A join with '{target}' can only refer to one table: use a chain of joins (with '>') to go through more (at join/join_E_targetAndTwoTables:24c4-24c42)
 
 ###Pure
 

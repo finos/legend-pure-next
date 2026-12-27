@@ -29,13 +29,6 @@ Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::relatio
    message : String[1];
 }
 
-// Another database, where it is named.
-Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::relational::compiler::NamedDatabase
-{
-   at       : SourceInformation[0..1];
-   database : Database[1];
-}
-
 function platform::extensions::pure::relational::compiler::errorAt(at: SourceInformation[0..1], message: String[1]): DatabaseError[1]
 {
    ^DatabaseError(at = $at, message = $message);
@@ -46,18 +39,19 @@ function platform::extensions::pure::relational::compiler::checkDatabase(db: Dat
    let path = $db->elementToPath();
    let find = {d: Database[1] | findDatabase($d->elementToPath(), $ctx)};
    let views = $db.schemas.views;
+   let inOperations = $db.joins.operation->concatenate($db.filters.operation)->map(o | databasesNamed($o))
+      ->concatenate($views->map(v | databasesNamed($v)));
+   // One included is reported already.
+   let unknown = unknownDatabases($inOperations, $find)->filter(d | !$db.includes->exists(i | $i->elementToPath() == $d->elementToPath()));
    let errors = duplicates($db)
+      ->concatenate($unknown->map(d | errorAt($d.sourceInformation, 'Cannot find database \'' + $d->elementToPath() + '\'')))
       ->concatenate($db.schemas.tables->map(t | checkMilestoning($t)))
       ->concatenate($db.joins->map(j | checkJoin($j, $find)))
-      ->concatenate($db.filters->map(f | checkOperations($f.operation, $find)->concatenate(checkNoTarget($f.operation))))
+      ->concatenate($db.filters->map(f | checkNames($f.operation, $find)->concatenate(checkNoTarget($f.operation))))
       ->concatenate($views->map(v | checkView($v, $find)))
       ->sort({a, b | sourceKey($a) - sourceKey($b)})
       ->map(e | 'Database ' + $path + ': ' + $e.message + formatMetamodelSourceInfo($e.at, $ctx));
-   let named = $db.includes
-      ->concatenate($db.joins->map(j | databasesNamed($j.operation)).database)
-      ->concatenate($db.filters->map(f | databasesNamed($f.operation)).database)
-      ->concatenate($views->map(v | databasesNamed($v)).database);
-   let recorded = $named->filter(d | $find->eval($d)->isNotEmpty())->map(d | $d->elementToPath())->removeDuplicates()
+   let recorded = $db.includes->concatenate($inOperations)->filter(d | $find->eval($d)->isNotEmpty())->map(d | $d->elementToPath())->removeDuplicates()
       ->fold({p, c | $c->recordReference($p)}, $ctx);
    ^$recorded(errors = $recorded.errors->concatenate($errors));
 }
@@ -140,40 +134,41 @@ function platform::extensions::pure::relational::compiler::milestoningColumns(m:
 
 // ---- Operations ----
 
-function platform::extensions::pure::relational::compiler::databasesNamed(o: Operation[1]): NamedDatabase[*]
+function platform::extensions::pure::relational::compiler::databasesNamed(o: Operation[1]): Database[*]
 {
-   $o->columnReferences()->map(c | ^NamedDatabase(at = $c.relation.sourceInformation, database = $c.relation.database))
-      ->concatenate($o->joinSteps()->map(s | namedBy($s)));
+   $o->columnReferences()->map(c | $c.relation.database)->concatenate($o->joinSteps()->map(s | $s.database));
 }
 
-function platform::extensions::pure::relational::compiler::databasesNamed(v: View[1]): NamedDatabase[*]
+function platform::extensions::pure::relational::compiler::databasesNamed(v: View[1]): Database[*]
 {
-   $v.filter->map(f | $f.steps->map(s | namedBy($s))->concatenate(^NamedDatabase(at = $f.sourceInformation, database = $f.database)))
+   $v.filter->map(f | $f.steps->map(s | $s.database)->concatenate($f.database))
       ->concatenate($v.groupBy->concatenate($v.columns.operation)->map(o | databasesNamed($o)));
 }
 
-function platform::extensions::pure::relational::compiler::namedBy(s: JoinStep[1]): NamedDatabase[1]
-{
-   ^NamedDatabase(at = $s.sourceInformation, database = $s.database);
-}
-
 // Each database which does not exist, once, where it is first named.
-function platform::extensions::pure::relational::compiler::unknownDatabases(named: NamedDatabase[*], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
+function platform::extensions::pure::relational::compiler::unknownDatabases(named: Database[*], find: Function<{Database[1]->Database[0..1]}>[1]): Database[*]
 {
-   $named->filter(n | $find->eval($n.database)->isEmpty())
-      ->map(n | errorAt($n.at, 'Cannot find database \'' + $n.database->elementToPath() + '\''))
-      ->sort({a, b | sourceKey($a) - sourceKey($b)})
-      ->removeDuplicatesBy(e | $e.message);
-}
-
-function platform::extensions::pure::relational::compiler::checkOperations(o: Operation[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
-{
-   unknownDatabases(databasesNamed($o), $find)->concatenate(checkNames($o, $find));
+   $named->filter(d | $find->eval($d)->isEmpty())
+      ->sort({a, b | sourceKey(errorAt($a.sourceInformation, '')) - sourceKey(errorAt($b.sourceInformation, ''))})
+      ->removeDuplicatesBy(d | $d->elementToPath());
 }
 
 function platform::extensions::pure::relational::compiler::checkNames(o: Operation[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
 {
-   $o->columnReferences()->map(c | checkColumn($c, $find))->concatenate($o->joinSteps()->map(s | checkStep($s, $find)));
+   $o->columnReferences()->map(c | checkColumn($c, $find))
+      ->concatenate($o->joinSteps()->map(s | checkStep($s, $find)))
+      ->concatenate($o->operationsIn()->filter(i | $i->instanceOf(JoinNavigation))->map(n | checkReached($n->cast(@JoinNavigation), $find)));
+}
+
+// After joins, an operation is on the relations they go through. Nothing is said of a relation or a join which was not found.
+function platform::extensions::pure::relational::compiler::checkReached(n: JoinNavigation[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
+{
+   let joins = $n.steps->map(s | findJoin($s.database, $s.join, $find));
+   let written = $n.operation->map(o | startsOf($o, $find))->filter(r | findRelations($r.database, $r.schema, $r.name, $find)->size() == 1);
+   if($joins->size() < $n.steps->size(),
+      | []->cast(@DatabaseError),
+      | $written->without($joins->map(j | $j->joinedRelations($find)), $find)
+           ->map(r | errorAt($r.sourceInformation, 'Table \'' + $r.name + '\' is in none of the joins gone through: [' + $n.steps->map(s | '\'' + $s.join + '\'')->joinStrings(', ') + ']')));
 }
 
 function platform::extensions::pure::relational::compiler::isUnresolvedTarget(c: ColumnReference[1]): Boolean[1]
@@ -221,8 +216,8 @@ function platform::extensions::pure::relational::compiler::checkStep(s: JoinStep
 
 function platform::extensions::pure::relational::compiler::checkJoin(j: Join[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
 {
-   let errors = checkOperations($j.operation, $find);
-   if($errors->isEmpty(), | checkJoinedRelations($j, $find), | $errors);
+   let errors = checkNames($j.operation, $find);
+   if($errors->isEmpty() && unknownDatabases(databasesNamed($j.operation), $find)->isEmpty(), | checkJoinedRelations($j, $find), | $errors);
 }
 
 function platform::extensions::pure::relational::compiler::checkJoinedRelations(j: Join[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
@@ -233,7 +228,9 @@ function platform::extensions::pure::relational::compiler::checkJoinedRelations(
    if([
       pair(| $count == 0,
            | errorAt($j.sourceInformation, 'A join must refer to at least one table')),
-      pair(| $count > if($hasTarget, | 1, | 2),
+      pair(| $count > 1 && $hasTarget,
+           | errorAt($j.sourceInformation, 'A join with \'{target}\' can only refer to one table: use a chain of joins (with \'>\') to go through more')),
+      pair(| $count > 2,
            | errorAt($j.sourceInformation, 'A join can only refer to 2 tables: use a chain of joins (with \'>\') to go through more')),
       pair(| $count == 1 && !$hasTarget,
            | errorAt($j.sourceInformation, 'The join refers to one table only: use \'{target}\' for a self join'))
@@ -246,11 +243,10 @@ function platform::extensions::pure::relational::compiler::checkJoinedRelations(
 function platform::extensions::pure::relational::compiler::checkView(v: View[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
 {
    let operations = $v.groupBy->concatenate($v.columns.operation);
-   let errors = unknownDatabases(databasesNamed($v), $find)
-      ->concatenate($v.filter->map(f | checkViewFilter($f, $find)))
+   let errors = $v.filter->map(f | checkViewFilter($f, $find))
       ->concatenate($operations->map(o | checkNames($o, $find)))
       ->concatenate($operations->map(o | checkNoTarget($o)));
-   if($errors->isEmpty(), | checkMainTable($v, $find), | $errors);
+   if($errors->isEmpty() && unknownDatabases(databasesNamed($v), $find)->isEmpty(), | checkMainTable($v, $find), | $errors);
 }
 
 function platform::extensions::pure::relational::compiler::checkViewFilter(f: ViewFilter[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]

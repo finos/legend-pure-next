@@ -1,0 +1,37 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+
+###Relational
+Database my::db
+(
+   Table A (id INTEGER)
+   Filter '"a filter"' (A.id = 1)
+   View V (~filter '"a filter"' id : A.id)
+)
+
+###CompiledGraph
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @18:1-23:1
+  schema default  @18:1-23:1
+    table A  @20:4-20:23
+      column id SimpleType INTEGER  @20:13-20:22
+    view V  @22:4-22:42
+      filter [my::db]"a filter"  @22:12-22:31
+      column id  @22:33-22:41
+        [my::db]default.A@22:38.id@22:40
+  filter "a filter"  @21:4-21:33
+    equal([my::db]default.A@21:25.id@21:27, Integer 1@21:32)@21:25
+
+###ReverseIndex

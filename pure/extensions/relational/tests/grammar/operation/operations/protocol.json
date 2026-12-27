@@ -1187,6 +1187,13 @@
                               "_type": "RelationReference",
                               "database": {
                                 "_type": "Database_Pointer",
+                                "p_sourceInformation": {
+                                  "_type": "SourceInformation",
+                                  "endColumn": 66,
+                                  "endLine": 24,
+                                  "startColumn": 58,
+                                  "startLine": 24
+                                },
                                 "value": "other::db"
                               },
                               "name": "U",
