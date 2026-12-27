@@ -15,15 +15,19 @@
 # The setup of a Bazel job: Node (the report tools), and the two Bazel caches, restored.
 # - The repository cache (the downloads: GraalVM, the JDK, Node, the Maven jars, the npm packages) is one cache for
 #   every job and run, keyed on what pins the downloads; the bootstrap job saves it when the key is new.
-# - The disk cache (the action outputs) of the job this one needs: the job saves its own with actions/cache/save, when
-#   a job downstream needs it, and all-green deletes the run's once the run passes (each is about a gigabyte, against
-#   the repository's 10 GB of caches).
+# - The disk cache (the action outputs) of the job this one needs, which that job saved (.github/actions/save-bazel). A job
+#   that saves its own first restores the one it saved in the last run, of the branch or else of main, so that it builds
+#   only what changed since: the two hold files named by their content, so one goes over the other. all-green deletes those
+#   of the earlier runs once a run passes (each is a third of a gigabyte, against the repository's 10 GB of caches).
 name: Bazel job
 description: Restore the Bazel repository and disk caches, and set up Node and the ci configuration.
 inputs:
   restore-from:
-    description: The job whose disk cache to restore (this run first, then the latest of main, then of any run).
+    description: The job whose disk cache to restore (of this run, else of the latest one).
     required: true
+  job:
+    description: This job, when it saves its disk cache (.github/actions/save-bazel), to restore the one of its last run too.
+    default: ''
 outputs:
   repository-cache-key:
     description: The key of the repository cache.
@@ -53,15 +57,24 @@ runs:
         restore-keys: |
           bazel-repo-${{ runner.os }}-
 
-    - name: Restore the Bazel disk cache
+    # GitHub looks for the latest on the branch, then on main.
+    - name: Restore the Bazel disk cache of the last run
+      if: inputs.job != ''
       uses: actions/cache/restore@v4
       with:
         path: ~/.cache/bazel-disk
-        key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-${{ inputs.restore-from }}
+        key: bazel-disk-${{ runner.os }}-of-${{ inputs.job }}-run-latest
         restore-keys: |
-          bazel-disk-${{ runner.os }}-${{ github.run_id }}-
-          bazel-disk-${{ runner.os }}-main-
-          bazel-disk-${{ runner.os }}-
+          bazel-disk-${{ runner.os }}-of-${{ inputs.job }}-run-
+
+    - name: Restore the Bazel disk cache of the job this one needs
+      if: inputs.restore-from != inputs.job
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.cache/bazel-disk
+        key: bazel-disk-${{ runner.os }}-of-${{ inputs.restore-from }}-run-${{ github.run_id }}
+        restore-keys: |
+          bazel-disk-${{ runner.os }}-of-${{ inputs.restore-from }}-run-
 
     - name: Use the ci configuration
       shell: bash

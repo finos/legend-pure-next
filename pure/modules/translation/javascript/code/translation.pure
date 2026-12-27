@@ -373,6 +373,8 @@ function platform::extensions::language::javascript::translation::mapDateAndOthe
       pair('platform::pure::functions::binary::binarySlice_Binary_1__Integer_1__Integer_1__Binary_1_', binarySliceCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryConcat_Binary_MANY__Binary_1_', binaryConcatCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryZeros_Integer_1__Binary_1_', binaryZerosCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::binary::binaryCompress_Binary_1__Binary_1_', binaryCompressCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::binary::binaryCrc32_Binary_1__Integer_1_', binaryCrc32Coder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryEquals_Binary_1__Binary_1__Boolean_1_', binaryEqualsCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::binaryToHex_Binary_1__String_1_', binaryToHexCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::utf8BytesToString_Binary_1__String_1_', utf8BytesToStringCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -4426,6 +4428,16 @@ function platform::extensions::language::javascript::translation::binaryConcatCo
 function platform::extensions::language::javascript::translation::binaryZerosCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
    jsCall(jsId('__binaryZeros'), $args->map(a | $a->translateExpression($conv)));
+}
+
+function platform::extensions::language::javascript::translation::binaryCompressCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__binaryCompress'), $args->map(a | $a->translateExpression($conv)));
+}
+
+function platform::extensions::language::javascript::translation::binaryCrc32Coder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__binaryCrc32'), $args->map(a | $a->translateExpression($conv)));
 }
 
 function platform::extensions::language::javascript::translation::binaryEqualsCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]

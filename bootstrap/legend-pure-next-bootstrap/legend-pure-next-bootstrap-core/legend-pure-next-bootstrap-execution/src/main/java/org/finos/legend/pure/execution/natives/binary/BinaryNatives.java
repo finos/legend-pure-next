@@ -133,6 +133,18 @@ public class BinaryNatives
             return _E_ValueSpecification.wrap(new byte[(int) n], genericType, multiplicity, resolver);
         });
 
+        // binaryCompress(Binary[1]) : Binary[1] — raw DEFLATE, what a zip entry holds.
+        natives.put("platform::pure::functions::binary::binaryCompress_Binary_1__Binary_1_", (args, eval, genericType, multiplicity) ->
+                _E_ValueSpecification.wrap(compress(bytes(args.get(0))), genericType, multiplicity, resolver));
+
+        // binaryCrc32(Binary[1]) : Integer[1] — the checksum of a zip entry, unsigned.
+        natives.put("platform::pure::functions::binary::binaryCrc32_Binary_1__Integer_1_", (args, eval, genericType, multiplicity) ->
+        {
+            java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+            crc.update(bytes(args.get(0)));
+            return _E_ValueSpecification.wrap(crc.getValue(), genericType, multiplicity, resolver);
+        });
+
         // binaryEquals(Binary[1], Binary[1]) : Boolean[1] — content equality.
         natives.put("platform::pure::functions::binary::binaryEquals_Binary_1__Binary_1__Boolean_1_", (args, eval, genericType, multiplicity) ->
                 _E_ValueSpecification.wrap(
@@ -265,6 +277,27 @@ public class BinaryNatives
             v >>= 8;
         }
         return out;
+    }
+
+    private static byte[] compress(byte[] bytes)
+    {
+        java.util.zip.Deflater deflater = new java.util.zip.Deflater(java.util.zip.Deflater.DEFAULT_COMPRESSION, true);
+        try
+        {
+            deflater.setInput(bytes);
+            deflater.finish();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(bytes.length / 4 + 16);
+            byte[] chunk = new byte[8192];
+            while (!deflater.finished())
+            {
+                out.write(chunk, 0, deflater.deflate(chunk));
+            }
+            return out.toByteArray();
+        }
+        finally
+        {
+            deflater.end();
+        }
     }
 
     private static final char[] HEX = "0123456789ABCDEF".toCharArray();

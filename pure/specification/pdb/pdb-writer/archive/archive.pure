@@ -19,10 +19,11 @@
 // root is the element's *Def table (there is no wrapper table on the wire —
 // the type name travels in the entry name). The archive also carries an
 // "elementIndex" section (ElementIndex FlatBuffer) and a "manifest" section
-// (module.json text). The zip container uses STORED entries (method 0) with
-// CRC-32 = 0: readers of .pdb archives do not validate CRCs, and the reference
-// deflate container is a packaging choice, not part of the format contract —
-// entry parity is byte-level per entry, not per archive.
+// (module.json text). The zip container compresses an entry (DEFLATE, method 8)
+// when that makes it smaller, and stores it as it is (method 0) otherwise: any
+// zip tool reads it. The compressed bytes are those of the compressor of the host,
+// a packaging choice and not part of the format contract — entry parity is
+// byte-level per entry, not per archive.
 
 import platform::pure::functions::binary::*;
 import platform::pure::ui::progress::*;
@@ -198,7 +199,30 @@ function platform::pure::pdb::archive::manifestJson(name:String[1], packagePatte
    '}\n';
 }
 
-// --- STORED zip container --------------------------------------------------------
+// --- zip container ---------------------------------------------------------------
+
+// An entry as the archive holds it: its bytes, compressed when that makes them smaller (method 8) or as they are
+// (method 0), with their size and their checksum before.
+Class platform::pure::pdb::archive::PackedEntry
+{
+   nameBytes : Binary[1];
+   method    : Integer[1];
+   data      : Binary[1];
+   size      : Integer[1];
+   crc       : Integer[1];
+}
+
+function platform::pure::pdb::archive::packed(e:platform::pure::pdb::archive::ArchiveEntry[1]):platform::pure::pdb::archive::PackedEntry[1]
+{
+   let compressed = $e.data->binaryCompress();
+   let smaller    = $compressed->binarySize() < $e.data->binarySize();
+   ^platform::pure::pdb::archive::PackedEntry(
+      nameBytes = stringToUtf8Bytes($e.name),
+      method    = if($smaller, | 8, | 0),
+      data      = if($smaller, | $compressed, | $e.data),
+      size      = $e.data->binarySize(),
+      crc       = $e.data->binaryCrc32());
+}
 
 function platform::pure::pdb::archive::u16(v:Integer[1]):Binary[1]
 {
@@ -210,10 +234,9 @@ function platform::pure::pdb::archive::u32(v:Integer[1]):Binary[1]
    intToLeBytes($v, 4);
 }
 
-// Minimal STORED zip: local header + data per entry, then the central
-// directory, then EOCD. Method 0, flags 0, DOS timestamp 1980-01-01 (date
-// 0x21, time 0), CRC-32 = 0 (not validated by .pdb readers). Field layout
-// follows APPNOTE; sizes are exact since nothing is compressed.
+// Minimal zip: local header + data per entry, then the central
+// directory, then EOCD. Method 0 or 8, flags 0, DOS timestamp 1980-01-01 (date
+// 0x21, time 0). Field layout follows APPNOTE.
 //
 // Assembly is O(n): local-header offsets are prefix sums over per-entry
 // sizes (integers only), then each region is produced by ONE ->map whose
@@ -221,17 +244,18 @@ function platform::pure::pdb::archive::u32(v:Integer[1]):Binary[1]
 // assembles each region linearly. (An earlier fold that concatenated the
 // accumulated locals per entry re-copied the whole archive once per entry —
 // quadratic, minutes of copying on a full compiler.pdb write.)
-function platform::pure::pdb::archive::zipStored(entries:platform::pure::pdb::archive::ArchiveEntry[*]):Binary[1]
+function platform::pure::pdb::archive::zipArchive(entries:platform::pure::pdb::archive::ArchiveEntry[*]):Binary[1]
 {
+   let packed = $entries->map(e | $e->platform::pure::pdb::archive::packed());
    // Per-entry total size of (local header + name + data): 30 fixed + name + data.
-   let sizes = $entries->map(e | 30 + stringToUtf8Bytes($e.name)->binarySize() + $e.data->binarySize());
+   let sizes = $packed->map(e | 30 + $e.nameBytes->binarySize() + $e.data->binarySize());
    // offsets->at(i) = local-header offset of entry i; last value = central-dir offset.
    let offsets = $sizes->fold({s, acc | $acc->concatenate($acc->at($acc->size() - 1) + $s)}, [0]);
-   let locals = range(0, $entries->size())->map(i |
-      platform::pure::pdb::archive::zipLocalBytes($entries->at($i)))->binaryConcat();
-   let central = range(0, $entries->size())->map(i |
-      platform::pure::pdb::archive::zipCentralBytes($entries->at($i), $offsets->at($i)))->binaryConcat();
-   let n = $entries->size();
+   let locals = range(0, $packed->size())->map(i |
+      platform::pure::pdb::archive::zipLocalBytes($packed->at($i)))->binaryConcat();
+   let central = range(0, $packed->size())->map(i |
+      platform::pure::pdb::archive::zipCentralBytes($packed->at($i), $offsets->at($i)))->binaryConcat();
+   let n = $packed->size();
    // disk number, central-dir start disk, entries on disk, entries total,
    // central dir size, central dir offset, comment length.
    let eocd = [0x504B0506]->concatenate(
@@ -245,18 +269,16 @@ function platform::pure::pdb::archive::zipStored(entries:platform::pure::pdb::ar
 // pairs mapped through intToLeBytes — map flattens, keeping both the
 // expression tree shallow (a long ->concatenate chain trips the interpreter's
 // protocol-conversion depth guard on the self-host parse) and the value list
-// flat. Field order: version-needed, flags, method(stored), mod-time,
-// mod-date(1980-01-01), crc-32(0), compressed size, uncompressed size,
+// flat. Field order: version-needed, flags, method, mod-time,
+// mod-date(1980-01-01), crc-32, compressed size, uncompressed size,
 // name len, extra len.
-function platform::pure::pdb::archive::zipLocalBytes(e:platform::pure::pdb::archive::ArchiveEntry[1]):Binary[1]
+function platform::pure::pdb::archive::zipLocalBytes(e:platform::pure::pdb::archive::PackedEntry[1]):Binary[1]
 {
-   let nameBytes = stringToUtf8Bytes($e.name);
-   let dataLen   = $e.data->binarySize();
    [0x504B0304]->concatenate(
-      [pair(20, 2), pair(0, 2), pair(0, 2), pair(0, 2), pair(33, 2),
-       pair(0, 4), pair($dataLen, 4), pair($dataLen, 4), pair($nameBytes->binarySize(), 2), pair(0, 2)]
+      [pair(20, 2), pair(0, 2), pair($e.method, 2), pair(0, 2), pair(33, 2),
+       pair($e.crc, 4), pair($e.data->binarySize(), 4), pair($e.size, 4), pair($e.nameBytes->binarySize(), 2), pair(0, 2)]
          ->map(f | intToLeBytes($f.first, $f.second)))
-      ->concatenate($nameBytes)
+      ->concatenate($e.nameBytes)
       ->concatenate($e.data)
       ->binaryConcat();
 }
@@ -265,16 +287,14 @@ function platform::pure::pdb::archive::zipLocalBytes(e:platform::pure::pdb::arch
 // version-needed, flags, method, mod-time, mod-date, crc-32, compressed size,
 // uncompressed size, name len, extra len, comment len, disk start,
 // internal attrs, external attrs, local offset.
-function platform::pure::pdb::archive::zipCentralBytes(e:platform::pure::pdb::archive::ArchiveEntry[1], localOffset:Integer[1]):Binary[1]
+function platform::pure::pdb::archive::zipCentralBytes(e:platform::pure::pdb::archive::PackedEntry[1], localOffset:Integer[1]):Binary[1]
 {
-   let nameBytes = stringToUtf8Bytes($e.name);
-   let dataLen   = $e.data->binarySize();
    [0x504B0102]->concatenate(
-      [pair(20, 2), pair(20, 2), pair(0, 2), pair(0, 2), pair(0, 2), pair(33, 2),
-       pair(0, 4), pair($dataLen, 4), pair($dataLen, 4), pair($nameBytes->binarySize(), 2),
+      [pair(20, 2), pair(20, 2), pair(0, 2), pair($e.method, 2), pair(0, 2), pair(33, 2),
+       pair($e.crc, 4), pair($e.data->binarySize(), 4), pair($e.size, 4), pair($e.nameBytes->binarySize(), 2),
        pair(0, 2), pair(0, 2), pair(0, 2), pair(0, 2), pair(0, 4), pair($localOffset, 4)]
          ->map(f | intToLeBytes($f.first, $f.second)))
-      ->concatenate($nameBytes)
+      ->concatenate($e.nameBytes)
       ->binaryConcat();
 }
 
@@ -341,20 +361,20 @@ function platform::pure::pdb::archive::archiveEntries(elements:Any[*], serializa
 // A whole .pdb archive as bytes, language elements included.
 function platform::pure::pdb::archive::writeArchive(elements:Any[*], serializations:platform::pure::pdb::PdbSerialization[*], moduleName:String[1], packagePattern:String[1], dependencies:String[*], referencedBy:Map<String, List<String>>[1]):Binary[1]
 {
-   platform::pure::pdb::archive::zipStored(
+   platform::pure::pdb::archive::zipArchive(
       platform::pure::pdb::archive::archiveEntries($elements, $serializations, $moduleName, $packagePattern, $dependencies, $referencedBy));
 }
 
 // Same, with a progress bar labelled `progressLabel` while the elements are written (see archiveEntries).
 function platform::pure::pdb::archive::writeArchive(elements:Any[*], serializations:platform::pure::pdb::PdbSerialization[*], moduleName:String[1], packagePattern:String[1], dependencies:String[*], referencedBy:Map<String, List<String>>[1], progressLabel:String[1]):Binary[1]
 {
-   platform::pure::pdb::archive::zipStored(
+   platform::pure::pdb::archive::zipArchive(
       platform::pure::pdb::archive::archiveEntries($elements, $serializations, $moduleName, $packagePattern, $dependencies, $referencedBy, $progressLabel));
 }
 
 // A whole .pdb archive as bytes, without a reverse index.
 function platform::pure::pdb::archive::writeArchive(elements:Any[*], serializations:platform::pure::pdb::PdbSerialization[*], moduleName:String[1], packagePattern:String[1], dependencies:String[*]):Binary[1]
 {
-   platform::pure::pdb::archive::zipStored(
+   platform::pure::pdb::archive::zipArchive(
       platform::pure::pdb::archive::archiveEntries($elements, $serializations, $moduleName, $packagePattern, $dependencies));
 }

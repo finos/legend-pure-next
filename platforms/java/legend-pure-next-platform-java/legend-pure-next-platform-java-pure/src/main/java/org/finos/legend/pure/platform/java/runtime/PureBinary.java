@@ -200,6 +200,36 @@ public final class PureBinary
         return new byte[(int) count];
     }
 
+    /** {@code binaryCompress(b)}: raw DEFLATE, what a zip entry holds. */
+    public static byte[] compress(byte[] bytes)
+    {
+        java.util.zip.Deflater deflater = new java.util.zip.Deflater(java.util.zip.Deflater.DEFAULT_COMPRESSION, true);
+        try
+        {
+            deflater.setInput(bytes);
+            deflater.finish();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(bytes.length / 4 + 16);
+            byte[] chunk = new byte[8192];
+            while (!deflater.finished())
+            {
+                out.write(chunk, 0, deflater.deflate(chunk));
+            }
+            return out.toByteArray();
+        }
+        finally
+        {
+            deflater.end();
+        }
+    }
+
+    /** {@code binaryCrc32(b)}: the checksum of a zip entry, unsigned. */
+    public static long crc32(byte[] bytes)
+    {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(bytes);
+        return crc.getValue();
+    }
+
     /** {@code binaryToHex}: uppercase hex, no {@code 0x} prefix. */
     public static String toHex(byte[] bytes)
     {

@@ -322,6 +322,36 @@ public final class BinaryNodes
         }
     }
 
+    @NodeInfo(shortName = "binaryCompress")
+    public static final class Compress extends Unary
+    {
+        public Compress(PureNode arg)
+        {
+            super(arg);
+        }
+
+        @Override
+        public Object executeGeneric(VirtualFrame frame)
+        {
+            return PureBinary.compress(buffer(frame));
+        }
+    }
+
+    @NodeInfo(shortName = "binaryCrc32")
+    public static final class Crc32 extends Unary
+    {
+        public Crc32(PureNode arg)
+        {
+            super(arg);
+        }
+
+        @Override
+        public Object executeGeneric(VirtualFrame frame)
+        {
+            return PureBinary.crc32(buffer(frame));
+        }
+    }
+
     /**
      * {@code binaryConcat(Binary[*])} — one pass, one allocation. The argument
      * is a collection, or a bare Binary when Pure lifted a single value.

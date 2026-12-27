@@ -27,21 +27,15 @@
 //   (printCompiledGraph) and the generated JavaScript shown below the result.
 // Parse/compile errors are highlighted in the source.
 
-import { openZip } from "../../core/compiler/module/pdbModule/zip/zip.js";
-import { ModuleRegistry, PdbModule, InMemoryModule } from "../../core/compiler/module/ModuleRegistry.js";
 import { translateProgramElements } from "../../core/execution/translate-elements.js";
-import { antlrExtension } from "../../core/execution/natives/AntlrExtension.js";
-import { compileSourceExtension } from "../../core/execution/natives/CompileSourceExtension.js";
-import { NativeRegistry } from "../../core/execution/natives/NativeRegistry.js";
-import { PureRuntime } from "../../core/runtime/PureRuntime.js";
 import { registerPureLanguage, keywordsFromGrammar, primitivesFromRegistry,
          compileErrorMarkers, parseErrorMarkers } from "./pure-language.js";
 import { createConceptTree } from "./concepts.js";
 import { createModulePanel } from "./modules-panel.js";
 import { createWorkspace } from "./workspace.js";
 import { debounce } from "./source-store.js";
-import { createProgress, downloadAll, fetchBytesWithProgress } from "./progress.js";
-import { EXTENSION_DESCRIPTORS, extensionLanguages } from "../../core/runtime/LanguageExtensions.js";
+import { createProgress } from "./progress.js";
+import { evalJs, runtimeModule, startRuntime } from "./start-runtime.js";
 import { createConsole } from "./console-panel.js";
 import { initSplitters, initTheme, definePureThemes } from "./layout.js";
 import { openInspector } from "./inspector.js";
@@ -49,19 +43,6 @@ import { createDiagramPanel } from "./diagram/panel.js";
 import { unknownSectionHint, unknownSectionName, sectionHeaderLine } from "./section-hint.js";
 
 const REPO = "../../../../..";
-const SHARED = `${REPO}/shared`;
-const GEN = "../../../generated";
-
-// Generated JS loaded into the shared global scope: the core library the
-// emitted code calls into, then the translator stack, then the compiler.
-const GEN_MODULES = [
-    "pure/compiler/metamodel.js", "pure/grammar/protocol.js", "pure/runtime/functions.js", "pure/grammar/parser.js", "ui.js",
-    "test.js", "pure/runtime/translator/shared.js", "pure/runtime/translator/javascript.js", "pure/runtime/translator/translation.js",
-    "pure/pdb/pdb.js",
-    "pure/compiler/compiler.js",
-    // Every extension's translated Pure, from its descriptor — no extension is named here.
-    ...EXTENSION_DESCRIPTORS.flatMap((extension) => extension.jsPaths),
-];
 
 // The overload that takes the language extensions, so a `###Diagram` section becomes a real
 // element rather than being parsed and dropped. Silent: the console panel prints the errors.
@@ -109,9 +90,6 @@ function loadMonaco() {
     });
 }
 
-async function fetchBytes(url) {
-    return fetchBytesWithProgress(url);
-}
 async function fetchText(url) {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -121,19 +99,6 @@ async function fetchText(url) {
 let compileFn;
 let runtime = null;  // the PureRuntime built in setup(); Run parses through it
 let registry = null; // its ModuleRegistry — the concept tree lists it, clicks resolve through it
-
-// The registry's in-memory module: translated globals (including the ones
-// __hostCompileSource evals at Run time) are its function store, so
-// evaluate/eval on a compiled function dispatches via __metadataInvoke.
-const runtimeModule = new InMemoryModule("runtime");
-
-/** Evaluate emitted JS into the shared global scope — the browser twin of the
- * Node host's vm.runInThisContext (indirect eval = non-strict global scope,
- * so export-stripped function declarations become globals). */
-function evalJs(source) {
-    (0, eval)(source.replace(/^export /gm, ""));
-    runtimeModule.invalidate();
-}
 
 // One-time compile that decodes the shared core metadata working set into the
 // PDB reader's node cache. The reader is fully lazy, so the FIRST compile of
@@ -173,46 +138,7 @@ async function setup() {
     // no progress row to insert and remove — which is what made the page jump on load.
     progress = createProgress({ bar: document.getElementById("startup-bar"), label: status });
     progress.indeterminate("loading…");
-    // No schema here: the runtime installs the named languages' (their descriptors carry the text, so
-    // there is nothing to fetch), and the store parses it lazily with the translated Pure parser
-    // (pdb/schema/parser.pure) once the generated compiler modules below have loaded.
-    registry = new ModuleRegistry();
-
-    registry.register(runtimeModule); // __metadataInvoke routes here via the metadata globals
-    // Metadata globals (globalThis.__metadata*, PDB-backed), the compileSource hook and
-    // parsing through the runtime's language extensions — all on globalThis.__pureHost.
-    //
-    // WHICH modules are registered is the runtime's business, from the languages' own manifests; HOW
-    // they are read is this page's, which is why the loader is passed in. The page fetched and
-    // registered them itself until `buildAsync` existed, with its own copy of the two pdb lists.
-    runtime = await PureRuntime.builder()
-        .withRegistry(registry)
-        // The IDE offers every extension it was built with — said here, not assumed by the builder.
-        .withLanguages(extensionLanguages)
-        .withNatives(NativeRegistry.createDefault([compileSourceExtension, antlrExtension]))
-        .withEvalJs(evalJs)
-        .withRuntimeModule(runtimeModule)
-        // ALL the paths in one call, so they download in parallel behind one bar. The archives are the
-        // only part of start-up with a real denominator — ~13 MB — so this is where it is determinate.
-        // Opening them is deliberately NOT interleaved with the download: openZip reads the central
-        // directory, which is cheap but not free, and interleaving would make the byte count stutter for
-        // reasons the label cannot explain.
-        .withModuleLoader(async (paths) => {
-            const archives = await downloadAll(paths.map((f) => `${REPO}/${f}`), progress,
-                                               { label: (url) => url.split("/").pop() });
-            progress.indeterminate("opening archives…");
-            return paths.map((f, i) => new PdbModule(openZip(archives[i]), f));
-        })
-        .withTranslatedCode(async () => {
-            progress.indeterminate("loading the compiler and translator…");
-            // SEQUENTIAL: the generated modules are order-dependent, an enum constant resolving its
-            // Enumeration as it loads.
-            await GEN_MODULES.reduce(async (previous, m) => {
-                await previous;
-                Object.assign(globalThis, await import(`${GEN}/${m}`));
-            }, Promise.resolve());
-        })
-        .buildAsync();
+    ({ runtime, registry } = await startRuntime({ progress }));
 
     compileFn = globalThis[COMPILE];
     if (typeof compileFn !== "function") {

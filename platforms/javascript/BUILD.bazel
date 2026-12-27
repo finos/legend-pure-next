@@ -324,7 +324,12 @@ _NODE_TESTS = {
     "source-store": ("src/interfaces/web/tests/source-store-tests.js", "javascript/core/source-store-tests.json", []),
     # A headless Chrome over the web IDE: Chrome for Testing's headless shell, pinned (//tools/bazel:chrome).
     "ide": ("src/interfaces/web/tests/ide-tests.js", "javascript/web/ide-tests.json", []),
+    # The PCT in the same Chrome, beside those of the other hosts.
+    "pct-browser": ("src/interfaces/web/tests/pct-browser-tests.js", "spec/pct/pure@browser-javascript.json", []),
 }
+
+# Those that run in a browser.
+_BROWSER_TESTS = ["ide", "pct-browser"]
 
 [js_binary(
     name = name + "_script",
@@ -338,8 +343,8 @@ _NODE_TESTS = {
     name = "test_js_" + name.replace("-", "_"),
     srcs = ["//tools/bazel:run-suite.sh"],
     args = [report or "javascript/%s/none.json" % name, "$(rootpath :%s_script)" % name] + (["--report", "{report}"] if report else []),
-    data = [":%s_script" % name] + (["//tools/bazel:chrome"] if name == "ide" else []),
-    env = {"CHROME_PATH": "$(rootpath //tools/bazel:chrome)"} if name == "ide" else {},
+    data = [":%s_script" % name] + (["//tools/bazel:chrome"] if name in _BROWSER_TESTS else []),
+    env = {"CHROME_PATH": "$(rootpath //tools/bazel:chrome)"} if name in _BROWSER_TESTS else {},
     tags = tags + ["kind:js", "job:javascript"],
 ) for name, (_, report, tags) in _NODE_TESTS.items()]
 
@@ -403,6 +408,7 @@ copy_to_directory(
     exclude_srcs_patterns = [
         "**/build/vs/basic-languages/**",
         "**/build/vs/nls.messages.*.js",
+        "**/src/interfaces/web/tests/**",
         "shared/*-tests.pdb",
     ],
     root_paths = [],

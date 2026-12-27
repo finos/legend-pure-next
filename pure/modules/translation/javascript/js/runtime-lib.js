@@ -676,7 +676,8 @@ function __pureStackFrames(error) {
     if (typeof site.getEnclosingLineNumber !== "function") break;
     const known = place;
     place = void 0;
-    const file = site.getFileName();
+    // A script evaluated in a browser has no file name, but the name its source gives it (sourceURL).
+    const file = site.getFileName() ?? site.getScriptNameOrSourceURL?.();
     const index = file ? __markerIndex(file) : null;
     if (index === null) continue;
     const offset = (line, column) => index.lineStarts[line - 1] + column - 1;
@@ -1244,6 +1245,115 @@ function __binaryZeros(n) {
   const c = Number(n);
   if (c < 0) throw new Error("binaryZeros expects a non-negative count, got " + c);
   return new Uint8Array(c);
+}
+// Raw DEFLATE, by the zlib of Node. A browser has no compressor to call and wait for (CompressionStream is asynchronous):
+// there it is __deflate, which compresses less than zlib, its codes being the fixed ones.
+function __binaryCompress(b) {
+  if (!(b instanceof Uint8Array)) throw new Error("binaryCompress expects a Binary (Uint8Array)");
+  const zlib = globalThis.process?.getBuiltinModule?.("node:zlib");
+  return zlib ? new Uint8Array(zlib.deflateRawSync(b)) : __deflate(b);
+}
+function __deflate(b) {
+  const fixed = __deflateFixed(b), stored = __deflateStored(b);
+  return fixed.length <= stored.length ? fixed : stored;
+}
+// The fixed codes of RFC 1951 (3.2.6), bits reversed, as a Huffman code is written from its first bit; and the first
+// length and distance of each of their codes, with the number of bits that follow it.
+let __fixedCodes = null;
+function __deflateCodes() {
+  const reversed = (code, bits) => Array.from({ length: bits }).reduce((r, _, i) => r | (code >> i & 1) << (bits - 1 - i), 0);
+  const symbol = (s) => (s < 144 ? [0x30 + s, 8] : s < 256 ? [0x190 + s - 144, 9] : s < 280 ? [s - 256, 7] : [0xc0 + s - 280, 8]);
+  const ranges = (first, extras) => extras.reduce(({ at, all }, extra) => ({ at: at + (1 << extra), all: [...all, { base: at, extra }] }), { at: first, all: [] }).all;
+  // The code of each value: the last whose first value is not above it.
+  const codeOf = (codes, size) => codes.reduce((table, { base }, code) => table.fill(code, base), new Uint8Array(size));
+  const lengths = [...ranges(3, Array.from({ length: 28 }, (_, i) => (i < 8 ? 0 : (i >> 2) - 1))), { base: 258, extra: 0 }];
+  const distances = ranges(1, Array.from({ length: 30 }, (_, i) => (i < 4 ? 0 : (i >> 1) - 1)));
+  return {
+    symbols: Array.from({ length: 288 }, (_, s) => symbol(s)).map(([code, bits]) => ({ code: reversed(code, bits), bits })),
+    distanceSymbols: distances.map((_, code) => reversed(code, 5)),
+    lengths, distances, lengthCode: codeOf(lengths, 259), distanceCode: codeOf(distances, 32769)
+  };
+}
+// One block of the fixed codes: at each position the longest earlier occurrence, at most 32768 bytes back, of what
+// follows, or the byte itself. Positions are found by the hash of their three bytes, the nearest first, 64 at most.
+function __deflateFixed(b) {
+  const { symbols, distanceSymbols, lengths, distances, lengthCode, distanceCode } = __fixedCodes ??= __deflateCodes();
+  // A byte takes nine bits at most, and a match less than its bytes would.
+  const out = new Uint8Array(Math.ceil((b.length * 9 + 10) / 8));
+  let size = 0, held = 0, count = 0;
+  const write = (value, bits) => {
+    held |= value << count;
+    count += bits;
+    while (count >= 8) {
+      out[size++] = held & 0xff;
+      held >>>= 8;
+      count -= 8;
+    }
+  };
+  const writeSymbol = (s) => write(symbols[s].code, symbols[s].bits);
+  const window = 32768, head = new Int32Array(window).fill(-1), previous = new Int32Array(window);
+  const hash = (i) => ((b[i] << 10) ^ (b[i + 1] << 5) ^ b[i + 2]) & (window - 1);
+  const remember = (i) => {
+    if (i + 2 >= b.length) return;
+    const h = hash(i);
+    previous[i & (window - 1)] = head[h];
+    head[h] = i;
+  };
+  const matching = (from, i, max) => {
+    let n = 0;
+    while (n < max && b[from + n] === b[i + n]) n++;
+    return n;
+  };
+  write(1, 1);
+  write(1, 2);
+  for (let i = 0; i < b.length;) {
+    const max = Math.min(258, b.length - i);
+    let length = 2, distance = 0;
+    let from = max >= 3 ? head[hash(i)] : -1;
+    for (let tries = 64; tries > 0 && from >= 0 && i - from <= window && length < max; tries--) {
+      const n = matching(from, i, max);
+      if (n > length) {
+        length = n;
+        distance = i - from;
+      }
+      from = previous[from & (window - 1)];
+    }
+    if (distance === 0) {
+      writeSymbol(b[i]);
+      length = 1;
+    } else {
+      const l = lengthCode[length], d = distanceCode[distance];
+      writeSymbol(257 + l);
+      write(length - lengths[l].base, lengths[l].extra);
+      write(distanceSymbols[d], 5);
+      write(distance - distances[d].base, distances[d].extra);
+    }
+    for (const end = i + length; i < end; i++) remember(i);
+  }
+  writeSymbol(256);
+  if (count > 0) out[size++] = held & 0xff;
+  return out.slice(0, size);
+}
+// The bytes as they are, in blocks of at most 65535: whether it is the last one, its length, the complement of its length, its bytes.
+function __deflateStored(b) {
+  if (b.length === 0) return new Uint8Array([3, 0]);
+  const max = 0xffff;
+  return __binaryConcat(Array.from({ length: Math.ceil(b.length / max) }, (_, i) => {
+    const block = b.subarray(i * max, (i + 1) * max), n = block.length, m = ~n & 0xffff;
+    return [new Uint8Array([(i + 1) * max >= b.length ? 1 : 0, n & 0xff, n >> 8, m & 0xff, m >> 8]), block];
+  }).flat());
+}
+// The CRC-32 of zip, by the zlib of Node; in a browser, a byte at a time through the table of the 256 remainders.
+function __binaryCrc32(b) {
+  if (!(b instanceof Uint8Array)) throw new Error("binaryCrc32 expects a Binary (Uint8Array)");
+  const zlib = globalThis.process?.getBuiltinModule?.("node:zlib");
+  return BigInt(zlib?.crc32 ? zlib.crc32(b) : __crc32(b));
+}
+let __crcTable = null;
+function __crc32(b) {
+  __crcTable ??= Uint32Array.from({ length: 256 }, (_, n) =>
+    Array.from({ length: 8 }).reduce((c) => (c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1), n));
+  return (b.reduce((c, x) => __crcTable[(c ^ x) & 0xff] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0;
 }
 function __binaryEquals(a, b) {
   if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array)) return false;

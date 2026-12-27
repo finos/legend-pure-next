@@ -134,23 +134,37 @@ function <<test.Test>> platform::pure::pdb::archive::tests::testArchiveEntriesVs
    assertEquals(platform::pure::pdb::archive::tests::refManifestBytes(),     $entries->at(3).data);
 }
 
-// STORED zip container layout (APPNOTE): local header + data, central
-// directory, EOCD — method 0, CRC 0, DOS date 1980-01-01. Hand-computed pin
+// The layout of an entry stored as it is, too small to compress (APPNOTE): local header + data, central
+// directory, EOCD — method 0, DOS date 1980-01-01. Hand-computed pin
 // for a single 3-byte entry named 'a'.
-function <<test.Test>> platform::pure::pdb::archive::tests::testZipStoredLayout():Boolean[1]
+function <<test.Test>> platform::pure::pdb::archive::tests::testStoredEntryLayout():Boolean[1]
 {
-   let zip = platform::pure::pdb::archive::zipStored(
+   let zip = platform::pure::pdb::archive::zipArchive(
                 ^platform::pure::pdb::archive::ArchiveEntry(name = 'a', data = 0x010203));
    assertEquals(
       // local file header (30) + name 'a'
-      '504B0304' + '1400' + '0000' + '0000' + '0000' + '2100' + '00000000' + '03000000' + '03000000' + '0100' + '0000' + '61'
+      '504B0304' + '1400' + '0000' + '0000' + '0000' + '2100' + '1D80BC55' + '03000000' + '03000000' + '0100' + '0000' + '61'
       // data
       + '010203'
       // central directory header (46) + name 'a'
-      + '504B0102' + '1400' + '1400' + '0000' + '0000' + '0000' + '2100' + '00000000' + '03000000' + '03000000' + '0100' + '0000' + '0000' + '0000' + '0000' + '00000000' + '00000000' + '61'
+      + '504B0102' + '1400' + '1400' + '0000' + '0000' + '0000' + '2100' + '1D80BC55' + '03000000' + '03000000' + '0100' + '0000' + '0000' + '0000' + '0000' + '00000000' + '00000000' + '61'
       // end of central directory (22): 1 entry, cd size 47, cd offset 34
       + '504B0506' + '0000' + '0000' + '0100' + '0100' + '2F000000' + '22000000' + '0000',
       $zip->binaryToHex());
+}
+
+// An entry that compresses says so in both its headers (method 8), with its checksum and its size before and after, and is read back as it was.
+function <<test.Test>> platform::pure::pdb::archive::tests::testCompressedEntry():Boolean[1]
+{
+   let data = 1000->binaryZeros();
+   let size = $data->binaryCompress()->binarySize();
+   let zip  = platform::pure::pdb::archive::zipArchive(
+                 ^platform::pure::pdb::archive::ArchiveEntry(name = 'a', data = $data));
+   let central = 31 + $size;
+   assert($size < 1000);
+   assertEquals([8, $data->binaryCrc32(), $size, 1000], [$zip->binaryLeUInt(8, 2), $zip->binaryLeUInt(14, 4), $zip->binaryLeUInt(18, 4), $zip->binaryLeUInt(22, 4)]);
+   assertEquals([8, $data->binaryCrc32(), $size, 1000], [$zip->binaryLeUInt($central + 10, 2), $zip->binaryLeUInt($central + 16, 4), $zip->binaryLeUInt($central + 20, 4), $zip->binaryLeUInt($central + 24, 4)]);
+   assert($data->binaryEquals(platform::pure::pdb::archive::entryBytes($zip, 'a')));
 }
 
 // Whole archive: zip of the pinned entries. Sizes compose from the pinned
@@ -163,10 +177,12 @@ function <<test.Test>> platform::pure::pdb::archive::tests::testWriteArchive():B
    assertEquals('504B0304', $bytes->binarySlice(0, 4)->binaryToHex());
    assertEquals('504B0506', $bytes->binarySlice($bytes->binarySize() - 22, $bytes->binarySize() - 18)->binaryToHex());
    let names = ['elements/myPkg.Package', 'elements/myProf.Profile', 'elementIndex', 'manifest'];
-   let dataSizes = platform::pure::pdb::archive::tests::refPackageBytes()->binarySize()
-                 + platform::pure::pdb::archive::tests::refProfileBytes()->binarySize()
-                 + platform::pure::pdb::archive::tests::refElementIndexBytes()->binarySize()
-                 + platform::pure::pdb::archive::tests::refManifestBytes()->binarySize();
+   let dataSizes = [platform::pure::pdb::archive::tests::refPackageBytes(),
+                    platform::pure::pdb::archive::tests::refProfileBytes(),
+                    platform::pure::pdb::archive::tests::refElementIndexBytes(),
+                    platform::pure::pdb::archive::tests::refManifestBytes()]
+      ->map(d | platform::pure::pdb::archive::packed(^platform::pure::pdb::archive::ArchiveEntry(name = '', data = $d)).data->binarySize())
+      ->fold({x, a | $x + $a}, 0);
    let nameSizes = $names->map(n | $n->length())->fold({x, a | $x + $a}, 0);
    assertEquals($dataSizes + (2 * $nameSizes) + (4 * 30) + (4 * 46) + 22, $bytes->binarySize());
 }

@@ -35,8 +35,8 @@
 #   publish-gallery → all-green
 #
 # Jobs hand their work on through the Bazel disk cache (.bazelrc config ci): bootstrap, truffle, truffle-native, java and javascript save
-# theirs, the jobs that need them restore it, main saves the one every run starts from, and all-green deletes the run's
-# own once it passes. The downloads are one repository cache, shared by every job and run (.github/actions/bazel). The manual tiers (tags
+# theirs (.github/actions/save-bazel), the jobs that need them restore it, and the same job of the next run on the branch,
+# or of the first run of another branch when it is of main; all-green deletes those of the earlier runs once a run passes. The downloads are one repository cache, shared by every job and run (.github/actions/bazel). The manual tiers (tags
 # bootstrap, selfhost) are not in //..., so not in a local `bazel test //...`, but CI runs them on every run, in
 # parallel. The test dashboard reads each job's reports as before (tools/bazel/collect-reports.mjs).
 name: Build CI
@@ -100,6 +100,7 @@ jobs:
         uses: ./.github/actions/bazel
         with:
           restore-from: bootstrap
+          job: bootstrap
 
       # The downloads of every job, saved once per key: this job fetches those it does not need itself.
       - name: Fetch every external dependency
@@ -141,12 +142,11 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-      - name: Save the Bazel disk cache for the jobs that need this one
+      - name: Save the Bazel disk cache for the jobs that need this one, and for the next run
         if: always()
-        uses: actions/cache/save@v4
+        uses: ./.github/actions/save-bazel
         with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-bootstrap
+          job: bootstrap
 
   specification-bootstrap:
     name: "${{ matrix.part }} on Bootstrap"
@@ -198,24 +198,22 @@ jobs:
         uses: ./.github/actions/bazel
         with:
           restore-from: bootstrap
+          job: truffle
 
       - name: Build the Truffle CLI
         run: bazel build //platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle
 
-      # The cache the next run on any branch starts from.
-      - name: Save the Bazel disk cache for later runs
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-main-${{ github.run_id }}
+      # The modules, the extensions and the legacy layer, which Truffle compiles for every platform: once here, not in each
+      # job that needs them. Not the modules of the legacy layer (//pure/legacy/modules/...): only the two legacy jobs of
+      # Truffle need those, and they take longer than all the others together.
+      - name: Compile the Pure modules
+        run: bazel build $(bazel query --noshow_progress 'filter(":compile$", kind(rule, //pure/...)) except //pure/legacy/modules/...')
 
-      - name: Save the Bazel disk cache for the jobs that need this one
+      - name: Save the Bazel disk cache for the jobs that need this one, and for the next run
         if: always()
-        uses: actions/cache/save@v4
+        uses: ./.github/actions/save-bazel
         with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-truffle
+          job: truffle
 
   # The tests of Truffle itself, as the java and javascript jobs run those of their platform: apart from the build, so
   # that the platforms built with Truffle start when it is built.
@@ -277,16 +275,16 @@ jobs:
         uses: ./.github/actions/bazel
         with:
           restore-from: truffle
+          job: truffle-native
 
       - name: Build the native image
         run: bazel build //platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle-native
 
-      - name: Save the Bazel disk cache for the jobs that need this one
+      - name: Save the Bazel disk cache for the jobs that need this one, and for the next run
         if: always()
-        uses: actions/cache/save@v4
+        uses: ./.github/actions/save-bazel
         with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-truffle-native
+          job: truffle-native
 
   specification-truffle-native:
     name: "${{ matrix.part }} on Truffle native"
@@ -378,6 +376,7 @@ jobs:
         uses: ./.github/actions/bazel
         with:
           restore-from: truffle
+          job: java
 
       - name: Build the Java CLI
         run: bazel build //platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:pure-java
@@ -413,12 +412,11 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-      - name: Save the Bazel disk cache for the jobs that need this one
+      - name: Save the Bazel disk cache for the jobs that need this one, and for the next run
         if: always()
-        uses: actions/cache/save@v4
+        uses: ./.github/actions/save-bazel
         with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-java
+          job: java
 
   # The JavaScript platform, likewise: its CLI built once, its Node tests (the browser IDE among them) run, its outputs saved.
   javascript:
@@ -433,6 +431,7 @@ jobs:
         uses: ./.github/actions/bazel
         with:
           restore-from: truffle
+          job: javascript
 
       - name: Build the JavaScript CLI
         run: bazel build //platforms/javascript:pure-js
@@ -482,12 +481,11 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-      - name: Save the Bazel disk cache for the jobs that need this one
+      - name: Save the Bazel disk cache for the jobs that need this one, and for the next run
         if: always()
-        uses: actions/cache/save@v4
+        uses: ./.github/actions/save-bazel
         with:
-          path: ~/.cache/bazel-disk
-          key: bazel-disk-${{ runner.os }}-${{ github.run_id }}-javascript
+          job: javascript
 
   # The specification on a platform built by translating Pure (the Java and JavaScript hosts). One matrix per platform,
   # not one over the platforms: the modules of a platform start when its specification passes, without waiting for
@@ -920,25 +918,20 @@ jobs:
           fi
           echo "All required checks passed."
 
-      # A passed run needs its job-to-job disk caches no more (a failed one keeps them, for a re-run of its failed
-      # jobs); on main, only this run's 'main' cache is kept, the one the next runs start from.
-      - name: Delete the disk caches no later run needs
+      # The next run of the branch starts from the disk caches of this one: those of the earlier runs are needed no more. Not
+      # those of a later run, which goes on beside this one on main.
+      - name: Delete the disk caches of the earlier runs
         if: github.event.pull_request.head.repo.fork != true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           OS: ${{ runner.os }}
           RUN: ${{ github.run_id }}
-          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
         run: |
-          stale() {
-            gh cache list --limit 100 --key "bazel-disk-$OS-$RUN-" --json key --jq '.[].key'
-            if [[ "$ON_MAIN" == "true" ]]; then
-              gh cache list --limit 100 --key "bazel-disk-$OS-main-" --json key --jq ".[].key | select(. != \"bazel-disk-$OS-main-$RUN\")"
-            fi
-          }
-          # A cache already gone is no failure: deleting the key '…-truffle' took '…-truffle-native' with it.
-          stale | while read -r key; do
-            echo "deleting the cache '$key'"
-            gh cache delete "$key" || echo "the cache '$key' is already gone"
-          done
+          gh cache list --limit 100 --ref "$GITHUB_REF" --key "bazel-disk-$OS-of-" --json key --jq '.[].key' |
+            while read -r key; do
+              if (( ${key##*-run-} < RUN )); then
+                echo "deleting the cache '$key'"
+                gh cache delete "$key" --ref "$GITHUB_REF" || echo "the cache '$key' is already gone"
+              fi
+            done

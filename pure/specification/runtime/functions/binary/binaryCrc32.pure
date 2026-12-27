@@ -1,0 +1,31 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::pct::*;
+import platform::pure::functions::binary::*;
+
+// The CRC-32 of `b` (the one of zip, gzip and PNG), from 0 to 4294967295: the checksum a zip entry has of its bytes
+// before they are compressed.
+native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::binary::binaryCrc32(b:Binary[1]):Integer[1];
+
+// The check value every description of a CRC gives: that of '123456789'. It is above the largest signed 32 bits integer.
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCrc32::testCheckValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(3421780262, $f->eval(|'123456789'->stringToUtf8Bytes()->binaryCrc32()));
+}
+
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCrc32::testEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(0, $f->eval(|0x->binaryCrc32()));
+}

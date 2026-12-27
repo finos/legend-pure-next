@@ -17,6 +17,7 @@
     "test:section-hint": "node src/interfaces/web/tests/section-hint-tests.js",
     "test:source-store": "node src/interfaces/web/tests/source-store-tests.js",
     "test:ide": "node src/interfaces/web/tests/ide-tests.js",
+    "test:pct:browser": "node src/interfaces/web/tests/pct-browser-tests.js",
     "web:deps": "pnpm --dir node install && rm -rf build/vs && mkdir -p build && cp -R node/node_modules/monaco-editor/min/vs build/vs"
   },
   "license": "Apache-2.0"
