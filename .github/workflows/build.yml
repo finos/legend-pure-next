@@ -203,12 +203,6 @@ jobs:
       - name: Build the Truffle CLI
         run: bazel build //platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle
 
-      # The modules, the extensions and the legacy layer, which Truffle compiles for every platform: once here, not in each
-      # job that needs them. Not the modules of the legacy layer (//pure/legacy/modules/...): only the two legacy jobs of
-      # Truffle need those, and they take longer than all the others together.
-      - name: Compile the Pure modules
-        run: bazel build $(bazel query --noshow_progress 'filter(":compile$", kind(rule, //pure/...)) except //pure/legacy/modules/...')
-
       - name: Save the Bazel disk cache for the jobs that need this one, and for the next run
         if: always()
         uses: ./.github/actions/save-bazel
