@@ -160,15 +160,20 @@ RUNNERS = {
 _PACKAGE_RUNNERS = ["tests", "pct"]
 
 # TRANSITIONAL (Section 2.2): the owners whose suites still run a runner of their own, until it becomes the shared
-# one: {(owner, runner): (function, arguments)}. '{owner_fbs}' is the schema fragment of the owner.
+# one: {(owner, runner): (function, arguments)}. '{owner_fbs}' is the schema fragment of the owner,
+# '{mapping_fbs}' that of mappings.
 _OWNER_RUNNERS = {
     ("diagram", "grammar"): ("platform::extensions::pure::diagram::tests::runGrammarTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("diagram", "compiler"): ("platform::extensions::pure::diagram::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("diagram", "pdbGolden"): ("platform::extensions::pure::diagram::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
+    ("mapping", "grammar"): ("platform::extensions::pure::mapping::tests::runGrammarTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("mapping", "compiler"): ("platform::extensions::pure::mapping::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("mapping", "pdbGolden"): ("platform::extensions::pure::mapping::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
     ("relational", "grammar"): ("platform::extensions::pure::relational::tests::runGrammarTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("relational", "compiler"): ("platform::extensions::pure::relational::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
-    ("relational", "pdbGolden"): ("platform::extensions::pure::relational::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
+    ("relational", "pdbGolden"): ("platform::extensions::pure::relational::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{mapping_fbs}", "{report}"]),
     ("tds", "compiler"): ("platform::extensions::pure::tds::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("mapping", "printerCompiled"): ("platform::extensions::pure::mapping::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("relational", "printerCompiled"): ("platform::extensions::pure::relational::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("tds", "printerCompiled"): ("platform::extensions::pure::tds::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("tds", "pdbGolden"): ("platform::extensions::pure::tds::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
@@ -322,7 +327,7 @@ HOSTS = {
                 "command": ["execute", "--no-generate", "--root", "."],
                 "prelude": ["core-tests"],
                 # The PDBs it loads itself: the languages (language_*.json) and its own modules.
-                "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "relational", "java", "translation-shared", "java-translation"],
+                "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "mapping-interface", "mapping", "relational", "java", "translation-shared", "java-translation"],
                 "data": ["//platforms/java:runtime_data"],
                 "cannot": lambda owner: _truffle_first(owner) or _needs_javascript(owner),
             },
@@ -432,9 +437,13 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
     tool = _tool_of(host, variant, owner)
     target = test["target"] if test["runner"] in _PACKAGE_RUNNERS else _normalize(manifest["dir"] + "/" + test["target"])
     function, template = variant.get("runners", {}).get(test["runner"]) or _runner(owner, test["runner"])
-    owner_fbs = [_owner_fbs(owner)] if [arg for arg in template if "{owner_fbs}" in arg] else []
+    schemas = {
+        placeholder: _owner_fbs(of)
+        for placeholder, of in {"{owner_fbs}": owner, "{mapping_fbs}": "mapping"}.items()
+        if placeholder in template
+    }
     args = [
-        arg.replace("{target}", target).replace("{goldens}", _goldens(target)).replace("{m3_fbs}", "$(rootpath %s)" % _M3_FBS).replace("{owner_fbs}", " ".join(["$(rootpath %s)" % f for f in owner_fbs]))
+        "$(rootpath %s)" % schemas[arg] if arg in schemas else arg.replace("{target}", target).replace("{goldens}", _goldens(target)).replace("{m3_fbs}", "$(rootpath %s)" % _M3_FBS)
         for arg in template
     ]
     command = variant["command"]
@@ -461,7 +470,7 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
         args = [report, "$(rootpath %s)" % tool] + command + loads +
                ["--function", function, "--args"] + args,
         # //:shared: the schemas, read as a directory.
-        data = [tool, "//:shared", _M3_FBS] + pdbs + owner_fbs + known_data + manifest["data"] + variant.get("data", []),
+        data = [tool, "//:shared", _M3_FBS] + pdbs + schemas.values() + known_data + manifest["data"] + variant.get("data", []),
         env = env,
         size = "large",
         shard_count = shards,
@@ -533,6 +542,24 @@ _READ_BACKS = {
             ]
         },
     ),
+    "mapping": (
+        "platform::extensions::pure::mapping::tests::readBack_String_1__String_1__String_1_",
+        {
+            name: "my::map"
+            for name in [
+                "enumeration/enumerationMappings",
+                "include/includes",
+                "include/mutualIncludes",
+                "mapping/extends",
+                "mapping/ids",
+                "mapping/smallest",
+                "pure/enumerationMapping",
+                "pure/filter",
+                "pure/functionReferences",
+                "pure/localProperty",
+            ]
+        },
+    ),
     "relational": (
         "platform::extensions::pure::relational::tests::readBack_String_1__String_1__String_1_",
         {
@@ -550,6 +577,18 @@ _READ_BACKS = {
                 "schema/viewOfASchema",
                 "table/quotedNames",
                 "view/onTabularFunction",
+            ]
+        } | {
+            "mapping/" + name: "my::map"
+            for name in [
+                "association",
+                "bothKinds",
+                "distinctFilteredByMainTable",
+                "embedded",
+                "inline",
+                "joins",
+                "localProperty",
+                "otherwise",
             ]
         },
     ),

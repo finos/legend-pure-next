@@ -1,0 +1,154 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person { name: String[1]; age: Integer[0..1]; firm: my::Firm[0..1]; }
+Class my::Firm { legalName: String[1]; }
+
+###Relational
+Database my::old
+(
+   Table PERSON (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), AGE INTEGER, FIRM_ID INTEGER)
+   Table FIRM (ID INTEGER PRIMARY KEY, NAME VARCHAR(200))
+)
+
+Database my::between
+(
+   Table PERSON (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), AGE INTEGER, FIRM_ID INTEGER)
+   Table FIRM (ID INTEGER PRIMARY KEY, NAME VARCHAR(200))
+)
+
+Database my::db
+(
+   Table PERSON (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), AGE INTEGER, FIRM_ID INTEGER)
+   Table FIRM (ID INTEGER PRIMARY KEY, NAME VARCHAR(200))
+   Join Person_Firm (PERSON.FIRM_ID = FIRM.ID)
+)
+
+###Mapping
+Mapping my::first
+(
+   my::Person[p]: Relational
+   {
+      name: [my::old]PERSON.NAME
+   }
+   my::Firm[f]: Relational
+   {
+      legalName: [my::old]FIRM.NAME
+   }
+)
+
+Mapping my::second
+(
+   include my::first[my::old -> my::between]
+)
+
+Mapping my::map
+(
+   include my::second[my::between -> my::db]
+   *my::Person[q] extends [p]: Relational
+   {
+      age: [my::db]PERSON.AGE,
+      firm[f]: [my::db]@Person_Firm
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-16:79
+  property name :@String@[1]  ~Property<my::Person, @String@|1>
+  property age :@Integer@[0..1]  ~Property<my::Person, @Integer@|0..1>
+  property firm :my::Firm[0..1]  ~Property<my::Person, my::Firm|0..1>
+
+class my::Firm extends Any  ~Class<my::Firm>  @17:1-17:40
+  property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+database my::old  ~platform::extensions::pure::relational::metamodel::Database  @20:1-24:1
+  schema default  @20:1-24:1
+    table PERSON  @22:4-22:89
+      column ID SimpleType INTEGER not null  @22:18-22:39
+      column NAME SizedType VARCHAR(200)  @22:42-22:58
+      column AGE SimpleType INTEGER  @22:61-22:71
+      column FIRM_ID SimpleType INTEGER  @22:74-22:88
+      primaryKey ID
+    table FIRM  @23:4-23:57
+      column ID SimpleType INTEGER not null  @23:16-23:37
+      column NAME SizedType VARCHAR(200)  @23:40-23:56
+      primaryKey ID
+
+database my::between  ~platform::extensions::pure::relational::metamodel::Database  @26:1-30:1
+  schema default  @26:1-30:1
+    table PERSON  @28:4-28:89
+      column ID SimpleType INTEGER not null  @28:18-28:39
+      column NAME SizedType VARCHAR(200)  @28:42-28:58
+      column AGE SimpleType INTEGER  @28:61-28:71
+      column FIRM_ID SimpleType INTEGER  @28:74-28:88
+      primaryKey ID
+    table FIRM  @29:4-29:57
+      column ID SimpleType INTEGER not null  @29:16-29:37
+      column NAME SizedType VARCHAR(200)  @29:40-29:56
+      primaryKey ID
+
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @32:1-37:1
+  schema default  @32:1-37:1
+    table PERSON  @34:4-34:89
+      column ID SimpleType INTEGER not null  @34:18-34:39
+      column NAME SizedType VARCHAR(200)  @34:42-34:58
+      column AGE SimpleType INTEGER  @34:61-34:71
+      column FIRM_ID SimpleType INTEGER  @34:74-34:88
+      primaryKey ID
+    table FIRM  @35:4-35:57
+      column ID SimpleType INTEGER not null  @35:16-35:37
+      column NAME SizedType VARCHAR(200)  @35:40-35:56
+      primaryKey ID
+  join Person_Firm  @36:4-36:46
+    equal([my::db]default.PERSON@36:22.FIRM_ID@36:29, [my::db]default.FIRM@36:39.ID@36:44)@36:22
+
+mapping my::first  ~platform::extensions::pure::mapping::metamodel::Mapping  @40:1-50:1
+  class [p] my::Person root  ~platform::extensions::pure::relational::metamodel::RelationalClassMapping  @42:4-45:4
+    property name[, ]  @44:7-44:32
+      [my::old]default.PERSON@44:22.NAME@44:29
+  class [f] my::Firm root  ~platform::extensions::pure::relational::metamodel::RelationalClassMapping  @46:4-49:4
+    property legalName[, ]  @48:7-48:35
+      [my::old]default.FIRM@48:27.NAME@48:32
+
+mapping my::second  ~platform::extensions::pure::mapping::metamodel::Mapping  @52:1-55:1
+  include my::first my::old -> my::between
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @57:1-65:1
+  include my::second my::between -> my::db
+  class [q] my::Person root extends [p]  ~platform::extensions::pure::relational::metamodel::RelationalClassMapping  @60:4-64:4
+    property age[, ]  @62:7-62:29
+      [my::db]default.PERSON@62:20.AGE@62:27
+    property firm[, f]  @63:7-63:35
+      [my::db]@Person_Firm@63:24@63:16
+
+###ReverseIndex
+my::Firm:
+  my::Person.firm
+  my::first
+my::Person:
+  my::first
+  my::map
+my::between:
+  my::map
+  my::second
+my::db:
+  my::map
+my::first:
+  my::second
+my::old:
+  my::first
+  my::second
+my::second:
+  my::map

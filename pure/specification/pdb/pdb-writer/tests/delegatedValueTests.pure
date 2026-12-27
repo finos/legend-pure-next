@@ -1,0 +1,120 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// An abstract class of another extension can have subclasses anywhere: a property holding one is an
+// ExtensionValueDef, whatever subclasses are known where the schema is generated, and each concrete
+// subclass gets the blob writer the value is written with. An abstract class of the extension itself
+// keeps its union.
+
+import platform::pure::pdb::fbsgen::*;
+import platform::pure::pdb::generator::*;
+import platform::pure::pdb::schema::*;
+
+Class <<typemodifiers.abstract>> platform::pure::pdb::writer::tests::delegated::shapes::Shape
+{
+   name : String[1];
+}
+
+Class platform::pure::pdb::writer::tests::delegated::model::Circle extends platform::pure::pdb::writer::tests::delegated::shapes::Shape
+{
+   radius : Integer[1];
+}
+
+Class <<typemodifiers.abstract>> platform::pure::pdb::writer::tests::delegated::model::Ink
+{
+   colour : String[1];
+}
+
+Class platform::pure::pdb::writer::tests::delegated::model::Pen extends platform::pure::pdb::writer::tests::delegated::model::Ink
+{
+}
+
+Class platform::pure::pdb::writer::tests::delegated::model::Drawing
+{
+   ink    : platform::pure::pdb::writer::tests::delegated::model::Ink[1];
+   main   : platform::pure::pdb::writer::tests::delegated::shapes::Shape[0..1];
+   shapes : platform::pure::pdb::writer::tests::delegated::shapes::Shape[*];
+}
+
+function platform::pure::pdb::writer::tests::delegated::m3():String[1]
+{
+   ['union ClassifierGenericTypePropertyUnion { PointerRef, AncestorRef, InferredGenericTypeDef, UserDefinedGenericTypeDef }',
+    'table SourceInformationDef {',
+    '    classifier_generic_type: ClassifierGenericTypePropertyUnion (id: 1);',
+    '    source_information: SourceInformationDef (id: 2);',
+    '    end_line: long (id: 3);',
+    '    start_column: long (id: 4);',
+    '    end_column: long (id: 5);',
+    '    source_id: string (id: 6);',
+    '    start_line: long (id: 7);',
+    '}']->joinStrings('\n');
+}
+
+function platform::pure::pdb::writer::tests::delegated::fragment():String[1]
+{
+   generateFbs(['platform::pure::pdb::writer::tests::delegated::model'], parseFbs(platform::pure::pdb::writer::tests::delegated::m3()), '').fbs;
+}
+
+function platform::pure::pdb::writer::tests::delegated::field(table:String[1], field:String[1]):FbsField[0..1]
+{
+   parseFbs(platform::pure::pdb::writer::tests::delegated::fragment()).tables->filter(t | $t.name == $table)->toOne().fields->filter(f | $f.name == $field)->head();
+}
+
+function platform::pure::pdb::writer::tests::delegated::writer():String[1]
+{
+   let fragment = platform::pure::pdb::writer::tests::delegated::fragment();
+   let parsed   = parseFbs($fragment);
+   emitAll(^WriterTarget(
+      packages  = 'platform::pure::pdb::writer::tests::delegated::model',
+      ns        = 'x::gen',
+      schema    = parseFbs(platform::pure::pdb::writer::tests::delegated::m3() + '\n' + $fragment),
+      ownTables = $parsed.tables.name,
+      ownUnions = $parsed.unions.name,
+      m3        = false));
+}
+
+function <<test.Test>> platform::pure::pdb::writer::tests::delegated::testAnAbstractClassOfAnotherExtensionIsAnExtensionValue():Boolean[1]
+{
+   assertEquals('ExtensionValueDef', platform::pure::pdb::writer::tests::delegated::field('DrawingDef', 'main').type);
+   assertEquals('ExtensionValueDef', platform::pure::pdb::writer::tests::delegated::field('DrawingDef', 'shapes').type);
+   assert(platform::pure::pdb::writer::tests::delegated::field('DrawingDef', 'shapes').vector->toOne());
+   assert(!platform::pure::pdb::writer::tests::delegated::fragment()->contains('ShapeUnion'), | platform::pure::pdb::writer::tests::delegated::fragment());
+}
+
+function <<test.Test>> platform::pure::pdb::writer::tests::delegated::testASubclassHoldsTheInheritedProperties():Boolean[1]
+{
+   assertEquals('string', platform::pure::pdb::writer::tests::delegated::field('CircleDef', 'name').type);
+   assertEquals('long', platform::pure::pdb::writer::tests::delegated::field('CircleDef', 'radius').type);
+}
+
+function <<test.Test>> platform::pure::pdb::writer::tests::delegated::testASubclassOfAnAbstractClassOfAnotherExtensionHasItsBlobWriter():Boolean[1]
+{
+   let text = platform::pure::pdb::writer::tests::delegated::writer();
+   assert($text->contains('function platform::pure::pdb::writer::tests::delegated::model::Circle_pdbValueBlob(v:Any[1]):Binary[1]'), | $text);
+   assert(!$text->contains('Drawing_pdbValueBlob'), | $text);
+}
+
+function <<test.Test>> platform::pure::pdb::writer::tests::delegated::testAnExtensionValueIsWrittenByItsExtension():Boolean[1]
+{
+   let text = platform::pure::pdb::writer::tests::delegated::writer();
+   assert($text->contains('if($obj.main->isEmpty(), '), | $text);
+   assert($text->contains('platform::pure::pdb::writerHelper::writeExtensionValue($acc.builder, $item)'), | $text);
+}
+
+function <<test.Test>> platform::pure::pdb::writer::tests::delegated::testAnAbstractClassOfTheExtensionKeepsItsUnion():Boolean[1]
+{
+   assertEquals('InkUnion', platform::pure::pdb::writer::tests::delegated::field('DrawingDef', 'ink').type);
+   assert(platform::pure::pdb::writer::tests::delegated::fragment()->contains('union InkUnion { PenDef, AncestorRef }'), | platform::pure::pdb::writer::tests::delegated::fragment());
+   assert(!platform::pure::pdb::writer::tests::delegated::writer()->contains('Pen_pdbValueBlob'), | platform::pure::pdb::writer::tests::delegated::writer());
+}

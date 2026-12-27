@@ -1,0 +1,7 @@
+{
+  "name": "mapping-interface",
+  "packagePattern": "(platform::extensions::pure::mappingInterface)(::.*)?",
+  "dependencies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler"],
+  "testDependencies": ["core-tests", "compiler-tests"],
+  "tests": []
+}

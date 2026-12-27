@@ -1,0 +1,77 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 2 of a class mapping of the kind `Pure`.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::structural::multiplicityCompiler::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+// With a source which cannot be found, that is the only error: every expression would have one.
+function platform::extensions::pure::mapping::pure::compilePureBlock(parsed: PureBlock[1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let found = $parsed.source->map(s | findClass($s, $ctx));
+   let sourceContext = $found.context->head()->orElse($ctx);
+   if($parsed.source->isNotEmpty() && $found.value->isEmpty(),
+      | ^CompilerResult<ClassMapping>(context = $sourceContext),
+      | compilePureContent($parsed, $found.value->cast(@Class<Any>), $head, $sourceContext));
+}
+
+function platform::extensions::pure::mapping::pure::compilePureContent(parsed: PureBlock[1], source: Class<Any>[0..1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let filter = $parsed.filter->map(f | compileMappingLambda($f, $source, $ctx));
+   let properties = $parsed.properties->fold(
+      {p, r | compilePureProperty($p, $source, $r)},
+      ^CompilerListResult<PurePropertyMapping>(context = $filter.context->head()->orElse($ctx)));
+   ^CompilerResult<ClassMapping>(
+      value   = ^PureClassMapping(
+                   sourceInformation = $head.sourceInformation,
+                   id                = $head.id,
+                   class             = $head.class,
+                   root              = $head.root,
+                   extends           = $head.extends,
+                   source            = $source,
+                   filter            = $filter.value,
+                   properties        = $properties.values),
+      context = $properties.context);
+}
+
+// A property whose expression does not compile is left out: the error is enough.
+function platform::extensions::pure::mapping::pure::compilePureProperty(p: PureProperty[1], source: Class<Any>[0..1], acc: CompilerListResult<PurePropertyMapping>[1]): CompilerListResult<PurePropertyMapping>[1]
+{
+   let type = $p.localType->map(t | compileLocalType($t, $acc.context));
+   let expression = compileMappingLambda($p.expression, $source, $type.context->head()->orElse($acc.context));
+   let property = if($expression.value->isEmpty() || ($p.localType->isNotEmpty() && $type.value->isEmpty()),
+      | [],
+      | ^PurePropertyMapping(
+           sourceInformation  = compileSourceInformation($p.p_sourceInformation, $acc.context),
+           property           = $p.name,
+           sourceId           = $p.sourceId,
+           targetId           = $p.targetId,
+           localType          = $type.value,
+           localMultiplicity  = $p.localMultiplicity->map(m | compileMultiplicity($m)),
+           expression         = $expression.value->toOne(),
+           enumerationMapping = $p.enumerationMapping,
+           explodes           = $p.explodes));
+   ^$acc(values = $acc.values->concatenate($property), context = $expression.context);
+}

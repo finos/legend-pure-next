@@ -4724,10 +4724,7 @@ function platform::extensions::language::javascript::translation::classInstanceT
         let s = $v->toString();
         if ($isDate,
            | let iso = if ($s->startsWith('%'), | $s->substring(1), | $s);
-             ^platform::extensions::language::javascript::metamodel::NewExpression(
-                 expression    = jsId('Date'),
-                 arguments     = jsStrLit($iso)
-             );,
+             jsCall(jsId('__pdate'), [jsStrLit($iso)]);,
            | jsStrLit($s));,
    // Case 6: `v` is a named PackageableElement (Multiplicity, GenericType
    // anchor, ...) with a non-empty package. Emit a class-ref shape `{name,

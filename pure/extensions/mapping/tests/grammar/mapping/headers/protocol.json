@@ -1,0 +1,120 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Mapping",
+          "elements": [
+            {
+              "_type": "KindElement",
+              "block": {
+                "_type": "Block",
+                "column": 43,
+                "line": 18,
+                "text": " "
+              },
+              "element": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 9,
+                  "endLine": 18,
+                  "startColumn": 5,
+                  "startLine": 18
+                },
+                "value": "my::A"
+              },
+              "extends": "the other",
+              "id": "a",
+              "kind": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 40,
+                  "endLine": 18,
+                  "startColumn": 37,
+                  "startLine": 18
+                },
+                "value": "Pure"
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 44,
+                "endLine": 18,
+                "startColumn": 4,
+                "startLine": 18
+              },
+              "root": true
+            },
+            {
+              "_type": "KindElement",
+              "block": {
+                "_type": "Block",
+                "column": 28,
+                "line": 19,
+                "text": " { a: '}' } "
+              },
+              "element": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 19,
+                  "endLine": 19,
+                  "startColumn": 4,
+                  "startLine": 19
+                },
+                "value": "include::extends"
+              },
+              "kind": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 25,
+                  "endLine": 19,
+                  "startColumn": 22,
+                  "startLine": 19
+                },
+                "value": "Pure"
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 40,
+                "endLine": 19,
+                "startColumn": 4,
+                "startLine": 19
+              },
+              "root": false
+            }
+          ],
+          "name": "map",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 20,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          }
+        },
+        {
+          "_type": "Mapping",
+          "name": "map",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 14,
+            "endLine": 21,
+            "startColumn": 1,
+            "startLine": 21
+          }
+        }
+      ],
+      "parserName": "Mapping"
+    }
+  ],
+  "sourceId": "testFile"
+}

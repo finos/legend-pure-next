@@ -1,0 +1,141 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The text between the braces of a mapping of the kind `Relational` -> protocol.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::parser::*;
+import platform::extensions::pure::relational::protocol::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::parser::mappings::*;
+
+function platform::extensions::pure::relational::mapping::parseRelationalBlock(block: MappingBlock[1]): RelationalBlock[1]
+{
+   let ctx = parseBlock('RelationalParser', 'Mapping', $block);
+   let association = $ctx->getChild('associationBlock');
+   if($association->isEmpty(),
+      | buildClassBlock($ctx->getChild('classBlock')->toOne(), $block),
+      | ^AssociationBlock(properties = $association->toOne()->getChildren('propertyMapping')->map(p | buildPropertyMappings($p, ^Scope(schema = 'default'), $block))));
+}
+
+// A name without a database is in that of `~mainTable`, else of `~filter`.
+function platform::extensions::pure::relational::mapping::buildClassBlock(ctx: AntlrContext[1], block: MappingBlock[1]): ClassBlock[1]
+{
+   let lineOffset = offsetOf($block);
+   let outside = ^Scope(schema = 'default');
+   let mainTable = $ctx->getChild('mainTable')->map(m | buildMainTable($m, $lineOffset));
+   let inMainTable = $mainTable->map(t | $outside->inDatabase($t.database))->head()->orElse($outside);
+   let filter = $ctx->getChild('viewFilter')->map(f | buildViewFilter($f, $inMainTable, $lineOffset));
+   let scope = if($mainTable->isEmpty() && $filter->isNotEmpty(), | $outside->inDatabase($filter.database->toOne()), | $inMainTable);
+   ^ClassBlock(
+      mainTable  = $mainTable,
+      filter     = $filter,
+      distinct   = $ctx->hasToken('DISTINCT_CMD'),
+      groupBy    = $ctx->getChild('viewGroupBy')->map(g | $g->getChildren('operation'))->map(o | buildOperation($o, $scope, $lineOffset)),
+      primaryKey = buildPrimaryKey($ctx, $scope, $lineOffset),
+      properties = $ctx->getChildren('propertyMapping')->map(p | buildPropertyMappings($p, $scope, $block)));
+}
+
+function platform::extensions::pure::relational::mapping::buildMainTable(ctx: AntlrContext[1], lineOffset: Integer[1]): RelationReference[1]
+{
+   buildRelationReference($ctx->getChild('relationName')->toOne(), writtenDatabase($ctx, $lineOffset)->toOne(), $lineOffset);
+}
+
+// `T`, or `S.T`.
+function platform::extensions::pure::relational::mapping::buildRelationReference(ctx: AntlrContext[1], database: Database_Pointer[1], lineOffset: Integer[1]): RelationReference[1]
+{
+   let names = $ctx->getChildren('relationalIdentifier')->map(n | $n->getText());
+   ^RelationReference(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      database            = $database,
+      schema              = if($names->size() == 2, | $names->at(0), | 'default'),
+      name                = $names->last()->toOne());
+}
+
+function platform::extensions::pure::relational::mapping::buildPrimaryKey(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Operation[*]
+{
+   $ctx->getChild('primaryKey')->map(k | $k->getChildren('operation'))->map(o | buildOperation($o, $scope, $lineOffset));
+}
+
+// ---- Property mappings ----
+
+// One, or those of a `scope(…)(…)`, each as if it were written in full.
+function platform::extensions::pure::relational::mapping::buildPropertyMappings(ctx: AntlrContext[1], scope: Scope[1], block: MappingBlock[1]): RelationalProperty[*]
+{
+   let scoped = $ctx->getChild('scopedProperties');
+   if($scoped->isEmpty(),
+      | buildPropertyMapping($ctx->getChild('singleProperty')->toOne(), $scope, $block),
+      | let inner = scopeOf($scoped->toOne(), offsetOf($block));
+        $scoped->toOne()->getChildren('singleProperty')->map(p | buildPropertyMapping($p, $inner, $block)););
+}
+
+// In `scope([db]S.T)`, `c` is `S.T.c` and `U.c` is `S.U.c`. In `scope([db]N)`, `c` is `N.c`, and `U.c` is `N.U.c`: N is then a
+// schema, as legend-engine reads it.
+function platform::extensions::pure::relational::mapping::scopeOf(ctx: AntlrContext[1], lineOffset: Integer[1]): Scope[1]
+{
+   let database = writtenDatabase($ctx, $lineOffset)->toOne();
+   let relation = $ctx->getChild('relationName');
+   let schema = $relation->map(r | $r->getChildren('relationalIdentifier'))->head()->map(n | $n->getText());
+   ^Scope(schema = $schema->orElse('default'), relation = $relation->map(r | buildRelationReference($r, $database, $lineOffset)))->inDatabase($database);
+}
+
+function platform::extensions::pure::relational::mapping::buildPropertyMapping(ctx: AntlrContext[1], scope: Scope[1], block: MappingBlock[1]): RelationalProperty[1]
+{
+   let lineOffset = offsetOf($block);
+   let at = buildSourceInfo($ctx, $lineOffset);
+   let name = $ctx->getChild('propertyName')->toOne()->getText();
+   let ids = $ctx->getChild('propertyIds')->map(i | $i->getChildren('identifier')->map(n | nameOf($n)));
+   let sourceId = if($ids->size() == 2, | $ids->at(0), | []);
+   let local = $ctx->getChild('localType')->map(t | parseTypeAndMultiplicity(partOf($block, $t)));
+   let embedded = $ctx->getChild('embeddedProperty');
+   let inline = $ctx->getChild('inlineProperty');
+   if([
+      pair(| $embedded->isNotEmpty(),
+           | ^EmbeddedProperty(
+                p_sourceInformation = $at,
+                name                = $name,
+                sourceId            = $sourceId,
+                targetId            = $ids->last(),
+                primaryKey          = buildPrimaryKey($embedded->toOne(), $scope, $lineOffset),
+                properties          = $embedded->toOne()->getChildren('singleProperty')->map(p | buildPropertyMapping($p, $scope, $block)),
+                otherwise           = $embedded->toOne()->getChild('otherwise')->map(o | buildOtherwise($o, $scope, $lineOffset)))),
+      pair(| $inline->isNotEmpty(),
+           | ^InlineProperty(
+                p_sourceInformation = $at,
+                name                = $name,
+                sourceId            = $sourceId,
+                targetId            = $ids->last(),
+                id                  = nameOf($inline->toOne()->getChild('identifier')->toOne())))
+   ],
+      | let operation = $ctx->getChild('operationProperty')->toOne();
+        assert($operation->getChild('bindingReference')->isEmpty(), | parseErrorAt($operation->getChild('bindingReference')->toOne(), $lineOffset, 'A binding is not supported in a mapping'));
+        ^OperationProperty(
+           p_sourceInformation = $at,
+           name                = $name,
+           sourceId            = $sourceId,
+           targetId            = $ids->last(),
+           localType           = $local.returnGenericType,
+           localMultiplicity   = $local.returnMultiplicity,
+           enumerationMapping  = $operation->getChild('enumerationReference')->map(e | nameOf($e->getChild('identifier')->toOne())),
+           operation           = buildOperation($operation->getChild('operation')->toOne(), $scope, $lineOffset)););
+}
+
+function platform::extensions::pure::relational::mapping::buildOtherwise(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): OtherwiseClause[1]
+{
+   ^OtherwiseClause(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      id                  = nameOf($ctx->getChild('identifier')->toOne()),
+      steps               = buildJoinSteps($ctx->getChild('joinSequence')->toOne(), databaseOf($ctx, $scope, $lineOffset), $lineOffset)->toOneMany());
+}

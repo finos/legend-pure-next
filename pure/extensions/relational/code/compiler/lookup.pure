@@ -166,7 +166,7 @@ function platform::extensions::pure::relational::metamodel::functions::mainTable
    $v->mainTables()->toOne();
 }
 
-// One, in a database which compiled.
+// One, in a database which compiled. When nothing says it: the relation written first in the first join.
 function platform::extensions::pure::relational::metamodel::functions::mainTables(v: View[1]): RelationReference[*]
 {
    mainTables($v, asIs());
@@ -174,14 +174,19 @@ function platform::extensions::pure::relational::metamodel::functions::mainTable
 
 function platform::extensions::pure::relational::metamodel::functions::mainTables(v: View[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
 {
-   let starts = $v.columns->map(c | startsOf($c.operation, $find))->eachOnce($find);
-   if($starts->isEmpty(), | firstJoined($v, $find), | $starts);
+   let starts = mainTablesOf([], $v.columns.operation, $find);
+   if($starts->isEmpty(), | firstJoined($v.columns.operation, $find), | $starts);
 }
 
-// When no column says where it starts from: the relation written first in the first join of the view.
-function platform::extensions::pure::relational::metamodel::functions::firstJoined(v: View[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[0..1]
+// Where the operations start from, `given` being known already: none when nothing says it.
+function platform::extensions::pure::relational::metamodel::functions::mainTablesOf(given: RelationReference[*], operations: Operation[*], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
 {
-   $v.columns->map(c | $c.operation->joinSteps())->head()
+   $given->concatenate($operations->map(o | startsOf($o, $find)))->eachOnce($find);
+}
+
+function platform::extensions::pure::relational::metamodel::functions::firstJoined(operations: Operation[*], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[0..1]
+{
+   $operations->map(o | $o->joinSteps())->head()
       ->map(s | findJoin($s.database, $s.join, $find))
       ->map(j | $j->joinedRelations($find)->head());
 }
@@ -212,6 +217,17 @@ function platform::extensions::pure::relational::metamodel::functions::startsOfN
    if($ends->isEmpty(),
       | [],
       | $joined->reverse()->fold({j, end | otherSide($j.values, $end, $find)}, $ends));
+}
+
+// The joins gone through from where the operation starts: not those which start where others end.
+function platform::extensions::pure::relational::metamodel::functions::firstSteps(o: Operation[1]): JoinStep[*]
+{
+   $o->match([
+      f: FunctionCall[1]   | $f.arguments->map(a | firstSteps($a)),
+      l: LiteralList[1]    | $l.values->map(v | firstSteps($v)),
+      n: JoinNavigation[1] | $n.steps->at(0),
+      other: Operation[1]  | []->cast(@JoinStep)
+   ]);
 }
 
 // Of the relations of a join, the one which is not `side`; for a self join, the same.

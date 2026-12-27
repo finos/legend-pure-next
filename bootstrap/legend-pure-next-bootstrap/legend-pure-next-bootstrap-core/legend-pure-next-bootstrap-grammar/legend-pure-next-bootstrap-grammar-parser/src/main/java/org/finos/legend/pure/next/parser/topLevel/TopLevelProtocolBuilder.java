@@ -94,7 +94,7 @@ public class TopLevelProtocolBuilder
 
     protected Section buildSection(final TopParser.SectionContext ctx)
     {
-        String sectionName = ctx.SECTION_HEADER().getText().substring("###".length());
+        String sectionName = ctx.SECTION_HEADER().getText().substring("###".length()).strip();
         return buildSectionBody(sectionName, ctx, ctx.importStatement(), ctx.sectionContent());
     }
 

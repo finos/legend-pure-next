@@ -391,11 +391,16 @@ public final class ValueSpecificationCompiler
                 // As the compiler written in Pure stores it (normalizeDateLiteral): each part on two digits, and
                 // no part added, so that a date keeps the precision it is written with (%2015-4-16T4 is
                 // 2015-04-16T04, to the hour).
-                dateBody = padDateLiteral(dateBody);
+                boolean isTime = "StrictTime".equals(genericTypeName);
+                dateBody = isTime ? padTimeLiteral(dateBody) : padDateLiteral(dateBody);
                 result._value(dateBody);
 
                 String dateTypePath;
-                if (dateBody.contains("T"))
+                if (isTime)
+                {
+                    dateTypePath = "platform::pure::metamodel::type::primitives::StrictTime";
+                }
+                else if (dateBody.contains("T"))
                 {
                     dateTypePath = "platform::pure::metamodel::type::primitives::DateTime";
                 }
@@ -566,7 +571,12 @@ public final class ValueSpecificationCompiler
         String paddedDate = date.take(1).withAll(date.drop(1).collect(ValueSpecificationCompiler::onTwoDigits)).makeString("-");
         return t < 0
                 ? paddedDate
-                : paddedDate + "T" + Lists.mutable.with(dateBody.substring(t + 1).split(":")).collect(ValueSpecificationCompiler::onTwoDigits).makeString(":");
+                : paddedDate + "T" + padTimeLiteral(dateBody.substring(t + 1));
+    }
+
+    private static String padTimeLiteral(String time)
+    {
+        return Lists.mutable.with(time.split(":")).collect(ValueSpecificationCompiler::onTwoDigits).makeString(":");
     }
 
     /** {@code 4} is {@code 04}, {@code 5.25} (seconds and their fraction) {@code 05.25}. */

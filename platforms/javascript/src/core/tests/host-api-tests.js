@@ -18,7 +18,8 @@
 // Run: node --stack-size=4000 src/core/tests/host-api-tests.js [--report <path>]
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { openZip } from "../compiler/module/pdbModule/zip/zip.js";
@@ -26,8 +27,9 @@ import { PdbModule } from "../compiler/module/pdbModule/PdbModule.js";
 import { metadataHost } from "../compiler/module/pdbModule/marshal.js";
 import { InMemoryModule } from "../compiler/module/inMemoryModule/InMemoryModule.js";
 import { ModuleRegistry } from "../compiler/module/ModuleRegistry.js";
-import { loadRuntime } from "../runtime/load-runtime.js";
-import { NativeRegistry } from "../execution/natives/NativeRegistry.js";
+import { loadRuntime, loadTranslatedCode } from "../runtime/load-runtime.js";
+import { DEFAULT_NATIVES_EXTENSIONS, NativeRegistry } from "../execution/natives/NativeRegistry.js";
+import { fileSystemExtension } from "../execution/natives/FileSystemExtension.js";
 import { PureRuntime, pairExtensionModules } from "../runtime/PureRuntime.js";
 import { EXTENSION_DESCRIPTORS, coreLanguages, extensionLanguages, extensionNamed, languageNamed, languageSchema } from "../runtime/LanguageExtensions.js";
 import { LANGUAGES } from "../../../generated/languages.js";
@@ -270,6 +272,12 @@ check("the extension descriptors come from the extensions' own manifests", () =>
     // key added to language_<name>.json arrives here untouched.
     assert.ok(diagram.pure.sectionParsers.startsWith("platform::extensions::pure::diagram::"));
     assert.ok(diagram.pure.compilerExtension.startsWith("platform::extensions::pure::diagram::"));
+});
+
+check("the code several extensions are built on is loaded before that of each", () => {
+    const { jsPaths, pdbs } = LANGUAGES.find((l) => l.name === "mapping");
+    assert.equal(jsPaths[0], "extensions/mappingInterface.js");
+    assert.equal(pdbs[0], "pure/extensions/mapping-interface/build/mapping-interface.pdb");
 });
 
 check("the Pure language declares its grammar like any other, and Top is not a language", () => {
@@ -701,6 +709,13 @@ check("the schema is the named languages': ###Pure's first, then the extensions'
     assert.ok(!languageSchema(CORE).includes(diagram.fbsText));
 });
 
+check("two languages declaring the same table are refused: a table is found by its name alone", () => {
+    const language = (name, fbsText) => ({ name, module: name, fbsText });
+    assert.throws(() => languageSchema([...CORE, language("dup-a", "table SameDef { a: string (id: 0); }"),
+        language("dup-b", "union Other { PointerRef }\ntable SameDef { b: string (id: 0); }")]),
+    { message: "The languages 'dup-a' and 'dup-b' both declare 'SameDef' in their PDB schema" });
+});
+
 await checkAsync("buildAsync registers only the named languages' modules", async () => {
     const opened = [];
     const loader = async (paths) => paths.map((p) => { opened.push(p); return PdbModule.open(join(REPO, p)); });
@@ -714,6 +729,44 @@ await checkAsync("buildAsync registers only the named languages' modules", async
         scratch.close();
         globalThis.__pureHost = runtime.host;   // the scratch runtime replaced the suite's host
     }
+});
+
+// `text` compiled by a host which has ###Pure and the extensions named, and no other.
+async function compileWith(names, text) {
+    const dir = mkdtempSync(join(tmpdir(), "alone-"));
+    const source = join(dir, "src");
+    mkdirSync(source);
+    writeFileSync(join(source, "module.json"), JSON.stringify({ name: "alone", packagePattern: "(my)(::.*)?", dependencies: ["core"] }));
+    writeFileSync(join(source, "alone.pure"), text);
+    const runtimeModule = new InMemoryModule("runtime");
+    const scratch = await PureRuntime.builder().withRegistry(new ModuleRegistry().register(runtimeModule)).withRuntimeModule(runtimeModule)
+        .withLanguages([...coreLanguages, ...extensionLanguages.filter((l) => names.includes(l.name))])
+        .withNatives(NativeRegistry.createDefault([...DEFAULT_NATIVES_EXTENSIONS, fileSystemExtension]))
+        .withModuleLoader(async (paths) => paths.map((p) => PdbModule.open(join(REPO, p))))
+        .withTranslatedCode(() => loadTranslatedCode()).buildAsync();
+    try {
+        const compileModule = scratch.registry.getElement("platform::pure::compiler::archive::compileModule_String_MANY__String_1__String_1__CompilerExtension_MANY__String_MANY_");
+        scratch.execute(compileModule, [source], dir, "none", scratch.compilerExtensions());
+        return PdbModule.open(join(dir, "alone.pdb"));
+    } finally {
+        scratch.close();
+        globalThis.__pureHost = runtime.host;   // the scratch runtime replaced the suite's host
+        rmSync(dir, { recursive: true });
+    }
+}
+
+await checkAsync("the mapping extension without the relational one: its own kind, and no other", async () => {
+    const model = "###Pure\nClass my::Person { name: String[1]; }\nClass my::S { a: String[1]; }\n###Mapping\n";
+    assert.equal((await compileWith(["mapping"], `${model}Mapping my::map (my::Person: Pure { ~src my::S name: $src.a })\n`)).name, "alone");
+    await assert.rejects(compileWith(["mapping"], `${model}Mapping my::map (my::Person: Relational { name: [my::db]T.a })\n`),
+        /Nothing maps 'Relational': the kinds of mapping are Pure/);
+});
+
+await checkAsync("the relational extension without the mapping one: databases, and no mapping", async () => {
+    const database = "###Relational\nDatabase my::db (Table T (id INTEGER PRIMARY KEY, a VARCHAR(20)))\n";
+    assert.equal((await compileWith(["relational"], database)).name, "alone");
+    await assert.rejects(compileWith(["relational"], `${database}###Mapping\nMapping my::map ()\n`),
+        /No parser registered for section: ###Mapping/);
 });
 
 check("the registry API: register/registerAll/validate return the registry, unregister the module", () => {

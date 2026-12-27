@@ -1,0 +1,13 @@
+{
+  "name": "mapping",
+  "packagePattern": "(platform::extensions::pure::mapping)(::.*)?",
+  "dependencies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "mapping-interface"],
+  "testDependencies": ["core-tests", "compiler-tests"],
+  "tests": [
+    {"suite": "grammar", "runner": "grammar", "target": "tests/grammar"},
+    {"suite": "compiler", "runner": "compiler", "target": "tests/compiler/definition"},
+    {"suite": "printer", "runner": "printerCompiled", "target": "tests/compiler/definition"},
+    {"suite": "unit", "runner": "tests", "target": "platform::extensions::pure::mapping::tests"},
+    {"suite": "pdb", "runner": "pdbGolden", "target": "tests/compiler/definition"}
+  ]
+}

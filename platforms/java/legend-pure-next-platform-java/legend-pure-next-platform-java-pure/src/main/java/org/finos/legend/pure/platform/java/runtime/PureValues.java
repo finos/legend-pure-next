@@ -277,6 +277,10 @@ public final class PureValues
         {
             return "Decimal";
         }
+        if (PureDate.is(v, "StrictTime"))
+        {
+            return "StrictTime";
+        }
         if (v instanceof PureDate)
         {
             return v.toString().contains("T") ? "DateTime" : v.toString().length() >= 10 ? "StrictDate" : "Date";

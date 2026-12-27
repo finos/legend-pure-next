@@ -12,13 +12,18 @@
     "compilerExtension": "platform::extensions::pure::relational::compiler::relationalExtension__CompilerExtension_1_"
   },
   "pdbs": [
+    "pure/extensions/mapping-interface/build/mapping-interface.pdb",
     "pure/extensions/relational/build/relational.pdb"
   ],
   "fbs": "pure/extensions/relational/generated/relational.fbs",
+  "sharedPackages": [
+    "platform::extensions::pure::mappingInterface"
+  ],
   "packages": [
     "platform::extensions::pure::relational::metamodel",
     "platform::extensions::pure::relational::protocol",
-    "platform::extensions::pure::relational::pdb::gen"
+    "platform::extensions::pure::relational::pdb::gen",
+    "platform::extensions::pure::relational::mapping"
   ],
   "testPackages": [
     "platform::extensions::pure::relational::tests"

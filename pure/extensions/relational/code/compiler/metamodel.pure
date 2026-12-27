@@ -20,6 +20,7 @@
 //
 // TableColumn and ColumnType are not Column and DataType, which m3 has: a PDB names a table by the simple name of its class.
 
+import platform::extensions::pure::mappingInterface::*;
 import platform::extensions::pure::relational::metamodel::*;
 import platform::pure::metamodel::*;
 import platform::pure::metamodel::extension::*;
@@ -253,4 +254,56 @@ Class platform::extensions::pure::relational::metamodel::JoinNavigation extends 
 {
    steps     : JoinStep[1..*];
    operation : Operation[0..1];
+}
+
+// ---- The kind `Relational` of mapping: a class or an association mapped to a database. The parser gives what is in
+// mapping/protocol.pure, not a mirror of these ----
+
+Class <<ProtocolInfo.excluded>> platform::extensions::pure::relational::metamodel::RelationalClassMapping extends ClassMapping
+{
+   // As written. lookup.pure gives the one it has otherwise: that of the class mapping it extends, or where its columns start from.
+   mainTable  : RelationReference[0..1];
+   filter     : ViewFilter[0..1];
+   distinct   : Boolean[1];
+   groupBy    : Operation[*];
+   primaryKey : Operation[*];
+   properties : RelationalPropertyMapping[*];
+}
+
+Class <<ProtocolInfo.excluded>> platform::extensions::pure::relational::metamodel::RelationalAssociationMapping extends AssociationMapping
+{
+   properties : RelationalPropertyMapping[*];
+}
+
+Class <<ProtocolInfo.excluded, typemodifiers.abstract>> platform::extensions::pure::relational::metamodel::RelationalPropertyMapping extends PropertyMapping
+{
+}
+
+// `name: T.c`, `firm: @join`.
+Class <<ProtocolInfo.excluded>> platform::extensions::pure::relational::metamodel::OperationMapping extends RelationalPropertyMapping
+{
+   operation          : Operation[1];
+   // The name of the enumeration mapping it goes through.
+   enumerationMapping : String[0..1];
+}
+
+// `firm(name: T.c, …)`: an instance whose properties are in the same tables.
+Class <<ProtocolInfo.excluded>> platform::extensions::pure::relational::metamodel::EmbeddedMapping extends RelationalPropertyMapping
+{
+   primaryKey : Operation[*];
+   properties : RelationalPropertyMapping[*];
+   otherwise  : Otherwise[0..1];
+}
+
+// `firm() Inline[id]`: the properties are those of the class mapping of the id, on the same tables.
+Class <<ProtocolInfo.excluded>> platform::extensions::pure::relational::metamodel::InlineMapping extends RelationalPropertyMapping
+{
+   id : String[1];
+}
+
+// `… Otherwise([id]: @join)`: where the properties an embedded mapping leaves out are.
+Class <<ProtocolInfo.excluded>> platform::extensions::pure::relational::metamodel::Otherwise
+{
+   id    : String[1];
+   steps : JoinStep[1..*];
 }

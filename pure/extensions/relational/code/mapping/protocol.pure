@@ -1,0 +1,72 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What is read between the braces of a mapping of the kind `Relational`. A column and a join are parsed as those of a database.
+
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::protocol::*;
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::mapping::RelationalBlock
+{
+   properties : RelationalProperty[*];
+}
+
+Class platform::extensions::pure::relational::mapping::ClassBlock extends RelationalBlock
+{
+   mainTable  : platform::extensions::pure::relational::protocol::RelationReference[0..1];
+   filter     : platform::extensions::pure::relational::protocol::ViewFilter[0..1];
+   distinct   : Boolean[1];
+   groupBy    : platform::extensions::pure::relational::protocol::Operation[*];
+   primaryKey : platform::extensions::pure::relational::protocol::Operation[*];
+}
+
+// `AssociationMapping( … )`.
+Class platform::extensions::pure::relational::mapping::AssociationBlock extends RelationalBlock
+{
+}
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::relational::mapping::RelationalProperty
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   name                : String[1];
+   sourceId            : String[0..1];
+   targetId            : String[0..1];
+   localType           : platform::pure::protocol::grammar::type::generics::GenericType_Protocol[0..1];
+   localMultiplicity   : platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[0..1];
+}
+
+Class platform::extensions::pure::relational::mapping::OperationProperty extends RelationalProperty
+{
+   enumerationMapping : String[0..1];
+   operation          : platform::extensions::pure::relational::protocol::Operation[1];
+}
+
+Class platform::extensions::pure::relational::mapping::EmbeddedProperty extends RelationalProperty
+{
+   primaryKey : platform::extensions::pure::relational::protocol::Operation[*];
+   properties : RelationalProperty[*];
+   otherwise  : OtherwiseClause[0..1];
+}
+
+Class platform::extensions::pure::relational::mapping::InlineProperty extends RelationalProperty
+{
+   id : String[1];
+}
+
+Class platform::extensions::pure::relational::mapping::OtherwiseClause
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   id                  : String[1];
+   steps               : platform::extensions::pure::relational::protocol::JoinStep[1..*];
+}

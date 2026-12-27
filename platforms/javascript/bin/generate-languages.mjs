@@ -264,6 +264,9 @@ for (const ext of extensions) {
     // Classes first, so a half never loads before the types it builds — order is not required for
     // correctness (these files only declare functions) but depending on that would be needless.
     const translate = [...new Map([...extra, ...halves].map((h) => [h.pkg, h])).values()];
+    // The packages of a module several extensions are built on (`sharedPackages`: what a kind of mapping is) belong to none
+    // of them: translated once, beside the extensions, and loaded before what is built on them.
+    const shared = (manifest.sharedPackages ?? []).map((pkg) => `extensions/${pkg.split("::").pop()}.js`);
     // TEST packages (the fixture runners): translated like the rest, so the CLI's suites can run them,
     // but kept out of jsPaths — every host loads those, the browser IDE included, and these call
     // test-only functions its lean PDBs do not have. Only a host that runs tests loads testJsPaths.
@@ -287,7 +290,7 @@ for (const ext of extensions) {
         "export const extension = {",
         `    ...${JSON.stringify(manifest)},`,
         `    dir: ${JSON.stringify(dir)},`,
-        `    jsPaths: ${JSON.stringify(translate.map((t) => `extensions/${dir}/${t.file}`))},`,
+        `    jsPaths: ${JSON.stringify([...shared, ...translate.map((t) => `extensions/${dir}/${t.file}`)])},`,
         `    testJsPaths: ${JSON.stringify(tests.map((t) => `extensions/${dir}/${t.file}`))},`,
         `    translate: ${JSON.stringify([...translate, ...tests].map((t) => ({ package: t.pkg, out: `extensions/${dir}/${t.file}` })))},`,
         // The PDB schema fragment generated from the extension's metamodel, embedded rather than

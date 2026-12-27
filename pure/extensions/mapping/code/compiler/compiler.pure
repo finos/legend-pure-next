@@ -1,0 +1,279 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The compiler passes of `###Mapping`.
+//
+// Pass 1 registers an empty mapping at its path. Pass 2 finds what each path names, and has the kind of each class mapping parse
+// and compile its block. Pass 3, when every element is complete, checks the names (checks.pure).
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::extension::*;
+import platform::pure::compiler::helper::pointer::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::functions::lang::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+
+// What language_mapping.json names.
+function platform::extensions::pure::mapping::compiler::mappingExtension(): CompilerExtension[1]
+{
+   ^CompilerExtension(
+      name          = 'Mapping',
+      handles       = e: platform::pure::protocol::grammar::PackageableElement[1] | $e->instanceOf(platform::extensions::pure::mapping::protocol::Mapping),
+      pass1         = {e: platform::pure::protocol::grammar::PackageableElement[1], ctx: CompilerContext[1] |
+                         platform::extensions::pure::mapping::compiler::pass1($e->cast(@platform::extensions::pure::mapping::protocol::Mapping), $ctx)},
+      pass2         = {e: platform::pure::protocol::grammar::PackageableElement[1], acc: CompilerListResult<PackageableElement>[1] |
+                         platform::extensions::pure::mapping::compiler::pass2($e->cast(@platform::extensions::pure::mapping::protocol::Mapping), $acc)},
+      owns          = e: PackageableElement[1] | $e->instanceOf(Mapping),
+      pass3         = {e: PackageableElement[1], ctx: CompilerContext[1] | platform::extensions::pure::mapping::compiler::resolveMapping($e->cast(@Mapping), $ctx)},
+      pdb           = platform::extensions::pure::mapping::pdb::gen::serialization(),
+      contributions = platform::extensions::pure::mapping::pure::pureKind());
+}
+
+// The kinds of mapping there are: those the extensions of the compile contribute.
+function platform::extensions::pure::mapping::compiler::kinds(ctx: CompilerContext[1]): MappingKind[*]
+{
+   $ctx.extensions.contributions->filter(c | $c->instanceOf(MappingKind))->cast(@MappingKind);
+}
+
+function platform::extensions::pure::mapping::compiler::packageOf(parsed: platform::extensions::pure::mapping::protocol::Mapping[1]): String[1]
+{
+   $parsed.package->map(p | $p.value)->orElse('');
+}
+
+function platform::extensions::pure::mapping::compiler::pathOf(parsed: platform::extensions::pure::mapping::protocol::Mapping[1]): String[1]
+{
+   if($parsed->packageOf() == '', | $parsed.name, | $parsed->packageOf() + '::' + $parsed.name);
+}
+
+function platform::extensions::pure::mapping::compiler::pass1(parsed: platform::extensions::pure::mapping::protocol::Mapping[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let owner = getOrCreatePackagePath($ctx, $parsed->packageOf());
+   let mapping = ^Mapping(
+      name              = $parsed.name,
+      package           = $owner.value->toOne()->toPackagePointer()->cast(@Package),
+      sourceInformation = compileSourceInformation($parsed.p_sourceInformation, $ctx));
+   putElementUnderPackage($owner.context, $parsed->pathOf(), $parsed->packageOf(), $mapping);
+}
+
+function platform::extensions::pure::mapping::compiler::pass2(parsed: platform::extensions::pure::mapping::protocol::Mapping[1], acc: CompilerListResult<PackageableElement>[1]): CompilerListResult<PackageableElement>[1]
+{
+   let path = $parsed->pathOf();
+   let ctx = $acc.context->setCurrentElement($path);
+   let included = $parsed.includes->fold({i, r | compileInclude($i, $r)}, ^CompilerListResult<MappingInclude>(context = $ctx));
+   let siblings = $parsed.elements->filter(e | $e->instanceOf(platform::extensions::pure::mapping::protocol::KindElement))
+      ->cast(@platform::extensions::pure::mapping::protocol::KindElement)->map(e | ^Sibling(element = $e, path = $ctx->resolveElement($e.element.value)->map(x | $x->elementToPath())));
+   let compiled = $parsed.elements->fold({e, r | compileElement($e, $siblings, $r)}, ^CompiledElements(context = $included.context));
+   let registered = $ctx.elementMap->get($path)->toOne()->cast(@Mapping);
+   let allFound = $included.values->size() == $parsed.includes->size();
+   let content = if($allFound && $compiled.failed->isEmpty(),
+      | $registered,
+      | ^UnfinishedMapping(name = $registered.name, package = $registered.package, sourceInformation = $registered.sourceInformation, failed = $compiled.failed, includesFound = $allFound));
+   let mapping = ^$content(
+      includes            = $included.values,
+      classMappings       = $compiled.classMappings,
+      associationMappings = $compiled.associationMappings,
+      enumerationMappings = $compiled.enumerationMappings);
+   let done = $compiled.context->clearCurrentElement();
+   ^$acc(values += $mapping->cast(@PackageableElement), context = ^$done(elementMap = $done.elementMap->put($path, $mapping)));
+}
+
+// What is compiled of a mapping so far.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::mapping::compiler::CompiledElements
+{
+   classMappings       : ClassMapping[*];
+   associationMappings : AssociationMapping[*];
+   enumerationMappings : EnumerationMapping[*];
+   // The ids and names of what has an error.
+   failed              : String[*];
+   context             : CompilerContext[1];
+}
+
+// A mapping of which a part has an error: it is not written, and what names that part is not an error of its own.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::mapping::compiler::UnfinishedMapping extends Mapping
+{
+   failed        : String[*];
+   includesFound : Boolean[1];
+}
+
+// A class or association mapping of a mapping, and the path of what it maps, when there is such an element.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::mapping::compiler::Sibling
+{
+   element : platform::extensions::pure::mapping::protocol::KindElement[1];
+   path    : String[0..1];
+}
+
+// ---- Elements named: a pointer to each, as others may not be complete. Each is recorded for the reverse index ----
+
+// The element at the path which `accepts` one; an error saying it is no `noun` when there is none.
+function platform::extensions::pure::mapping::compiler::findElement(
+   name: platform::extensions::pure::mapping::protocol::Name[1], noun: String[1], accepts: Function<{PackageableElement[1]->Boolean[1]}>[1], ctx: CompilerContext[1]): CompilerResult<PackageableElement>[1]
+{
+   let found = $ctx->resolveElementR($name.value);
+   if($found.value->isNotEmpty() && $accepts->eval($found.value->toOne()),
+      | ^CompilerResult<PackageableElement>(value = $found.value->toOne()->elementPointer(), context = $found.context),
+      | ^CompilerResult<PackageableElement>(context = $ctx->parsedError('Cannot find ' + $noun + ' \'' + $name.value + '\'', $name.p_sourceInformation)));
+}
+
+// A pointer to the element. The compiler has no pointer for an element of an extension, a mapping or a store: it stands for
+// itself, and a PDB holds its path.
+function platform::extensions::pure::mapping::compiler::elementPointer(element: PackageableElement[1]): PackageableElement[1]
+{
+   $element->toElementPointer()->cast(@PackageableElement);
+}
+
+function platform::extensions::pure::mapping::compiler::findClass(name: platform::extensions::pure::mapping::protocol::Name[1], ctx: CompilerContext[1]): CompilerResult<PackageableElement>[1]
+{
+   findElement($name, 'class', {e: PackageableElement[1] | $e->instanceOf(Class)}, $ctx);
+}
+
+// ---- Includes ----
+
+function platform::extensions::pure::mapping::compiler::compileInclude(i: platform::extensions::pure::mapping::protocol::Include[1], acc: CompilerListResult<MappingInclude>[1]): CompilerListResult<MappingInclude>[1]
+{
+   let mapping = findElement($i.mapping, 'mapping', {e: PackageableElement[1] | $e->instanceOf(Mapping)}, $acc.context);
+   let substitutions = $i.substitutions->fold({s, r | compileSubstitution($s, $r)}, ^CompilerListResult<StoreSubstitution>(context = $mapping.context));
+   let include = $mapping.value->map(m | ^MappingInclude(
+      sourceInformation = compileSourceInformation($i.p_sourceInformation, $acc.context),
+      mapping           = $m->cast(@Mapping),
+      substitutions     = $substitutions.values));
+   ^$acc(values = $acc.values->concatenate($include), context = $substitutions.context);
+}
+
+function platform::extensions::pure::mapping::compiler::compileSubstitution(s: platform::extensions::pure::mapping::protocol::Substitution[1], acc: CompilerListResult<StoreSubstitution>[1]): CompilerListResult<StoreSubstitution>[1]
+{
+   let any = {e: PackageableElement[1] | true};
+   let original = findElement($s.original, 'element', $any, $acc.context);
+   let replacement = findElement($s.replacement, 'element', $any, $original.context);
+   if($original.value->isEmpty() || $replacement.value->isEmpty(),
+      | ^$acc(context = $replacement.context),
+      | ^$acc(
+           values += ^StoreSubstitution(
+              sourceInformation = compileSourceInformation($s.p_sourceInformation, $acc.context),
+              original          = $original.value->toOne(),
+              replacement       = $replacement.value->toOne()),
+           context = $replacement.context));
+}
+
+// ---- Class and association mappings ----
+
+function platform::extensions::pure::mapping::compiler::compileElement(e: platform::extensions::pure::mapping::protocol::MappingElement[1], siblings: Sibling[*], acc: CompiledElements[1]): CompiledElements[1]
+{
+   $e->match([
+      k: platform::extensions::pure::mapping::protocol::KindElement[1]        | compileKindElement($k, $siblings, $acc),
+      n: platform::extensions::pure::mapping::protocol::EnumerationElement[1] | compileEnumerationElement($n, $acc)
+   ]);
+}
+
+function platform::extensions::pure::mapping::compiler::compileKindElement(e: platform::extensions::pure::mapping::protocol::KindElement[1], siblings: Sibling[*], acc: CompiledElements[1]): CompiledElements[1]
+{
+   let mapped = findElement($e.element, 'class or association', {x: PackageableElement[1] | $x->instanceOf(Class) || $x->instanceOf(Association)}, $acc.context);
+   let kind = findKind($e.kind, $mapped.context);
+   let association = !$mapped.value->isEmpty() && $acc.context->resolveElement($e.element.value)->toOne()->instanceOf(Association);
+   if([
+      pair(| $mapped.value->isEmpty() || $kind.value->isEmpty(),
+           | ^$acc(failed += $e.id->orElse($mapped.value->map(m | defaultId($m))->head()->orElse($e.element.value->replace('::', '_'))), context = $kind.context)),
+      pair(| $association && ($e.root || $e.extends->isNotEmpty()),
+           | ^$acc(context = $kind.context->parsedError('The mapping of an association has no \'' + if($e.root, | '*', | 'extends') + '\'', $e.p_sourceInformation))),
+      pair(| $association,
+           | compileAssociationMapping($e, $kind.value->toOne(), $mapped.value->toOne(), ^$acc(context = $kind.context)))
+   ],
+      | compileClassMapping($e, isRoot($e, $siblings), $kind.value->toOne(), $mapped.value->toOne(), ^$acc(context = $kind.context->checkRoot($e, $siblings))));
+}
+
+function platform::extensions::pure::mapping::compiler::findKind(name: platform::extensions::pure::mapping::protocol::Name[1], ctx: CompilerContext[1]): CompilerResult<MappingKind>[1]
+{
+   let kinds = kinds($ctx);
+   let found = $kinds->filter(k | $k.name == $name.value);
+   if([
+      pair(| $found->isEmpty(),
+           | ^CompilerResult<MappingKind>(context = $ctx->parsedError('Nothing maps \'' + $name.value + '\': the kinds of mapping are ' + $kinds.name->sort()->joinStrings(', '), $name.p_sourceInformation))),
+      pair(| $found->size() > 1,
+           | ^CompilerResult<MappingKind>(context = $ctx->parsedError('The kind of mapping \'' + $name.value + '\' is contributed by several extensions', $name.p_sourceInformation)))
+   ],
+      | ^CompilerResult<MappingKind>(value = $found->toOne(), context = $ctx));
+}
+
+function platform::extensions::pure::mapping::compiler::compileClassMapping(e: platform::extensions::pure::mapping::protocol::KindElement[1], root: Boolean[1], kind: MappingKind[1], class: PackageableElement[1], acc: CompiledElements[1]): CompiledElements[1]
+{
+   let head = ^ClassMappingHead(
+      id                = $e.id->orElse(defaultId($class)),
+      class             = $class->cast(@Class<Any>),
+      root              = $root,
+      extends           = $e.extends,
+      sourceInformation = compileSourceInformation($e.p_sourceInformation, $acc.context));
+   let parsed = parseBlock($kind, $e.block, $acc.context);
+   let compiled = $parsed.value->map(p | $kind.compileClass->eval($p, $head, $parsed.context));
+   ^$acc(classMappings = $acc.classMappings->concatenate($compiled.value), failed = $acc.failed->concatenate(if($compiled.value->isEmpty(), | $head.id, | [])), context = $compiled.context->head()->orElse($parsed.context));
+}
+
+function platform::extensions::pure::mapping::compiler::compileAssociationMapping(e: platform::extensions::pure::mapping::protocol::KindElement[1], kind: MappingKind[1], association: PackageableElement[1], acc: CompiledElements[1]): CompiledElements[1]
+{
+   if($kind.compileAssociation->isEmpty(),
+      | ^$acc(context = $acc.context->parsedError('The kind of mapping \'' + $kind.name + '\' maps no association', $e.kind.p_sourceInformation)),
+      | let head = ^AssociationMappingHead(
+           id                = $e.id->orElse(defaultId($association)),
+           association       = $association->cast(@Association),
+           sourceInformation = compileSourceInformation($e.p_sourceInformation, $acc.context));
+        let parsed = parseBlock($kind, $e.block, $acc.context);
+        let compiled = $parsed.value->map(p | $kind.compileAssociation->toOne()->eval($p, $head, $parsed.context));
+        ^$acc(associationMappings = $acc.associationMappings->concatenate($compiled.value), context = $compiled.context->head()->orElse($parsed.context)););
+}
+
+function platform::extensions::pure::mapping::compiler::defaultId(element: PackageableElement[1]): String[1]
+{
+   $element->elementToPath()->replace('::', '_');
+}
+
+// What the kind reads in the block. A syntax error is an error of the mapping, which goes on.
+function platform::extensions::pure::mapping::compiler::parseBlock(kind: MappingKind[1], block: platform::extensions::pure::mapping::protocol::Block[1], ctx: CompilerContext[1]): CompilerResult<Any>[1]
+{
+   let parsed = tryEval(| $kind.parse->eval(^MappingBlock(text = $block.text, sourceId = $ctx.sourceId->orElse(''), line = $block.line, column = $block.column)));
+   if($parsed.failure->isNotEmpty(),
+      | ^CompilerResult<Any>(context = $ctx->parsedError($parsed.failure->toOne().message, [])),
+      | ^CompilerResult<Any>(value = $parsed.value->toOne(), context = $ctx));
+}
+
+// The class or association mappings of the mapping which map what `e` maps, `e` included.
+function platform::extensions::pure::mapping::compiler::sameElement(e: platform::extensions::pure::mapping::protocol::KindElement[1], siblings: Sibling[*]): platform::extensions::pure::mapping::protocol::KindElement[*]
+{
+   let path = $siblings->filter(s | $s.element->is($e)).path;
+   $siblings->filter(s | $s.path == $path).element;
+}
+
+function platform::extensions::pure::mapping::compiler::isRoot(e: platform::extensions::pure::mapping::protocol::KindElement[1], siblings: Sibling[*]): Boolean[1]
+{
+   $e.root || (sameElement($e, $siblings)->size() == 1);
+}
+
+// Of several mappings of a class, one is the root. That there is none is reported at the first, that there are several at the
+// second root.
+function platform::extensions::pure::mapping::compiler::checkRoot(ctx: CompilerContext[1], e: platform::extensions::pure::mapping::protocol::KindElement[1], siblings: Sibling[*]): CompilerContext[1]
+{
+   let path = $siblings->filter(s | $s.element->is($e)).path->toOne();
+   let same = sameElement($e, $siblings);
+   let roots = $same->filter(s | $s.root);
+   if([
+      pair(| ($same->size() > 1) && $roots->isEmpty() && $same->at(0)->is($e),
+           | $ctx->parsedError('The class \'' + $path + '\' has several class mappings and none is the root: mark one with \'*\'', $e.p_sourceInformation)),
+      pair(| ($roots->size() > 1) && $roots->at(1)->is($e),
+           | $ctx->parsedError('The class \'' + $path + '\' has several roots: [' + $roots->map(r | $r.id->orElse($path->replace('::', '_')))->joinStrings(', ') + ']', $e.p_sourceInformation))
+   ],
+      | $ctx);
+}

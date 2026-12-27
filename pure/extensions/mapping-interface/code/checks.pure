@@ -1,0 +1,107 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What every kind checks of a property mapping: that there is such a property, and what the names it holds stand for.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::class::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::type::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+// The type of the property of the class, a local one included; none with an error. `before` are the property mappings written
+// before it.
+function platform::extensions::pure::mappingInterface::checkProperty(mapped: Class<Any>[1], p: PropertyMapping[1], before: PropertyMapping[*], ctx: CompilerContext[1]): CompilerResult<GenericType>[1]
+{
+   let path = $mapped->elementToPath();
+   let class = $ctx->pathToElementInContext($path)->toOne()->cast(@Class<Any>);
+   let found = $class->findProperty($p.property, $ctx);
+   let known = 'The class \'' + $path + '\' ';
+   let error = if([
+      pair(| $p.localType->isNotEmpty() && $found->isNotEmpty(),
+           | $known + 'already has a property \'' + $p.property + '\''),
+      pair(| $p.localType->isNotEmpty() || $found->isNotEmpty(),
+           | []),
+      pair(| $class->hasQualifiedProperty($p.property, $ctx),
+           | 'The qualified property \'' + $p.property + '\' cannot be mapped')
+   ],
+      | $known + 'has no property \'' + $p.property + '\'');
+   ^CompilerResult<GenericType>(
+      value   = if($error->isEmpty(), | $p.localType->concatenate($found.genericType)->head(), | []),
+      context = $error->fold({e, c | $c->compiledError($e, $p.sourceInformation)}, $ctx)->checkMappedOnce($p, $before));
+}
+
+// One property is mapped several times between different class mappings.
+function platform::extensions::pure::mappingInterface::checkMappedOnce(ctx: CompilerContext[1], p: PropertyMapping[1], before: PropertyMapping[*]): CompilerContext[1]
+{
+   if($before->exists(b | ($b.property == $p.property) && ($b.sourceId == $p.sourceId) && ($b.targetId == $p.targetId)),
+      | $ctx->compiledError('The property \'' + $p.property + '\' is mapped twice', $p.sourceInformation),
+      | $ctx);
+}
+
+function platform::extensions::pure::mappingInterface::checkIds(ctx: CompilerContext[1], ids: String[*], at: SourceInformation[0..1], scope: MappingScope[1]): CompilerContext[1]
+{
+   $ids->filter(i | findClassMapping($scope, $i)->isEmpty() && !isReported($scope, $i))->fold({i, c | $c->compiledError('Cannot find class mapping \'' + $i + '\'', $at)}, $ctx);
+}
+
+// What a property holding a class goes to maps that class, or one extending it.
+function platform::extensions::pure::mappingInterface::checkTarget(ctx: CompilerContext[1], p: PropertyMapping[1], id: String[0..1], declared: GenericType[0..1], at: SourceInformation[0..1], scope: MappingScope[1]): CompilerContext[1]
+{
+   let class = $declared->map(t | $t->rawType())->filter(t | $t->instanceOf(Class));
+   let target = $id->map(i | findClassMapping($scope, $i));
+   if([
+      pair(| $class->isEmpty() || $target->isEmpty(),
+           | $ctx),
+      pair(| isCompatibleGenericType(^InferredGenericType(type = $class->toOne()), ^InferredGenericType(type = $target->toOne().class), $ctx),
+           | $ctx)
+   ],
+      | $ctx->compiledError(
+           'The property \'' + $p.property + '\' is of class ' + typeName($declared->toOne()) + ', the class mapping \'' + $id->toOne() + '\' of \'' + $target->toOne().class->elementToPath() + '\'', $at));
+}
+
+function platform::extensions::pure::mappingInterface::hasQualifiedProperty(class: Class<Any>[1], name: String[1], ctx: CompilerContext[1]): Boolean[1]
+{
+   $class->elementToPath()->linearizePath($ctx)
+      ->map(p | $ctx->pathToElementInContext($p))
+      ->filter(c | $c->instanceOf(Class))->cast(@Class<Any>)
+      ->exists(c | $c.qualifiedProperties->concatenate($c.qualifiedPropertiesFromAssociations).name->contains($name));
+}
+
+// The enumeration mapping of the name, when the property is of its enumeration.
+function platform::extensions::pure::mappingInterface::checkEnumerationMappingName(p: PropertyMapping[1], name: String[1], declared: GenericType[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<MappedEnumeration>[1]
+{
+   let found = $scope.enumerations->filter(e | $e.name == $name)->head();
+   let of = $found->map(f | ^InferredGenericType(type = $f.enumeration))->head();
+   if([
+      pair(| $found->isEmpty() && isReported($scope, $name),
+           | ^CompilerResult<MappedEnumeration>(context = $ctx)),
+      pair(| $found->isEmpty(),
+           | ^CompilerResult<MappedEnumeration>(context = $ctx->compiledError('Cannot find enumeration mapping \'' + $name + '\'', $p.sourceInformation))),
+      pair(| !isCompatibleGenericType($declared, $of->toOne(), $ctx),
+           | ^CompilerResult<MappedEnumeration>(context = $ctx->compiledError(
+                'The enumeration mapping \'' + $name + '\' is of ' + typeName($of->toOne()) + ', the property \'' + $p.property + '\' of ' + typeName($declared), $p.sourceInformation)))
+   ],
+      | ^CompilerResult<MappedEnumeration>(value = $found->toOne(), context = $ctx));
+}
+
+// A type in a message: String, or the path of another, between quotes.
+function platform::extensions::pure::mappingInterface::typeName(type: GenericType[1]): String[1]
+{
+   let printed = printGenericType($type);
+   if($type->rawType()->isNotEmpty() && $type->rawType()->toOne()->instanceOf(PrimitiveType), | $printed, | '\'' + $printed + '\'');
+}

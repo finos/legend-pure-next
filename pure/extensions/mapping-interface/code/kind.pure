@@ -1,0 +1,99 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A kind of mapping: what is written after the colon, `my::Person: Pure { … }`. An extension adds one by contributing it
+// (CompilerExtension.contributions). The mapping extension does not know the kinds: it gives each the text between the braces.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+
+// The text between the braces, and where its first character is in the file.
+Class platform::extensions::pure::mappingInterface::MappingBlock
+{
+   text     : String[1];
+   sourceId : String[1];
+   line     : Integer[1];
+   column   : Integer[1];
+}
+
+// What is written before the colon.
+Class platform::extensions::pure::mappingInterface::ClassMappingHead
+{
+   id      : String[1];
+   class   : Class<Any>[1];
+   root    : Boolean[1];
+   extends : String[0..1];
+}
+
+Class platform::extensions::pure::mappingInterface::AssociationMappingHead
+{
+   id          : String[1];
+   association : Association[1];
+}
+
+// What surrounds a block. The class mappings are in the order they are looked up: those of the mapping, then those of its
+// includes.
+Class platform::extensions::pure::mappingInterface::MappingScope
+{
+   path          : String[1];
+   classMappings : ClassMapping[*];
+   enumerations  : MappedEnumeration[*];
+   // The ids and names of what did not compile: written, so nothing more is said where one is used.
+   failed        : String[*];
+   // Whether every include was found. Without one, a name not found may be of it.
+   complete      : Boolean[1];
+   // The stores its includes replace.
+   substitutions : SubstitutedStore[*];
+}
+
+// In a class mapping of an include, a store stands for another.
+Class platform::extensions::pure::mappingInterface::SubstitutedStore
+{
+   classMapping : String[1];
+   original     : PackageableElement[1];
+   replacement  : PackageableElement[1];
+}
+
+// What a kind sees of an enumeration mapping.
+Class platform::extensions::pure::mappingInterface::MappedEnumeration
+{
+   name        : String[1];
+   enumeration : Enumeration<Any>[1];
+   // The types of what is mapped to its values: String, Integer, or another enumeration.
+   sourceTypes : Type[*];
+}
+
+Class platform::extensions::pure::mappingInterface::MappingKind
+{
+   name               : String[1];
+   // Whether a compiled class or association mapping is of this kind.
+   owns               : Function<{Any[1] -> Boolean[1]}>[1];
+   // A syntax error is a failure, as that of any parser.
+   parse              : Function<{MappingBlock[1] -> Any[1]}>[1];
+   // Pass 2: from what was parsed. An error is added to the context, and there may then be no value.
+   compileClass       : Function<{Any[1], ClassMappingHead[1], CompilerContext[1] -> CompilerResult<ClassMapping>[1]}>[1];
+   // None for a kind which maps no association.
+   compileAssociation : Function<{Any[1], AssociationMappingHead[1], CompilerContext[1] -> CompilerResult<AssociationMapping>[1]}>[0..1];
+   // Pass 3, every element being complete: the names checked, and the mapping with its expressions resolved.
+   resolveClass       : Function<{ClassMapping[1], MappingScope[1], CompilerContext[1] -> CompilerResult<ClassMapping>[1]}>[1];
+   resolveAssociation : Function<{AssociationMapping[1], MappingScope[1], CompilerContext[1] -> CompilerResult<AssociationMapping>[1]}>[0..1];
+   // The text between the braces, not indented; the expressions print as the context says.
+   printClass         : Function<{ClassMapping[1], PrintContext[1] -> String[1]}>[1];
+   printAssociation   : Function<{AssociationMapping[1], PrintContext[1] -> String[1]}>[0..1];
+}

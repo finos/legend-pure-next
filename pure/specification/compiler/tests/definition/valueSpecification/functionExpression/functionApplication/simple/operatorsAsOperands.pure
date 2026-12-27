@@ -1,0 +1,120 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// An operator as the operand of another, or as what a function is applied to: printed back, it keeps its parentheses.
+###Pure
+import test::*;
+
+function test::operands(a: Boolean[1], b: Boolean[1], n: Integer[1], m: Integer[1]): Any[*]
+{
+  $a != $b;
+  $a && $a != $b;
+  $a == ($a != $b);
+  ($a && $b) != $b;
+  !($a && $b);
+  !($a != $b);
+  !$a->toString()->isEmpty();
+  -($n + $m);
+  -$n->abs();
+  (-$n)->abs();
+  (!$a)->toString();
+  ($a != $b)->toString();
+  ($n + $m)->toString();
+  ($n + $m)->toString()->length();
+}
+
+###CompiledGraph
+function test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_(a:@Boolean@[1], b:@Boolean@[1], n:@Integer@[1], m:@Integer@[1]):@Any@[*]  ~UserDefinedFunction<{@Boolean@[1], @Boolean@[1], @Integer@[1], @Integer@[1]->@Any@[*]}>
+  FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @21:3-21:10
+    FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @21:3-21:10
+      Variable a :#Boolean##[1]#  ~@VariableExpression@  @21:3-21:4
+      Variable b :#Boolean##[1]#  ~@VariableExpression@  @21:9-21:10
+  FunctionInvocation and_Boolean_1__Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @22:3-22:16
+    Variable a :#Boolean##[1]#  ~@VariableExpression@  @22:3-22:4
+    FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @22:9-22:16
+      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @22:9-22:16
+        Variable a :#Boolean##[1]#  ~@VariableExpression@  @22:9-22:10
+        Variable b :#Boolean##[1]#  ~@VariableExpression@  @22:15-22:16
+  FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @23:3-23:18
+    Variable a :#Boolean##[1]#  ~@VariableExpression@  @23:3-23:4
+    FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @23:10-23:17
+      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @23:10-23:17
+        Variable a :#Boolean##[1]#  ~@VariableExpression@  @23:10-23:11
+        Variable b :#Boolean##[1]#  ~@VariableExpression@  @23:16-23:17
+  FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @24:4-24:18
+    FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @24:4-24:18
+      FunctionInvocation and_Boolean_1__Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @24:4-24:11
+        Variable a :#Boolean##[1]#  ~@VariableExpression@  @24:4-24:5
+        Variable b :#Boolean##[1]#  ~@VariableExpression@  @24:10-24:11
+      Variable b :#Boolean##[1]#  ~@VariableExpression@  @24:17-24:18
+  FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @25:3-25:13
+    FunctionInvocation and_Boolean_1__Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @25:5-25:12
+      Variable a :#Boolean##[1]#  ~@VariableExpression@  @25:5-25:6
+      Variable b :#Boolean##[1]#  ~@VariableExpression@  @25:11-25:12
+  FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @26:3-26:13
+    FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @26:5-26:12
+      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @26:5-26:12
+        Variable a :#Boolean##[1]#  ~@VariableExpression@  @26:5-26:6
+        Variable b :#Boolean##[1]#  ~@VariableExpression@  @26:11-26:12
+  FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @27:3-27:28
+    ArrowInvocation isEmpty_Any_$0_1$__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @27:18-27:28
+      ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @27:6-27:17
+        Variable a :#Boolean##[1]#  ~@VariableExpression@  @27:4-27:5
+  FunctionInvocation minus_Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @28:3-28:12
+    FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @28:5-28:11
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @28:5-28:6
+      Variable m :#Integer##[1]#  ~@VariableExpression@  @28:10-28:11
+  FunctionInvocation minus_Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @29:3-29:12
+    ArrowInvocation abs_Integer_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @29:6-29:12
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @29:4-29:5
+  ArrowInvocation abs_Integer_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @30:8-30:14
+    FunctionInvocation minus_Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @30:4-30:6
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @30:5-30:6
+  ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @31:8-31:19
+    FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @31:4-31:6
+      Variable a :#Boolean##[1]#  ~@VariableExpression@  @31:5-31:6
+  ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @32:13-32:24
+    FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @32:4-32:11
+      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @32:4-32:11
+        Variable a :#Boolean##[1]#  ~@VariableExpression@  @32:4-32:5
+        Variable b :#Boolean##[1]#  ~@VariableExpression@  @32:10-32:11
+  ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @33:12-33:23
+    FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @33:4-33:10
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @33:4-33:5
+      Variable m :#Integer##[1]#  ~@VariableExpression@  @33:9-33:10
+  ArrowInvocation length_String_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @34:24-34:33
+    ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @34:12-34:23
+      FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @34:4-34:10
+        Variable n :#Integer##[1]#  ~@VariableExpression@  @34:4-34:5
+        Variable m :#Integer##[1]#  ~@VariableExpression@  @34:9-34:10
+
+###ReverseIndex
+platform::pure::functions::boolean::and_Boolean_1__Boolean_1__Boolean_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::boolean::not_Boolean_1__Boolean_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::collection::isEmpty_Any_$0_1$__Boolean_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::math::abs_Integer_1__Integer_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::math::minus_Integer_1__Integer_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::string::length_String_1__Integer_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_
+platform::pure::functions::string::toString_Any_1__String_1_:
+  test::operands_Boolean_1__Boolean_1__Integer_1__Integer_1__Any_MANY_

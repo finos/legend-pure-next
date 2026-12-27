@@ -16,6 +16,7 @@
 
 load("@rules_java//java:defs.bzl", "java_library")
 load("//tools/bazel:antlr.bzl", "antlr_srcjar")
+load("//tools/bazel:junit5.bzl", "junit5_test")
 
 antlr_srcjar(
     name = "antlr_sources",
@@ -52,5 +53,25 @@ java_library(
         "@maven//:org_eclipse_collections_eclipse_collections_api",
         "@maven//:org_graalvm_polyglot_polyglot",
         "@maven//:org_graalvm_truffle_truffle_api",
+    ],
+)
+
+# In a host which has not the mapping extension: only this one is on the classpath.
+junit5_test(
+    name = "junit",
+    srcs = glob(["src/test/java/**/*.java"]),
+    data = [
+        "//:shared",
+        "//pure/extensions/mapping-interface:build/mapping-interface.pdb",
+        "//pure/extensions/relational:build/relational.pdb",
+    ],
+    jvm_flags = ["-Xss64m"],
+    tags = ["job:truffle-junit"],
+    deps = [
+        ":extension",
+        "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-pure:truffle-pure",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+        "@maven//:org_graalvm_polyglot_polyglot",
     ],
 )

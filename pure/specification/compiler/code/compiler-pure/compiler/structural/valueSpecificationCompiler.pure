@@ -211,19 +211,21 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   // unescape via the native (chained replace can't handle `\\`
                   // without distorting its own patterns under self-host).
                   platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString($rawValue->cast(@String)),
-                | if($isDate,
-                    | normalizeDateLiteral($rawValue->toString()),
+                | if([
+                    pair(| $typeName == 'StrictTime', | normalizeTimeLiteral($rawValue->toString())),
+                    pair(| $isDate, | normalizeDateLiteral($rawValue->toString()))
+                ],
                     | $rawValue
                 )
             );
             let finalGT = if($isDate,
                 | let ds = $processedValue->toString();
-                  let dateTypePath = if($ds->contains('T'),
-                      | 'platform::pure::metamodel::type::primitives::DateTime',
-                      | if($ds->length() <= 7,
-                          | 'platform::pure::metamodel::type::primitives::Date',
-                          | 'platform::pure::metamodel::type::primitives::StrictDate'
-                      )
+                  let dateTypePath = if([
+                      pair(| $typeName == 'StrictTime', | 'platform::pure::metamodel::type::primitives::StrictTime'),
+                      pair(| $ds->contains('T'), | 'platform::pure::metamodel::type::primitives::DateTime'),
+                      pair(| $ds->length() <= 7, | 'platform::pure::metamodel::type::primitives::Date')
+                  ],
+                      | 'platform::pure::metamodel::type::primitives::StrictDate'
                   );
                   let dateType = $ctx->resolveElement($dateTypePath);
                   if($dateType->isEmpty(),
@@ -625,6 +627,13 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::norma
         | normalizeDateString($raw->substring(0, $t)) + 'T' + $hour,
         | normalizeDateString($raw)
     );
+}
+
+// A time literal as the graph stores it: each part on two digits, and none added (%1:2:3.5 is 01:02:03.5) — mirrors Java
+// ValueSpecificationCompiler.padTimeLiteral.
+function platform::pure::compiler::structural::valueSpecificationCompiler::normalizeTimeLiteral(raw:String[1]):String[1]
+{
+    $raw->split(':')->map(p | if($p->length() < 2 || $p->substring(1, 2) == '.', | '0' + $p, | $p))->joinStrings(':');
 }
 
 // Char-by-char unescape of Pure string-literal escape sequences. Implemented

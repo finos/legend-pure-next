@@ -1,0 +1,194 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The language is tested the way the specification is, by the specification's own runners: parser fixtures
+// (tests/grammar/<construct>/<case>/grammar.pure beside protocol.json, or E_<error>/grammar_error.pure beside error.txt) and
+// compiler fixtures (tests/compiler/definition/<construct>/<case>.pure with ###CompiledGraph + ###ReverseIndex, or
+// ###Error + ###CompilerStats).
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::tests::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::test::printer::*;
+import platform::pure::functions::lang::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::*;
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::runGrammarTests(testDir: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::test::grammar::runGrammarCorpus($testDir, $reportPath);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::runCompilerTests(testDir: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::runCompiledGraphTests($testDir, $reportPath, mappingExtension(), graphPrinter());
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::graphPrinter(): platform::pure::metamodel::function::Function<{PackageableElement[1], CompilerContext[1]->String[0..1]}>[1]
+{
+   {e: PackageableElement[1], c: CompilerContext[1] | if($e->instanceOf(Mapping), | printMappingElement($e->cast(@Mapping), $c), | [])};
+}
+
+// What the ###CompiledGraph and ###ReverseIndex of a compiler fixture hold: how they are generated, then read before they are kept.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::compiledGraphOf(file: String[1]): String[1]
+{
+   let result = compile(platform::pure::functions::meta::parse('fixture', readFile($file)->split('###CompiledGraph')->at(0)), mappingExtension(), false, true);
+   assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n'));
+   '###CompiledGraph\n' + printCompiledGraph($result.elements, $result.context->toOne(), graphPrinter())->trim() + '\n\n###ReverseIndex\n' + printReverseIndex($result.context->toOne())->trim();
+}
+
+// Every tests/compiler/pdb/<construct>/<case>.pdb is what its fixture writes, table by table.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::runPdbGoldenTests(testDir: String[1], goldenDir: String[1], m3Fbs: String[1], mappingFbs: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::pdb::runPdbGoldenTests($testDir, $goldenDir, [$m3Fbs, $mappingFbs], $reportPath, mappingExtension());
+}
+
+// The archive a compiler fixture writes, as hex: how a golden is generated. `name` is its path under testDir, without `.pure`.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::goldenHexOf(testDir: String[1], name: String[1]): String[1]
+{
+   platform::pure::compiler::test::pdb::writeFixture(readFile($testDir + '/' + $name + '.pure'), $name, mappingExtension())->platform::pure::functions::binary::binaryToHex();
+}
+
+// A host reads a golden with its own decoder: the mapping at `path` prints as its fixture's ###CompiledGraph shows it.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::readBack(fixtureFile: String[1], path: String[1]): String[1]
+{
+   let graph = readFile($fixtureFile)->split('###CompiledGraph')->at(1)->split('###')->at(0);
+   let expected = $graph->split('\n\n')->filter(b | $b->trim()->startsWith('mapping ' + $path + ' '))->map(b | withoutIndentation($b))->toOne();
+   assertEquals($expected, withoutIndentation(printMappingElement(platform::pure::functions::meta::pathToElement($path)->cast(@Mapping), newPlainCompilerContext())));
+   'READ BACK ' + $path + ': identical to its ###CompiledGraph';
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::withoutIndentation(text: String[1]): String[1]
+{
+   $text->split('\n')->map(l | $l->trim())->filter(l | $l != '')->joinStrings('\n');
+}
+
+// What the protocol.json of a grammar fixture holds: how it is generated, then read before it is kept.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::protocolJsonOf(file: String[1]): String[1]
+{
+   platform::pure::test::grammar::protocolJson(platform::pure::functions::meta::parse('testFile', readFile($file)), true);
+}
+
+// ---- A compiled mapping, in the ###CompiledGraph style: every property, a class by name ----
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printMappingElement(m: Mapping[1], ctx: CompilerContext[1]): String[1]
+{
+   ('mapping ' + $m->fullPath() + $m->classifierGT() + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m.includes->map(i | printInclude($i)))
+      ->concatenate($m.classMappings->map(c | printClassMapping($c, $ctx)))
+      ->concatenate($m.enumerationMappings->map(e | printEnumerationMapping($e)))
+      ->joinStrings('\n') + '\n';
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printInclude(i: MappingInclude[1]): String[*]
+{
+   ('  include ' + $i.mapping->fullPath() + $i.sourceInformation->printSourceInfo())
+      ->concatenate($i.substitutions->map(s | '    ' + $s.original->fullPath() + ' -> ' + $s.replacement->fullPath() + $s.sourceInformation->printSourceInfo()));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printClassMapping(m: ClassMapping[1], ctx: CompilerContext[1]): String[*]
+{
+   let pure = $m->cast(@PureClassMapping);
+   ('  class [' + $m.id + '] ' + $m.class->fullPath() + if($m.root, | ' root', | '') + $m.extends->map(e | ' extends [' + $e + ']')->orElse('') + ' : PureClassMapping' + $m.sourceInformation->printSourceInfo())
+      ->concatenate($pure.source->map(s | '    source ' + $s->fullPath()))
+      ->concatenate($pure.filter->map(f | '    filter' + $f.sourceInformation->printSourceInfo() + '\n' + printExpression($f, $ctx)))
+      ->concatenate($pure.properties->map(p | printPureProperty($p, $ctx)));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printPureProperty(p: PurePropertyMapping[1], ctx: CompilerContext[1]): String[1]
+{
+   '    property ' + $p.property + '[' + $p.sourceId->orElse('') + ', ' + $p.targetId->orElse('') + ']'
+      + $p.localType->map(t | ' local ' + platform::pure::compiler::helper::genericType::printGenericType($t) + platform::pure::compiler::helper::multiplicity::printMultiplicity($p.localMultiplicity->toOne()))->orElse('')
+      + if($p.explodes, | ' explodes', | '')
+      + $p.enumerationMapping->map(e | ' enumeration [' + $e + ']')->orElse('')
+      + $p.sourceInformation->printSourceInfo() + '\n' + printExpression($p.expression, $ctx);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printExpression(l: platform::pure::metamodel::function::LambdaFunction<Any>[1], ctx: CompilerContext[1]): String[1]
+{
+   $l->printLambda('      ', $ctx);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printEnumerationMapping(m: EnumerationMapping[1]): String[*]
+{
+   ('  enumeration [' + $m.name + '] ' + $m.enumeration->fullPath() + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m.values->map(v | '    ' + $v.value + ': ' + $v.sources->map(s | printEnumSource($s))->joinStrings(', ') + $v.sourceInformation->printSourceInfo()));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printEnumSource(source: EnumSource[1]): String[1]
+{
+   $source->match([
+      s: StringSource[1]    | 'String \'' + $s.value + '\'',
+      i: IntegerSource[1]   | 'Integer ' + $i.value->toString(),
+      e: EnumValueSource[1] | $e.enumeration->fullPath() + '.' + $e.value
+   ]) + $source.sourceInformation->map(i | '@' + $i.startLine->toOne()->toString() + ':' + $i.startColumn->toOne()->toString())->orElse('');
+}
+
+// ---- Printing ----
+
+// Every compiler fixture which compiles, printed, compiles to the same mappings: their graphs are equal but for the positions.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::runPrinterCorpus(testDir: String[1], reportPath: String[1]): String[1]
+{
+   let start = platform::pure::functions::date::currentTimeMillis();
+   let files = directoryTree($testDir)->filter(f | $f->endsWith('.pure') && !$f->contains('_E_'));
+   let cases = $files->map(f | printerCase($f, $f->substring($testDir->length() + 1, $f->length() - 5)));
+   let failures = $cases->filter(c | $c.error->isNotEmpty());
+   $failures->map(c | println('  FAIL: ' + $c.id + '\n    ' + $c.error->toOne().message));
+   platform::pure::test::report::writeSuiteReport($reportPath, 'compiledPrinter', platform::pure::functions::date::currentTimeMillis() - $start, $cases);
+   let summary = 'Printer corpus: ' + ($cases->size() - $failures->size())->toString() + ' / ' + $cases->size()->toString() + ' print as a text which compiles to the same';
+   assert($failures->isEmpty(), $summary);
+   $summary;
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printerCase(file: String[1], name: String[1]): platform::pure::test::report::TestCaseReport[1]
+{
+   let start = platform::pure::functions::date::currentTimeMillis();
+   let result = tryEval(| assertPrintsAsItself(readFile($file), $name));
+   ^platform::pure::test::report::TestCaseReport(id = $name, durationMs = platform::pure::functions::date::currentTimeMillis() - $start, error = $result.failure);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::assertPrintsAsItself(fixture: String[1], name: String[1]): Boolean[1]
+{
+   let section = '###' + 'Mapping';
+   let mappings = mappingsOf($fixture, $name);
+   let printed = $mappings->map(m | platform::extensions::pure::mapping::printer::printMapping($m, platform::extensions::pure::mapping::pure::pureKind()))->joinStrings('\n');
+   let again = mappingsOf($fixture->substring(0, $fixture->indexOf($section)) + $section + '\n' + $printed, $name);
+   assertEquals(graphWithoutPositions($mappings), graphWithoutPositions($again));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::graphWithoutPositions(mappings: Mapping[*]): String[1]
+{
+   withoutPositions($mappings->map(m | printMappingElement($m, newPlainCompilerContext()))->joinStrings('\n'));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::mappingsOf(source: String[1], name: String[1]): Mapping[*]
+{
+   let result = compile(platform::pure::functions::meta::parse($name, $source), mappingExtension(), false, true);
+   assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n') + '\n' + $source);
+   $result.elements->filter(e | $e->instanceOf(Mapping))->cast(@Mapping);
+}
+
+// `@12:3` and `@12:3-14:1` removed.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::withoutPositions(graph: String[1]): String[1]
+{
+   let parts = $graph->split('@');
+   $parts->at(0) + $parts->tail()->map(p | if($p->matches('[0-9]+:[0-9]+(.|\n)*'), | $p->substring(positionLength($p), $p->length()), | '@' + $p))->joinStrings('');
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::positionLength(text: String[1]): Integer[1]
+{
+   range(0, $text->length())->filter(i | !'0123456789:-'->contains($text->substring($i, $i + 1)))->head()->orElse($text->length());
+}

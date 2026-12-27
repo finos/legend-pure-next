@@ -1,0 +1,50 @@
+# ©2026 JP Morgan Chase & Co. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# What the mapping extension and those adding a kind of mapping both depend on. It is no language: it has no section and no
+# table of its own.
+
+load("//tools/bazel:pure.bzl", "pure_bootstrap_compile", "pure_module")
+
+# The classes a kind extends, for the metamodels extending them (pure_extension_generated: extra_pdbs). By the bootstrap, as
+# those metamodels are: the Truffle CLI packages the schemas generated from them.
+pure_bootstrap_compile(
+    name = "metamodel_compile",
+    srcs = [
+        "code/classes.pure",
+        "module.json",
+    ],
+    outs = ["metamodel/mapping-interface.pdb"],
+    base_pdbs = [
+        "//pure/specification:core.pdb",
+        "//pure/specification:parser-mappings.pdb",
+        "//pure/specification:pdb.pdb",
+        "//pure/specification:pdb_writer.pdb",
+        "//pure/specification:compiler.pdb",
+        "//pure/specification:core-tests.pdb",
+        "//pure/specification:compiler-tests.pdb",
+    ],
+    source_dir = package_name(),
+    visibility = ["//pure/extensions:__subpackages__"],
+)
+
+pure_module(
+    name = "mapping-interface",
+    srcs = glob(["code/**/*.pure"]) + ["module.json"],
+    base_pdbs = [
+        "//pure/specification:core-tests.pdb",
+        "//pure/specification:compiler-tests.pdb",
+    ],
+    sources = ["code"],
+)

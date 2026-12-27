@@ -16,6 +16,7 @@
 
 load("@rules_java//java:defs.bzl", "java_import", "java_library")
 load("//tools/bazel:antlr.bzl", "antlr_srcjar")
+load("//tools/bazel:junit5.bzl", "junit5_test")
 
 antlr_srcjar(
     name = "antlr_sources",
@@ -50,8 +51,24 @@ java_library(
     visibility = ["//visibility:public"],
     runtime_deps = [":positions"],
     deps = [
+        "//platforms/java:mapping_interface",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_antlr_antlr4_runtime",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
+# In a host which has not the mapping extension: only this one is on the classpath.
+junit5_test(
+    name = "junit",
+    srcs = glob(["src/test/java/**/*.java"]),
+    data = ["//platforms/java:runtime_data"],
+    jvm_flags = ["-Xss64m"],
+    tags = ["job:java"],
+    deps = [
+        ":extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
         "@maven//:org_eclipse_collections_eclipse_collections_api",
     ],

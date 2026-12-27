@@ -44,6 +44,10 @@ _FBS_ID_REGISTRIES = {
         "//pure/specification:compiler/code/compiler-pure/test/islands/islandTest-fbs-field-ids.txt",
         "//pure/specification:compiler/generated/islandTest-fbs-field-ids.txt",
     ),
+    "mapping": (
+        "//pure/extensions/mapping:mapping-fbs-field-ids.txt",
+        "//pure/extensions/mapping:generated/mapping-fbs-field-ids.txt",
+    ),
     "relational": (
         "//pure/extensions/relational:relational-fbs-field-ids.txt",
         "//pure/extensions/relational:generated/relational-fbs-field-ids.txt",
@@ -127,9 +131,17 @@ _PDB_GOLDENS = {
         ".",
         "pure/extensions/diagram/tests/compiler/pdb",
     ),
+    "mapping": (
+        _TRUFFLE_CLI,
+        _TRUFFLE_PRELUDE + ["//pure/extensions/mapping-interface:build/mapping-interface.pdb", "//pure/extensions/mapping:build/mapping.pdb", "//pure/extensions/mapping:build/mapping-tests.pdb"],
+        "platform::extensions::pure::mapping::tests::goldenHexOf_String_1__String_1__String_1_",
+        "pure/extensions/mapping/tests/compiler/definition",
+        ".",
+        "pure/extensions/mapping/tests/compiler/pdb",
+    ),
     "relational": (
         _TRUFFLE_CLI,
-        _TRUFFLE_PRELUDE + ["//pure/extensions/relational:build/relational.pdb", "//pure/extensions/relational:build/relational-tests.pdb"],
+        _TRUFFLE_PRELUDE + ["//pure/extensions/mapping-interface:build/mapping-interface.pdb", "//pure/extensions/mapping:build/mapping.pdb", "//pure/extensions/relational:build/relational.pdb", "//pure/extensions/relational:build/relational-tests.pdb"],
         "platform::extensions::pure::relational::tests::goldenHexOf_String_1__String_1__String_1_",
         "pure/extensions/relational/tests/compiler/definition",
         ".",

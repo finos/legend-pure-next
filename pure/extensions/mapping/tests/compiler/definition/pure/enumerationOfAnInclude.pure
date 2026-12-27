@@ -1,0 +1,125 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person
+{
+   name    : String[1];
+   age     : Integer[0..1];
+   kind    : my::Kind[0..1];
+   firm    : my::Firm[0..1];
+   aliases : String[*];
+   nick() { $this.name } : String[1];
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Class my::SPerson
+{
+   first : String[1];
+   last  : String[1];
+   years : Integer[1];
+   code  : String[1];
+   firm  : my::SFirm[1];
+}
+
+Class my::SFirm
+{
+   name : String[1];
+}
+
+Enum my::Kind
+{
+   GOOD, BAD
+}
+
+###Mapping
+Mapping my::base
+(
+   my::Kind: EnumerationMapping kinds { GOOD: 1 }
+)
+
+###Mapping
+Mapping my::map
+(
+   include my::base
+   my::Person: Pure
+   {
+      ~src my::SPerson
+      kind: EnumerationMapping kinds: $src.years
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-24:1
+  property name :@String@[1]  ~Property<my::Person, @String@|1>
+  property age :@Integer@[0..1]  ~Property<my::Person, @Integer@|0..1>
+  property kind :my::Kind[0..1]  ~Property<my::Person, my::Kind|0..1>
+  property firm :my::Firm[0..1]  ~Property<my::Person, my::Firm|0..1>
+  property aliases :@String@[*]  ~Property<my::Person, @String@|*>
+  qualifiedProperty nick() :@String@[1]
+    DotApplication my::Person.name :#String##[1]#  ~@DotApplication@  @23:18-23:22
+      Variable this :#my::Person##[1]#  ~@VariableExpression@  @23:13-23:17
+
+class my::Firm extends Any  ~Class<my::Firm>  @26:1-29:1
+  property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+class my::SPerson extends Any  ~Class<my::SPerson>  @31:1-38:1
+  property first :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property last :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property years :@Integer@[1]  ~Property<my::SPerson, @Integer@|1>
+  property code :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property firm :my::SFirm[1]  ~Property<my::SPerson, my::SFirm|1>
+
+class my::SFirm extends Any  ~Class<my::SFirm>  @40:1-43:1
+  property name :@String@[1]  ~Property<my::SFirm, @String@|1>
+
+enumeration my::Kind extends Enum  ~Enumeration<my::Kind>  @45:1-48:1
+  property GOOD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='GOOD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @47:4-47:7
+  property BAD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='BAD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @47:10-47:12
+
+mapping my::base  ~platform::extensions::pure::mapping::metamodel::Mapping  @51:1-54:1
+  enumeration [kinds] my::Kind  @53:4-53:49
+    GOOD: Integer 1@53:47  @53:41-53:47
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @57:1-65:1
+  include my::base  @59:4-59:19
+  class [my_Person] my::Person root : PureClassMapping  @60:4-64:4
+    source my::SPerson
+    property kind[, ] enumeration [kinds]  @63:7-63:48
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#Integer##[1]#}#>#
+        DotApplication my::SPerson.years :#Integer##[1]#  ~@DotApplication@  @63:43-63:48
+          Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @63:39-63:42
+
+###ReverseIndex
+my::Firm:
+  my::Person.firm
+my::Kind:
+  my::Person.kind
+  my::base
+my::Person:
+  my::map
+my::Person.name:
+  my::Person.nick_
+my::SFirm:
+  my::SPerson.firm
+my::SPerson:
+  my::map
+my::SPerson.years:
+  my::map
+my::base:
+  my::map

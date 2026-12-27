@@ -85,6 +85,16 @@ class LanguageSchemaTest
         assertTrue(e.getMessage().contains("PureLanguage.all()"), e.getMessage());
     }
 
+    /** A table is found by its name alone, so two of one name cannot be told apart. */
+    @Test
+    void twoLanguagesDeclaringTheSameTableAreRefused()
+    {
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> Language.schemaText(pure()
+                .newWith(extension("dup-a", "table SameDef { a: string (id: 0); }"))
+                .newWith(extension("dup-b", "union Other { PointerRef }\ntable SameDef { b: string (id: 0); }")), null));
+        assertEquals("The languages 'dup-a' and 'dup-b' both declare 'SameDef' in their PDB schema", e.getMessage());
+    }
+
     private static Path repoRoot()
     {
         Path p = Paths.get("").toAbsolutePath();

@@ -59,6 +59,8 @@ def _module_of(mctx, tag):
         "testsMode": tag.tests_mode or "split",
         # The packages it may define, as its manifest gives them: what a platform translates ahead for it.
         "packagePattern": manifest.get("packagePattern", ""),
+        # The manifest of what is compiled without its tests: a change of these does not compile it again.
+        "manifestWithoutTests": json.encode_indent({key: value for key, value in manifest.items() if key not in ["tests", "testDependencies"]}, indent = "  "),
     })
 
 def _impl(mctx):

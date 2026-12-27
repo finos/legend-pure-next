@@ -62,7 +62,7 @@ function platform::pure::parser::mappings::interpreter::buildSection(
 ): platform::pure::protocol::Section[1]
 {
    let header = $ctx->getTokenText('SECTION_HEADER')->toOne();
-   buildSectionBody($header->substring(3, $header->length()), $ctx, $sourceId, $registry);
+   buildSectionBody($header->substring(3, $header->length())->trim(), $ctx, $sourceId, $registry);
 }
 
 // The imports and body of a section or of the implicit section (both rules end in

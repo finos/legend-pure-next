@@ -168,7 +168,8 @@ public final class GenericFbDecoder
      * union from the text it parses, and a fragment refers to m3's unions. A fragment's
      * {@code // pure-class <Table> <path>} lines name the class each table decodes to, so extension
      * tables never go through the short-name guess in {@link #purePathForDef}. Registering a language
-     * already registered (by name) is a no-op: two runtimes in one process must not duplicate m3.</p>
+     * already registered (by name) is a no-op: two runtimes in one process must not duplicate m3. Two
+     * languages declaring the same table are refused.</p>
      */
     public static synchronized void registerLanguage(Language language)
     {
@@ -176,6 +177,7 @@ public final class GenericFbDecoder
         {
             return;
         }
+        Language.checkDeclarations(LANGUAGES, language);
         LANGUAGES.add(language);
         ArrayAdapter.adapt(language.fbsText().split("\n"))
                 .select(line -> line.startsWith(PURE_CLASS_PREFIX))

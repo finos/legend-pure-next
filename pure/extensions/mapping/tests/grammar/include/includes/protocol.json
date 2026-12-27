@@ -1,0 +1,137 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Mapping",
+          "includes": [
+            {
+              "_type": "Include",
+              "mapping": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 16,
+                  "endLine": 18,
+                  "startColumn": 12,
+                  "startLine": 18
+                },
+                "value": "my::a"
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 16,
+                "endLine": 18,
+                "startColumn": 4,
+                "startLine": 18
+              }
+            },
+            {
+              "_type": "Include",
+              "mapping": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 24,
+                  "endLine": 19,
+                  "startColumn": 20,
+                  "startLine": 19
+                },
+                "value": "my::b"
+              },
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 58,
+                "endLine": 19,
+                "startColumn": 4,
+                "startLine": 19
+              },
+              "substitutions": [
+                {
+                  "_type": "Substitution",
+                  "original": {
+                    "_type": "Name",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 30,
+                      "endLine": 19,
+                      "startColumn": 26,
+                      "startLine": 19
+                    },
+                    "value": "x::db"
+                  },
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 39,
+                    "endLine": 19,
+                    "startColumn": 26,
+                    "startLine": 19
+                  },
+                  "replacement": {
+                    "_type": "Name",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 39,
+                      "endLine": 19,
+                      "startColumn": 35,
+                      "startLine": 19
+                    },
+                    "value": "y::db"
+                  }
+                },
+                {
+                  "_type": "Substitution",
+                  "original": {
+                    "_type": "Name",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 47,
+                      "endLine": 19,
+                      "startColumn": 42,
+                      "startLine": 19
+                    },
+                    "value": "x::db2"
+                  },
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 57,
+                    "endLine": 19,
+                    "startColumn": 42,
+                    "startLine": 19
+                  },
+                  "replacement": {
+                    "_type": "Name",
+                    "p_sourceInformation": {
+                      "_type": "SourceInformation",
+                      "endColumn": 57,
+                      "endLine": 19,
+                      "startColumn": 52,
+                      "startLine": 19
+                    },
+                    "value": "y::db2"
+                  }
+                }
+              ]
+            }
+          ],
+          "name": "map",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 20,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          }
+        }
+      ],
+      "parserName": "Mapping"
+    }
+  ],
+  "sourceId": "testFile"
+}

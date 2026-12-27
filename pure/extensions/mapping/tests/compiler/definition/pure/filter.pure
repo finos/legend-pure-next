@@ -1,0 +1,152 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person
+{
+   name    : String[1];
+   age     : Integer[0..1];
+   kind    : my::Kind[0..1];
+   firm    : my::Firm[0..1];
+   aliases : String[*];
+   nick() { $this.name } : String[1];
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Class my::SPerson
+{
+   first : String[1];
+   last  : String[1];
+   years : Integer[1];
+   code  : String[1];
+   firm  : my::SFirm[1];
+}
+
+Class my::SFirm
+{
+   name : String[1];
+}
+
+Enum my::Kind
+{
+   GOOD, BAD
+}
+
+###Mapping
+Mapping my::map
+(
+   my::Person: Pure
+   {
+      ~src my::SPerson
+      ~filter $src.years > 18 && $src.first != 'a name: b'
+      name: $src.first
+   }
+   my::Firm: Pure
+   {
+      ~src my::SFirm
+      ~filter $src.name->startsWith('x')
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-24:1
+  property name :@String@[1]  ~Property<my::Person, @String@|1>
+  property age :@Integer@[0..1]  ~Property<my::Person, @Integer@|0..1>
+  property kind :my::Kind[0..1]  ~Property<my::Person, my::Kind|0..1>
+  property firm :my::Firm[0..1]  ~Property<my::Person, my::Firm|0..1>
+  property aliases :@String@[*]  ~Property<my::Person, @String@|*>
+  qualifiedProperty nick() :@String@[1]
+    DotApplication my::Person.name :#String##[1]#  ~@DotApplication@  @23:18-23:22
+      Variable this :#my::Person##[1]#  ~@VariableExpression@  @23:13-23:17
+
+class my::Firm extends Any  ~Class<my::Firm>  @26:1-29:1
+  property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+class my::SPerson extends Any  ~Class<my::SPerson>  @31:1-38:1
+  property first :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property last :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property years :@Integer@[1]  ~Property<my::SPerson, @Integer@|1>
+  property code :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property firm :my::SFirm[1]  ~Property<my::SPerson, my::SFirm|1>
+
+class my::SFirm extends Any  ~Class<my::SFirm>  @40:1-43:1
+  property name :@String@[1]  ~Property<my::SFirm, @String@|1>
+
+enumeration my::Kind extends Enum  ~Enumeration<my::Kind>  @45:1-48:1
+  property GOOD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='GOOD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @47:4-47:7
+  property BAD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='BAD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @47:10-47:12
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @51:1-64:1
+  class [my_Person] my::Person root : PureClassMapping  @53:4-58:4
+    source my::SPerson
+    filter  @56:19-56:58
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#Boolean##[1]#}#>#
+        FunctionInvocation and_Boolean_1__Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @56:19-56:58
+          FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @56:19-56:29
+            DotApplication my::SPerson.years :#Integer##[1]#  ~@DotApplication@  @56:19-56:24
+              Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @56:15-56:18
+            AtomicValue  18 :@Integer@[1]  ~@AtomicValue@  @56:28-56:29
+          FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @56:38-56:58
+            FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @56:38-56:58
+              DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @56:38-56:43
+                Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @56:34-56:37
+              AtomicValue  'a name: b' :@String@[1]  ~@AtomicValue@  @56:48-56:58
+    property name[, ]  @57:7-57:22
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+        DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @57:17-57:22
+          Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @57:13-57:16
+  class [my_Firm] my::Firm root : PureClassMapping  @59:4-63:4
+    source my::SFirm
+    filter  @62:24-62:40
+      Lambda(src:my::SFirm[1])  ~#LambdaFunction<#{my::SFirm[1]->#Boolean##[1]#}#>#
+        ArrowInvocation startsWith_String_1__String_1__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @62:24-62:40
+          DotApplication my::SFirm.name :#String##[1]#  ~@DotApplication@  @62:19-62:23
+            Variable src :#my::SFirm##[1]#  ~@VariableExpression@  @62:15-62:18
+          AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @62:37-62:39
+
+###ReverseIndex
+my::Firm:
+  my::Person.firm
+  my::map
+my::Kind:
+  my::Person.kind
+my::Person:
+  my::map
+my::Person.name:
+  my::Person.nick_
+my::SFirm:
+  my::SPerson.firm
+  my::map
+my::SFirm.name:
+  my::map
+my::SPerson:
+  my::map
+my::SPerson.first:
+  my::map
+my::SPerson.years:
+  my::map
+platform::pure::functions::boolean::and_Boolean_1__Boolean_1__Boolean_1_:
+  my::map
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+  my::map
+platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_:
+  my::map
+platform::pure::functions::boolean::not_Boolean_1__Boolean_1_:
+  my::map
+platform::pure::functions::string::startsWith_String_1__String_1__Boolean_1_:
+  my::map

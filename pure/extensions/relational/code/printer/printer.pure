@@ -26,7 +26,7 @@ import platform::pure::metamodel::extension::*;
 function platform::extensions::pure::relational::printer::printDatabase(db: Database[1]): String[1]
 {
    let scope = ^Scope(database = $db->fullPath(), schema = 'default');
-   block('Database ' + annotations($db.stereotypes, $db.taggedValues) + $scope.database,
+   block('Database ' + annotations($db.stereotypes, $db.taggedValues) + $db->fullPath(),
       $db.includes->map(i | 'include ' + $i->fullPath())
          ->concatenate($db.schemas->map(s | printSchema($s, $db, $scope)))
          ->concatenate($db.joins->map(j | 'Join ' + identifier($j.name) + ' (' + printOperation($j.operation, $scope) + ')'))

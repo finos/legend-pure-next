@@ -1,0 +1,73 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Enum my::E
+{
+   X, Y, Z
+}
+
+Enum my::F
+{
+   P, Q
+}
+
+###Mapping
+Mapping my::map
+(
+   my::E: EnumerationMapping
+   {
+      X: 'x',
+      Y: ['y', 'why', 'it\'s']
+   }
+   my::E: EnumerationMapping numbers
+   {
+      X: 1,
+      Y: [-2, +3]
+   }
+   my::E: EnumerationMapping values
+   {
+      X: my::F.P,
+      Y: [my::F.Q]
+   }
+   my::F: EnumerationMapping 'left out' { }
+)
+
+###CompiledGraph
+enumeration my::E extends Enum  ~Enumeration<my::E>  @16:1-19:1
+  property X  ~Property<Enumeration<my::E>, my::E|1>  = ^my::E(name='X')  ~lambda:#LambdaFunction<#{Enumeration<my::E>[1]->my::E[1]}#>#  @18:4-18:4
+  property Y  ~Property<Enumeration<my::E>, my::E|1>  = ^my::E(name='Y')  ~lambda:#LambdaFunction<#{Enumeration<my::E>[1]->my::E[1]}#>#  @18:7-18:7
+  property Z  ~Property<Enumeration<my::E>, my::E|1>  = ^my::E(name='Z')  ~lambda:#LambdaFunction<#{Enumeration<my::E>[1]->my::E[1]}#>#  @18:10-18:10
+
+enumeration my::F extends Enum  ~Enumeration<my::F>  @21:1-24:1
+  property P  ~Property<Enumeration<my::F>, my::F|1>  = ^my::F(name='P')  ~lambda:#LambdaFunction<#{Enumeration<my::F>[1]->my::F[1]}#>#  @23:4-23:4
+  property Q  ~Property<Enumeration<my::F>, my::F|1>  = ^my::F(name='Q')  ~lambda:#LambdaFunction<#{Enumeration<my::F>[1]->my::F[1]}#>#  @23:7-23:7
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @27:1-45:1
+  enumeration [my_E] my::E  @29:4-33:4
+    X: String 'x'@31:10  @31:7-31:12
+    Y: String 'y'@32:11, String 'why'@32:16, String 'it's'@32:23  @32:7-32:30
+  enumeration [numbers] my::E  @34:4-38:4
+    X: Integer 1@36:10  @36:7-36:10
+    Y: Integer -2@37:11, Integer 3@37:15  @37:7-37:17
+  enumeration [values] my::E  @39:4-43:4
+    X: my::F.P@41:10  @41:7-41:16
+    Y: my::F.Q@42:11  @42:7-42:18
+  enumeration [left out] my::F  @44:4-44:43
+
+###ReverseIndex
+my::E:
+  my::map
+my::F:
+  my::map

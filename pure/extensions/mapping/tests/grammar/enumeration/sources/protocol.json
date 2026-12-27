@@ -1,0 +1,158 @@
+{
+  "_type": "PureFile",
+  "sections": [
+    {
+      "_type": "Section",
+      "elements": [
+        {
+          "_type": "Mapping",
+          "elements": [
+            {
+              "_type": "EnumerationElement",
+              "element": {
+                "_type": "Name",
+                "p_sourceInformation": {
+                  "_type": "SourceInformation",
+                  "endColumn": 8,
+                  "endLine": 18,
+                  "startColumn": 4,
+                  "startLine": 18
+                },
+                "value": "my::E"
+              },
+              "name": "e",
+              "p_sourceInformation": {
+                "_type": "SourceInformation",
+                "endColumn": 4,
+                "endLine": 23,
+                "startColumn": 4,
+                "startLine": 18
+              },
+              "values": [
+                {
+                  "_type": "EnumerationValue",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 12,
+                    "endLine": 20,
+                    "startColumn": 7,
+                    "startLine": 20
+                  },
+                  "sources": [
+                    {
+                      "_type": "StringSource",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 12,
+                        "endLine": 20,
+                        "startColumn": 10,
+                        "startLine": 20
+                      },
+                      "value": "x"
+                    }
+                  ],
+                  "value": "X"
+                },
+                {
+                  "_type": "EnumerationValue",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 24,
+                    "endLine": 21,
+                    "startColumn": 7,
+                    "startLine": 21
+                  },
+                  "sources": [
+                    {
+                      "_type": "IntegerSource",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 16,
+                        "endLine": 21,
+                        "startColumn": 15,
+                        "startLine": 21
+                      },
+                      "value": -1
+                    },
+                    {
+                      "_type": "IntegerSource",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 20,
+                        "endLine": 21,
+                        "startColumn": 19,
+                        "startLine": 21
+                      },
+                      "value": 2
+                    },
+                    {
+                      "_type": "IntegerSource",
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 23,
+                        "endLine": 21,
+                        "startColumn": 23,
+                        "startLine": 21
+                      },
+                      "value": 3
+                    }
+                  ],
+                  "value": "'Y y'"
+                },
+                {
+                  "_type": "EnumerationValue",
+                  "p_sourceInformation": {
+                    "_type": "SourceInformation",
+                    "endColumn": 16,
+                    "endLine": 22,
+                    "startColumn": 7,
+                    "startLine": 22
+                  },
+                  "sources": [
+                    {
+                      "_type": "EnumValueSource",
+                      "enumeration": {
+                        "_type": "Name",
+                        "p_sourceInformation": {
+                          "_type": "SourceInformation",
+                          "endColumn": 14,
+                          "endLine": 22,
+                          "startColumn": 10,
+                          "startLine": 22
+                        },
+                        "value": "my::F"
+                      },
+                      "p_sourceInformation": {
+                        "_type": "SourceInformation",
+                        "endColumn": 16,
+                        "endLine": 22,
+                        "startColumn": 10,
+                        "startLine": 22
+                      },
+                      "value": "P"
+                    }
+                  ],
+                  "value": "Z"
+                }
+              ]
+            }
+          ],
+          "name": "map",
+          "p_sourceInformation": {
+            "_type": "SourceInformation",
+            "endColumn": 1,
+            "endLine": 24,
+            "startColumn": 1,
+            "startLine": 16
+          },
+          "package": {
+            "_type": "Package_Pointer",
+            "value": "my"
+          }
+        }
+      ],
+      "parserName": "Mapping"
+    }
+  ],
+  "sourceId": "testFile"
+}

@@ -1,0 +1,112 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 2 of a mapping of the kind `Relational`.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::extensions::pure::relational::compiler::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::structural::multiplicityCompiler::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::generics::*;
+
+function platform::extensions::pure::relational::mapping::compileClassBlock(parsed: RelationalBlock[1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let properties = compileProperties($parsed.properties, $ctx);
+   $parsed->match([
+      b: ClassBlock[1]      | ^CompilerResult<ClassMapping>(
+                                 value   = ^RelationalClassMapping(
+                                              sourceInformation = $head.sourceInformation,
+                                              id                = $head.id,
+                                              class             = $head.class,
+                                              root              = $head.root,
+                                              extends           = $head.extends,
+                                              mainTable         = $b.mainTable->map(t | compileRelationReference($t, $ctx)),
+                                              filter            = $b.filter->map(f | compileViewFilter($f, $ctx)),
+                                              distinct          = $b.distinct,
+                                              groupBy           = $b.groupBy->map(o | compileOperation($o, $ctx)),
+                                              primaryKey        = $b.primaryKey->map(o | compileOperation($o, $ctx)),
+                                              properties        = $properties.values),
+                                 context = $properties.context),
+      o: RelationalBlock[1] | ^CompilerResult<ClassMapping>(
+                                 context = $ctx->compiledError('\'' + $head.class->elementToPath() + '\' is a class: \'AssociationMapping\' is for an association', $head.sourceInformation))
+   ]);
+}
+
+function platform::extensions::pure::relational::mapping::compileAssociationBlock(parsed: RelationalBlock[1], head: AssociationMappingHead[1], ctx: CompilerContext[1]): CompilerResult<AssociationMapping>[1]
+{
+   let properties = compileProperties($parsed.properties, $ctx);
+   $parsed->match([
+      a: AssociationBlock[1] | ^CompilerResult<AssociationMapping>(
+                                  value   = ^RelationalAssociationMapping(
+                                               sourceInformation = $head.sourceInformation,
+                                               id                = $head.id,
+                                               association       = $head.association,
+                                               properties        = $properties.values),
+                                  context = $properties.context),
+      o: RelationalBlock[1]  | ^CompilerResult<AssociationMapping>(
+                                  context = $ctx->compiledError('\'' + $head.association->elementToPath() + '\' is an association: its properties are mapped in \'AssociationMapping (...)\'', $head.sourceInformation))
+   ]);
+}
+
+function platform::extensions::pure::relational::mapping::compileProperties(properties: RelationalProperty[*], ctx: CompilerContext[1]): CompilerListResult<RelationalPropertyMapping>[1]
+{
+   $properties->fold({p, r | compileProperty($p, $r)}, ^CompilerListResult<RelationalPropertyMapping>(context = $ctx));
+}
+
+function platform::extensions::pure::relational::mapping::compileProperty(p: RelationalProperty[1], acc: CompilerListResult<RelationalPropertyMapping>[1]): CompilerListResult<RelationalPropertyMapping>[1]
+{
+   let at = compileSourceInformation($p.p_sourceInformation, $acc.context);
+   $p->match([
+      o: OperationProperty[1] | compileOperationProperty($o, $acc),
+      i: InlineProperty[1]    | ^$acc(values += ^InlineMapping(sourceInformation = $at, property = $i.name, sourceId = $i.sourceId, targetId = $i.targetId, id = $i.id)),
+      e: EmbeddedProperty[1]  | let inside = compileProperties($e.properties, $acc.context);
+                                ^$acc(
+                                   values += ^EmbeddedMapping(
+                                      sourceInformation = $at,
+                                      property          = $e.name,
+                                      sourceId          = $e.sourceId,
+                                      targetId          = $e.targetId,
+                                      primaryKey        = $e.primaryKey->map(o | compileOperation($o, $acc.context)),
+                                      properties        = $inside.values,
+                                      otherwise         = $e.otherwise->map(o | ^Otherwise(
+                                                             sourceInformation = compileSourceInformation($o.p_sourceInformation, $acc.context),
+                                                             id                = $o.id,
+                                                             steps             = $o.steps->map(s | compileJoinStep($s, $acc.context))->toOneMany()))),
+                                   context = $inside.context);
+   ]);
+}
+
+// A local property whose type does not exist is left out: the error is enough.
+function platform::extensions::pure::relational::mapping::compileOperationProperty(p: OperationProperty[1], acc: CompilerListResult<RelationalPropertyMapping>[1]): CompilerListResult<RelationalPropertyMapping>[1]
+{
+   let type = $p.localType->map(t | compileLocalType($t, $acc.context));
+   let context = $type.context->head()->orElse($acc.context);
+   if($p.localType->isNotEmpty() && $type.value->isEmpty(),
+      | ^$acc(context = $context),
+      | ^$acc(
+           values += ^OperationMapping(
+              sourceInformation  = compileSourceInformation($p.p_sourceInformation, $acc.context),
+              property           = $p.name,
+              sourceId           = $p.sourceId,
+              targetId           = $p.targetId,
+              localType          = $type.value,
+              localMultiplicity  = $p.localMultiplicity->map(m | compileMultiplicity($m)),
+              enumerationMapping = $p.enumerationMapping,
+              operation          = compileOperation($p.operation, $acc.context)),
+           context = $context));
+}

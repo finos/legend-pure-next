@@ -114,6 +114,15 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testDa
     assertEquals('2014-01-01T00:00', $f->eval(|%2014-1-1T0:00-0000->toString()));
 }
 
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testStrictTimeToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('12:30:45', $f->eval(|%12:30:45->toString()));
+    assertEquals('12:30:45.123', $f->eval(|%12:30:45.123->toString()));
+    assertEquals('12:30', $f->eval(|%12:30->toString()));
+    assertEquals('01:02:03', $f->eval(|%1:2:3->toString()));
+    assertEquals('12:30:00', $f->eval(|%12:30:00->toString()));
+}
+
 function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateTimeToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('2014-01-01T00:00:00.000', $f->eval(|%2014-01-01T00:00:00.000->toString()));

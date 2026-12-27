@@ -1,0 +1,61 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What a name stands for in a mapping: in it, or in those it includes.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::type::*;
+
+function platform::extensions::pure::mappingInterface::findClassMapping(scope: MappingScope[1], id: String[1]): ClassMapping[0..1]
+{
+   $scope.classMappings->filter(m | $m.id == $id)->head();
+}
+
+// Whether that nothing has the name is no error of its own: the error which explains it is reported.
+function platform::extensions::pure::mappingInterface::isReported(scope: MappingScope[1], name: String[1]): Boolean[1]
+{
+   !$scope.complete || $scope.failed->contains($name);
+}
+
+function platform::extensions::pure::mappingInterface::classMapping(scope: MappingScope[1], id: String[1]): ClassMapping[1]
+{
+   let found = findClassMapping($scope, $id);
+   assert($found->isNotEmpty(), | 'The mapping \'' + $scope.path + '\' has no class mapping \'' + $id + '\'');
+   $found->toOne();
+}
+
+// What the class is mapped by when no id is given: the root of the mapping, else that of its includes, the first found.
+function platform::extensions::pure::mappingInterface::rootOf(scope: MappingScope[1], class: Class<Any>[1]): ClassMapping[0..1]
+{
+   let path = $class->elementToPath();
+   $scope.classMappings->filter(m | $m.root && ($m.class->elementToPath() == $path))->head();
+}
+
+// What a store named in the class mapping stands for: another, when an include replaces it.
+function platform::extensions::pure::mappingInterface::storeOf(scope: MappingScope[1], classMapping: String[1], store: PackageableElement[1]): PackageableElement[1]
+{
+   let path = $store->elementToPath();
+   $scope.substitutions->filter(s | $s.classMapping == $classMapping && $s.original->elementToPath() == $path).replacement->head()->orElse($store);
+}
+
+// The property a property mapping is of: that of the class, or of an association of it. None for a local property.
+function platform::extensions::pure::mappingInterface::property(classMapping: ClassMapping[1], propertyMapping: PropertyMapping[1]): Property<Nil, Any|*>[0..1]
+{
+   if($propertyMapping.localType->isEmpty(),
+      | platform::pure::compiler::helper::class::findProperty($classMapping.class, $propertyMapping.property),
+      | []);
+}

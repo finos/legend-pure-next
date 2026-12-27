@@ -405,3 +405,10 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqua
     assertIs(platform::pure::functions::boolean::tests::equal::paint::Shade, $f->eval(|platform::pure::functions::boolean::tests::equal::paint::Shade.LIGHT->type()));
     assertIs(platform::pure::functions::boolean::tests::equal::light::Shade, $f->eval(|platform::pure::functions::boolean::tests::equal::light::Shade.BRIGHT->type()));
 }
+
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(true, $f->eval(|%9:05 == %09:05));
+    assertEquals(false, $f->eval(|%09:05 == %09:06));
+    assertEquals(false, $f->eval(|%2014-01-01 == %09:05));
+}

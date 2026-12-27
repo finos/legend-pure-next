@@ -1,0 +1,35 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What follows a section header on its line. The texts are made here: an editor would remove the spaces of a fixture.
+
+import platform::pure::compiler::test::*;
+
+function <<test.Test>> platform::pure::compiler::test::testSpacesAfterASectionHeader(): Boolean[1]
+{
+   assertEquals(['a::B'], elementsBelowHeader('###Pure '));
+   assertEquals(['a::B'], elementsBelowHeader('###Pure \t '));
+   assertEquals(['a::B'], elementsBelowHeader('###Pure // the classes'));
+}
+
+function <<test.Test>> platform::pure::compiler::test::testSpacesAfterTheHeaderOfALaterSection(): Boolean[1]
+{
+   assertEquals(['a::A', 'a::B'], elementsBelowHeader('###Pure\nClass a::A {}\n\n###Pure  '));
+}
+
+function <<test.TestDependency>> platform::pure::compiler::test::elementsBelowHeader(header: String[1]): String[*]
+{
+   platform::pure::functions::meta::parse('header', $header + '\nClass a::B {}\n').sections.elements->cast(@platform::pure::protocol::grammar::PackageableElement)
+      ->map(e | $e.package.value->toOne() + '::' + $e.name->toOne());
+}

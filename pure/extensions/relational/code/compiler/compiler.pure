@@ -31,15 +31,16 @@ import platform::pure::metamodel::extension::*;
 function platform::extensions::pure::relational::compiler::relationalExtension(): CompilerExtension[1]
 {
    ^CompilerExtension(
-      name    = 'Relational',
-      handles = e: platform::pure::protocol::grammar::PackageableElement[1] | $e->instanceOf(platform::extensions::pure::relational::protocol::Database),
-      pass1   = {e: platform::pure::protocol::grammar::PackageableElement[1], ctx: CompilerContext[1] |
+      name          = 'Relational',
+      handles       = e: platform::pure::protocol::grammar::PackageableElement[1] | $e->instanceOf(platform::extensions::pure::relational::protocol::Database),
+      pass1         = {e: platform::pure::protocol::grammar::PackageableElement[1], ctx: CompilerContext[1] |
                    platform::extensions::pure::relational::compiler::pass1($e->cast(@platform::extensions::pure::relational::protocol::Database), $ctx)},
-      pass2   = {e: platform::pure::protocol::grammar::PackageableElement[1], acc: CompilerListResult<PackageableElement>[1] |
+      pass2         = {e: platform::pure::protocol::grammar::PackageableElement[1], acc: CompilerListResult<PackageableElement>[1] |
                    platform::extensions::pure::relational::compiler::pass2($e->cast(@platform::extensions::pure::relational::protocol::Database), $acc)},
-      owns    = e: PackageableElement[1] | $e->instanceOf(Database),
-      pass3   = {e: PackageableElement[1], ctx: CompilerContext[1] | platform::extensions::pure::relational::compiler::checkDatabase($e->cast(@Database), $ctx)},
-      pdb     = platform::extensions::pure::relational::pdb::gen::serialization());
+      owns          = e: PackageableElement[1] | $e->instanceOf(Database),
+      pass3         = {e: PackageableElement[1], ctx: CompilerContext[1] | platform::extensions::pure::relational::compiler::checkDatabase($e->cast(@Database), $ctx)},
+      pdb           = platform::extensions::pure::relational::pdb::gen::serialization(),
+      contributions = platform::extensions::pure::relational::mapping::relationalKind());
 }
 
 function platform::extensions::pure::relational::compiler::packageOf(parsed: platform::extensions::pure::relational::protocol::Database[1]): String[1]
@@ -82,7 +83,7 @@ function platform::extensions::pure::relational::compiler::pass2(parsed: platfor
    let next = ^$done(
       elementMap = $done.elementMap->put($path, $database),
       // An include is a pointer: only here is it known where it is written.
-      errors     = $done.errors->concatenate($parsed.includes->filter(i | findDatabase($i.value, $ctx)->isEmpty())
+      errors     = $done.errors->concatenate($parsed.includes->filter(i | resolveDatabase($i.value, $ctx)->isEmpty())
                       ->map(i | $ownerName + ': Cannot find database \'' + $i.value + '\'' + formatSourceInfo($i.p_sourceInformation, $ctx))));
    ^$acc(values += $database->cast(@PackageableElement), context = $next);
 }
@@ -94,11 +95,17 @@ function platform::extensions::pure::relational::compiler::findDatabase(path: St
    $ctx->pathToElementInContext($path)->filter(e | $e->instanceOf(Database))->cast(@Database)->head();
 }
 
+// The database of a name as written: a path, or a name the section imports.
+function platform::extensions::pure::relational::compiler::resolveDatabase(name: String[1], ctx: CompilerContext[1]): Database[0..1]
+{
+   $ctx->resolveElement($name)->filter(e | $e->instanceOf(Database))->cast(@Database)->head();
+}
+
 // The database at the path. One which is not there is named all the same, by its whole path, so that the rest compiles: pass 3
 // reports it, once, where it is written, and checks nothing behind it.
 function platform::extensions::pure::relational::compiler::databaseAt(pointer: platform::extensions::pure::relational::protocol::Database_Pointer[1], ctx: CompilerContext[1]): Database[1]
 {
-   findDatabase($pointer.value, $ctx)->orElse(^Database(name = $pointer.value, sourceInformation = $pointer.p_sourceInformation->map(s | compileSourceInformation($s, $ctx))));
+   resolveDatabase($pointer.value, $ctx)->orElse(^Database(name = $pointer.value, sourceInformation = $pointer.p_sourceInformation->map(s | compileSourceInformation($s, $ctx))));
 }
 
 // ---- Stereotypes and tagged values: compiling one records what it refers to, so the context goes through each ----

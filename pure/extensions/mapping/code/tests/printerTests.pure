@@ -1,0 +1,67 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::printer::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mapping::tests::*;
+import platform::pure::functions::asserts::*;
+
+// The layout itself: the corpus only checks that what is printed compiles to the same.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testPrintsAMappingAsItIsWritten(): Boolean[1]
+{
+   let model = '###' + 'Pure\n'
+      + 'Class my::Person { name: String[1]; firm: my::Firm[0..1]; kind: my::Kind[1]; aliases: String[*]; }\n'
+      + 'Class my::Firm { \'legal name\': String[1]; }\n'
+      + 'Class my::S { a: String[1]; b: Integer[1]; }\n'
+      + 'Enum my::Kind { GOOD, BAD }\n'
+      + '###' + 'Mapping\n';
+   let base = 'Mapping my::base\n'
+      + '(\n'
+      + ')\n';
+   let text = 'Mapping my::map\n'
+      + '(\n'
+      + '   include my::base[my::Person -> my::Firm]\n'
+      + '   *my::Person[p]: Pure\n'
+      + '   {\n'
+      + '      ~src my::S\n'
+      + '      ~filter $src.b > 1\n'
+      + '      name: $src.a + \', }\',\n'
+      + '      firm[p, \'the firm\']: $src,\n'
+      + '      kind: EnumerationMapping k: $src.b,\n'
+      + '      aliases*: [$src.a, \'x\']->platform::pure::functions::collection::filter(s:String[1]|$s != \'y\'),\n'
+      + '      +origin: String[0..1]: $src.a\n'
+      + '   }\n'
+      + '   my::Person[q] extends [p]: Pure\n'
+      + '   {\n'
+      + '   }\n'
+      + '   my::Firm[\'the firm\']: Pure\n'
+      + '   {\n'
+      + '      ~src my::S\n'
+      + '      \'legal name\': $src.a\n'
+      + '   }\n'
+      + '   my::Kind: EnumerationMapping k\n'
+      + '   {\n'
+      + '      GOOD: 1,\n'
+      + '      BAD: [2, -3]\n'
+      + '   }\n'
+      + '   my::Kind: EnumerationMapping\n'
+      + '   {\n'
+      + '      GOOD: \'it\\\'s\',\n'
+      + '      BAD: my::Kind.GOOD\n'
+      + '   }\n'
+      + ')\n';
+   assertEquals($base + $text, mappingsOf($model + $base + $text, 'printed')->map(m | printMapping($m, pureKind()))->joinStrings(''));
+}

@@ -36,6 +36,17 @@ DecimalTypeDef.kind=3
 DecimalTypeDef.precision=4
 DecimalTypeDef.scale=5
 
+EmbeddedMappingDef.classifier_generic_type=1
+EmbeddedMappingDef.source_information=2
+EmbeddedMappingDef.property=3
+EmbeddedMappingDef.source_id=4
+EmbeddedMappingDef.target_id=5
+EmbeddedMappingDef.local_type=7
+EmbeddedMappingDef.local_multiplicity=9
+EmbeddedMappingDef.primary_key=11
+EmbeddedMappingDef.properties=13
+EmbeddedMappingDef.otherwise=14
+
 FilterDef.classifier_generic_type=1
 FilterDef.source_information=2
 FilterDef.name=3
@@ -49,6 +60,15 @@ FunctionCallDef.classifier_generic_type=1
 FunctionCallDef.source_information=2
 FunctionCallDef.name=3
 FunctionCallDef.arguments=5
+
+InlineMappingDef.classifier_generic_type=1
+InlineMappingDef.source_information=2
+InlineMappingDef.property=3
+InlineMappingDef.source_id=4
+InlineMappingDef.target_id=5
+InlineMappingDef.local_type=7
+InlineMappingDef.local_multiplicity=9
+InlineMappingDef.id=10
 
 IntegerLiteralDef.classifier_generic_type=1
 IntegerLiteralDef.source_information=2
@@ -79,6 +99,21 @@ MultiGrainFilterDef.source_information=2
 MultiGrainFilterDef.name=3
 MultiGrainFilterDef.operation=5
 
+OperationMappingDef.classifier_generic_type=1
+OperationMappingDef.source_information=2
+OperationMappingDef.property=3
+OperationMappingDef.source_id=4
+OperationMappingDef.target_id=5
+OperationMappingDef.local_type=7
+OperationMappingDef.local_multiplicity=9
+OperationMappingDef.operation=11
+OperationMappingDef.enumeration_mapping=12
+
+OtherwiseDef.classifier_generic_type=1
+OtherwiseDef.source_information=2
+OtherwiseDef.id=3
+OtherwiseDef.steps=4
+
 ProcessingMilestoningDef.classifier_generic_type=1
 ProcessingMilestoningDef.source_information=2
 ProcessingMilestoningDef.in=3
@@ -95,6 +130,25 @@ RelationReferenceDef.source_information=2
 RelationReferenceDef.database=3
 RelationReferenceDef.schema=4
 RelationReferenceDef.name=5
+
+RelationalAssociationMappingDef.classifier_generic_type=1
+RelationalAssociationMappingDef.source_information=2
+RelationalAssociationMappingDef.id=3
+RelationalAssociationMappingDef.association=4
+RelationalAssociationMappingDef.properties=6
+
+RelationalClassMappingDef.classifier_generic_type=1
+RelationalClassMappingDef.source_information=2
+RelationalClassMappingDef.id=3
+RelationalClassMappingDef.class=4
+RelationalClassMappingDef.root=5
+RelationalClassMappingDef.extends=6
+RelationalClassMappingDef.main_table=7
+RelationalClassMappingDef.filter=8
+RelationalClassMappingDef.distinct=9
+RelationalClassMappingDef.group_by=11
+RelationalClassMappingDef.primary_key=13
+RelationalClassMappingDef.properties=15
 
 SchemaDef.classifier_generic_type=1
 SchemaDef.source_information=2

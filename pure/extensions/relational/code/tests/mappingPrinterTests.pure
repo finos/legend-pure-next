@@ -1,0 +1,88 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::extensions::pure::mapping::printer::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::tests::*;
+
+// The layout itself: the corpus only checks that what is printed compiles to the same.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::relational::tests::testPrintsARelationalMappingAsItIsWritten(): Boolean[1]
+{
+   let model = '###' + 'Pure\n'
+      + 'Class my::Firm { legalName: String[1]; }\n'
+      + 'Class my::Person { name: String[1]; age: Integer[0..1]; firm: my::Firm[0..1]; boss: my::Firm[0..1]; }\n'
+      + '###' + 'Relational\n'
+      + 'Database my::db\n'
+      + '(\n'
+      + '   Schema S (Table T (id INTEGER PRIMARY KEY, a VARCHAR(20), b INTEGER))\n'
+      + '   Table F (id INTEGER PRIMARY KEY, name VARCHAR(20))\n'
+      + '   View V (name: S.T.a)\n'
+      + '   Join TF (S.T.b = F.id)\n'
+      + '   Filter old (S.T.b > 18)\n'
+      + ')\n'
+      + '###' + 'Mapping\n';
+   let text = 'Mapping my::map\n'
+      + '(\n'
+      + '   my::Person[p]: Relational\n'
+      + '   {\n'
+      + '      ~filter [my::db]old\n'
+      + '      ~distinct\n'
+      + '      ~groupBy ([my::db]S.T.a, [my::db]S.T.b)\n'
+      + '      ~primaryKey ([my::db]S.T.id)\n'
+      + '      ~mainTable [my::db]S.T\n'
+      + '      name: [my::db]S.T.a,\n'
+      + '      firm\n'
+      + '      (\n'
+      + '         ~primaryKey ([my::db]S.T.b)\n'
+      + '         legalName: [my::db]@TF | F.name\n'
+      + '      ) Otherwise ([f]: [my::db]@TF),\n'
+      + '      +other: my::Firm[0..1]: [my::db]@TF,\n'
+      + '      boss() Inline[f]\n'
+      + '   }\n'
+      + '   my::Firm[f]: Relational\n'
+      + '   {\n'
+      + '      legalName: [my::db]F.name\n'
+      + '   }\n'
+      + ')\n';
+   assertEquals($text, printMapping(mappingsOf($model + $text, 'printed')->toOne(), [pureKind(), relationalKind()]));
+}
+
+// The names of a `scope` are written in full: it is gone once parsed.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::relational::tests::testPrintsTheNamesOfAScopeInFull(): Boolean[1]
+{
+   let model = '###' + 'Pure\n'
+      + 'Class my::Firm { legalName: String[1]; }\n'
+      + 'Class my::Person { name: String[1]; age: Integer[0..1]; firm: my::Firm[0..1]; }\n'
+      + '###' + 'Relational\n'
+      + 'Database my::db\n'
+      + '(\n'
+      + '   Schema S (Table T (id INTEGER PRIMARY KEY, a VARCHAR(20), b INTEGER))\n'
+      + '   Table F (id INTEGER PRIMARY KEY, name VARCHAR(20))\n'
+      + '   View V (name: S.T.a)\n'
+      + '   Join TF (S.T.b = F.id)\n'
+      + '   Filter old (S.T.b > 18)\n'
+      + ')\n'
+      + '###' + 'Mapping\n';
+   let written = 'Mapping my::map (my::Person: Relational { scope([my::db]S.T) (name: concat(a, \' of \', T.a), age: b) })';
+   let text = 'Mapping my::map\n'
+      + '(\n'
+      + '   my::Person: Relational\n'
+      + '   {\n'
+      + '      name: concat([my::db]S.T.a, \' of \', [my::db]S.T.a),\n'
+      + '      age: [my::db]S.T.b\n'
+      + '   }\n'
+      + ')\n';
+   assertEquals($text, printMapping(mappingsOf($model + $written, 'printed')->toOne(), [pureKind(), relationalKind()]));
+}

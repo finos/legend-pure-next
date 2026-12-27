@@ -80,7 +80,7 @@ function platform::pure::functions::printer::compiled::printCompiledVariableExpr
 // AtomicValue.value is typed Any[1] so the compiler may wrap non-literal
 // values too — most commonly a LambdaFunction (e.g. `let k = x|x+1`'s RHS) —
 // in which case we recurse via the VS dispatcher instead of toString'ing.
-// Date/StrictDate/DateTime values are stored as Strings but must render with
+// Date/StrictDate/DateTime/StrictTime values are stored as Strings but must render with
 // the `%` prefix so re-parse picks the right primitive type.
 function platform::pure::functions::printer::compiled::printCompiledAtomicValue(a: AtomicValue[1], ctx: PrintContext[1]): String[1]
 {
@@ -137,6 +137,7 @@ function platform::pure::functions::printer::compiled::isDateLikeType(typeName: 
 {
     $typeName == 'platform::pure::metamodel::type::primitives::StrictDate'
         || $typeName == 'platform::pure::metamodel::type::primitives::DateTime'
+        || $typeName == 'platform::pure::metamodel::type::primitives::StrictTime'
         || $typeName == 'platform::pure::metamodel::type::primitives::Date'
         || $typeName == 'platform::pure::metamodel::type::primitives::LatestDate';
 }
@@ -152,8 +153,9 @@ function platform::pure::functions::printer::compiled::printCompiledFunctionInvo
     let emitName = printCompiledFunctionInvocationName($fi, $ctx);
     if([pair(| $name == 'letFunction' && $arity == 2,         | printCompiledLetSugar($fi, $ctx)),
         pair(| isCompiledInfixOperator($name) && $arity == 2, | printCompiledInfixOperand($fi.parametersValues->at(0), $name, true, $ctx) + ' ' + compiledOperatorSymbol($name) + ' ' + printCompiledInfixOperand($fi.parametersValues->at(1), $name, false, $ctx)),
-        pair(| $name == 'not' && $arity == 1,                 | '!' + printCompiledValueSpec($fi.parametersValues->at(0), $ctx)),
-        pair(| $name == 'minus' && $arity == 1,               | '-' + printCompiledValueSpec($fi.parametersValues->at(0), $ctx)),
+        pair(| compiledInfixName($fi) == 'notEqual',          | printCompiledNotEqualSugar($fi, $ctx)),
+        pair(| $name == 'not' && $arity == 1,                 | '!' + printCompiledUnaryOperand($fi.parametersValues->at(0), $ctx)),
+        pair(| $name == 'minus' && $arity == 1,               | '-' + printCompiledUnaryOperand($fi.parametersValues->at(0), $ctx)),
         pair(| $name == 'new' && $arity >= 1,                 | printCompiledNewSugar($fi, $ctx)),
         pair(| $name == 'copy' && $arity == 2,                | printCompiledCopySugar($fi, $ctx)),
         pair(| $name == 'keyExpression' && ($arity == 2 || $arity == 3), | printCompiledKeyExpressionInline($fi, $ctx)),
@@ -216,7 +218,7 @@ function platform::pure::functions::printer::compiled::isCompiledAutomapLambda(l
 // nested automaps unwrap naturally.
 function platform::pure::functions::printer::compiled::printCompiledAutomapAsDotChain(fi: FunctionInvocation[1], ctx: PrintContext[1]): String[1]
 {
-    let receiver = printCompiledValueSpec($fi.parametersValues->at(0), $ctx);
+    let receiver = printCompiledReceiver($fi.parametersValues->at(0), $ctx);
     let lambda = unwrapCompiledLambda($fi.parametersValues->at(1))->toOne();
     let dot = $lambda.expressionSequence->at(0)->cast(@DotApplication);
     let rest = $dot.parametersValues->drop(1);
@@ -261,7 +263,7 @@ function platform::pure::functions::printer::compiled::isCompiledCopyAutomapLamb
 
 function platform::pure::functions::printer::compiled::printCompiledCopyAutomapAsExpr(fi: FunctionInvocation[1], ctx: PrintContext[1]): String[1]
 {
-    let receiver = printCompiledValueSpec($fi.parametersValues->at(0), $ctx);
+    let receiver = printCompiledReceiver($fi.parametersValues->at(0), $ctx);
     let lambda = unwrapCompiledLambda($fi.parametersValues->at(1))->toOne();
     let innerCopy = $lambda.expressionSequence->at(0)->cast(@FunctionInvocation);
     let keyExprs = $innerCopy.parametersValues->at(1)->match([
@@ -637,18 +639,65 @@ function platform::pure::functions::printer::compiled::compiledOperatorPrecedenc
 // Mirrors PureLanguageSerializer.possiblyAddParenthesisLeft/Right.
 function platform::pure::functions::printer::compiled::printCompiledInfixOperand(operand: ValueSpecification[1], outerName: String[1], isLeft: Boolean[1], ctx: PrintContext[1]): String[1]
 {
+    let inner = compiledInfixName($operand);
+    let outerPrec = compiledOperatorPrecedence($outerName);
+    let innerPrec = $inner->map(n | compiledOperatorPrecedence($n))->head();
+    let keepBare = $innerPrec->isEmpty() || if ($isLeft, | $innerPrec->toOne() >= $outerPrec, | $innerPrec->toOne() > $outerPrec);
+    printCompiledOperand($operand, !$keepBare, $ctx);
+}
+
+function platform::pure::functions::printer::compiled::printCompiledOperand(operand: ValueSpecification[1], parenthesised: Boolean[1], ctx: PrintContext[1]): String[1]
+{
     let rendered = printCompiledValueSpec($operand, $ctx);
-    $operand->match([
-        fi: FunctionInvocation[1] |
-            if (isCompiledInfixOperator($fi.functionName) && $fi.parametersValues->size() == 2,
-                | let outerPrec = compiledOperatorPrecedence($outerName);
-                  let innerPrec = compiledOperatorPrecedence($fi.functionName);
-                  let keepBare = if ($isLeft, | $innerPrec >= $outerPrec, | $innerPrec > $outerPrec);
-                  if ($keepBare, | $rendered, | '(' + $rendered + ')');,
-                | $rendered
-            ),
-        any: ValueSpecification[1] | $rendered
+    if ($parenthesised, | '(' + $rendered + ')', | $rendered);
+}
+
+// What `!` and `-` apply to: they bind tighter than any infix operator.
+function platform::pure::functions::printer::compiled::printCompiledUnaryOperand(operand: ValueSpecification[1], ctx: PrintContext[1]): String[1]
+{
+    printCompiledOperand($operand, compiledInfixName($operand)->isNotEmpty(), $ctx);
+}
+
+// What a `.` or a `->` follows: they bind tighter than any operator.
+function platform::pure::functions::printer::compiled::printCompiledReceiver(receiver: ValueSpecification[1], ctx: PrintContext[1]): String[1]
+{
+    printCompiledOperand($receiver, compiledInfixName($receiver)->isNotEmpty() || isCompiledUnary($receiver), $ctx);
+}
+
+function platform::pure::functions::printer::compiled::isCompiledUnary(v: ValueSpecification[1]): Boolean[1]
+{
+    $v->match([
+        fi:  FunctionInvocation[1] | ($fi.functionName == 'not' || $fi.functionName == 'minus') && $fi.parametersValues->size() == 1,
+        any: ValueSpecification[1] | false
     ]);
+}
+
+// The infix operator a value prints with, if it does. `a != b` is parsed as `not(equal(a, b))`.
+function platform::pure::functions::printer::compiled::compiledInfixName(v: ValueSpecification[1]): String[0..1]
+{
+    $v->match([
+        fi:  FunctionInvocation[1] |
+            if([pair(| isCompiledInfixOperator($fi.functionName) && $fi.parametersValues->size() == 2,
+                     | $fi.functionName),
+                pair(| $fi.functionName == 'not' && $fi.parametersValues->size() == 1 && isCompiledEqual($fi.parametersValues->at(0)),
+                     | 'notEqual')],
+               | []),
+        any: ValueSpecification[1] | []
+    ]);
+}
+
+function platform::pure::functions::printer::compiled::isCompiledEqual(v: ValueSpecification[1]): Boolean[1]
+{
+    $v->match([
+        fi:  FunctionInvocation[1] | $fi.functionName == 'equal' && $fi.parametersValues->size() == 2,
+        any: ValueSpecification[1] | false
+    ]);
+}
+
+function platform::pure::functions::printer::compiled::printCompiledNotEqualSugar(fi: FunctionInvocation[1], ctx: PrintContext[1]): String[1]
+{
+    let equal = $fi.parametersValues->at(0)->cast(@FunctionInvocation);
+    printCompiledInfixOperand($equal.parametersValues->at(0), 'notEqual', true, $ctx) + ' != ' + printCompiledInfixOperand($equal.parametersValues->at(1), 'notEqual', false, $ctx);
 }
 
 function platform::pure::functions::printer::compiled::compiledOperatorSymbol(name: String[1]): String[1]
@@ -676,7 +725,7 @@ function platform::pure::functions::printer::compiled::printCompiledArrowInvocat
     let emitName = printCompiledFunctionInvocationName($arrow, $ctx);
     if ($arrow.parametersValues->isEmpty(),
         | $emitName + '()',
-        | printCompiledValueSpec($arrow.parametersValues->at(0), $ctx) + '->' + $emitName +
+        | printCompiledReceiver($arrow.parametersValues->at(0), $ctx) + '->' + $emitName +
           $arrow.parametersValues->drop(1)->map(p | printCompiledValueSpec($p, $ctx))->joinStrings('(', ', ', ')')
     );
 }
@@ -690,7 +739,7 @@ function platform::pure::functions::printer::compiled::printCompiledDotApplicati
     let name = if ($dot.functionName == '~', | '~', | printCompiledColumnName($dot.functionName->toOne()));
     if ($dot.parametersValues->isEmpty(),
         | '.' + $name,
-        | let receiver = printCompiledValueSpec($dot.parametersValues->at(0), $ctx);
+        | let receiver = printCompiledReceiver($dot.parametersValues->at(0), $ctx);
           let rest = $dot.parametersValues->drop(1);
           // QualifiedProperty calls need `()` even with no extra args — the
           // parser distinguishes `$c.prop` (Property access) from `$c.qp()`

@@ -1,0 +1,15 @@
+###Pure
+function test::primitive::testTime(): StrictTime[*]
+{
+  [%12:30:45, %12:30:45.123, %12:30];
+}
+
+###CompiledGraph
+function test::primitive::testTime__StrictTime_MANY_():StrictTime[*]  ~UserDefinedFunction<{->StrictTime[*]}>
+  resultUpdatableInPlace
+  Collection :#StrictTime#[3]  ~@Collection@  @4:3-4:36
+    AtomicValue  '12:30:45' :StrictTime[1]  ~@AtomicValue@  @4:4-4:12
+    AtomicValue  '12:30:45.123' :StrictTime[1]  ~@AtomicValue@  @4:15-4:27
+    AtomicValue  '12:30' :StrictTime[1]  ~@AtomicValue@  @4:30-4:35
+
+###ReverseIndex

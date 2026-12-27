@@ -116,6 +116,11 @@ function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentatio
     );
 }
 
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testStrictTimeToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['%12:30:45', '%12:30'], $f->eval(|[%12:30:45, %12:30]->map(t | $t->toRepresentation())));
+}
+
 //function <<test.Test>> platform::pure::functions::string::tests::toRepresentation::testClassInstanceToRepresentation():Boolean[1]
 //{
 //    let listRepr = ^ST_List<String>(values=['a', 'b', 'c'])->toRepresentation();

@@ -1,3 +1,18 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 lexer grammar TopLexer;
 
 // ==========================================================================
@@ -7,7 +22,7 @@ lexer grammar TopLexer;
 // everything between headers as raw content text.
 //
 // Tokens produced:
-//   SECTION_HEADER  – the ###Name header (getText() = "###Name")
+//   SECTION_HEADER  – the ###Name header (getText() = "###Name", and the spaces after it)
 //   IMPORT          – the 'import' keyword
 //   IMPORT_PATH     – an import path like 'protocol::support::*'
 //   SEMICOLON       – statement terminator ';'
@@ -23,9 +38,10 @@ lexer grammar TopLexer;
 // `###` is consumed by CONTENT_LINE's longest-match before SECTION_HEADER ever
 // gets to try. This replaces the target-specific semantic predicate
 // `{getCharPositionInLine() == 0}?` so the same grammar works for Java and
-// JavaScript codegen without an inline-action divergence.
+// JavaScript codegen without an inline-action divergence. The spaces after the name
+// are of the header: without them `###Pure ` would be the longer CONTENT_LINE.
 SECTION_HEADER
-    : '###' IDENTIFIER
+    : '###' IDENTIFIER [ \t]*
     ;
 
 IMPORT_STATEMENT

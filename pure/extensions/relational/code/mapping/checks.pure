@@ -1,0 +1,278 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 3 of a mapping of the kind `Relational`: every name stands for something, each property is mapped as its type asks, and
+// all of a class mapping starts from one table. Nothing is checked behind a name which was not found.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::extensions::pure::relational::compiler::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::metamodel::functions::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::class::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+// The errors go to the context. `unknown` are the databases already reported.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::relational::mapping::Checked
+{
+   context : CompilerContext[1];
+   unknown : String[*];
+}
+
+// What a property mapping is in: those of a class, or of an association.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::relational::mapping::Owner
+{
+   class       : Class<Any>[0..1];
+   association : Association[0..1];
+}
+
+function platform::extensions::pure::relational::mapping::resolveRelationalClassMapping(m: RelationalClassMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let find = {d: Database[1] | findDatabase($d->elementToPath(), $ctx)};
+   let operations = $m.groupBy->concatenate($m.primaryKey);
+   let head = ^Checked(context = $ctx)->check(
+      $m.mainTable.database->concatenate($m.filter->map(f | databasesNamed($f)))->concatenate($operations->map(o | databasesNamed($o))),
+      $m.mainTable->map(t | checkRelation($t, $find))->concatenate($m.filter->map(f | checkViewFilter($f, $find)))->concatenate($operations->map(o | checkOperation($o, $find))),
+      $find);
+   let checked = $head->checkProperties($m.properties, ^Owner(class = $m.class), $scope, $find);
+   let context = if($checked.context.errors->size() > $ctx.errors->size() || !extendsAreFound($scope, $m, []),
+      | $checked.context,
+      | checkMainTable($m, $scope, $find, $checked.context));
+   ^CompilerResult<ClassMapping>(value = $m, context = $context);
+}
+
+function platform::extensions::pure::relational::mapping::resolveRelationalAssociationMapping(m: RelationalAssociationMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<AssociationMapping>[1]
+{
+   let find = {d: Database[1] | findDatabase($d->elementToPath(), $ctx)};
+   let association = $ctx->pathToElementInContext($m.association->elementToPath())->toOne()->cast(@Association);
+   let checked = ^Checked(context = $ctx)->checkProperties($m.properties, ^Owner(association = $association), $scope, $find);
+   let context = if($checked.context.errors->size() > $ctx.errors->size(),
+      | $checked.context,
+      | $m.properties->fold({p, c | checkStart($p, $association, $scope, $find, $c)}, $checked.context));
+   ^CompilerResult<AssociationMapping>(value = $m, context = $context);
+}
+
+// ---- The databases, and what is named in them ----
+
+// The databases named are recorded, and those which do not exist reported with `errors`, in the order of the source.
+function platform::extensions::pure::relational::mapping::check(acc: Checked[1], named: Database[*], errors: DatabaseError[*], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]
+{
+   let unknown = unknownDatabases($named, $find)->filter(d | !$acc.unknown->contains($d->elementToPath()));
+   let recorded = $named->filter(d | $find->eval($d)->isNotEmpty())->map(d | $d->elementToPath())->removeDuplicates()->fold({p, c | $c->recordReference($p)}, $acc.context);
+   ^$acc(
+      context  = $errors->concatenate($unknown->map(d | errorAt($d.sourceInformation, 'Cannot find database \'' + $d->elementToPath() + '\'')))
+                    ->sort({a, b | sourceKey($a) - sourceKey($b)})
+                    ->fold({e, c | $c->compiledError($e.message, $e.at)}, $recorded),
+      unknown += $unknown->map(d | $d->elementToPath()));
+}
+
+function platform::extensions::pure::relational::mapping::checkOperation(o: Operation[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
+{
+   checkNames($o, $find)->concatenate(checkNoTarget($o));
+}
+
+// ---- Properties ----
+
+function platform::extensions::pure::relational::mapping::checkProperties(acc: Checked[1], properties: RelationalPropertyMapping[*], owner: Owner[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]
+{
+   range($properties->size())->fold({i, r | checkPropertyMapping($r, $properties->at($i), $properties->take($i), $owner, $scope, $find)}, $acc);
+}
+
+function platform::extensions::pure::relational::mapping::checkPropertyMapping(acc: Checked[1], p: RelationalPropertyMapping[1], before: RelationalPropertyMapping[*], owner: Owner[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]
+{
+   let declared = declaredType($p, $before, $owner, $acc.context);
+   // The id of an embedded mapping is its own.
+   let ids = if($p->instanceOf(EmbeddedMapping), | $p.sourceId, | $p.sourceId->concatenate($p.targetId));
+   let target = if($p->instanceOf(EmbeddedMapping), | [], | $p.targetId);
+   let named = ^$acc(context = $declared.context->checkIds($ids, $p.sourceInformation, $scope)->checkTarget($p, $target, $declared.value, $p.sourceInformation, $scope));
+   $p->match([
+      o: OperationMapping[1] | checkOperationMapping($named, $o, $declared.value, $scope, $find),
+      i: InlineMapping[1]    | ^$named(context = $named.context->checkEmbeddable($p, $declared.value)->checkIds($i.id, $p.sourceInformation, $scope)->checkTarget($p, $i.id, $declared.value, $p.sourceInformation, $scope)),
+      e: EmbeddedMapping[1]  | checkEmbeddedMapping($named, $e, $declared.value, $scope, $find)
+   ]);
+}
+
+function platform::extensions::pure::relational::mapping::declaredType(p: RelationalPropertyMapping[1], before: RelationalPropertyMapping[*], owner: Owner[1], ctx: CompilerContext[1]): CompilerResult<GenericType>[1]
+{
+   let property = $owner.association->map(a | $a.properties->filter(x | $x.name == $p.property));
+   if([
+      pair(| $owner.class->isNotEmpty(),
+           | checkProperty($owner.class->toOne(), $p, $before, $ctx)),
+      pair(| $property->isEmpty(),
+           | ^CompilerResult<GenericType>(context = $ctx->compiledError('The association \'' + $owner.association->toOne()->elementToPath() + '\' has no property \'' + $p.property + '\'', $p.sourceInformation)))
+   ],
+      | ^CompilerResult<GenericType>(value = $property->toOne().genericType, context = $ctx->checkMappedOnce($p, $before)));
+}
+
+function platform::extensions::pure::relational::mapping::checkOperationMapping(acc: Checked[1], p: OperationMapping[1], declared: GenericType[0..1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]
+{
+   let shaped = checkShape($p, $declared, $acc.context);
+   let enumerated = if([
+      pair(| $declared->isEmpty() || $shaped.errors->size() > $acc.context.errors->size(),
+           | $shaped),
+      pair(| $p.enumerationMapping->isNotEmpty(),
+           | checkEnumerationMappingName($p, $p.enumerationMapping->toOne(), $declared->toOne(), $scope, $shaped).context),
+      pair(| $declared->toOne()->rawType()->filter(t | $t->instanceOf(Enumeration))->isEmpty(),
+           | $shaped)
+   ],
+      | $shaped->compiledError('The property \'' + $p.property + '\' is of enumeration ' + typeName($declared->toOne()) + ': write \'EnumerationMapping\' and the name of its enumeration mapping', $p.sourceInformation));
+   ^$acc(context = $enumerated)->check(databasesNamed($p.operation), checkOperation($p.operation, $find), $find);
+}
+
+// A class is reached by joins; what is read at their end is a value.
+function platform::extensions::pure::relational::mapping::checkShape(p: OperationMapping[1], declared: GenericType[0..1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let joinsOnly = $p.operation->instanceOf(JoinNavigation) && $p.operation->cast(@JoinNavigation).operation->isEmpty();
+   if([
+      pair(| $declared->isEmpty() || $declared->toOne()->isAny(),
+           | $ctx),
+      pair(| $declared->toOne()->holdsClass() && !$joinsOnly,
+           | $ctx->compiledError('The property \'' + $p.property + '\' is of class ' + typeName($declared->toOne()) + ': map it with a join, an embedded mapping or \'Inline\'', $p.sourceInformation)),
+      pair(| !$declared->toOne()->holdsClass() && $joinsOnly,
+           | $ctx->compiledError('The property \'' + $p.property + '\' is of type ' + typeName($declared->toOne()) + ': a join alone does not give its value', $p.sourceInformation))
+   ],
+      | $ctx);
+}
+
+function platform::extensions::pure::relational::mapping::holdsClass(type: GenericType[1]): Boolean[1]
+{
+   $type->rawType()->isNotEmpty() && $type->rawType()->toOne()->instanceOf(Class);
+}
+
+function platform::extensions::pure::relational::mapping::isAny(type: GenericType[1]): Boolean[1]
+{
+   $type->rawType()->isEmpty() || ($type->rawType()->toOne()->elementToPath() == Any->elementToPath());
+}
+
+function platform::extensions::pure::relational::mapping::checkEmbeddable(ctx: CompilerContext[1], p: RelationalPropertyMapping[1], declared: GenericType[0..1]): CompilerContext[1]
+{
+   if($declared->isEmpty() || $declared->toOne()->holdsClass(),
+      | $ctx,
+      | $ctx->compiledError('The property \'' + $p.property + '\' is of type ' + typeName($declared->toOne()) + ': only a class can be embedded', $p.sourceInformation));
+}
+
+// The properties inside are those of the class of the property. Without it, only what is outside of them is checked.
+function platform::extensions::pure::relational::mapping::checkEmbeddedMapping(acc: Checked[1], p: EmbeddedMapping[1], declared: GenericType[0..1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]
+{
+   let keyed = ^$acc(context = $acc.context->checkEmbeddable($p, $declared))
+      ->check($p.primaryKey->map(o | databasesNamed($o)), $p.primaryKey->map(o | checkOperation($o, $find)), $find);
+   let inside = if($declared->isEmpty() || !$declared->toOne()->holdsClass(),
+      | $keyed,
+      | $keyed->checkProperties($p.properties, ^Owner(class = $declared->toOne()->rawType()->toOne()->cast(@Class<Any>)), $scope, $find));
+   if($p.otherwise->isEmpty(),
+      | $inside,
+      | let steps = $p.otherwise.steps;
+        ^$inside(context = $inside.context->checkIds($p.otherwise.id, $p.otherwise.sourceInformation, $scope)->checkTarget($p, $p.otherwise.id, $declared, $p.otherwise.sourceInformation, $scope))
+           ->check($steps.database, $steps->map(s | checkStep($s, $find)), $find););
+}
+
+// ---- Main tables ----
+
+function platform::extensions::pure::relational::mapping::checkMainTable(m: RelationalClassMapping[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let tables = mainTables($scope, $m, $find);
+   if([
+      pair(| $tables->isEmpty(),
+           | $ctx->compiledError('Cannot find the main table of class mapping \'' + $m.id + '\': write \'~mainTable\'', $m.sourceInformation)),
+      pair(| $tables->size() > 1,
+           | $ctx->compiledError('The class mapping \'' + $m.id + '\' has several main tables: [' + $tables.name->joinStrings(', ') + ']', $m.sourceInformation))
+   ],
+      | let table = $tables->toOne();
+        let keyed = $ctx->checkKeys($m, '~groupBy', $m.groupBy, $table, $find)->checkKeys($m, '~primaryKey', $m.primaryKey, $table, $find);
+        let started = $m.properties->fold({p, c | checkFirstJoins($p, $table, $find, $c)}, $keyed);
+        if($started.errors->size() > $ctx.errors->size(),
+           | $started,
+           | $m.properties->fold({p, c | checkEnds($p, typeIn($m.class, $p, $c), $table, $scope, $find, $c)}, $started)););
+}
+
+// What makes the rows of a class mapping one is read from its main table.
+function platform::extensions::pure::relational::mapping::checkKeys(ctx: CompilerContext[1], m: RelationalClassMapping[1], word: String[1], keys: Operation[*], mainTable: RelationReference[1], find: Function<{Database[1]->Database[0..1]}>[1]): CompilerContext[1]
+{
+   $keys->fold({k, c |
+      startsOf($k, $find)->without($mainTable, $find)->head()->fold({o, r | $r->compiledError(
+         'The \'' + $word + '\' starts from table \'' + $o.name + '\': the main table of class mapping \'' + $m.id + '\' is \'' + $mainTable.name + '\'', $k.sourceInformation)}, $c)}, $ctx);
+}
+
+function platform::extensions::pure::relational::mapping::typeIn(class: Class<Any>[1], p: RelationalPropertyMapping[1], ctx: CompilerContext[1]): GenericType[0..1]
+{
+   $p.localType->concatenate($ctx->pathToElementInContext($class->elementToPath())->toOne()->cast(@Class<Any>)->findProperty($p.property, $ctx).genericType)->head();
+}
+
+// The joins of a property lead to the main table of the class mapping it goes to. One of another kind has none.
+function platform::extensions::pure::relational::mapping::checkEnds(p: RelationalPropertyMapping[1], type: GenericType[0..1], from: RelationReference[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   $p->match([
+      o: OperationMapping[1] | checkEnd($p, $o.operation->filter(n | $n->instanceOf(JoinNavigation))->cast(@JoinNavigation)->filter(n | $n.operation->isEmpty()).steps, targetOf($p, $type, $scope), $from, $scope, $find, $ctx),
+      e: EmbeddedMapping[1]  | checkEndsOfEmbedded($e, $type->toOne()->rawType()->toOne()->cast(@Class<Any>), $from, $scope, $find, $ctx),
+      i: InlineMapping[1]    | $ctx
+   ]);
+}
+
+function platform::extensions::pure::relational::mapping::checkEndsOfEmbedded(e: EmbeddedMapping[1], class: Class<Any>[1], from: RelationReference[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let inside = $e.properties->fold({i, c | checkEnds($i, typeIn($class, $i, $c), $from, $scope, $find, $c)}, $ctx);
+   checkEnd($e, $e.otherwise.steps, $e.otherwise->map(o | findClassMapping($scope, $o.id)), $from, $scope, $find, $inside);
+}
+
+function platform::extensions::pure::relational::mapping::checkEnd(p: RelationalPropertyMapping[1], steps: JoinStep[*], target: ClassMapping[0..1], from: RelationReference[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let expected = $target->filter(t | $t->instanceOf(RelationalClassMapping))->cast(@RelationalClassMapping)->map(t | mainTables($scope, $t, $find));
+   let end = $steps->fold({s, at | otherSide(findJoin($s.database, $s.join, $find)->map(j | $j->joinedRelations($find)), $at, $find)}, $from->cast(@RelationReference));
+   if([
+      pair(| $steps->isEmpty() || $expected->size() != 1 || $end->size() != 1,
+           | $ctx),
+      pair(| $end->without($expected, $find)->isEmpty(),
+           | $ctx)
+   ],
+      | $ctx->compiledError(
+           'The property \'' + $p.property + '\' ends at table \'' + $end->toOne().name + '\': the main table of class mapping \'' + $target.id->toOne() + '\' is \'' + $expected->toOne().name + '\'', $steps->last().sourceInformation));
+}
+
+// A join gone through from the main table is one of its joins. With an operation at its end, or another join after it, what it
+// starts from is known, and compared above: this is for a join alone.
+function platform::extensions::pure::relational::mapping::checkFirstJoins(p: RelationalPropertyMapping[1], mainTable: RelationReference[1], find: Function<{Database[1]->Database[0..1]}>[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let other = operationsOf($p)->map(o | $o->firstSteps())
+      ->filter(s | $mainTable->without(findJoin($s.database, $s.join, $find)->map(j | $j->joinedRelations($find)), $find)->isNotEmpty())
+      ->head();
+   $other->fold({s, c | $c->compiledError('The property \'' + $p.property + '\' starts with join \'' + $s.join + '\', which is not of the main table \'' + $mainTable.name + '\'', $s.sourceInformation)}, $ctx);
+}
+
+// A property of an association starts from the main table of the class mapping it leaves: that of its source id, or the root of
+// the class the other property is of.
+function platform::extensions::pure::relational::mapping::checkStart(p: RelationalPropertyMapping[1], association: Association[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let left = $association.properties->filter(x | $x.name != $p.property).genericType->map(t | $t->rawType())->filter(t | $t->instanceOf(Class))->cast(@Class<Any>)->head();
+   let source = if($p.sourceId->isNotEmpty(), | findClassMapping($scope, $p.sourceId->toOne()), | $left->map(c | rootOf($scope, $c)))
+      ->filter(s | $s->instanceOf(RelationalClassMapping))->cast(@RelationalClassMapping);
+   let tables = $source->map(s | mainTables($scope, $s, $find));
+   let others = operationsOf($p)->map(o | startsOf($o, $find))->eachOnce($find)->without($tables, $find);
+   if([
+      pair(| $tables->size() != 1,
+           | $ctx),
+      pair(| $others->isEmpty(),
+           | let started = checkFirstJoins($p, $tables->toOne(), $find, $ctx);
+             if($started.errors->size() > $ctx.errors->size(),
+                | $started,
+                | checkEnds($p, $association.properties->filter(x | $x.name == $p.property)->head().genericType, $tables->toOne(), $scope, $find, $started));)
+   ],
+      | $ctx->compiledError(
+           'The property \'' + $p.property + '\' starts from table \'' + $others->at(0).name + '\': the main table of class mapping \'' + $source.id->toOne() + '\' is \'' + $tables->toOne().name + '\'', $p.sourceInformation));
+}

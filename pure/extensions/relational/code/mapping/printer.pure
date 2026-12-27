@@ -1,0 +1,68 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What is between the braces of a mapping of the kind `Relational`. Every name is written in full.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::parser::*;
+import platform::extensions::pure::relational::printer::*;
+import platform::pure::functions::printer::compiled::*;
+
+function platform::extensions::pure::relational::mapping::printRelationalClassMapping(m: RelationalClassMapping[1], ctx: PrintContext[1]): String[1]
+{
+   let head = $m.filter->map(f | printViewFilter($f, noScope()))
+      ->concatenate(if($m.distinct, | '~distinct', | []))
+      ->concatenate(printOperations('~groupBy', $m.groupBy))
+      ->concatenate(printOperations('~primaryKey', $m.primaryKey))
+      ->concatenate($m.mainTable->map(t | '~mainTable ' + databasePrefix($t.database, []) + if($t.schema == 'default', | '', | $t.schema + '.') + $t.name));
+   $head->concatenate(printProperties($m.properties, $ctx))->joinStrings('\n');
+}
+
+function platform::extensions::pure::relational::mapping::printRelationalAssociationMapping(m: RelationalAssociationMapping[1], ctx: PrintContext[1]): String[1]
+{
+   block('AssociationMapping', printProperties($m.properties, $ctx))->joinStrings('\n');
+}
+
+// Where no database is implied.
+function platform::extensions::pure::relational::mapping::noScope(): Scope[1]
+{
+   ^Scope(schema = 'default');
+}
+
+function platform::extensions::pure::relational::mapping::printOperations(command: String[1], operations: Operation[*]): String[*]
+{
+   if($operations->isEmpty(), | [], | $command + ' (' + $operations->map(o | printOperation($o, noScope()))->joinStrings(', ') + ')');
+}
+
+// The lines of the properties, a comma after each but the last.
+function platform::extensions::pure::relational::mapping::printProperties(properties: RelationalPropertyMapping[*], ctx: PrintContext[1]): String[*]
+{
+   range($properties->size())->map(i |
+      let lines = printProperty($properties->at($i), $ctx);
+      if($i == $properties->size() - 1, | $lines, | $lines->init()->concatenate($lines->last()->toOne() + ','));
+   );
+}
+
+function platform::extensions::pure::relational::mapping::printProperty(p: RelationalPropertyMapping[1], ctx: PrintContext[1]): String[*]
+{
+   let name = printPropertyName($p, $ctx);
+   $p->match([
+      o: OperationMapping[1] | $name + ': ' + $o.enumerationMapping->map(e | 'EnumerationMapping ' + identifier($e) + ': ')->orElse('') + printOperation($o.operation, noScope()),
+      i: InlineMapping[1]    | $name + '() Inline[' + identifier($i.id) + ']',
+      e: EmbeddedMapping[1]  | let lines = block($name, printOperations('~primaryKey', $e.primaryKey)->concatenate(printProperties($e.properties, $ctx)));
+                               $lines->init()->concatenate($lines->last()->toOne() + $e.otherwise->map(o | ' Otherwise ([' + identifier($o.id) + ']: ' + printSteps($o.steps, []) + ')')->orElse(''));
+   ]);
+}

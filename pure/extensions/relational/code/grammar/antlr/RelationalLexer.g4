@@ -21,6 +21,9 @@ lexer grammar RelationalLexer;
 // start with a digit. Every keyword is also a name (RelationalParser: unquotedIdentifier).
 // ==========================================================================
 
+// What the extension puts before the text of the block of a mapping.
+MAPPING_BLOCK : '###Mapping\n';
+
 DATABASE          : 'Database';
 INCLUDE           : 'include';
 SCHEMA            : 'Schema';
@@ -34,6 +37,15 @@ JOIN              : 'Join';
 FILTER_CMD   : '~filter';
 DISTINCT_CMD : '~distinct';
 GROUP_BY_CMD : '~groupBy';
+
+PRIMARY_KEY_CMD     : '~primaryKey';
+MAIN_TABLE_CMD      : '~mainTable';
+SCOPE               : 'scope';
+ENUMERATION_MAPPING : 'EnumerationMapping';
+ASSOCIATION_MAPPING : 'AssociationMapping';
+OTHERWISE           : 'Otherwise';
+INLINE              : 'Inline';
+BINDING             : 'Binding';
 
 TARGET      : '{target}';
 PRIMARY_KEY : 'PRIMARY KEY';
@@ -68,7 +80,10 @@ QUOTED_STRING : '"' ('\\' . | ~["\r\n\\])* '"';
 PATH_SEPARATOR   : '::';
 COMMA            : ',';
 COLON            : ':';
+DOT_DOT          : '..';
 DOT              : '.';
+STAR             : '*';
+PLUS             : '+';
 PIPE             : '|';
 AT               : '@';
 EQUAL            : '=';

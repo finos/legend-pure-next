@@ -62,7 +62,8 @@ const GEN_MODULES = [
     "pure/pdb/pdb-tests.js", "pure/compiler/compiler-tests.js", "pure/runtime/translator/shared-tests.js",
     "pure/runtime/translator/javascript-tests.js", "pure/runtime/translator/translation-tests.js",
     // Every extension's translated Pure, from its descriptor — no extension is named here.
-    ...EXTENSION_DESCRIPTORS.flatMap((extension) => [...extension.jsPaths, ...(extension.testJsPaths ?? [])]),
+    // One listed by several (`sharedPackages`) is loaded once.
+    ...new Set(EXTENSION_DESCRIPTORS.flatMap((extension) => [...extension.jsPaths, ...(extension.testJsPaths ?? [])])),
 ];
 
 /**

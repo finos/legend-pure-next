@@ -109,6 +109,14 @@ function platform::pure::pdb::fbsgen::isTransient(c:Class<Any>[1]):Boolean[1]
    hasClassStereotype($c, 'transientCompilerOnly');
 }
 
+// An abstract class of another extension: neither one of the generated classes nor one of m3's. Its subclasses can be in
+// any extension, so no schema can list them: a value of it is written by the extension its class is in (ExtensionValueDef).
+function platform::pure::pdb::fbsgen::isDelegated(c:Class<Any>[1], universe:Class<Any>[*]):Boolean[1]
+{
+   let path = $c->elementToPath();
+   hasClassStereotype($c, 'abstract') && !$universe->exists(x | $x->elementToPath() == $path);
+}
+
 // Concrete, non-pointer classes of `universe` that (transitively) extend `c` — ModelUtils.collectAllSubtypes.
 function platform::pure::pdb::fbsgen::concreteSubtypes(c:Class<Any>[1], universe:Class<Any>[*]):Class<Any>[*]
 {
@@ -323,6 +331,8 @@ function platform::pure::pdb::fbsgen::fieldType(cls:Class<Any>[1], p:Property<Ni
            | 'AtomicValueContentUnion'),
       pair(| platform::pure::pdb::fbsgen::hasPropertyStereotype($p, 'pointer'),
            | platform::pure::pdb::fbsgen::wrap('PointerRef', $many)),
+      pair(| $rawClass->exists(c | platform::pure::pdb::fbsgen::isDelegated($c, $universe)),
+           | platform::pure::pdb::fbsgen::wrap('ExtensionValueDef', $many)),
       pair(| $rawClass->isNotEmpty() && $unionNames->contains($rawClass->toOne().name->toOne() + 'Union'),
            | platform::pure::pdb::fbsgen::wrap($rawClass->toOne().name->toOne() + 'Union', $many)),
       pair(| $prim->isNotEmpty(),

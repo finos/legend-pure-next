@@ -3682,9 +3682,14 @@ function <<access.private>> platform::extensions::language::java::translation::c
 // Java is — `instanceof Object` is always true.
 function <<access.private>> platform::extensions::language::java::translation::primitiveInstanceOf(conv: Conventions[1], value: Code[1], raw: platform::pure::metamodel::type::Type[1]): Code[1]
 {
-   if ($raw->isDateOrTimeType() && $raw != platform::pure::metamodel::type::primitives::StrictTime,
-      | // A PureDate's kind tells StrictDate from DateTime; any PureDate is a Date.
-        let kind = if ($raw == platform::pure::metamodel::type::primitives::StrictDate, | 'StrictDate', |if ($raw == platform::pure::metamodel::type::primitives::DateTime, | 'DateTime', | 'Date'));
+   if ($raw->isDateOrTimeType(),
+      | // A PureDate's kind tells StrictDate from DateTime; any PureDate but a time is a Date.
+        let kind = if([
+                      pair(| $raw == platform::pure::metamodel::type::primitives::StrictDate, | 'StrictDate'),
+                      pair(| $raw == platform::pure::metamodel::type::primitives::DateTime, | 'DateTime'),
+                      pair(| $raw == platform::pure::metamodel::type::primitives::StrictTime, | 'StrictTime')
+                   ],
+                      | 'Date');
         j_invoke($conv->javaPureDateType(), 'is', [$value->toObjectCode(), j_string($kind)], javaBoolean());,
       | $conv->primitiveClassInstanceOf($value, $raw));
 }
@@ -3699,9 +3704,8 @@ function <<access.private>> platform::extensions::language::java::translation::p
                |if ($raw == Any,     | javaObject(),
                |if ($raw == Nil,     | javaObject(),
                |if ($raw == platform::pure::metamodel::type::primitives::Decimal, | javaBigDecimal(),
-               |if ($raw->isDateOrTimeType(), | javaClass('java.time.LocalTime'),
                   | javaObject()
-               )))))))));
+               ))))))));
    j_instanceof($value->j_cast(javaObject()), $boxed);
 }
 
@@ -4838,7 +4842,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
                 // Binary is a host byte[] — bytes cross the native boundary as an
                 // opaque handle, with no per-element boxing.
                 pair(| $raw == platform::pure::metamodel::type::primitives::Binary,      | javaArray(javaByte())),
-                pair(| $raw == platform::pure::metamodel::type::primitives::StrictTime,  | javaClass('java.time.LocalTime')),
+                pair(| $raw == platform::pure::metamodel::type::primitives::StrictTime,  | $conv->javaPureDateType()),
                 pair(| $raw == platform::pure::metamodel::PackageableElement,            | javaObject()),
                 // A primitive extension (`Primitive P8 extends Integer`) is
                 // represented as the primitive it extends.
@@ -6337,7 +6341,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    if ($v->instanceOf(String) && $a.genericType->isNotEmpty(),
       | let rawOpt = $a.genericType->toOne()->rawType();
         if([pair(| $rawOpt->isNotEmpty() && $conv->isDateTypeFor($rawOpt->toOne()),
-                 | $conv->dateLiteralToJava($v->cast(@String), $rawOpt->toOne())),
+                 | $conv->pureDateLiteral($v->cast(@String))),
             pair(| $rawOpt->isNotEmpty() && $rawOpt->toOne() == platform::pure::metamodel::type::primitives::Binary,
                  | binaryLiteralToJava($v->cast(@String)))],
            | $conv->translateScalarAtomicValue($v));,
@@ -6362,14 +6366,6 @@ function <<access.private>> platform::extensions::language::java::translation::i
    || $t == platform::pure::metamodel::type::primitives::StrictTime;
 }
 
-// A date literal: PureDate.of("...") for the date types, LocalTime.parse for StrictTime.
-function <<access.private>> platform::extensions::language::java::translation::dateLiteralToJava(conv: Conventions[1], s: String[1], dateType: platform::pure::metamodel::type::Type[1]): Code[1]
-{
-   if ($dateType == platform::pure::metamodel::type::primitives::StrictTime,
-      | j_invoke(javaClass('java.time.LocalTime'), 'parse', [j_string($s)], javaClass('java.time.LocalTime')),
-      | $conv->pureDateLiteral($s));
-}
-
 // Single-element atomic-value translation, factored out so multi-valued
 // AtomicValues can map their elements without re-dispatching through
 // translateAtomicValue. Also handles inline lambda literals (passed as
@@ -6386,11 +6382,8 @@ function <<access.private>> platform::extensions::language::java::translation::t
       d: platform::pure::metamodel::type::primitives::Decimal[1] | j_new(javaBigDecimal(), [j_string($d->toString())]),
       // Pure Date / DateTime / StrictDate / LatestDate / StrictTime literals
       // (`%2014-02-27`, `%2014-02-27T10:01:35`). Their toString round-trips
-      // through Pure's normalized form (zone-less ISO); pair with the
-      // {@code java.time} class that {@link pureTypeToJavaTypeResolved} maps
-      // the Pure type to. {@code LocalDate.parse} / {@code LocalDateTime.parse}
-      // handle the date-only / date-time strings respectively.
-      stm:    platform::pure::metamodel::type::primitives::StrictTime[1]  | dateLiteralCode($stm->toString(),    'java.time.LocalTime'),
+      // through Pure's normalized form (zone-less ISO).
+      stm:    platform::pure::metamodel::type::primitives::StrictTime[1]  | $conv->pureDateLiteral($stm->toString()),
       date:   platform::pure::metamodel::type::primitives::Date[1]        | $conv->pureDateLiteral($date->toString()),
       l: LambdaFunction<Any>[1] | $conv->translateLambdaValue($l),
       fn: platform::pure::metamodel::function::PackageableFunction<Any>[1] | $conv->translateFunctionReference($fn),
@@ -6781,12 +6774,6 @@ function <<access.private>> platform::extensions::language::java::translation::p
 function <<access.private>> platform::extensions::language::java::translation::javaPureDateType(conv: Conventions[1]): platform::extensions::language::java::metamodel::Class[1]
 {
    javaClass($conv->platform::extensions::language::java::translation::runtimeClass('PureDate'));
-}
-
-function <<access.private>> platform::extensions::language::java::translation::dateLiteralCode(s: String[1], javaClassName: String[1]): Code[1]
-{
-   let stripped = if ($s->startsWith('%'), | $s->substring(1, $s->length()), | $s);
-   j_invoke(javaClass($javaClassName), 'parse', [j_string($stripped)], javaClass($javaClassName));
 }
 
 // The conventions to translate `vs` with when it is the function argument of a call that only calls it, before it

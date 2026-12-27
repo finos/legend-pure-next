@@ -191,3 +191,13 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(true, $f->eval(|^platform::pure::functions::meta::tests::instanceOf::sameName::Date()->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Date)));
     assertEquals(false, $f->eval(|^platform::pure::functions::meta::tests::instanceOf::sameName::Date()->instanceOf(Date)));
 }
+
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfTimeLiteral<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(true, $f->eval(|%12:30:45->instanceOf(StrictTime)));
+    assertEquals(true, $f->eval(|%12:30:45->instanceOf(Any)));
+    assertEquals(false, $f->eval(|%12:30:45->instanceOf(Date)));
+    assertEquals(false, $f->eval(|%12:30:45->instanceOf(StrictDate)));
+    assertEquals(false, $f->eval(|%12:30:45->instanceOf(String)));
+    assertEquals(false, $f->eval(|%2015-03-14->instanceOf(StrictTime)));
+}

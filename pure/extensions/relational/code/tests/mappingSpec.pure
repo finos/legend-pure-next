@@ -1,0 +1,66 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A compiled mapping, in the ###CompiledGraph style: every property of the kind `Relational`, a class by name. Of a class mapping
+// of another kind, what every kind has: the extension of its kind prints the rest in its own fixtures.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::tests::*;
+import platform::pure::compiler::test::printer::*;
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printMappingElement(m: Mapping[1]): String[1]
+{
+   ('mapping ' + $m->fullPath() + $m->classifierGT() + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m.includes->map(i | '  include ' + $i.mapping->fullPath() + $i.substitutions->map(s | ' ' + $s.original->fullPath() + ' -> ' + $s.replacement->fullPath())->joinStrings('')))
+      ->concatenate($m.classMappings->map(c | printClassMapping($c)))
+      ->concatenate($m.associationMappings->map(a | printAssociationMapping($a->cast(@RelationalAssociationMapping))))
+      ->concatenate($m.enumerationMappings->map(e | '  enumeration [' + $e.name + '] ' + $e.enumeration->fullPath()))
+      ->joinStrings('\n') + '\n';
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printClassMapping(m: ClassMapping[1]): String[*]
+{
+   ('  class [' + $m.id + '] ' + $m.class->fullPath() + if($m.root, | ' root', | '') + $m.extends->map(e | ' extends [' + $e + ']')->orElse('') + $m->classifierGT() + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m->match([
+         r: RelationalClassMapping[1] | $r.mainTable->map(t | '    mainTable [' + $t.database->fullPath() + ']' + $t.schema + '.' + $t.name + $t.sourceInformation->printSourceInfo())
+                                           ->concatenate($r.filter->map(f | '    filter ' + $f.steps->map(s | printStep($s) + ' ')->joinStrings('') + '[' + $f.database->fullPath() + ']' + $f.filter + $f.sourceInformation->printSourceInfo()))
+                                           ->concatenate(if($r.distinct, | '    distinct', | []))
+                                           ->concatenate($r.groupBy->map(o | '    groupBy ' + printOperation($o)))
+                                           ->concatenate($r.primaryKey->map(o | '    primaryKey ' + printOperation($o)))
+                                           ->concatenate($r.properties->map(p | printPropertyMapping($p, '    '))),
+         o: ClassMapping[1]           | []
+      ]));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printAssociationMapping(m: RelationalAssociationMapping[1]): String[*]
+{
+   ('  association [' + $m.id + '] ' + $m.association->fullPath() + $m->classifierGT() + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m.properties->map(p | printPropertyMapping($p, '    ')));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printPropertyMapping(p: RelationalPropertyMapping[1], indent: String[1]): String[*]
+{
+   let head = 'property ' + $p.property + '[' + $p.sourceId->orElse('') + ', ' + $p.targetId->orElse('') + ']'
+      + $p.localType->map(t | ' local ' + platform::pure::compiler::helper::genericType::printGenericType($t) + platform::pure::compiler::helper::multiplicity::printMultiplicity($p.localMultiplicity->toOne()))->orElse('');
+   $p->match([
+      o: OperationMapping[1] | $indent + $head + $o.enumerationMapping->map(e | ' enumeration [' + $e + ']')->orElse('') + $o.sourceInformation->printSourceInfo() + '\n' + $indent + '  ' + printOperation($o.operation),
+      i: InlineMapping[1]    | $indent + $head + ' inline [' + $i.id + ']' + $i.sourceInformation->printSourceInfo(),
+      e: EmbeddedMapping[1]  | ($indent + $head + ' embedded' + $e.sourceInformation->printSourceInfo())
+                                  ->concatenate($e.primaryKey->map(o | $indent + '  primaryKey ' + printOperation($o)))
+                                  ->concatenate($e.properties->map(i | printPropertyMapping($i, $indent + '  ')))
+                                  ->concatenate($e.otherwise->map(o | $indent + '  otherwise [' + $o.id + '] ' + $o.steps->map(s | printStep($s))->joinStrings(' > ') + $o.sourceInformation->printSourceInfo()))
+   ]);
+}

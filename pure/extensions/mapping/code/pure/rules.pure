@@ -1,0 +1,54 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The text between the braces of a class mapping of the kind `Pure` -> protocol.
+
+import platform::extensions::pure::mapping::parser::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::parser::mappings::*;
+
+function platform::extensions::pure::mapping::pure::parsePureBlock(block: MappingBlock[1]): PureBlock[1]
+{
+   let ctx = parseBlock('MappingParser', 'Pure', $block)->getChild('pureBlock')->toOne();
+   ^PureBlock(
+      source     = $ctx->writtenOnce('pureSource', '~src', $block)->map(s | nameAt($s->getChild('qualifiedName')->toOne(), offsetOf($block))),
+      filter     = $ctx->writtenOnce('pureFilter', '~filter', $block)->map(f | parseExpression(partOf($block, $f->getChild('expression')->toOne()))),
+      properties = $ctx->getChildren('pureProperty')->map(p | buildPureProperty($p, $block)));
+}
+
+function platform::extensions::pure::mapping::pure::writtenOnce(ctx: AntlrContext[1], rule: String[1], command: String[1], block: MappingBlock[1]): AntlrContext[0..1]
+{
+   let found = $ctx->getChildren($rule);
+   assert($found->size() < 2, | parseErrorAt($found->at(1), offsetOf($block), '\'' + $command + '\' is written twice'));
+   $found->head();
+}
+
+function platform::extensions::pure::mapping::pure::buildPureProperty(ctx: AntlrContext[1], block: MappingBlock[1]): PureProperty[1]
+{
+   let ids = $ctx->getChild('propertyIds')->map(i | $i->getChildren('identifier')->map(n | nameOf($n)));
+   let local = $ctx->getChild('localType')->map(t | parseTypeAndMultiplicity(partOf($block, $t)));
+   ^PureProperty(
+      p_sourceInformation = buildSourceInfo($ctx, offsetOf($block)),
+      name                = $ctx->getChild('identifier')->toOne()->getText(),
+      sourceId            = if($ids->size() == 2, | $ids->at(0), | []),
+      targetId            = $ids->last(),
+      localType           = $local.returnGenericType,
+      localMultiplicity   = $local.returnMultiplicity,
+      explodes            = $ctx->hasToken('STAR'),
+      enumerationMapping  = $ctx->getChild('enumerationReference')->map(e | nameOf($e->getChild('identifier')->toOne())),
+      expression          = parseExpression(partOf($block, $ctx->getChild('expression')->toOne())));
+}

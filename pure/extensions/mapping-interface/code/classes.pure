@@ -1,0 +1,56 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What a mapping holds of a kind of mapping: the classes a kind extends. They are abstract, so a PDB holds a class mapping as
+// the extension of its kind writes it, and the schema of the mappings lists no kind.
+//
+// A property is held by name: the compiler has checked it, and lookup.pure gives what the name stands for.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+// How the instances of a class are made.
+Class <<typemodifiers.abstract>> platform::extensions::pure::mappingInterface::ClassMapping
+{
+   // The one written, or the path of the class with '_' for '::'.
+   id      : String[1];
+   <<ProtocolInfo.pointer>> class : Class<Any>[1];
+   // What the class is mapped by when no id is given.
+   root    : Boolean[1];
+   // The id of the class mapping it completes.
+   extends : String[0..1];
+}
+
+// How the ends of an association are found.
+Class <<typemodifiers.abstract>> platform::extensions::pure::mappingInterface::AssociationMapping
+{
+   id : String[1];
+   <<ProtocolInfo.pointer>> association : Association[1];
+}
+
+// A property of what is mapped, and where its value comes from.
+Class <<typemodifiers.abstract>> platform::extensions::pure::mappingInterface::PropertyMapping
+{
+   property          : String[1];
+   // The ids of the class mappings it goes between, when written: `firm[a, b]`, or the second only, `firm[b]`.
+   sourceId          : String[0..1];
+   targetId          : String[0..1];
+   // `+origin: String[1]`: a property the class does not have.
+   localType         : GenericType[0..1];
+   localMultiplicity : Multiplicity[0..1];
+}

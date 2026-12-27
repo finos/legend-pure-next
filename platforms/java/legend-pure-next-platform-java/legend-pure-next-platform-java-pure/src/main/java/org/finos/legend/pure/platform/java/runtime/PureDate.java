@@ -24,15 +24,22 @@ import java.time.temporal.ChronoUnit;
 /**
  * A Pure date: its normalized text (zero-padded, a time zone folded into UTC, no trailing {@code Z}) and its
  * precision — {@code StrictDate} (a full date), {@code DateTime} (with a time) or {@code Date} (a year or a
- * year-month). Dates compare by the instant they denote.
+ * year-month). Dates compare by the instant they denote. A {@code StrictTime} is held as they are, though in Pure it is
+ * no Date.
  */
 public final class PureDate implements Comparable<Object>
 {
+    private static final String TIME = "StrictTime";
+
     public String value;
     public String kind;
 
     public static PureDate of(String text)
     {
+        if (text.indexOf(':') >= 0 && text.indexOf('T') < 0)
+        {
+            return ofKind(text.trim(), TIME);
+        }
         PureDate d = new PureDate();
         String normalized = normalize(text.trim());
         if (normalized.endsWith("Z"))
@@ -86,7 +93,7 @@ public final class PureDate implements Comparable<Object>
 
     public String _purePath()
     {
-        return "platform::pure::metamodel::type::primitives::Date";
+        return "platform::pure::metamodel::type::primitives::" + (kind.equals(TIME) ? TIME : "Date");
     }
 
     @Override
@@ -110,12 +117,16 @@ public final class PureDate implements Comparable<Object>
     @Override
     public int compareTo(Object o)
     {
-        return Integer.signum(toLocalDateTime().compareTo(((PureDate) o).toLocalDateTime()));
+        PureDate other = (PureDate) o;
+        // Each part of a time is on two digits: its text orders it.
+        return kind.equals(TIME) || other.kind.equals(TIME)
+                ? Integer.signum(value.compareTo(other.value))
+                : Integer.signum(toLocalDateTime().compareTo(other.toLocalDateTime()));
     }
 
     public static boolean is(Object value, String kind)
     {
-        return value instanceof PureDate && (kind.equals("Date") || ((PureDate) value).kind.equals(kind));
+        return value instanceof PureDate date && (date.kind.equals(kind) || (kind.equals("Date") && !date.kind.equals(TIME)));
     }
 
     /** Zero-padded, a time zone folded into UTC; the text as it is when it does not parse. */

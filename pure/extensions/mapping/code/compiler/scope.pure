@@ -1,0 +1,115 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What the names in a mapping stand for.
+//
+// Each function exists twice. The short form is for a compiled mapping. The other takes `find`, which gives a mapping complete:
+// while mappings compile, those they include are pointers, and the compiler finds the complete ones by path.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::metamodel::functions::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::*;
+
+// A mapping, and the stores the includes leading to it replace.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::mapping::metamodel::functions::ReachedMapping
+{
+   mapping       : Mapping[1];
+   substitutions : StoreSubstitution[*];
+}
+
+// The mapping, then those it includes, and those they include, each once.
+function platform::extensions::pure::mapping::metamodel::functions::mappings(mapping: Mapping[1]): Mapping[*]
+{
+   mappings($mapping, asIs());
+}
+
+function platform::extensions::pure::mapping::metamodel::functions::mappings(mapping: Mapping[1], find: Function<{Mapping[1]->Mapping[1]}>[1]): Mapping[*]
+{
+   reachedMappings($mapping, $find).mapping;
+}
+
+function platform::extensions::pure::mapping::metamodel::functions::reachedMappings(mapping: Mapping[1], find: Function<{Mapping[1]->Mapping[1]}>[1]): ReachedMapping[*]
+{
+   visitMappings(^ReachedMapping(mapping = $mapping), [], $find);
+}
+
+function platform::extensions::pure::mapping::metamodel::functions::visitMappings(pending: ReachedMapping[*], visited: ReachedMapping[*], find: Function<{Mapping[1]->Mapping[1]}>[1]): ReachedMapping[*]
+{
+   let next = $pending->head();
+   if([
+      pair(| $next->isEmpty(),
+           | $visited),
+      pair(| $visited->exists(v | $v.mapping->elementToPath() == $next->toOne().mapping->elementToPath()),
+           | visitMappings($pending->tail(), $visited, $find))
+   ],
+      | let reached = ^$next(mapping = $find->eval($next->toOne().mapping));
+        let included = $reached.mapping.includes->map(i | ^ReachedMapping(mapping = $i.mapping, substitutions = inTurn($i.substitutions, $reached.substitutions)));
+        visitMappings($included->concatenate($pending->tail()), $visited->concatenate($reached), $find););
+}
+
+// What the include replaces, then what those around it do: a store replaced by one they replace stands for theirs.
+function platform::extensions::pure::mapping::metamodel::functions::inTurn(inner: StoreSubstitution[*], outer: StoreSubstitution[*]): StoreSubstitution[*]
+{
+   $inner->map(i | ^$i(replacement = $outer->filter(o | $o.original->elementToPath() == $i.replacement->elementToPath()).replacement->head()->orElse($i.replacement)))
+      ->concatenate($outer->filter(o | !$inner->exists(i | $i.original->elementToPath() == $o.original->elementToPath())));
+}
+
+function platform::extensions::pure::mapping::metamodel::functions::asIs(): Function<{Mapping[1]->Mapping[1]}>[1]
+{
+   {m: Mapping[1] | $m};
+}
+
+// What a kind of mapping sees of a mapping: what it holds, then what its includes hold.
+function platform::extensions::pure::mapping::metamodel::functions::scope(mapping: Mapping[1]): MappingScope[1]
+{
+   scope($mapping, asIs());
+}
+
+function platform::extensions::pure::mapping::metamodel::functions::scope(mapping: Mapping[1], find: Function<{Mapping[1]->Mapping[1]}>[1]): MappingScope[1]
+{
+   let reached = reachedMappings($mapping, $find);
+   let all = $reached.mapping;
+   let unfinished = $all->filter(m | $m->instanceOf(UnfinishedMapping))->cast(@UnfinishedMapping);
+   ^MappingScope(
+      path          = $mapping->elementToPath(),
+      failed        = $unfinished.failed,
+      complete      = $unfinished->forAll(m | $m.includesFound),
+      classMappings = $all.classMappings,
+      substitutions = $reached->map(r | $r.mapping.classMappings.id->map(i | $r.substitutions->map(s | ^SubstitutedStore(classMapping = $i, original = $s.original, replacement = $s.replacement)))),
+      enumerations  = $all.enumerationMappings->map(e | ^MappedEnumeration(name = $e.name, enumeration = $e.enumeration, sourceTypes = sourceTypes($e))));
+}
+
+// The types of what is mapped to the values of the enumeration, each once.
+function platform::extensions::pure::mapping::metamodel::functions::sourceTypes(mapping: EnumerationMapping[1]): Type[*]
+{
+   $mapping.values.sources
+      ->map(source | $source->match([
+         s: StringSource[1]    | String,
+         i: IntegerSource[1]   | Integer,
+         e: EnumValueSource[1] | $e.enumeration
+      ])->cast(@Type))
+      ->removeDuplicatesBy(t | $t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath());
+}
+
+// The enumeration mapping of the name, in the mapping or those it includes.
+function platform::extensions::pure::mapping::metamodel::functions::enumerationMapping(mapping: Mapping[1], name: String[1]): EnumerationMapping[1]
+{
+   let found = mappings($mapping).enumerationMappings->filter(e | $e.name == $name)->head();
+   assert($found->isNotEmpty(), | 'The mapping \'' + $mapping->elementToPath() + '\' has no enumeration mapping \'' + $name + '\'');
+   $found->toOne();
+}
