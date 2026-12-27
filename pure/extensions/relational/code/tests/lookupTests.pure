@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::extensions::pure::relational::metamodel::*;
 import platform::extensions::pure::relational::metamodel::functions::*;
 import platform::extensions::pure::relational::tests::*;
 
@@ -35,7 +36,10 @@ function <<platform::pure::profiles::test.Test>> platform::extensions::pure::rel
       + '   View Undecided (x : @AB | concat(B.id, A.id))\n'
       + '   View DecidedByAnother (x : @AB | concat(B.id, A.id), y : B.c)\n'
       + ')\n';
+   let databases = databasesOf($text, 'views');
+   // A database just compiled refers to the others by path: they are found among those compiled with it.
+   let find = {d: Database[1] | $databases->filter(o | $o->elementToPath() == $d->elementToPath())->head()};
    assertEquals(
       ['Direct: B', 'Chain: A', 'Reversed: C', 'ThroughItself: A', 'SeveralAtTheEnd: A', 'NoOperation: C', 'Undecided: A', 'DecidedByAnother: B'],
-      databasesOf($text, 'views').schemas.views->map(v | $v.name + ': ' + $v->mainTable().name));
+      $databases.schemas.views->map(v | $v.name + ': ' + $v->mainTables($find)->map(m | $m.name)->joinStrings(', ')));
 }

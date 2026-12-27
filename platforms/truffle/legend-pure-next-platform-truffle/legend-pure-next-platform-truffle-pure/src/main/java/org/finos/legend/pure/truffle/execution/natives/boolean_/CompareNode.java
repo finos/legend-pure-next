@@ -53,11 +53,11 @@ public final class CompareNode extends PureNode
     {
         Object a = left.executeGeneric(frame);
         Object b = right.executeGeneric(frame);
-        return doCompare(a, b);
+        return compare(a, b);
     }
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static long doCompare(Object rawA, Object rawB)
+    public static long compare(Object rawA, Object rawB)
     {
         // Normalize: if one side is PureDate and the other is a date-like String, treat both as dates
         if (rawA instanceof PureDate && rawB instanceof String s && org.finos.legend.pure.truffle.execution.natives.string.ToStringNode.isDateString(s))
@@ -112,16 +112,9 @@ public final class CompareNode extends PureNode
             return (long) Math.signum(bdA.compareTo(bdB));
         }
 
-        // Date comparison (dates are stored as Strings)
+        // Text, even one written like a date: dates are PureDate, above
         if (a instanceof String sA && b instanceof String sB)
         {
-            // Try date comparison if both look like dates
-            if (looksLikeDate(sA) && looksLikeDate(sB))
-            {
-                String n1 = org.finos.legend.pure.truffle.execution.natives.date.DateHelper.normalizePureDate(sA);
-                String n2 = org.finos.legend.pure.truffle.execution.natives.date.DateHelper.normalizePureDate(sB);
-                return (long) Math.signum(comparePureDates(n1, n2));
-            }
             return (long) Math.signum(sA.compareTo(sB));
         }
 
@@ -141,56 +134,5 @@ public final class CompareNode extends PureNode
         }
         // Same type fallback: string representation
         return (long) Math.signum(String.valueOf(a).compareTo(String.valueOf(b)));
-    }
-
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static boolean looksLikeDate(String s)
-    {
-        if (s == null || s.length() < 4 || s.length() > 30)
-        {
-            return false;
-        }
-        // Must start with digits (year), then optional -MM-DD or T
-        for (int i = 0; i < s.length(); i++)
-        {
-            char c = s.charAt(i);
-            if (c == '-' || c == 'T')
-            {
-                return true;
-            }
-            if (!Character.isDigit(c))
-            {
-                return false;
-            }
-        }
-        // All digits → year-only date (e.g. "2014", "10999")
-        return true;
-    }
-
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static int comparePureDates(String d1, String d2)
-    {
-        int dash1 = d1.indexOf('-', d1.startsWith("-") ? 1 : 0);
-        int dash2 = d2.indexOf('-', d2.startsWith("-") ? 1 : 0);
-
-        String y1 = dash1 > 0 ? d1.substring(0, dash1) : d1;
-        String y2 = dash2 > 0 ? d2.substring(0, dash2) : d2;
-
-        try
-        {
-            int year1 = Integer.parseInt(y1);
-            int year2 = Integer.parseInt(y2);
-            if (year1 != year2)
-            {
-                return Integer.compare(year1, year2);
-            }
-            String rest1 = dash1 > 0 ? d1.substring(dash1) : "";
-            String rest2 = dash2 > 0 ? d2.substring(dash2) : "";
-            return rest1.compareTo(rest2);
-        }
-        catch (NumberFormatException e)
-        {
-            return d1.compareTo(d2);
-        }
     }
 }

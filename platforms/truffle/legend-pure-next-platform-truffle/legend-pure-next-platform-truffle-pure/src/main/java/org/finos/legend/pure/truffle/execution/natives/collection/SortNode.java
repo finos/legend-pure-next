@@ -159,27 +159,9 @@ public final class SortNode extends PureNode
         return keys;
     }
 
-    @SuppressWarnings("unchecked")
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    /** The order of {@code compare}: a sort with no comparator and one given {@code compare} are the same. */
     private static int naturalCompare(Object a, Object b)
     {
-        if (a instanceof Number nA && b instanceof Number nB)
-        {
-            return Double.compare(nA.doubleValue(), nB.doubleValue());
-        }
-        if (a instanceof Comparable c && a.getClass().isInstance(b))
-        {
-            return c.compareTo(b);
-        }
-        if (org.finos.legend.pure.truffle.compiler.helper._Enum.isValue(a) && org.finos.legend.pure.truffle.compiler.helper._Enum.isValue(b))
-        {
-            return org.finos.legend.pure.truffle.compiler.helper._Enum.compare(a, b);
-        }
-        int typeCmp = a.getClass().getName().compareTo(b.getClass().getName());
-        if (typeCmp != 0)
-        {
-            return typeCmp;
-        }
-        return String.valueOf(a).compareTo(String.valueOf(b));
+        return (int) org.finos.legend.pure.truffle.execution.natives.boolean_.CompareNode.compare(a, b);
     }
 }
