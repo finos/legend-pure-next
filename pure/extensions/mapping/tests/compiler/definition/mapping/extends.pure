@@ -1,0 +1,73 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::A
+{
+   name : String[1];
+}
+
+Class my::B extends my::A
+{
+}
+
+Class my::S
+{
+   name : String[1];
+}
+
+###Mapping
+Mapping my::map
+(
+   my::A[a]: Pure { ~src my::S }
+   *my::B[b] extends [a]: Pure { }
+   my::B[b2] extends [b]: Pure { }
+)
+
+Mapping my::over
+(
+   include my::map
+   my::B[c] extends [a]: Pure { }
+)
+
+###CompiledGraph
+class my::A extends Any  ~Class<my::A>  @16:1-19:1
+  property name :@String@[1]  ~Property<my::A, @String@|1>
+
+class my::B extends my::A  ~Class<my::B>  @21:1-23:1
+
+class my::S extends Any  ~Class<my::S>  @25:1-28:1
+  property name :@String@[1]  ~Property<my::S, @String@|1>
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @31:1-36:1
+  class [a] my::A root : PureClassMapping  @33:4-33:32
+    source my::S
+  class [b] my::B root extends [a] : PureClassMapping  @34:4-34:34
+  class [b2] my::B extends [b] : PureClassMapping  @35:4-35:34
+
+mapping my::over  ~platform::extensions::pure::mapping::metamodel::Mapping  @38:1-42:1
+  include my::map  @40:4-40:18
+  class [c] my::B root extends [a] : PureClassMapping  @41:4-41:33
+
+###ReverseIndex
+my::A:
+  my::B
+  my::map
+my::B:
+  my::map
+  my::over
+my::S:
+  my::map
+my::map:
+  my::over

@@ -19,10 +19,13 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import org.eclipse.collections.api.factory.Lists;
+import org.eclipse.collections.api.factory.Sets;
 import org.eclipse.collections.api.list.ImmutableList;
 import org.eclipse.collections.api.list.ListIterable;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.map.MapIterable;
+import org.eclipse.collections.api.set.ImmutableSet;
+import org.eclipse.collections.api.set.MutableSet;
 
 /**
  * One language this platform can run, as its manifest declares it.
@@ -171,6 +174,37 @@ public record Language(
         {
             throw new IllegalStateException("cannot read the schema '" + resource + "'", e);
         }
+    }
+
+    private static final java.util.regex.Pattern DECLARATION = java.util.regex.Pattern.compile("(?m)^(?:table|union) (\\w+)");
+
+    /** The tables and unions this language's schema declares: none without one. */
+    private ImmutableSet<String> declarations()
+    {
+        MutableSet<String> names = Sets.mutable.empty();
+        java.util.regex.Matcher matcher = DECLARATION.matcher(fbsText == null ? "" : fbsText);
+        while (matcher.find())
+        {
+            names.add(matcher.group(1));
+        }
+        return names.toImmutable();
+    }
+
+    /**
+     * Refuses {@code next} when one of {@code languages} declares a table or a union of the same name: a table is found by its
+     * name alone, so one would be read as the other.
+     */
+    public static void checkDeclarations(ListIterable<Language> languages, Language next)
+    {
+        ImmutableSet<String> declared = next.declarations();
+        languages.forEach(l ->
+        {
+            String same = l.declarations().detect(declared::contains);
+            if (same != null)
+            {
+                throw new IllegalStateException("The languages '" + l.name() + "' and '" + next.name() + "' both declare '" + same + "' in their PDB schema");
+            }
+        });
     }
 
     private static String required(String value, String field, String source)

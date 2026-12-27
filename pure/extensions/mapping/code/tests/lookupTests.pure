@@ -1,0 +1,87 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::metamodel::functions::*;
+import platform::extensions::pure::mapping::tests::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::asserts::*;
+import platform::pure::functions::lang::*;
+import platform::pure::functions::meta::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::*;
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testAMappingIsSearchedBeforeItsIncludes(): Boolean[1]
+{
+   let mappings = mappingsOfTheTests();
+   let scope = scope($mappings->at(0), complete($mappings));
+   assertEquals('my::map', $scope.path);
+   assertEquals(['b', 'other', 'a', 'baseB'], $scope.classMappings.id);
+   assertEquals('my::A', classMapping($scope, 'a').class->elementToPath());
+   assertEquals([], findClassMapping($scope, 'gone'));
+   assertEquals('The mapping \'my::map\' has no class mapping \'gone\'', tryEval(| classMapping($scope, 'gone')).failure.message);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testTheRootOfAClassIsItsOwnElseThatOfAnInclude(): Boolean[1]
+{
+   let mappings = mappingsOfTheTests();
+   let scope = scope($mappings->at(0), complete($mappings));
+   let classOf = {id: String[1] | $scope.classMappings->filter(m | $m.id == $id)->toOne().class};
+   assertEquals('b', rootOf($scope, $classOf->eval('baseB')).id);
+   assertEquals('a', rootOf($scope, $classOf->eval('a')).id);
+   assertEquals([], rootOf(scope($mappings->at(2), complete($mappings)), $classOf->eval('a')));
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testWhatAnEnumerationMappingIsFrom(): Boolean[1]
+{
+   let mappings = mappingsOfTheTests();
+   assertEquals(['e: my::E from Integer, String', 'values: my::E from my::F', 'nothing: my::F from '],
+      scope($mappings->at(0), complete($mappings)).enumerations->map(e |
+         $e.name + ': ' + $e.enumeration->elementToPath() + ' from ' + $e.sourceTypes->cast(@PackageableElement)->map(t | if($t->instanceOf(PrimitiveType), | $t.name->toOne(), | $t->elementToPath()))->sort()->joinStrings(', ')));
+   assertEquals('my::F', enumerationMapping($mappings->at(1), 'nothing').enumeration->elementToPath());
+   assertEquals('The mapping \'my::base\' has no enumeration mapping \'e\'', tryEval(| enumerationMapping($mappings->at(1), 'e')).failure.message);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::mappingsOfTheTests(): Mapping[*]
+{
+   let source = '###' + 'Pure\n'
+      + 'Class my::A { }\n'
+      + 'Class my::B { }\n'
+      + 'Enum my::E { X, Y }\n'
+      + 'Enum my::F { P }\n'
+      + '###' + 'Mapping\n'
+      + 'Mapping my::map\n'
+      + '(\n'
+      + '   include my::base\n'
+      + '   *my::B[b]: Pure { }\n'
+      + '   my::B[other]: Pure { }\n'
+      + '   my::E: EnumerationMapping e { X: [\'x\', 1], Y: \'y\' }\n'
+      + '   my::E: EnumerationMapping values { X: my::F.P }\n'
+      + ')\n'
+      + 'Mapping my::base\n'
+      + '(\n'
+      + '   my::A[a]: Pure { }\n'
+      + '   my::B[baseB]: Pure { }\n'
+      + '   my::F: EnumerationMapping nothing { }\n'
+      + ')\n'
+      + 'Mapping my::empty ()\n';
+   mappingsOf($source, 'test');
+}
+
+// A mapping just compiled refers to the others by path: they are found among those compiled with it.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::complete(mappings: Mapping[*]): platform::pure::metamodel::function::Function<{Mapping[1]->Mapping[1]}>[1]
+{
+   {m: Mapping[1] | $mappings->filter(o | $o->elementToPath() == $m->elementToPath())->toOne()};
+}

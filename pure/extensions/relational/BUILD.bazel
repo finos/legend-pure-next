@@ -20,6 +20,7 @@ load("//tools/bazel:pure.bzl", "pure_extension_generated", "pure_module")
 
 pure_extension_generated(
     name = "relational",
+    extra_pdbs = ["//pure/extensions/mapping-interface:metamodel/mapping-interface.pdb"],
     ids = "relational-fbs-field-ids.txt",
     metamodel = "code/compiler/metamodel.pure",
     metamodel_package = "platform::extensions::pure::relational::metamodel",
@@ -50,7 +51,12 @@ filegroup(
 pure_module(
     name = "relational",
     srcs = glob(["code/**/*.pure", "module.json"]),
-    base_pdbs = ["//pure/specification:core-tests.pdb", "//pure/specification:compiler-tests.pdb"],
+    base_pdbs = [
+        "//pure/extensions/mapping-interface:build/mapping-interface.pdb",
+        "//pure/extensions/mapping:build/mapping.pdb",
+        "//pure/specification:core-tests.pdb",
+        "//pure/specification:compiler-tests.pdb",
+    ],
     generated = {
         ":generated/protocol.pure": "generated/protocol.pure",
         ":generated/writer.pure": "generated/writer.pure",

@@ -1,0 +1,41 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What is between the braces of a class mapping of the kind `Pure`.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::metamodel::function::*;
+
+function platform::extensions::pure::mapping::pure::printPureClassMapping(m: PureClassMapping[1], ctx: PrintContext[1]): String[1]
+{
+   $m.source->map(s | '~src ' + $s->elementToPath())
+      ->concatenate($m.filter->map(f | '~filter ' + printBody($f, $ctx)))
+      ->concatenate(if($m.properties->isEmpty(), | [], | $m.properties->map(p | printPureProperty($p, $ctx))->joinStrings(',\n')))
+      ->joinStrings('\n');
+}
+
+function platform::extensions::pure::mapping::pure::printPureProperty(p: PurePropertyMapping[1], ctx: PrintContext[1]): String[1]
+{
+   printPropertyName($p, $ctx) + if($p.explodes, | '*', | '') + ': '
+      + $p.enumerationMapping->map(e | 'EnumerationMapping ' + printName($e) + ': ')->orElse('')
+      + printBody($p.expression, $ctx);
+}
+
+function platform::extensions::pure::mapping::pure::printBody(lambda: LambdaFunction<Any>[1], ctx: PrintContext[1]): String[1]
+{
+   printCompiledValueSpec($lambda.expressionSequence->toOne(), $ctx);
+}

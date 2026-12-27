@@ -1,0 +1,50 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Class my::SourceFirm
+{
+   name : String[1];
+}
+
+###Mapping
+Mapping my::map
+(
+   my::Firm: Pure
+   {
+      ~src my::SourceFirm
+   }
+)
+
+###CompiledGraph
+class my::Firm extends Any  ~Class<my::Firm>  @16:1-19:1
+  property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+class my::SourceFirm extends Any  ~Class<my::SourceFirm>  @21:1-24:1
+  property name :@String@[1]  ~Property<my::SourceFirm, @String@|1>
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @27:1-33:1
+  class [my_Firm] my::Firm root : PureClassMapping  @29:4-32:4
+    source my::SourceFirm
+
+###ReverseIndex
+my::Firm:
+  my::map
+my::SourceFirm:
+  my::map

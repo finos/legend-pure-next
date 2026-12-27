@@ -1,0 +1,31 @@
+{
+  "name": "mapping",
+  "sections": ["Mapping"],
+  "module": "mapping",
+  "grammar": {
+    "lexer": "MappingLexer",
+    "parser": "MappingParser",
+    "entryRule": "section"
+  },
+  "pure": {
+    "sectionParsers": "platform::extensions::pure::mapping::parser::mappingSectionParsers__Pair_MANY_",
+    "compilerExtension": "platform::extensions::pure::mapping::compiler::mappingExtension__CompilerExtension_1_"
+  },
+  "pdbs": [
+    "pure/extensions/mapping-interface/build/mapping-interface.pdb",
+    "pure/extensions/mapping/build/mapping.pdb"
+  ],
+  "fbs": "pure/extensions/mapping/generated/mapping.fbs",
+  "sharedPackages": [
+    "platform::extensions::pure::mappingInterface"
+  ],
+  "packages": [
+    "platform::extensions::pure::mapping::metamodel",
+    "platform::extensions::pure::mapping::protocol",
+    "platform::extensions::pure::mapping::pdb::gen",
+    "platform::extensions::pure::mapping::pure"
+  ],
+  "testPackages": [
+    "platform::extensions::pure::mapping::tests"
+  ]
+}

@@ -1,0 +1,101 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A compiled mapping -> a `###Mapping` source which compiles to an equal mapping. Only what differs from the default is written.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::printer::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::metamodel::*;
+
+// The kinds are those the mapping was compiled with. Every name is a full path.
+function platform::extensions::pure::mapping::printer::printMapping(mapping: Mapping[1], kinds: MappingKind[*]): String[1]
+{
+   printMapping($mapping, $kinds, ^PrintContext(mode = PrintMode.FullFQN, imports = [], shortenable = []));
+}
+
+// The context gives how the expressions print, those of other extensions included.
+function platform::extensions::pure::mapping::printer::printMapping(mapping: Mapping[1], kinds: MappingKind[*], ctx: PrintContext[1]): String[1]
+{
+   let parts = $mapping.includes->map(i | printInclude($i))
+      ->concatenate($mapping.classMappings->map(m | printClassMapping($m, $mapping, $kinds, $ctx)))
+      ->concatenate($mapping.associationMappings->map(m | printAssociationMapping($m, $kinds, $ctx)))
+      ->concatenate($mapping.enumerationMappings->map(m | printEnumerationMapping($m)));
+   'Mapping ' + $mapping->elementToPath() + '\n(\n' + $parts->map(p | indented($p) + '\n')->joinStrings('') + ')\n';
+}
+
+function platform::extensions::pure::mapping::printer::indented(text: String[1]): String[1]
+{
+   $text->split('\n')->map(l | '   ' + $l)->joinStrings('\n');
+}
+
+function platform::extensions::pure::mapping::printer::printInclude(include: MappingInclude[1]): String[1]
+{
+   let substitutions = $include.substitutions->map(s | $s.original->elementToPath() + ' -> ' + $s.replacement->elementToPath());
+   'include ' + $include.mapping->elementToPath() + if($substitutions->isEmpty(), | '', | $substitutions->joinStrings('[', ', ', ']'));
+}
+
+// ---- Class and association mappings ----
+
+function platform::extensions::pure::mapping::printer::printClassMapping(m: ClassMapping[1], mapping: Mapping[1], kinds: MappingKind[*], ctx: PrintContext[1]): String[1]
+{
+   let path = $m.class->elementToPath();
+   let kind = $kinds->filter(k | $k.owns->eval($m))->toOne();
+   let several = $mapping.classMappings->filter(o | $o.class->elementToPath() == $path)->size() > 1;
+   if($m.root && $several, | '*', | '') + $path + printId($m.id, $path)
+      + $m.extends->map(e | ' extends [' + printName($e) + ']')->orElse('')
+      + ': ' + $kind.name + '\n' + braces($kind.printClass->eval($m, $ctx));
+}
+
+function platform::extensions::pure::mapping::printer::printAssociationMapping(m: AssociationMapping[1], kinds: MappingKind[*], ctx: PrintContext[1]): String[1]
+{
+   let path = $m.association->elementToPath();
+   let kind = $kinds->filter(k | $k.owns->eval($m))->toOne();
+   $path + printId($m.id, $path) + ': ' + $kind.name + '\n' + braces($kind.printAssociation->toOne()->eval($m, $ctx));
+}
+
+function platform::extensions::pure::mapping::printer::printId(id: String[1], path: String[1]): String[1]
+{
+   if($id == $path->replace('::', '_'), | '', | '[' + printName($id) + ']');
+}
+
+function platform::extensions::pure::mapping::printer::braces(text: String[1]): String[1]
+{
+   if($text == '', | '{\n}', | '{\n' + indented($text) + '\n}');
+}
+
+// ---- Enumeration mappings ----
+
+function platform::extensions::pure::mapping::printer::printEnumerationMapping(m: EnumerationMapping[1]): String[1]
+{
+   let path = $m.enumeration->elementToPath();
+   $path + ': EnumerationMapping' + if($m.name == $path->replace('::', '_'), | '', | ' ' + printName($m.name)) + '\n'
+      + braces($m.values->map(v | printEnumValueMapping($v))->joinStrings(',\n'));
+}
+
+function platform::extensions::pure::mapping::printer::printEnumValueMapping(v: EnumValueMapping[1]): String[1]
+{
+   let sources = $v.sources->map(s | printEnumSource($s));
+   $v.value + ': ' + if($sources->size() == 1, | $sources->toOne(), | $sources->joinStrings('[', ', ', ']'));
+}
+
+function platform::extensions::pure::mapping::printer::printEnumSource(source: EnumSource[1]): String[1]
+{
+   $source->match([
+      s: StringSource[1]    | '\'' + escapeStringLiteral($s.value) + '\'',
+      i: IntegerSource[1]   | $i.value->toString(),
+      e: EnumValueSource[1] | $e.enumeration->elementToPath() + '.' + $e.value
+   ]);
+}

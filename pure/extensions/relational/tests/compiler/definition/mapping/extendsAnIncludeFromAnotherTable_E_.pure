@@ -1,0 +1,79 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Error
+Mapping my::map: The class mapping 'q' has several main tables: [PERSON, FIRM] (at mapping/extendsAnIncludeFromAnotherTable_E_:71c4-74c4)
+
+###Pure
+Class my::Person
+{
+   name    : String[1];
+   age     : Integer[0..1];
+   kind    : my::Kind[0..1];
+   firm    : my::Firm[0..1];
+   address : my::Address[0..1];
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+   address   : my::Address[0..1];
+}
+
+Class my::Address
+{
+   street : String[1];
+}
+
+Enum my::Kind
+{
+   GOOD, BAD
+}
+
+###Relational
+Database my::db
+(
+   Schema other
+   (
+      Table FIRM_ADDRESS (FIRM_ID INTEGER PRIMARY KEY, STREET VARCHAR(200))
+   )
+   Table PERSON (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), AGE INTEGER, KIND VARCHAR(10), FIRM_ID INTEGER, STREET VARCHAR(200))
+   Table FIRM (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), STREET VARCHAR(200))
+   Join Person_Firm (PERSON.FIRM_ID = FIRM.ID)
+   Join Firm_Address (FIRM.ID = other.FIRM_ADDRESS.FIRM_ID)
+   Filter adults (PERSON.AGE > 18)
+   Filter named (FIRM.NAME is not null)
+)
+
+###Mapping
+Mapping my::base
+(
+   my::Person[p]: Relational
+   {
+      name: [my::db]PERSON.NAME
+   }
+)
+
+Mapping my::map
+(
+   include my::base
+   my::Person[q] extends [p]: Relational
+   {
+      age: [my::db]FIRM.ID
+   }
+)
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # The Java platform runtime, translated from Pure on the Truffle CLI: the engine (types, the
-# PDB reader, the translator, the functions, the tests), and the diagram, relational and TDS extensions.
+# PDB reader, the translator, the functions, the tests), and the diagram, mapping, relational and TDS extensions.
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load(":translation.bzl", "java_translation_srcjar")
@@ -70,16 +70,45 @@ java_translation_srcjar(
     ],
 )
 
+# What the mapping extension and those adding a kind of mapping share: a library of its own, on which each of theirs depends.
+_MAPPING_INTERFACE = "//pure/extensions/mapping-interface:build/mapping-interface.pdb"
+
+java_translation_srcjar(
+    name = "mapping_interface_generated",
+    steps = [
+        (_WITHOUT_TESTS + [_MAPPING_INTERFACE], _T + "translatePackagesToJava_String_1__String_1_", ["platform::extensions::pure::mappingInterface"], "org/finos/legend/pure/m3/platform/extensions/pure/mappingInterface/"),
+    ],
+)
+
+java_import(
+    name = "mapping_interface_positions",
+    jars = [":mapping_interface_generated-positions.jar"],
+)
+
+java_library(
+    name = "mapping_interface",
+    srcs = [":mapping_interface_generated.srcjar"],
+    visibility = ["//platforms/java:__subpackages__"],
+    runtime_deps = [":mapping_interface_positions"],
+    deps = [
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
+        "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
+    ],
+)
+
 [java_translation_srcjar(
     name = name + "_generated",
     steps = [
-        (_WITHOUT_TESTS + [pdb], _T + "translatePackagesToJava_String_1__String_1_", [package], keep),
-        (_WITH_TESTS + [pdb, tests_pdb], _T + "translateTestPackagesToJava_String_1__String_1_", [package], keep),
-        (_WITHOUT_TESTS + [pdb], _T + "platform::generateExtensionTypeFactory_String_1__String_1__String_1__String_1_", [package + "::metamodel", "org.finos.legend.pure.m3", factory], keep),
-    ],
-) for name, pdb, tests_pdb, package, factory, keep in [
+        (_WITHOUT_TESTS + shared + [pdb], _T + "translatePackagesToJava_String_1__String_1_", [package], keep),
+        (_WITHOUT_TESTS + shared + [pdb], _T + "platform::generateExtensionTypeFactory_String_1__String_1__String_1__String_1_", [package + "::metamodel", "org.finos.legend.pure.m3", factory], keep),
+    ] + ([
+        (_WITH_TESTS + shared + [pdb, tests_pdb], _T + "translateTestPackagesToJava_String_1__String_1_", [package], keep),
+    ] if tests_pdb else []),
+) for name, shared, pdb, tests_pdb, package, factory, keep in [
     (
         "diagram",
+        [],
         "//pure/extensions/diagram:build/diagram.pdb",
         "//pure/extensions/diagram:build/diagram-tests.pdb",
         "platform::extensions::pure::diagram",
@@ -87,15 +116,27 @@ java_translation_srcjar(
         "org/finos/legend/pure/m3/platform/extensions/pure/diagram/",
     ),
     (
+        "mapping",
+        [_MAPPING_INTERFACE],
+        "//pure/extensions/mapping:build/mapping.pdb",
+        "//pure/extensions/mapping:build/mapping-tests.pdb",
+        "platform::extensions::pure::mapping",
+        "org.finos.legend.pure.m3.platform.extensions.pure.mapping.MappingPdbTypes",
+        "org/finos/legend/pure/m3/platform/extensions/pure/mapping/",
+    ),
+    (
         "relational",
+        [_MAPPING_INTERFACE],
         "//pure/extensions/relational:build/relational.pdb",
-        "//pure/extensions/relational:build/relational-tests.pdb",
+        # Its mappings are tested with the mapping extension, which it does not depend on: they are in language_tests.
+        None,
         "platform::extensions::pure::relational",
         "org.finos.legend.pure.m3.platform.extensions.pure.relational.RelationalPdbTypes",
         "org/finos/legend/pure/m3/platform/extensions/pure/relational/",
     ),
     (
         "tds",
+        [],
         "//pure/extensions/pure/tds:build/tds.pdb",
         "//pure/extensions/pure/tds:build/tds-tests.pdb",
         "platform::extensions::pure::tds",
@@ -131,6 +172,8 @@ _MODULE_STEPS = {
     without = [
         ":engine_generated",
         ":diagram_generated",
+        ":mapping_interface_generated",
+        ":mapping_generated",
         ":relational_generated",
         ":tds_generated",
     ] + [":module_%s_generated" % m for m in modules_in(module, _MODULES_AHEAD) if m != module],
@@ -147,6 +190,7 @@ _MODULE_STEPS = {
     runtime_deps = [":module_%s_positions" % module],
     deps = [":module_" + m for m in modules_in(module, _MODULES_AHEAD) if m != module] + [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
@@ -184,6 +228,8 @@ java_translation_srcjar(
     without = [
         ":engine_generated",
         ":diagram_generated",
+        ":mapping_interface_generated",
+        ":mapping_generated",
         ":relational_generated",
         ":tds_generated",
     ],
@@ -200,6 +246,7 @@ java_library(
     runtime_deps = [":loader_positions"],
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
@@ -222,7 +269,7 @@ java_binary(
     ],
 )
 
-# The tests of the PDB format, its writer and the compiler, for the CLI that runs the suites of the language.
+# The tests of the PDB format, its writer, the compiler and the relational extension, for the CLI that runs the suites of the language.
 java_translation_srcjar(
     name = "language_tests_generated",
     steps = [
@@ -232,8 +279,24 @@ java_translation_srcjar(
             ["platform::pure::pdb,platform::pure::compiler::test"],
             "",
         ),
+        (
+            _WITH_TESTS + [
+                _MAPPING_INTERFACE,
+                "//pure/extensions/mapping:build/mapping.pdb",
+                "//pure/extensions/relational:build/relational.pdb",
+                "//pure/extensions/relational:build/relational-tests.pdb",
+            ],
+            _T + "translateTestPackagesToJava_String_1__String_1_",
+            ["platform::extensions::pure::relational"],
+            "",
+        ),
     ],
-    without = [":engine_generated"],
+    without = [
+        ":engine_generated",
+        ":mapping_interface_generated",
+        ":mapping_generated",
+        ":relational_generated",
+    ],
 )
 
 java_import(
@@ -247,7 +310,9 @@ java_library(
     visibility = ["//platforms/java:__subpackages__"],
     runtime_deps = [":language_tests_positions"],
     deps = [
+        ":mapping_interface",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
@@ -272,6 +337,8 @@ java_translation_srcjar(
     without = [
         ":engine_generated",
         ":diagram_generated",
+        ":mapping_interface_generated",
+        ":mapping_generated",
         ":relational_generated",
         ":tds_generated",
     ],
@@ -288,6 +355,7 @@ java_library(
     runtime_deps = [":legacy_positions"],
     deps = [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
@@ -319,6 +387,9 @@ filegroup(
         "//:shared",
         "//pure/extensions/diagram:build/diagram.pdb",
         "//pure/extensions/diagram:generated/diagram.fbs",
+        "//pure/extensions/mapping-interface:build/mapping-interface.pdb",
+        "//pure/extensions/mapping:build/mapping.pdb",
+        "//pure/extensions/mapping:generated/mapping.fbs",
         "//pure/extensions/relational:build/relational.pdb",
         "//pure/extensions/relational:generated/relational.fbs",
         "//pure/extensions/pure/tds:build/tds.pdb",

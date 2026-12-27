@@ -1,0 +1,176 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person
+{
+   name    : String[1];
+   age     : Integer[0..1];
+   kind    : my::Kind[0..1];
+   firm    : my::Firm[0..1];
+   aliases : String[*];
+   nick() { $this.name } : String[1];
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Class my::SPerson
+{
+   first : String[1];
+   last  : String[1];
+   years : Integer[1];
+   code  : String[1];
+   firm  : my::SFirm[1];
+}
+
+Class my::SFirm
+{
+   name : String[1];
+}
+
+Enum my::Kind
+{
+   GOOD, BAD
+}
+
+###Mapping
+Mapping my::map
+(
+   my::Person: Pure
+   {
+      ~src my::SPerson
+      name: if($src.years > 1, | $src.first + ', }' + $src.last, | 'x'), // a comment, with a comma
+      age: $src.years->map(y | $y + 1)->toOne(),
+      aliases: [$src.first, $src.last]->filter(s: String[1] | $s->length() > 2)
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-24:1
+  property name :@String@[1]  ~Property<my::Person, @String@|1>
+  property age :@Integer@[0..1]  ~Property<my::Person, @Integer@|0..1>
+  property kind :my::Kind[0..1]  ~Property<my::Person, my::Kind|0..1>
+  property firm :my::Firm[0..1]  ~Property<my::Person, my::Firm|0..1>
+  property aliases :@String@[*]  ~Property<my::Person, @String@|*>
+  qualifiedProperty nick() :@String@[1]
+    DotApplication my::Person.name :#String##[1]#  ~@DotApplication@  @23:18-23:22
+      Variable this :#my::Person##[1]#  ~@VariableExpression@  @23:13-23:17
+
+class my::Firm extends Any  ~Class<my::Firm>  @26:1-29:1
+  property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+class my::SPerson extends Any  ~Class<my::SPerson>  @31:1-38:1
+  property first :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property last :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property years :@Integer@[1]  ~Property<my::SPerson, @Integer@|1>
+  property code :@String@[1]  ~Property<my::SPerson, @String@|1>
+  property firm :my::SFirm[1]  ~Property<my::SPerson, my::SFirm|1>
+
+class my::SFirm extends Any  ~Class<my::SFirm>  @40:1-43:1
+  property name :@String@[1]  ~Property<my::SFirm, @String@|1>
+
+enumeration my::Kind extends Enum  ~Enumeration<my::Kind>  @45:1-48:1
+  property GOOD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='GOOD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @47:4-47:7
+  property BAD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='BAD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @47:10-47:12
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @51:1-60:1
+  class [my_Person] my::Person root : PureClassMapping  @53:4-59:4
+    source my::SPerson
+    property name[, ]  @56:7-56:71
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+        FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#String##[1]#  ~@FunctionInvocation@  @56:13-56:71
+          typeParam T -> #String#
+          mulParam m -> #[1]#
+          FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @56:20-56:29
+            DotApplication my::SPerson.years :#Integer##[1]#  ~@DotApplication@  @56:20-56:25
+              Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @56:16-56:19
+            AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @56:29-56:29
+          Lambda :#LambdaFunction<#{->#String##[1]#}#>#[1]  ~@AtomicValue@  @56:32-56:63
+            openVar src :#my::SPerson##[1]#
+            FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @56:38-56:63
+              FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @56:38-56:51
+                DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @56:38-56:43
+                  Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @56:34-56:37
+                AtomicValue  ', }' :@String@[1]  ~@AtomicValue@  @56:47-56:51
+              DotApplication my::SPerson.last :#String##[1]#  ~@DotApplication@  @56:59-56:63
+                Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @56:55-56:58
+          Lambda :#LambdaFunction<#{->@String@[1]}#>#[1]  ~@AtomicValue@  @56:66-56:70
+            AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @56:68-56:70
+    property age[, ]  @57:7-57:47
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#Integer##[1]#}#>#
+        ArrowInvocation toOne_T_MANY__T_1_ :#Integer##[1]#  ~@ArrowInvocation@  @57:39-57:47
+          typeParam T -> #Integer#
+          ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @57:22-57:38
+            typeParam T -> #Integer#
+            typeParam V -> #Integer#
+            mulParam m -> #[1]#
+            DotApplication my::SPerson.years :#Integer##[1]#  ~@DotApplication@  @57:16-57:21
+              Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @57:12-57:15
+            Lambda(y:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @57:28-57:37
+              FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @57:32-57:37
+                Variable y :#Integer##[1]#  ~@VariableExpression@  @57:32-57:33
+                AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @57:37-57:37
+    property aliases[, ]  @58:7-58:79
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[*]#}#>#
+        ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#String##[*]#  ~@ArrowInvocation@  @58:39-58:79
+          typeParam T -> #String#
+          Collection :#String#[2]  ~@Collection@  @58:16-58:38
+            DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @58:21-58:26
+              Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @58:17-58:20
+            DotApplication my::SPerson.last :#String##[1]#  ~@DotApplication@  @58:33-58:37
+              Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @58:29-58:32
+          Lambda(s:@String@[1]) :#LambdaFunction<#{@String@[1]->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @58:48-58:78
+            FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @58:65-58:78
+              ArrowInvocation length_String_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @58:65-58:74
+                Variable s :#String##[1]#  ~@VariableExpression@  @58:63-58:64
+              AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @58:78-58:78
+
+###ReverseIndex
+my::Firm:
+  my::Person.firm
+my::Kind:
+  my::Person.kind
+my::Person:
+  my::map
+my::Person.name:
+  my::Person.nick_
+my::SFirm:
+  my::SPerson.firm
+my::SPerson:
+  my::map
+my::SPerson.first:
+  my::map
+my::SPerson.last:
+  my::map
+my::SPerson.years:
+  my::map
+platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_:
+  my::map
+platform::pure::functions::collection::filter_T_MANY__Function_1__T_MANY_:
+  my::map
+platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+  my::map
+platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_:
+  my::map
+platform::pure::functions::lang::toOne_T_MANY__T_1_:
+  my::map
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  my::map
+platform::pure::functions::string::length_String_1__Integer_1_:
+  my::map
+platform::pure::functions::string::plus_String_1__String_1__String_1_:
+  my::map

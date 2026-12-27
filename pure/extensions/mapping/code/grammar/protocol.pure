@@ -1,0 +1,131 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What the parser produces. It is not derived from the metamodel, as that of the other languages is: what is between the braces
+// of a class mapping stays a text, which its kind parses when it is compiled.
+
+import platform::extensions::pure::mapping::protocol::*;
+import platform::pure::protocol::grammar::*;
+
+Class platform::extensions::pure::mapping::protocol::Mapping extends platform::pure::protocol::grammar::PackageableElement
+{
+   includes : Include[*];
+   // As they are written: class, association and enumeration mappings.
+   elements : MappingElement[*];
+}
+
+// A name written, and where.
+Class platform::extensions::pure::mapping::protocol::Name
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   value               : String[1];
+}
+
+Class platform::extensions::pure::mapping::protocol::Include
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   mapping             : Name[1];
+   substitutions       : Substitution[*];
+}
+
+Class platform::extensions::pure::mapping::protocol::Substitution
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   original            : Name[1];
+   replacement         : Name[1];
+}
+
+// What is mapped: `my::Person`.
+Class <<typemodifiers.abstract>> platform::extensions::pure::mapping::protocol::MappingElement
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   element             : Name[1];
+}
+
+// `*my::Person[id] extends [other]: Pure { … }`: the mapping of a class, or of an association.
+Class platform::extensions::pure::mapping::protocol::KindElement extends MappingElement
+{
+   root    : Boolean[1];
+   id      : String[0..1];
+   extends : String[0..1];
+   kind    : Name[1];
+   block   : Block[1];
+}
+
+// The text between the braces, and where it starts.
+Class platform::extensions::pure::mapping::protocol::Block
+{
+   text   : String[1];
+   line   : Integer[1];
+   column : Integer[1];
+}
+
+// ---- Enumeration mappings ----
+
+Class platform::extensions::pure::mapping::protocol::EnumerationElement extends MappingElement
+{
+   name   : String[0..1];
+   values : EnumerationValue[*];
+}
+
+Class platform::extensions::pure::mapping::protocol::EnumerationValue
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   value               : String[1];
+   sources             : EnumerationSource[1..*];
+}
+
+// A string, an integer, or a value of an enumeration.
+Class <<typemodifiers.abstract>> platform::extensions::pure::mapping::protocol::EnumerationSource
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+}
+
+Class platform::extensions::pure::mapping::protocol::StringSource extends EnumerationSource
+{
+   value : String[1];
+}
+
+Class platform::extensions::pure::mapping::protocol::IntegerSource extends EnumerationSource
+{
+   value : Integer[1];
+}
+
+Class platform::extensions::pure::mapping::protocol::EnumValueSource extends EnumerationSource
+{
+   enumeration : Name[1];
+   value       : String[1];
+}
+
+// ---- The kind `Pure` ----
+
+Class platform::extensions::pure::mapping::protocol::PureBlock
+{
+   source     : Name[0..1];
+   filter     : platform::pure::protocol::grammar::valuespecification::ValueSpecification[0..1];
+   properties : PureProperty[*];
+}
+
+Class platform::extensions::pure::mapping::protocol::PureProperty
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   name                : String[1];
+   sourceId            : String[0..1];
+   targetId            : String[0..1];
+   localType           : platform::pure::protocol::grammar::type::generics::GenericType_Protocol[0..1];
+   localMultiplicity   : platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[0..1];
+   explodes            : Boolean[1];
+   enumerationMapping  : String[0..1];
+   expression          : platform::pure::protocol::grammar::valuespecification::ValueSpecification[1];
+}

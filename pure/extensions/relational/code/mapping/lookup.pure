@@ -1,0 +1,91 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The main table of a class mapping: the relation its columns and joins start from. As in compiler/lookup.pure, the short form
+// is for what is compiled, and the other takes `find`.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::metamodel::functions::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+function platform::extensions::pure::relational::mapping::mainTable(scope: MappingScope[1], m: RelationalClassMapping[1]): RelationReference[1]
+{
+   mainTables($scope, $m)->toOne();
+}
+
+// One, in a mapping which compiled.
+function platform::extensions::pure::relational::mapping::mainTables(scope: MappingScope[1], m: RelationalClassMapping[1]): RelationReference[*]
+{
+   mainTables($scope, $m, asIs());
+}
+
+function platform::extensions::pure::relational::mapping::mainTables(scope: MappingScope[1], m: RelationalClassMapping[1], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   mainTables($scope, $m, [], $find);
+}
+
+// That written, else those of the class mapping it extends; then those its properties start from. `visited` are the ids gone
+// through: a cycle is an error reported elsewhere.
+function platform::extensions::pure::relational::mapping::mainTables(scope: MappingScope[1], m: RelationalClassMapping[1], visited: String[*], find: Function<{Database[1]->Database[0..1]}>[1]): RelationReference[*]
+{
+   let extended = $m.extends->filter(e | !$visited->contains($e))->map(e | findClassMapping($scope, $e))->filter(e | $e->instanceOf(RelationalClassMapping))->cast(@RelationalClassMapping);
+   let own = mainTablesOf($m.mainTable, $m.properties->map(p | operationsOf($p)), $find)->map(r | standsFor($r, $m, $scope));
+   if($m.mainTable->isNotEmpty(),
+      | $own,
+      | $extended->map(e | mainTables($scope, $e, $visited->concatenate($e.id), $find))->concatenate($own))->eachOnce($find);
+}
+
+// The relation, in the database an include puts in the place of the one written.
+function platform::extensions::pure::relational::mapping::standsFor(r: RelationReference[1], m: RelationalClassMapping[1], scope: MappingScope[1]): RelationReference[1]
+{
+   storeOf($scope, $m.id, $r.database)->match([
+      d: Database[1] | ^$r(database = $d),
+      other: Any[1]  | $r
+   ]);
+}
+
+// The class mapping a property goes to: that of its target id, or the root of its class.
+function platform::extensions::pure::relational::mapping::targetOf(p: RelationalPropertyMapping[1], type: GenericType[0..1], scope: MappingScope[1]): ClassMapping[0..1]
+{
+   if($p.targetId->isNotEmpty(),
+      | findClassMapping($scope, $p.targetId->toOne()),
+      | $type->map(t | $t->rawType())->filter(t | $t->instanceOf(Class))->cast(@Class<Any>)->map(c | rootOf($scope, $c))->head());
+}
+
+// Whether the class mappings it extends, one after the other, are found, are of this kind, and end.
+function platform::extensions::pure::relational::mapping::extendsAreFound(scope: MappingScope[1], m: RelationalClassMapping[1], visited: String[*]): Boolean[1]
+{
+   let next = $m.extends->map(e | findClassMapping($scope, $e))->filter(e | $e->instanceOf(RelationalClassMapping))->cast(@RelationalClassMapping);
+   if([
+      pair(| $m.extends->isEmpty(),
+           | true),
+      pair(| $next->isEmpty() || $visited->contains($m.id),
+           | false)
+   ],
+      | extendsAreFound($scope, $next->toOne(), $visited->concatenate($m.id)));
+}
+
+// What a property mapping reads from the main table.
+function platform::extensions::pure::relational::mapping::operationsOf(p: RelationalPropertyMapping[1]): Operation[*]
+{
+   $p->match([
+      o: OperationMapping[1] | $o.operation,
+      e: EmbeddedMapping[1]  | $e.primaryKey->concatenate($e.properties->map(i | operationsOf($i)))->concatenate($e.otherwise->map(o | ^JoinNavigation(steps = $o.steps))),
+      i: InlineMapping[1]    | []->cast(@Operation)
+   ]);
+}

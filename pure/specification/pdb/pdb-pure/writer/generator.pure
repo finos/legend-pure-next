@@ -277,7 +277,7 @@ Class platform::pure::pdb::generator::PropPlan
    name      : String[1];
    id        : Integer[1];
    vector    : Boolean[1];
-   kind      : String[1];      // union | pointer | table | string | bool | long | value
+   kind      : String[1];      // union | pointer | table | extension | string | bool | long | value
    unionName : String[0..1];
    castType  : String[0..1];   // full path + type args (table kind)
    writeName : String[0..1];   // simple class name (table kind)
@@ -304,8 +304,8 @@ function platform::pure::pdb::generator::buildPlan(target:WriterTarget[1], clsNa
       | ^PropPlan(name = $pname, id = $field.id, vector = false, kind = 'value', idx = $idx),
       | if($cat == 'union',
          | ^PropPlan(name = $pname, id = $field.id, vector = $field.vector, kind = 'union', unionName = $field.type, ns = nsFor($target, $field.type), idx = $idx),
-         | if($field.type == 'PointerRef',
-            | ^PropPlan(name = $pname, id = $field.id, vector = $field.vector, kind = 'pointer', idx = $idx),
+         | if(['PointerRef', 'ExtensionValueDef']->contains($field.type),
+            | ^PropPlan(name = $pname, id = $field.id, vector = $field.vector, kind = if($field.type == 'PointerRef', | 'pointer', | 'extension'), idx = $idx),
             | if($cat == 'table',
                | let simple = stripDef($field.type);
                  let targetCls = classByName($classes, $simple);
@@ -384,6 +384,12 @@ function platform::pure::pdb::generator::emitPhase1Step(p:PropPlan[1], prev:Stri
       pair(| $p.kind == 'pointer',
            | ^EmitAcc(prev = $r + '.builder', code =
                 ['   let r', $i, ' = $obj.', $p.name, '->fold({item, acc | let p = platform::pure::pdb::writerHelper::writePointerRefFor($acc.builder, $item); ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = $p.builder, offsets = $acc.offsets->concatenate($p.offset));}, ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = ', $prev, ', offsets = []));\n']->joinStrings(''))),
+      pair(| ($p.kind == 'extension') && ($p.vector == false),
+           | ^EmitAcc(prev = $r + '.builder', code =
+                ['   let r', $i, ' = if($obj.', $p.name, '->isEmpty(), | ', $bo, ', | platform::pure::pdb::writerHelper::writeExtensionValue(', $prev, ', $obj.', $p.name, '->toOne()));\n']->joinStrings(''))),
+      pair(| $p.kind == 'extension',
+           | ^EmitAcc(prev = $r + '.builder', code =
+                ['   let r', $i, ' = $obj.', $p.name, '->fold({item, acc | let x = platform::pure::pdb::writerHelper::writeExtensionValue($acc.builder, $item); ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = $x.builder, offsets = $acc.offsets->concatenate($x.offset));}, ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = ', $prev, ', offsets = []));\n']->joinStrings(''))),
       pair(| ($p.kind == 'table') && ($p.vector == false),
            | ^EmitAcc(prev = $r + '.builder', code =
                 ['   let r', $i, ' = if($obj.', $p.name, '->isEmpty() || ($obj.', $p.name, '->toOne() == $obj), | ', $bo, ', | ', $p.ns->toOne(), '::write', $p.writeName->toOne(), '(', $prev, ', $obj.', $p.name, '->toOne()->cast(@', $p.castType->toOne(), '), $stack));\n']->joinStrings(''))),
@@ -433,7 +439,7 @@ function platform::pure::pdb::generator::emitAddStep(p:PropPlan[1], prev:String[
            | ^EmitAcc(prev = $t, code = ['   let t', $i, ' = ', $prev, '->', $fbb, '::addFieldOffset(', $id, ', $vec', $i, '.offset);\n']->joinStrings(''))),
       pair(| $p.kind == 'union',
            | ^EmitAcc(prev = $t, code = ['   let t', $i, ' = if($r', $i, '.offset == 0, | ', $prev, ', | ', $prev, '->', $fbb, '::addFieldScalar(', $tid, ', $r', $i, '.typeByte, 0, 1)->', $fbb, '::addFieldOffset(', $id, ', $r', $i, '.offset));\n']->joinStrings(''))),
-      pair(| ($p.kind == 'pointer') || ($p.kind == 'table') || ($p.kind == 'string'),
+      pair(| ['pointer', 'table', 'extension', 'string']->contains($p.kind),
            | ^EmitAcc(prev = $t, code = ['   let t', $i, ' = ', $prev, '->', $fbb, '::addFieldOffset(', $id, ', $r', $i, '.offset);\n']->joinStrings(''))),
       pair(| $p.kind == 'double',
            | ^EmitAcc(prev = $t, code = ['   let t', $i, ' = if($obj.', $p.name, '->isEmpty(), | ', $prev, ', | ', $prev, '->', $fbb, '::addFieldFloatPresent(', $id, ', $obj.', $p.name, '->toOne()));\n']->joinStrings(''))),
@@ -649,15 +655,25 @@ function platform::pure::pdb::generator::generateWriter(fbsPath:String[1]):Strin
    $header + emitAll($target) + '\n' + emitSerialization($target);
 }
 
-// A language extension's value specifications (island values), which m3's unions hold as ExtensionValueDef:
-// for each, `<its package>::<Class>_pdbValueBlob(v):Binary[1]` — its table written as a finished FlatBuffer,
+// What an ExtensionValueDef holds of a language extension: its value specifications (island values), which m3's
+// unions hold, and its subclasses of an abstract class of another extension (fbsgen isDelegated). For each, `<its package>::<Class>_pdbValueBlob(v):Binary[1]` — its table written as a finished FlatBuffer,
 // with a fresh stack (everything pointing out of the blob is a PointerRef). Beside the class, so m3's writer
 // finds it from the value alone (writerHelper::writeExtensionValue).
+function platform::pure::pdb::generator::isExtensionValue(target:WriterTarget[1], c:Class<Any>[1]):Boolean[1]
+{
+   let known = $target.packages->concatenate('platform::pure::metamodel');
+   allSuperClasses($c)->exists(x |
+      let path = $x->elementToPath();
+      ($path == 'platform::pure::metamodel::valuespecification::ValueSpecification')
+         || (hasClassStereotype($x, 'abstract') && !$known->exists(p | $path->platform::pure::functions::string::startsWith($p + '::')));
+   );
+}
+
 function platform::pure::pdb::generator::emitValueBlobs(target:WriterTarget[1]):String[1]
 {
    let fbb = 'platform::pure::pdb::fbb';
    writerClasses($target)
-      ->filter(c | allSuperClasses($c)->map(x | $x->elementToPath())->contains('platform::pure::metamodel::valuespecification::ValueSpecification'))
+      ->filter(c | isExtensionValue($target, $c))
       ->map(c | functionKeyword($target) + $c.package->toOne()->elementToPath() + '::' + $c.name->toOne() + '_pdbValueBlob(v:Any[1]):Binary[1]\n'
                   + '{\n   let r = ' + $target.ns + '::write' + $c.name->toOne() + '(' + $fbb + '::newBuilder(), $v->cast(@' + $c->elementToPath() + typeArgsSuffix($c) + '), []);\n'
                   + '   $r.builder->' + $fbb + '::finish($r.offset)->' + $fbb + '::result();\n}\n')

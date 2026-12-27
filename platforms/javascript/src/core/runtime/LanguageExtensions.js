@@ -116,7 +116,24 @@ export function languageSchema(descriptors) {
         throw new Error(`the ${missing.name} language's schema (${missing.fbs}) was not there when `
             + "generate-languages ran — run `bazel build //platforms/javascript:languages`");
     }
-    return [...always, ...descriptors.filter((l) => l.module && l.fbsText)].map((l) => l.fbsText).join("\n");
+    const used = [...always, ...descriptors.filter((l) => l.module && l.fbsText)];
+    used.forEach((language, i) => checkDeclarations(used.slice(0, i), language));
+    return used.map((l) => l.fbsText).join("\n");
+}
+
+/** The tables and unions a language's schema declares. */
+const declarations = (language) => [...language.fbsText.matchAll(/^(?:table|union) (\w+)/gm)].map((m) => m[1]);
+
+/**
+ * Refuses `next` when one of `languages` declares a table or a union of the same name: a table is found by its name alone, so
+ * one would be read as the other.
+ */
+function checkDeclarations(languages, next) {
+    const declared = new Set(declarations(next));
+    languages.forEach((l) => {
+        const same = declarations(l).find((name) => declared.has(name));
+        if (same) throw new Error(`The languages '${l.name}' and '${next.name}' both declare '${same}' in their PDB schema`);
+    });
 }
 
 /** The languages that ship with the compiler — `###Pure` and compiler-pure's test sections. */

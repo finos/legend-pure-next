@@ -1,0 +1,27 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::tests::*;
+import platform::pure::compiler::*;
+import platform::pure::functions::asserts::*;
+import platform::pure::functions::meta::*;
+
+// Right below the header: no fixture can have its mapping there, a fixture beginning with its license.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testAnExpressionOnTheSecondLineOfAFileIsAtItsPlace(): Boolean[1]
+{
+   let model = parse('model', '###' + 'Pure\nClass my::A { name: String[1]; }');
+   let mapping = parse('mapping', '###' + 'Mapping\nMapping my::map (my::A: Pure { ~src my::A name: $src.gone })');
+   assertEquals('Can\'t find property \'gone\' in class \'my::A\' (at mapping:2c53-2c57)', compile([$model, $mapping], mappingExtension(), false, true).errors->map(e | $e->toString())->joinStrings('\n'));
+}

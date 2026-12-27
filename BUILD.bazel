@@ -22,6 +22,7 @@
     "diagram",
     "island",
     "m3",
+    "mapping",
     "relational",
     "tds",
 ]]
@@ -41,6 +42,7 @@ alias(
     "compiler",
     "diagram",
     "island",
+    "mapping",
     "relational",
     "tds",
 ]]

@@ -30,17 +30,34 @@ fixtures="$root/$3"
 subdirectory="$4"
 goldens="$root/$5"
 shift 5
-written="$(mktemp)"
-trap 'rm -f "$written"' EXIT
-(cd "$fixtures" && find "$subdirectory" -name '*.pure' ! -name '*_E_*' | sed 's|^\./||; s|\.pure$||' | sort) | while read -r name; do
-    "$cli" execute "$@" --function "$function" --args "$fixtures" "$name" | grep -v '^\[graal' | tail -1 | tr -d '\n' | xxd -r -p > "$written"
-    test -s "$written" || { echo "no archive for '$name'" >&2; exit 1; }
-    golden="$goldens/$name.pdb"
+options=("$@")
+
+# One golden, written apart then compared.
+write_golden() {
+    local name="$1" golden="$goldens/$1.pdb" written
+    written="$(mktemp)"
+    "$cli" execute "${options[@]}" --function "$function" --args "$fixtures" "$name" | grep -v '^\[graal' | tail -1 | tr -d '\n' | xxd -r -p > "$written"
+    test -s "$written" || { echo "no archive for '$name'" >&2; rm -f "$written"; return 1; }
     if cmp -s "$written" "$golden"; then
-        echo "  unchanged '$5/$name.pdb'"
+        echo "  unchanged '${golden#"$root/"}'"
     else
         mkdir -p "$(dirname "$golden")"
         cp "$written" "$golden"
-        echo "  updated '$5/$name.pdb'"
+        echo "  updated '${golden#"$root/"}'"
     fi
+    rm -f "$written"
+}
+
+# Four at a time, each a CLI of its own.
+names=()
+while IFS= read -r name; do names+=("$name"); done < <(cd "$fixtures" && find "$subdirectory" -name '*.pure' ! -name '*_E_*' | sed 's|^\./||; s|\.pure$||' | sort)
+failed=0
+for ((i = 0; i < ${#names[@]}; i += 4)); do
+    pids=()
+    for name in "${names[@]:i:4}"; do
+        write_golden "$name" &
+        pids+=($!)
+    done
+    for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 done
+exit "$failed"

@@ -78,6 +78,10 @@ public final class MetaHelper
         {
             return resolver.getElement("platform::pure::metamodel::type::primitives::DateTime");
         }
+        if (value instanceof PureDate.StrictTime)
+        {
+            return resolver.getElement("platform::pure::metamodel::type::primitives::StrictTime");
+        }
         if (value instanceof PureDate)
         {
             return resolver.getElement("platform::pure::metamodel::type::primitives::Date");

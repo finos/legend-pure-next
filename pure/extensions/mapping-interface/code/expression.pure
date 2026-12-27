@@ -1,0 +1,87 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A Pure expression in a mapping: parsed by the parser of Pure itself, and compiled as the lambda a function would hold.
+
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::structural::genericTypeCompiler::*;
+import platform::pure::compiler::structural::lambdaCompiler::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+
+// The expression, every position being that of the file.
+function platform::extensions::pure::mappingInterface::parseExpression(block: MappingBlock[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let sequence = parseInFunction($block, 'function mapping::expression(): platform::pure::metamodel::type::Any[*] {\n', '\n}').expressionSequence;
+   $sequence->toOne();
+}
+
+// The type and the multiplicity in `String[1]`: those a function returning it has.
+function platform::extensions::pure::mappingInterface::parseTypeAndMultiplicity(block: MappingBlock[1]): platform::pure::protocol::grammar::function::UserDefinedFunction[1]
+{
+   parseInFunction($block, 'function mapping::typed():\n', '\n{\n   []\n}');
+}
+
+// What is before the text ends with a line break, and the text is put back at its line and its column.
+function platform::extensions::pure::mappingInterface::parseInFunction(block: MappingBlock[1], before: String[1], after: String[1]): platform::pure::protocol::grammar::function::UserDefinedFunction[1]
+{
+   let above = $block.line - $before->split('\n')->size();
+   let source = platform::pure::compiler::repeatString('\n', $above) + $before + platform::pure::compiler::repeatString(' ', $block.column - 1) + $block.text + $after;
+   platform::pure::functions::meta::parse($block.sourceId, $source).sections.elements->toOne()->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction);
+}
+
+// Pass 2: the type of a local property. None, and an error, when it does not exist.
+function platform::extensions::pure::mappingInterface::compileLocalType(type: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], ctx: CompilerContext[1]): CompilerResult<GenericType>[1]
+{
+   compileGenericType($type->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue), $ctx, '', []);
+}
+
+// Pass 2: the lambda `{src: source[1] | expression}`, or `{| expression}` with no source.
+function platform::extensions::pure::mappingInterface::compileMappingLambda(
+   expression: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], source: Class<Any>[0..1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+{
+   let src = $source->map(s | ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
+      name         = 'src',
+      genericType  = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $s->elementToPath())),
+      multiplicity = ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
+         lowerBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1),
+         upperBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1))));
+   let lambda = ^platform::pure::protocol::grammar::function::LambdaFunction(
+      p_sourceInformation = $expression.p_sourceInformation,
+      parameters          = $src,
+      expressionSequence  = $expression);
+   let compiled = compileLambda($lambda, $ctx, [], [], []);
+   let after = $compiled.context->orElse($ctx);
+   let value = if($after.errors->size() > $ctx.errors->size(), | [], | $compiled.values->at(0)->cast(@AtomicValue).value->cast(@LambdaFunction<Any>));
+   ^CompilerResult<LambdaFunction<Any>>(value = $value, context = $after);
+}
+
+// Pass 3: the functions and properties of the expression found, the references of the element being compiled recorded.
+function platform::extensions::pure::mappingInterface::resolveMappingLambda(lambda: LambdaFunction<Any>[1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+{
+   let resolved = platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence($lambda.expressionSequence, $lambda.parameters->cast(@VariableExpression), $ctx);
+   let expressions = $resolved.resolvedSpecs->cast(@ValueSpecification);
+   let recorded = $expressions->fold({e, c | $e->walkVS($ctx.currentElementPath->toOne(), $c)}, $resolved.context);
+   ^CompilerResult<LambdaFunction<Any>>(value = rebuildLambdaCGT(^$lambda(expressionSequence = $expressions)), context = $recorded);
+}
+
+// The type of what a resolved lambda gives. None when it could not be found: there is an error already.
+function platform::extensions::pure::mappingInterface::typeOf(lambda: LambdaFunction<Any>[1]): GenericType[0..1]
+{
+   $lambda.expressionSequence->last().genericType->filter(t | !$t->instanceOf(UndefinedGenericType) && !$t->instanceOf(CompilerNotSetGenericType))->head();
+}

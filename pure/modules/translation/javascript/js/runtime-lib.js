@@ -1872,8 +1872,9 @@ function __matchType(v, typePath, lower, upper) {
       case "Date":
       case "StrictDate":
       case "DateTime":
+        return e instanceof Date && !__isTime(e);
       case "StrictTime":
-        return e instanceof Date;
+        return __isTime(e);
       case "Any":
         return e !== void 0 && e !== null;
       default: {
@@ -2542,7 +2543,7 @@ function __pureTypeNameOf(v) {
   if (typeof v === "number") return "Float";
   if (typeof v === "string") return "String";
   if (typeof v === "boolean") return "Boolean";
-  if (v instanceof Date) return "Date";
+  if (v instanceof Date) return __isTime(v) ? "StrictTime" : "Date";
   return "";
 }
 function __defaultCompare(a, b) {
@@ -3060,8 +3061,9 @@ function __instanceOf(v, t) {
     if (typeof cgtPath === "string") return __metadataSubtypeOf(cgtPath, tPath);
     return false;
   }
+  if (__isTime(v)) return tPath === "platform::pure::metamodel::type::primitives::StrictTime";
   if (v instanceof Date) {
-    return tPath === "platform::pure::metamodel::type::primitives::Date" || tPath === "platform::pure::metamodel::type::primitives::StrictDate" || tPath === "platform::pure::metamodel::type::primitives::DateTime" || tPath === "platform::pure::metamodel::type::primitives::StrictTime";
+    return tPath === "platform::pure::metamodel::type::primitives::Date" || tPath === "platform::pure::metamodel::type::primitives::StrictDate" || tPath === "platform::pure::metamodel::type::primitives::DateTime";
   }
   if (typeof v === "string") {
     return tPath === "platform::pure::metamodel::type::primitives::String";
@@ -3369,6 +3371,7 @@ function __pureTypeOf(v) {
   if (typeof v === "number") return __P + "Float";
   if (typeof v === "string") return __P + "String";
   if (typeof v === "boolean") return __P + "Boolean";
+  if (__isTime(v)) return __P + "StrictTime";
   if (v instanceof Date) return __P + (v.__fmt && String(v.__fmt).indexOf("T") >= 0 ? "DateTime" : "StrictDate");
   if (v instanceof Uint8Array) return __P + "Binary";
   if (typeof v === "object") {
@@ -4158,7 +4161,7 @@ function __genericType(v) {
     return __newCgt({ type: __pureResolve("platform::pure::metamodel::type::primitives::Boolean") });
   }
   if (v instanceof Date) {
-    return __newCgt({ type: __pureResolve("platform::pure::metamodel::type::primitives::Date") });
+    return __newCgt({ type: __pureResolve("platform::pure::metamodel::type::primitives::" + (__isTime(v) ? "StrictTime" : "Date")) });
   }
   return __pdo(v).classifierGenericType;
 }
@@ -4175,7 +4178,18 @@ const __reservedProxyProps = /* @__PURE__ */ new Set([
   "@@iterator",
   "@@toStringTag"
 ]);
+// A StrictTime: a Date of the first day of 1970, so that times order, printed as it is written. In Pure it is no Date.
+function __ptime(lit) {
+  const d = new Date("1970-01-01T" + (/:.*:/.test(lit) ? lit : lit + ":00") + "Z");
+  d.__lit = lit;
+  d.__fmt = lit;
+  return d;
+}
+function __isTime(v) {
+  return v instanceof Date && v.__lit !== void 0 && /^\d{1,2}:/.test(v.__lit);
+}
 function __pdate(lit) {
+  if (/^\d{1,2}:/.test(lit)) return __ptime(lit);
   const m = /^(\d{1,6})(?:-(\d{1,2}))?(?:-(\d{1,2}))?(?:T(\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?)?([zZ]|[+-]\d{2}:?\d{2})?$/.exec(lit);
   let parse = lit;
   if (m !== null) {
@@ -4198,6 +4212,7 @@ function __pdate(lit) {
 }
 function __formatPureDate(d) {
   const lit = d.__lit;
+  if (__isTime(d)) return lit;
   const p2 = (n) => String(n).padStart(2, "0");
   if (lit === void 0) {
     let s = d.toISOString();

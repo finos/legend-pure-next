@@ -141,8 +141,12 @@ function platform::extensions::pure::relational::compiler::databasesNamed(o: Ope
 
 function platform::extensions::pure::relational::compiler::databasesNamed(v: View[1]): Database[*]
 {
-   $v.filter->map(f | $f.steps->map(s | $s.database)->concatenate($f.database))
-      ->concatenate($v.groupBy->concatenate($v.columns.operation)->map(o | databasesNamed($o)));
+   $v.filter->map(f | databasesNamed($f))->concatenate($v.groupBy->concatenate($v.columns.operation)->map(o | databasesNamed($o)));
+}
+
+function platform::extensions::pure::relational::compiler::databasesNamed(f: ViewFilter[1]): Database[*]
+{
+   $f.steps->map(s | $s.database)->concatenate($f.database);
 }
 
 // Each database which does not exist, once, where it is first named.
@@ -184,19 +188,28 @@ function platform::extensions::pure::relational::compiler::checkNoTarget(o: Oper
 function platform::extensions::pure::relational::compiler::checkColumn(c: ColumnReference[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
 {
    let r = $c.relation;
-   let where = 'database \'' + $r.database->elementToPath() + '\'';
-   let schemas = $r.database->databases($find).schemas->filter(s | $s.name == $r.schema);
-   let found = findRelations($r.database, $r.schema, $r.name, $find);
+   let found = if($c->isUnresolvedTarget(), | [], | findRelations($r.database, $r.schema, $r.name, $find));
    if([
-      pair(| $c->isUnresolvedTarget() || $find->eval($r.database)->isEmpty(),
-           | []->cast(@DatabaseError)),
       pair(| $found->size() == 1 && $found->at(0).relation->columnNames()->contains($c.column),
            | []->cast(@DatabaseError)),
       pair(| $found->size() == 1,
            | errorAt($c.sourceInformation, 'Cannot find column \'' + $c.column + '\' in ' + $found->at(0).relation->kindOf() + ' \'' + $r.name + '\'')),
       // The relation of `{target}` is written elsewhere in the join, and reported there.
       pair(| $c.isTarget,
-           | []),
+           | [])
+   ],
+      | checkRelation($r, $find));
+}
+
+// Nothing is said in a database which does not exist: it is reported itself.
+function platform::extensions::pure::relational::compiler::checkRelation(r: RelationReference[1], find: Function<{Database[1]->Database[0..1]}>[1]): DatabaseError[*]
+{
+   let where = 'database \'' + $r.database->elementToPath() + '\'';
+   let found = findRelations($r.database, $r.schema, $r.name, $find);
+   let schemas = $r.database->databases($find).schemas->filter(s | $s.name == $r.schema);
+   if([
+      pair(| $find->eval($r.database)->isEmpty() || $found->size() == 1,
+           | []->cast(@DatabaseError)),
       pair(| $found->size() > 1,
            | errorAt($r.sourceInformation, 'The relation \'' + $r.name + '\' is found ' + $found->size()->toString() + ' times in schema \'' + $r.schema + '\' of ' + $where)),
       pair(| $schemas->isEmpty() && $r.schema != 'default',

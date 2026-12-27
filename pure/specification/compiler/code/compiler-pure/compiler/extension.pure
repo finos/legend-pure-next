@@ -62,6 +62,10 @@ Class platform::pure::compiler::extension::CompilerExtension
 
    // The expression islands (`#…#`) this extension compiles — see IslandHandler.
    islands : IslandHandler[*];
+
+   // What this extension offers to another one: an object of a class the other knows (a kind of mapping, for the mapping
+   // extension). The compiler gives it no meaning; the other finds it in the extensions of the CompilerContext.
+   contributions : platform::pure::metamodel::type::Any[*];
 }
 
 // An expression island inside Pure code: `#ECHO{hello}#`, `#TDS{…}#`, `#>{a::DB.t}#`. The parser keeps

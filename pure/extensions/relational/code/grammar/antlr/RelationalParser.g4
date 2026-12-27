@@ -19,10 +19,12 @@ options
     tokenVocab = RelationalLexer;
 }
 
-// legend-engine's RelationalParserGrammar without its mapping rules. `include <type> <path>` is not here: there is no
+// legend-engine's RelationalParserGrammar. The hosts know one entry rule: it reads a section, or the block of a mapping behind
+// its marker (RelationalLexer.g4). `include <type> <path>` is not here: there is no
 // other kind of store. Milestoning is its four forms, where the engine takes any tokens and leaves them to an extension.
 section
     : database* EOF
+    | MAPPING_BLOCK (associationBlock | classBlock) EOF
     ;
 
 database
@@ -44,6 +46,7 @@ unquotedIdentifier
     : VALID_STRING
     | DATABASE | INCLUDE | SCHEMA | TABLE | VIEW | TABULAR_FUNCTION | FILTER | MULTIGRAIN_FILTER | JOIN
     | AND | OR
+    | SCOPE | ENUMERATION_MAPPING | ASSOCIATION_MAPPING | OTHERWISE | INLINE | BINDING
     | MILESTONING | BUSINESS | BUS_FROM | BUS_THRU | THRU_IS_INCLUSIVE | BUS_SNAPSHOT_DATE
     | PROCESSING | PROCESSING_IN | PROCESSING_OUT | OUT_IS_INCLUSIVE | INFINITY_DATE | PROCESSING_SNAPSHOT_DATE
     ;
@@ -269,4 +272,78 @@ joinType
 
 joinPointer
     : AT identifier
+    ;
+
+// ---- The kind `Relational` of mapping: legend-engine's rules ----
+
+associationBlock
+    : ASSOCIATION_MAPPING PAREN_OPEN propertyMapping (COMMA propertyMapping)* PAREN_CLOSE
+    ;
+
+classBlock
+    : viewFilter? DISTINCT_CMD? viewGroupBy? primaryKey? mainTable? (propertyMapping (COMMA propertyMapping)*)?
+    ;
+
+primaryKey
+    : PRIMARY_KEY_CMD PAREN_OPEN (operation (COMMA operation)*)? PAREN_CLOSE
+    ;
+
+mainTable
+    : MAIN_TABLE_CMD databasePointer relationName
+    ;
+
+relationName
+    : relationalIdentifier (DOT relationalIdentifier)?
+    ;
+
+propertyMapping
+    : scopedProperties
+    | singleProperty
+    ;
+
+scopedProperties
+    : SCOPE PAREN_OPEN databasePointer relationName? PAREN_CLOSE
+      PAREN_OPEN singleProperty (COMMA singleProperty)* PAREN_CLOSE
+    ;
+
+singleProperty
+    : PLUS propertyName COLON localType operationProperty
+    | propertyName propertyIds? (operationProperty | inlineProperty | embeddedProperty)
+    ;
+
+propertyName
+    : identifier
+    ;
+
+propertyIds
+    : BRACKET_OPEN identifier (COMMA identifier)? BRACKET_CLOSE
+    ;
+
+localType
+    : qualifiedName BRACKET_OPEN ((INTEGER | STAR) DOT_DOT)? (INTEGER | STAR) BRACKET_CLOSE
+    ;
+
+operationProperty
+    : COLON (enumerationReference | bindingReference)? operation
+    ;
+
+enumerationReference
+    : ENUMERATION_MAPPING identifier COLON
+    ;
+
+// Read to be refused where it is.
+bindingReference
+    : BINDING qualifiedName COLON
+    ;
+
+inlineProperty
+    : PAREN_OPEN PAREN_CLOSE INLINE BRACKET_OPEN identifier BRACKET_CLOSE
+    ;
+
+embeddedProperty
+    : PAREN_OPEN (primaryKey? singleProperty (COMMA singleProperty)*)? PAREN_CLOSE otherwise?
+    ;
+
+otherwise
+    : OTHERWISE PAREN_OPEN BRACKET_OPEN identifier BRACKET_CLOSE COLON databasePointer? joinSequence PAREN_CLOSE
     ;

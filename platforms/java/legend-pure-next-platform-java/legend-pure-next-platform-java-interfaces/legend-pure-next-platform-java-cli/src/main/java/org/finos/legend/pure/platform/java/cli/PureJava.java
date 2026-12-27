@@ -21,6 +21,7 @@ import org.finos.legend.pure.platform.java.execution.GeneratedClasses;
 import org.finos.legend.pure.platform.java.execution.Generation;
 import org.finos.legend.pure.platform.java.execution.PureStack;
 import org.finos.legend.pure.platform.java.extensions.diagram.DiagramLanguage;
+import org.finos.legend.pure.platform.java.extensions.mapping.MappingLanguage;
 import org.finos.legend.pure.platform.java.extensions.relational.RelationalLanguage;
 import org.finos.legend.pure.platform.java.extensions.tds.TdsLanguage;
 import org.finos.legend.pure.platform.java.runtime.PureRuntime;
@@ -163,7 +164,7 @@ public final class PureJava
         ListIterable<PdbModule> modules = archives.collect(Functions.throwing(PdbModule::open));
         PureRuntime.Builder builder = PureRuntime.builder()
                 .withRegistry(new ModuleRegistry().registerAll(modules))
-                .withLanguages(DiagramLanguage.all().newWithAll(RelationalLanguage.all()).newWithAll(TdsLanguage.all()))
+                .withLanguages(DiagramLanguage.all().newWithAll(MappingLanguage.all()).newWithAll(RelationalLanguage.all()).newWithAll(TdsLanguage.all()))
                 .withModuleRoot(root);
         if (schema != null)
         {

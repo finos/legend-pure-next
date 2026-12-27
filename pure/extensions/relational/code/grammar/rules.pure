@@ -19,13 +19,15 @@ import platform::extensions::pure::relational::protocol::*;
 import platform::pure::functions::meta::antlr::*;
 import platform::pure::parser::mappings::*;
 
-// The database and the schema a name belongs to when none is written: in a view of a schema, that schema.
+// The database and the schema a name belongs to when none is written: in a view of a schema, that schema. In a mapping there may
+// be no database, and a column alone may be one of a relation.
 Class platform::extensions::pure::relational::parser::Scope
 {
-   database   : String[1];
+   database   : String[0..1];
    // Where it is written, if it is.
    databaseAt : platform::pure::protocol::grammar::SourceInformation[0..1];
    schema     : String[1];
+   relation   : RelationReference[0..1];
 }
 
 function platform::extensions::pure::relational::parser::buildDatabases(ctx: AntlrContext[1], lineOffset: Integer[1]): Database[*]
@@ -74,9 +76,12 @@ function platform::extensions::pure::relational::parser::writtenDatabase(ctx: An
    $ctx->getChild('databasePointer')->map(d | databaseNamed($d->getChild('qualifiedName')->toOne(), $lineOffset));
 }
 
-function platform::extensions::pure::relational::parser::enclosingDatabase(scope: Scope[1]): Database_Pointer[1]
+// The one written, else that of the scope.
+function platform::extensions::pure::relational::parser::databaseOf(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): Database_Pointer[1]
 {
-   ^Database_Pointer(p_sourceInformation = $scope.databaseAt, value = $scope.database);
+   let written = writtenDatabase($ctx, $lineOffset);
+   assert($written->isNotEmpty() || $scope.database->isNotEmpty(), | parseErrorAt($ctx, $lineOffset, 'Missing database for \'' + $ctx->getText() + '\''));
+   if($written->isNotEmpty(), | $written->toOne(), | ^Database_Pointer(p_sourceInformation = $scope.databaseAt, value = $scope.database->toOne()));
 }
 
 // The scope of what comes after `database` is named.
@@ -247,7 +252,7 @@ function platform::extensions::pure::relational::parser::buildViewFilter(ctx: An
    ^ViewFilter(
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       database            = if($through->isEmpty(),
-                               | writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)),
+                               | databaseOf($ctx, $scope, $lineOffset),
                                | $databases->at(1)),
       filter              = nameOf($ctx->getChild('identifier')->toOne()),
       steps               = $through->map(t | buildJoinSteps($t->getChild('joinSequence')->toOne(), $databases->at(0), $lineOffset)));

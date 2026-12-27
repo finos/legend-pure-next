@@ -1,0 +1,11 @@
+###Pure
+function test::primitive::testTime(): StrictTime[1]
+{
+  %1:2:3.5;
+}
+
+###CompiledGraph
+function test::primitive::testTime__StrictTime_1_():StrictTime[1]  ~UserDefinedFunction<{->StrictTime[1]}>
+  AtomicValue  '01:02:03.5' :StrictTime[1]  ~@AtomicValue@  @4:3-4:10
+
+###ReverseIndex

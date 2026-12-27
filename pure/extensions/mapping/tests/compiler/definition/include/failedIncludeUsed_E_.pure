@@ -1,0 +1,37 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Mapping my::map: Cannot find mapping 'my::typo' (at include/failedIncludeUsed_E_:27c12-27c19)
+
+###Pure
+Class my::Firm { name: String[1]; }
+Class my::Person { name: String[1]; firm: my::Firm[0..1]; kind: my::Kind[0..1]; other: my::Kind[0..1]; }
+Class my::S { name: String[1]; }
+Enum my::Kind { GOOD }
+Association my::Work { boss: my::Firm[0..1]; staff: my::Person[*]; }
+
+###Mapping
+Mapping my::map
+(
+   include my::typo
+   my::Person[p] extends [ofTheInclude]: Pure
+   {
+      ~src my::S
+      firm[alsoOfIt]: ^my::Firm(name = $src.name)
+   }
+)
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2

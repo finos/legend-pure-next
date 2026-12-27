@@ -68,6 +68,17 @@ public class GenericFbDecoderLanguagesTest
         Assertions.assertTrue(text.contains("\ntable FirstXDef {}"));
     }
 
+    /** A table is found by its name alone, so two of one name cannot be told apart. */
+    @Test
+    public void twoLanguagesDeclaringTheSameTableAreRefused()
+    {
+        GenericFbDecoder.registerLanguage(extension("dup-a", "table SameDef { a: string (id: 0); }"));
+        IllegalStateException e = Assertions.assertThrows(IllegalStateException.class, () -> GenericFbDecoder.registerLanguage(
+                extension("dup-b", "union Other { PointerRef }\ntable SameDef { b: string (id: 0); }")));
+        Assertions.assertEquals("The languages 'dup-a' and 'dup-b' both declare 'SameDef' in their PDB schema", e.getMessage());
+        Assertions.assertFalse(GenericFbDecoder.schemaText().contains("union Other"), "the refused language is not registered");
+    }
+
     @Test
     public void registeringALanguageTwiceAddsItOnce()
     {

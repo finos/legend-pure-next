@@ -32,14 +32,42 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runCompilerTests(testDir: String[1], reportPath: String[1]): String[1]
 {
-   platform::pure::compiler::test::runCompiledGraphTests($testDir, $reportPath, relationalExtension(),
-      {e: PackageableElement[1], c: CompilerContext[1] | if($e->instanceOf(Database), | printDatabaseElement($e->cast(@Database)), | [])});
+   platform::pure::compiler::test::runCompiledGraphTests($testDir, $reportPath, extensions(),
+      graphPrinter());
+}
+
+// `mapping` is only loaded by the tests: what a database is does not need it.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::extensions(): platform::pure::compiler::extension::CompilerExtension[*]
+{
+   [relationalExtension(), platform::extensions::pure::mapping::compiler::mappingExtension()];
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::graphPrinter(): platform::pure::metamodel::function::Function<{PackageableElement[1], CompilerContext[1]->String[0..1]}>[1]
+{
+   {e: PackageableElement[1], c: CompilerContext[1] | printExtensionElement($e)};
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::printExtensionElement(e: PackageableElement[1]): String[0..1]
+{
+   $e->match([
+      d: Database[1]                                                | printDatabaseElement($d),
+      m: platform::extensions::pure::mapping::metamodel::Mapping[1] | printMappingElement($m),
+      o: PackageableElement[1]                                      | []
+   ]);
+}
+
+// What the ###CompiledGraph and ###ReverseIndex of a compiler fixture hold: how they are generated, then read before they are kept.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::compiledGraphOf(file: String[1]): String[1]
+{
+   let result = compile(platform::pure::functions::meta::parse('fixture', readFile($file)->split('###CompiledGraph')->at(0)), extensions(), false, true);
+   assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n'));
+   '###CompiledGraph\n' + printCompiledGraph($result.elements, $result.context->toOne(), graphPrinter())->trim() + '\n\n###ReverseIndex\n' + printReverseIndex($result.context->toOne())->trim();
 }
 
 // Every tests/compiler/pdb/<construct>/<case>.pdb is what its fixture writes, table by table.
-function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runPdbGoldenTests(testDir: String[1], goldenDir: String[1], m3Fbs: String[1], relationalFbs: String[1], reportPath: String[1]): String[1]
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::runPdbGoldenTests(testDir: String[1], goldenDir: String[1], m3Fbs: String[1], relationalFbs: String[1], mappingFbs: String[1], reportPath: String[1]): String[1]
 {
-   platform::pure::compiler::test::pdb::runPdbGoldenTests($testDir, $goldenDir, [$m3Fbs, $relationalFbs], $reportPath, relationalExtension());
+   platform::pure::compiler::test::pdb::runPdbGoldenTests($testDir, $goldenDir, [$m3Fbs, $relationalFbs, $mappingFbs], $reportPath, extensions());
 }
 
 // Every compiler fixture which compiles, printed, compiles to the same databases: their graphs are equal but for the positions.
@@ -71,11 +99,29 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
    let printed = $databases->map(d | platform::extensions::pure::relational::printer::printDatabase($d))->joinStrings('\n');
    let again = databasesOf($before + '###' + 'Relational\n' + $printed, $name);
    assertEquals(withoutPositions($databases->map(d | printDatabaseElement($d))->joinStrings('\n')), withoutPositions($again->map(d | printDatabaseElement($d))->joinStrings('\n')));
+   if($fixture->contains('###' + 'Mapping'), | assertMappingsPrintAsThemselves($fixture, $name), | true);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::assertMappingsPrintAsThemselves(fixture: String[1], name: String[1]): Boolean[1]
+{
+   let section = '###' + 'Mapping';
+   let mappings = mappingsOf($fixture, $name);
+   let kinds = [platform::extensions::pure::mapping::pure::pureKind(), platform::extensions::pure::relational::mapping::relationalKind()];
+   let printed = $mappings->map(m | platform::extensions::pure::mapping::printer::printMapping($m, $kinds))->joinStrings('\n');
+   let again = mappingsOf($fixture->substring(0, $fixture->indexOf($section)) + $section + '\n' + $printed, $name);
+   assertEquals(withoutPositions($mappings->map(m | printMappingElement($m))->joinStrings('\n')), withoutPositions($again->map(m | printMappingElement($m))->joinStrings('\n')));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::mappingsOf(source: String[1], name: String[1]): platform::extensions::pure::mapping::metamodel::Mapping[*]
+{
+   let result = platform::pure::compiler::compile(platform::pure::functions::meta::parse($name, $source), extensions(), false, true);
+   assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n') + '\n' + $source);
+   $result.elements->filter(e | $e->instanceOf(platform::extensions::pure::mapping::metamodel::Mapping))->cast(@platform::extensions::pure::mapping::metamodel::Mapping);
 }
 
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::databasesOf(source: String[1], name: String[1]): Database[*]
 {
-   let result = platform::pure::compiler::compile(platform::pure::functions::meta::parse($name, $source), relationalExtension(), false, true);
+   let result = platform::pure::compiler::compile(platform::pure::functions::meta::parse($name, $source), extensions(), false, true);
    assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n') + '\n' + $source);
    $result.elements->filter(e | $e->instanceOf(Database))->cast(@Database);
 }
@@ -95,15 +141,15 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 // The archive a compiler fixture writes, as hex: how a golden is generated. `name` is its path under testDir, without `.pure`.
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::goldenHexOf(testDir: String[1], name: String[1]): String[1]
 {
-   platform::pure::compiler::test::pdb::writeFixture(readFile($testDir + '/' + $name + '.pure'), $name, relationalExtension())->platform::pure::functions::binary::binaryToHex();
+   platform::pure::compiler::test::pdb::writeFixture(readFile($testDir + '/' + $name + '.pure'), $name, extensions())->platform::pure::functions::binary::binaryToHex();
 }
 
-// A host reads a golden with its own decoder: the database at `path` prints as its fixture's ###CompiledGraph shows it.
+// A host reads a golden with its own decoder: the database or mapping at `path` prints as its fixture's ###CompiledGraph shows it.
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::readBack(fixtureFile: String[1], path: String[1]): String[1]
 {
    let graph = readFile($fixtureFile)->split('###CompiledGraph')->at(1)->split('###')->at(0);
-   let expected = $graph->split('\n\n')->filter(b | $b->trim()->startsWith('database ' + $path + ' '))->map(b | withoutIndentation($b))->toOne();
-   assertEquals($expected, withoutIndentation(printDatabaseElement(platform::pure::functions::meta::pathToElement($path)->cast(@Database))));
+   let expected = $graph->split('\n\n')->filter(b | ['database ', 'mapping ']->exists(k | $b->trim()->startsWith($k + $path + ' ')))->map(b | withoutIndentation($b))->toOne();
+   assertEquals($expected, withoutIndentation(printExtensionElement(platform::pure::functions::meta::pathToElement($path))->toOne()));
    'READ BACK ' + $path + ': identical to its ###CompiledGraph';
 }
 

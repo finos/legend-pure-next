@@ -1,0 +1,53 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::extensions::pure::mapping::metamodel::functions::*;
+import platform::extensions::pure::relational::mapping::*;
+import platform::extensions::pure::relational::metamodel::*;
+import platform::extensions::pure::relational::tests::*;
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::relational::tests::testTheMainTableOfAClassMappingIsWhereItsPropertiesStart(): Boolean[1]
+{
+   let text = '###' + 'Pure\n'
+      + 'Class my::Firm { legalName: String[1]; }\n'
+      + 'Class my::Person { name: String[1]; age: Integer[0..1]; firm: my::Firm[0..1]; }\n'
+      + '###' + 'Relational\n'
+      + 'Database my::db\n'
+      + '(\n'
+      + '   Schema S (Table T (id INTEGER PRIMARY KEY, a VARCHAR(20), b INTEGER))\n'
+      + '   Table F (id INTEGER PRIMARY KEY, name VARCHAR(20))\n'
+      + '   View V (name: S.T.a)\n'
+      + '   Join TF (S.T.b = F.id)\n'
+      + '   Filter old (S.T.b > 18)\n'
+      + ')\n'
+      + '###' + 'Mapping\n'
+      + 'Mapping my::map\n'
+      + '(\n'
+      + '   *my::Person[written]: Relational { ~mainTable [my::db]F name: F.name }\n'
+      + '   my::Person[column]: Relational { name: [my::db]S.T.a }\n'
+      + '   my::Person[join]: Relational { ~mainTable [my::db]S.T firm: [my::db]@TF }\n'
+      + '   my::Person[throughAJoin]: Relational { name: [my::db]@TF | F.name }\n'
+      + '   my::Person[view]: Relational { name: [my::db]V.name }\n'
+      + '   my::Person[embedded]: Relational { firm (legalName: [my::db]S.T.a) }\n'
+      + '   my::Person[otherwise]: Relational { ~mainTable [my::db]S.T firm () Otherwise ([f]: [my::db]@TF) }\n'
+      + '   my::Person[extended] extends [written]: Relational { }\n'
+      + '   my::Person[twice] extends [extended]: Relational { }\n'
+      + '   my::Firm[f]: Relational { legalName: [my::db]F.name }\n'
+      + ')\n';
+   let mapping = mappingsOf($text, 'mainTables')->toOne();
+   let scope = scope($mapping);
+   assertEquals(
+      ['written: F', 'column: T', 'join: T', 'throughAJoin: T', 'view: V', 'embedded: T', 'otherwise: T', 'extended: F', 'twice: F', 'f: F'],
+      $mapping.classMappings->cast(@RelationalClassMapping)->map(m | $m.id + ': ' + mainTable($scope, $m).name));
+}

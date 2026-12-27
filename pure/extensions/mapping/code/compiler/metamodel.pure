@@ -1,0 +1,105 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The `###Mapping` language: how the instances of classes are made from other data. What is between the braces of a class
+// mapping belongs to its kind; the kind `Pure`, which makes them from the instances of another class, is here.
+//
+// A value never points back to its owner, and what is inside a mapping is named, not held: functions.pure gives what a name
+// stands for.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::*;
+
+Class platform::extensions::pure::mapping::metamodel::Mapping extends PackageableElement
+{
+   includes            : MappingInclude[*];
+   classMappings       : ClassMapping[*];
+   associationMappings : AssociationMapping[*];
+   enumerationMappings : EnumerationMapping[*];
+}
+
+// ---- Includes ----
+
+Class platform::extensions::pure::mapping::metamodel::MappingInclude
+{
+   <<ProtocolInfo.pointer>> mapping : Mapping[1];
+   substitutions : StoreSubstitution[*];
+}
+
+// `[x::db -> y::db]`: what is mapped to one store is taken from another.
+Class platform::extensions::pure::mapping::metamodel::StoreSubstitution
+{
+   <<ProtocolInfo.pointer>> original : PackageableElement[1];
+   <<ProtocolInfo.pointer>> replacement : PackageableElement[1];
+}
+
+// ---- Enumeration mappings ----
+
+Class platform::extensions::pure::mapping::metamodel::EnumerationMapping
+{
+   // The one written, or the path of the enumeration with '_' for '::'.
+   name   : String[1];
+   <<ProtocolInfo.pointer>> enumeration : Enumeration<Any>[1];
+   // A value may be left out.
+   values : EnumValueMapping[*];
+}
+
+// A value of the enumeration, and those it stands for.
+Class platform::extensions::pure::mapping::metamodel::EnumValueMapping
+{
+   value   : String[1];
+   sources : EnumSource[1..*];
+}
+
+Class <<typemodifiers.abstract>> platform::extensions::pure::mapping::metamodel::EnumSource
+{
+}
+
+Class platform::extensions::pure::mapping::metamodel::StringSource extends EnumSource
+{
+   value : String[1];
+}
+
+Class platform::extensions::pure::mapping::metamodel::IntegerSource extends EnumSource
+{
+   value : Integer[1];
+}
+
+Class platform::extensions::pure::mapping::metamodel::EnumValueSource extends EnumSource
+{
+   <<ProtocolInfo.pointer>> enumeration : Enumeration<Any>[1];
+   value : String[1];
+}
+
+// ---- The kind `Pure` ----
+
+// The instances of the source which the filter keeps. Each lambda takes one, `src`; without a source, none.
+Class platform::extensions::pure::mapping::metamodel::PureClassMapping extends ClassMapping
+{
+   <<ProtocolInfo.pointer>> source : Class<Any>[0..1];
+   filter     : LambdaFunction<Any>[0..1];
+   properties : PurePropertyMapping[*];
+}
+
+Class platform::extensions::pure::mapping::metamodel::PurePropertyMapping extends PropertyMapping
+{
+   expression         : LambdaFunction<Any>[1];
+   // The name of the one which gives its value.
+   enumerationMapping : String[0..1];
+   // `aliases*: …`: one instance for each value.
+   explodes           : Boolean[1];
+}

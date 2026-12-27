@@ -14,6 +14,7 @@
 
 """Pure compiled to PDBs, from exactly the sources a target declares, and the generators run over them."""
 
+load("@pure_suites//:suites.bzl", "MODULES")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
@@ -154,7 +155,7 @@ def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = Non
 
 _PARSER_MAPPINGS = "//pure/specification:parser-mappings.pdb"
 
-def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_package, protocol_package = None):
+def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_package, protocol_package = None, extra_pdbs = []):
     """The generated sources of a language extension, under generated/:
 
     - 'generated/<name>.fbs' and 'generated/<name>-fbs-field-ids.txt', its FlatBuffer fragment and the field-ID
@@ -173,16 +174,24 @@ def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_pac
       ids: the tracked field-ID registry.
       writer_package: the Pure package of the generated writer.
       protocol_package: the Pure package of the generated protocol classes.
+      extra_pdbs: the modules the metamodel extends classes of, besides the specification.
     """
+    # A metamodel alone has no tests: without this, it would be compiled again with every change of what they depend on.
+    native.genrule(
+        name = name + "_metamodel_manifest",
+        outs = ["metamodel/module.json"],
+        cmd = "cat > $@ <<'MANIFEST'\n%s\nMANIFEST" % MODULES[name]["manifestWithoutTests"].replace("$", "$$"),
+    )
     pure_compile(
         name = name + "_metamodel_compile",
-        srcs = ["module.json", metamodel],
-        base_pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", _CORE + ":core-tests.pdb", "//pure/specification:compiler-tests.pdb"],
+        srcs = [metamodel],
+        generated = {":metamodel/module.json": "module.json"},
+        base_pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb"] + extra_pdbs,
         outs = ["metamodel/%s.pdb" % name],
         source_dir = native.package_name(),
         tool = "bootstrap",
     )
-    metamodel_pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", ":metamodel/%s.pdb" % name]
+    metamodel_pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb"] + extra_pdbs + [":metamodel/%s.pdb" % name]
     target_genrule(
         name = name + "_fbs_generate",
         srcs = metamodel_pdbs + [ids, _M3_FBS],
@@ -222,7 +231,7 @@ def pure_extension_generated(name, metamodel, metamodel_package, ids, writer_pac
             name = name + "_protocol_generate",
             visibility = ["//visibility:public"],
             out = "generated/protocol.pure",
-            pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", "//pure/modules/protocol:build/protocol.pdb", ":metamodel/%s.pdb" % name],
+            pdbs = [_CORE + ":core.pdb", _PARSER_MAPPINGS, "//pure/specification:pdb.pdb", "//pure/specification:pdb_writer.pdb", "//pure/specification:compiler.pdb", "//pure/modules/protocol:build/protocol.pdb"] + extra_pdbs + [":metamodel/%s.pdb" % name],
             function = "platform::pure::protocol::generation::generateProtocol_String_1__String_1__String_1_",
             args = [metamodel_package, protocol_package],
         )

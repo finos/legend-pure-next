@@ -125,10 +125,10 @@ function platform::extensions::pure::relational::parser::buildPrimaryOperation(c
       // `[db]f(…)`: its arguments are in that database.
       pair(| $ctx->getChild('functionOperation')->isNotEmpty(),
            | let function = $ctx->getChild('functionOperation')->toOne();
-             let inner = $scope->inDatabase(writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)));
+             let inner = writtenDatabase($ctx, $lineOffset)->map(d | $scope->inDatabase($d))->orElse($scope);
              call(nameOf($function->getChild('identifier')->toOne()), $function->getChildren('functionArgument')->map(a | buildArgument($a, $inner, $lineOffset)), $at);),
       pair(| $ctx->getChild('columnReference')->isNotEmpty(),
-           | buildColumnReference($ctx->getChild('columnReference')->toOne(), writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)), $scope.schema, $lineOffset)),
+           | buildColumnReference($ctx->getChild('columnReference')->toOne(), databaseOf($ctx, $scope, $lineOffset), $scope, $lineOffset)),
       pair(| $ctx->getChild('joinOperation')->isNotEmpty(),
            | buildJoinNavigation($ctx->getChild('joinOperation')->toOne(), $scope, $lineOffset))
    ],
@@ -165,31 +165,39 @@ function platform::extensions::pure::relational::parser::floatOf(text: String[1]
    $value;
 }
 
-// `S.T.c`, `T.c` in `schema`, or `{target}.c`, whose relation the compiler finds. It is located at its column, and
-// its relation at what names it.
-function platform::extensions::pure::relational::parser::buildColumnReference(ctx: AntlrContext[1], database: Database_Pointer[1], schema: String[1], lineOffset: Integer[1]): ColumnReference[1]
+// `S.T.c`, `T.c` in the schema of the scope, `c` of its relation, or `{target}.c`, whose relation the compiler finds. It is
+// located at its column, and its relation at what names it.
+function platform::extensions::pure::relational::parser::buildColumnReference(ctx: AntlrContext[1], database: Database_Pointer[1], scope: Scope[1], lineOffset: Integer[1]): ColumnReference[1]
 {
    let target = $ctx->getChild('target');
    let names = $ctx->getChildren('relationalIdentifier');
    let owner = if($target->isEmpty(), | $names->init(), | $target);
-   assert($owner->isNotEmpty(), | parseErrorAt($ctx, $lineOffset, 'Missing table for column \'' + $ctx->getText() + '\''));
+   assert($owner->isNotEmpty() || $scope.relation->isNotEmpty(), | parseErrorAt($ctx, $lineOffset, 'Missing table for column \'' + $ctx->getText() + '\''));
    ^ColumnReference(
       p_sourceInformation = buildSourceInfo($names->last()->toOne(), $lineOffset),
-      relation            = ^RelationReference(
-                               p_sourceInformation = ^platform::pure::protocol::grammar::SourceInformation(
-                                  startLine   = $owner->at(0)->getStartLine() + $lineOffset,
-                                  startColumn = $owner->at(0)->getStartColumn(),
-                                  endLine     = $owner->last()->toOne()->getStopLine() + $lineOffset,
-                                  endColumn   = $owner->last()->toOne()->getStopColumn()),
-                               database = $database,
-                               schema   = if([
-                                           pair(| $owner->size() == 2, | $owner->at(0)->getText()),
-                                           pair(| $target->isNotEmpty(), | 'default')
-                                        ],
-                                           | $schema),
-                               name     = $owner->last()->toOne()->getText()),
+      relation            = if($owner->isEmpty(),
+                               | let relation = $scope.relation->toOne();
+                                 ^$relation(database = $database);,
+                               | buildOwner($owner, $target->isNotEmpty(), $database, $scope.schema, $lineOffset)),
       column              = $names->last()->toOne()->getText(),
       isTarget            = $target->isNotEmpty());
+}
+
+function platform::extensions::pure::relational::parser::buildOwner(owner: AntlrContext[*], isTarget: Boolean[1], database: Database_Pointer[1], schema: String[1], lineOffset: Integer[1]): RelationReference[1]
+{
+   ^RelationReference(
+      p_sourceInformation = ^platform::pure::protocol::grammar::SourceInformation(
+                               startLine   = $owner->at(0)->getStartLine() + $lineOffset,
+                               startColumn = $owner->at(0)->getStartColumn(),
+                               endLine     = $owner->last()->toOne()->getStopLine() + $lineOffset,
+                               endColumn   = $owner->last()->toOne()->getStopColumn()),
+      database            = $database,
+      schema              = if([
+                               pair(| $owner->size() == 2, | $owner->at(0)->getText()),
+                               pair(| $isTarget, | 'default')
+                            ],
+                               | $schema),
+      name                = $owner->last()->toOne()->getText());
 }
 
 // ---- Joins navigated ----
@@ -197,7 +205,7 @@ function platform::extensions::pure::relational::parser::buildColumnReference(ct
 // What follows `|` is in the database of the last join.
 function platform::extensions::pure::relational::parser::buildJoinNavigation(ctx: AntlrContext[1], scope: Scope[1], lineOffset: Integer[1]): JoinNavigation[1]
 {
-   let steps = buildJoinSteps($ctx->getChild('joinSequence')->toOne(), writtenDatabase($ctx, $lineOffset)->orElse(enclosingDatabase($scope)), $lineOffset);
+   let steps = buildJoinSteps($ctx->getChild('joinSequence')->toOne(), databaseOf($ctx, $scope, $lineOffset), $lineOffset);
    let last = $scope->inDatabase($steps->last()->toOne().database);
    ^JoinNavigation(
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),

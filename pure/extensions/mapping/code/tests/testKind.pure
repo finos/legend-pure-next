@@ -1,0 +1,110 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A kind of mapping contributed by another extension: `Upper`, which holds the text between the braces in upper case. The
+// mapping extension knows nothing of it.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::printer::*;
+import platform::extensions::pure::mapping::tests::*;
+import platform::extensions::pure::mapping::tests::upper::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::extension::*;
+import platform::pure::functions::asserts::*;
+import platform::pure::functions::binary::*;
+import platform::pure::functions::printer::compiled::*;
+
+Class platform::extensions::pure::mapping::tests::upper::UpperClassMapping extends ClassMapping
+{
+   text : String[1];
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::upper::upperExtension(): CompilerExtension[1]
+{
+   ^CompilerExtension(name = 'Upper', handles = e: platform::pure::protocol::grammar::PackageableElement[1] | false, contributions = upperKind());
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::upper::upperKind(): MappingKind[1]
+{
+   ^MappingKind(
+      name         = 'Upper',
+      owns         = m: Any[1] | $m->instanceOf(UpperClassMapping),
+      parse        = b: MappingBlock[1] | $b.text->trim()->toUpper(),
+      compileClass = {p: Any[1], h: ClassMappingHead[1], ctx: CompilerContext[1] |
+                        ^CompilerResult<ClassMapping>(
+                           value   = ^UpperClassMapping(sourceInformation = $h.sourceInformation, id = $h.id, class = $h.class, root = $h.root, extends = $h.extends, text = $p->cast(@String)),
+                           context = $ctx)},
+      resolveClass = {m: ClassMapping[1], s: MappingScope[1], ctx: CompilerContext[1] | ^CompilerResult<ClassMapping>(value = $m, context = $ctx)},
+      printClass   = {m: ClassMapping[1], ctx: PrintContext[1] | $m->cast(@UpperClassMapping).text});
+}
+
+// What the writer generated for an extension has for each class of it. The bytes are any the test can recognise.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::upper::UpperClassMapping_pdbValueBlob(v: Any[1]): Binary[1]
+{
+   intToLeBytes(123456789000000 + $v->cast(@UpperClassMapping).text->length(), 8);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::upper::compileWith(extensions: CompilerExtension[*], body: String[1]): CompilationResult[1]
+{
+   let source = '###' + 'Pure\n'
+      + 'Class my::A { }\n'
+      + 'Class my::B extends my::A { }\n'
+      + '###' + 'Mapping\n'
+      + 'Mapping my::map\n(\n' + $body + '\n)\n';
+   compile(platform::pure::functions::meta::parse('test', $source), $extensions, false, true);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::upper::mappingWithUpper(): Mapping[1]
+{
+   let result = compileWith([mappingExtension(), upperExtension()], '   my::A[a]: Upper { some text }\n   my::B: Pure { }');
+   assertEquals([], $result.errors);
+   $result.elements->filter(e | $e->instanceOf(Mapping))->toOne()->cast(@Mapping);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testAContributedKindIsCompiled(): Boolean[1]
+{
+   let mapped = mappingWithUpper().classMappings;
+   assertEquals(['a', 'my_B'], $mapped.id);
+   assertEquals('SOME TEXT', $mapped->at(0)->cast(@UpperClassMapping).text);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testAContributedKindIsPrinted(): Boolean[1]
+{
+   assertEquals(
+      'Mapping my::map\n(\n   my::A[a]: Upper\n   {\n      SOME TEXT\n   }\n   my::B: Pure\n   {\n   }\n)\n',
+      printMapping(mappingWithUpper(), [platform::extensions::pure::mapping::pure::pureKind(), upperKind()]));
+}
+
+// The bytes of the class mapping are those its extension writes.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testAContributedKindIsWritten(): Boolean[1]
+{
+   let written = mappingExtension().pdb->toOne().writeElementBlob->eval(mappingWithUpper())->binaryToHex();
+   assert($written->contains(intToLeBytes(123456789000009, 8)->binaryToHex()), | $written);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testAKindContributedTwiceIsRefused(): Boolean[1]
+{
+   assertEquals(
+      'Mapping my::map: The kind of mapping \'Upper\' is contributed by several extensions (at test:7c11-7c15)',
+      compileWith([mappingExtension(), upperExtension(), upperExtension()], '   my::A: Upper { }').errors);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testExtendsAnotherKindIsRefused(): Boolean[1]
+{
+   assertEquals(
+      'Mapping my::map: The class mapping \'my_B\' extends \'a\', of another kind (at test:8c4-8c30)',
+      compileWith([mappingExtension(), upperExtension()], '   my::A[a]: Upper { }\n   my::B extends [a]: Pure { }').errors);
+}

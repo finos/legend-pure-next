@@ -1,0 +1,104 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 3 of a class mapping of the kind `Pure`: its expressions resolved, and what they give compared with what is mapped.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+function platform::extensions::pure::mapping::pure::resolvePureClassMapping(m: PureClassMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let filter = $m.filter->map(f | resolveFilter($m, $f, $ctx));
+   let properties = range($m.properties->size())->fold(
+      {i, r | resolvePureProperty($m, $i, $scope, $r)},
+      ^CompilerListResult<PurePropertyMapping>(context = $filter.context->head()->orElse($ctx)));
+   ^CompilerResult<ClassMapping>(value = ^$m(filter = $filter.value, properties = $properties.values), context = $properties.context);
+}
+
+function platform::extensions::pure::mapping::pure::resolveFilter(m: PureClassMapping[1], filter: LambdaFunction<Any>[1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+{
+   let resolved = resolveMappingLambda($filter, $ctx);
+   let type = typeOf($resolved.value->toOne());
+   if([
+      pair(| $m.source->isEmpty(),
+           | ^$resolved(context = $resolved.context->compiledError('The class mapping \'' + $m.id + '\' has a filter and no source', $m.sourceInformation))),
+      pair(| $type->isNotEmpty() && !isCompatibleGenericType(^InferredGenericType(type = Boolean), $type->toOne(), $resolved.context),
+           | ^$resolved(context = $resolved.context->compiledError('The filter is of type ' + typeName($type->toOne()) + ', not Boolean', $filter.sourceInformation)))
+   ],
+      | $resolved);
+}
+
+function platform::extensions::pure::mapping::pure::resolvePureProperty(m: PureClassMapping[1], index: Integer[1], scope: MappingScope[1], acc: CompilerListResult<PurePropertyMapping>[1]): CompilerListResult<PurePropertyMapping>[1]
+{
+   let p = $m.properties->at($index);
+   let resolved = resolveMappingLambda($p.expression, $acc.context);
+   let declared = checkProperty($m.class, $p, $m.properties->take($index), $resolved.context);
+   let named = $declared.context->checkIds($p.sourceId->concatenate($p.targetId), $p.sourceInformation, $scope);
+   let targeted = $named->checkTarget($p, $p.targetId, $declared.value, $p.sourceInformation, $scope);
+   let type = typeOf($resolved.value->toOne());
+   let checked = if($declared.value->isEmpty() || $type->isEmpty() || $targeted.errors->size() > $named.errors->size(),
+      | $targeted,
+      | checkValue($p, $declared.value->toOne(), $type->toOne(), $scope, $targeted));
+   ^$acc(values += ^$p(expression = $resolved.value->toOne()), context = $checked);
+}
+
+// ---- The value of a property ----
+
+function platform::extensions::pure::mapping::pure::checkValue(p: PurePropertyMapping[1], declared: GenericType[1], actual: GenericType[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   if([
+      pair(| $p.enumerationMapping->isNotEmpty(),
+           | checkEnumerationMapped($p, $p.enumerationMapping->toOne(), $declared, $actual, $scope, $ctx)),
+      pair(| $declared->rawType()->isNotEmpty() && $declared->rawType()->toOne()->instanceOf(Class),
+           | checkInstance($p, $declared, $actual, $scope, $ctx)),
+      pair(| isCompatibleGenericType($declared, $actual, $ctx),
+           | $ctx)
+   ],
+      | $ctx->compiledError('The property \'' + $p.property + '\' is of type ' + typeName($declared) + ', its mapping of type ' + typeName($actual), $p.sourceInformation));
+}
+
+// A property holding a class is given what the class mapping of that class is from. Without such a class mapping, or one of
+// another kind, there is nothing to compare with.
+function platform::extensions::pure::mapping::pure::checkInstance(p: PurePropertyMapping[1], declared: GenericType[1], actual: GenericType[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let class = $declared->rawType()->toOne()->cast(@Class<Any>);
+   let target = if($p.targetId->isEmpty(), | rootOf($scope, $class), | findClassMapping($scope, $p.targetId->toOne()));
+   let source = $target->filter(t | $t->instanceOf(PureClassMapping))->cast(@PureClassMapping).source;
+   if($source->isEmpty() || isCompatibleGenericType(^InferredGenericType(type = $source->toOne()), $actual, $ctx),
+      | $ctx,
+      | $ctx->compiledError(
+           'The property \'' + $p.property + '\' is of type ' + typeName($declared) + ', whose class mapping \'' + $target.id->toOne()
+              + '\' is from \'' + $source->toOne()->elementToPath() + '\', its mapping of type ' + typeName($actual),
+           $p.sourceInformation));
+}
+
+function platform::extensions::pure::mapping::pure::checkEnumerationMapped(p: PurePropertyMapping[1], name: String[1], declared: GenericType[1], actual: GenericType[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let checked = checkEnumerationMappingName($p, $name, $declared, $scope, $ctx);
+   let types = $checked.value.sourceTypes;
+   if($types->isEmpty() || $types->exists(t | isCompatibleGenericType(^InferredGenericType(type = $t), $actual, $ctx)),
+      | $checked.context,
+      | $checked.context->compiledError(
+           'The enumeration mapping \'' + $name + '\' is from ' + $types->map(t | typeName(^InferredGenericType(type = $t)))->joinStrings(', ')
+              + ', the mapping of \'' + $p.property + '\' of type ' + typeName($actual),
+           $p.sourceInformation));
+}

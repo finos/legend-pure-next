@@ -334,6 +334,20 @@ pure_suites.module(
     report_dir = "spec/diagram",
 )
 pure_suites.module(
+    manifest = "//pure/extensions/mapping-interface:module.json",
+    source_dirs = ["code"],
+    report_dir = "spec/mapping-interface",
+)
+pure_suites.module(
+    data = ["//pure/extensions/mapping:test_data"],
+    manifest = "//pure/extensions/mapping:module.json",
+    source_dirs = ["code", "generated"],
+    generated = {
+        "//pure/extensions/mapping:generated/writer.pure": "generated/writer.pure",
+    },
+    report_dir = "spec/mapping",
+)
+pure_suites.module(
     data = ["//pure/extensions/relational:test_data"],
     manifest = "//pure/extensions/relational:module.json",
     source_dirs = ["code", "generated"],

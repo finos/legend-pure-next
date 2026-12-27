@@ -1,0 +1,145 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person
+{
+   name    : String[1];
+   age     : Integer[0..1];
+   kind    : my::Kind[0..1];
+   address : my::Address[0..1];
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+   address   : my::Address[0..1];
+}
+
+Class my::Address
+{
+   street : String[1];
+}
+
+Enum my::Kind
+{
+   GOOD, BAD
+}
+
+Association my::Employment
+{
+   firm      : my::Firm[0..1];
+   employees : my::Person[*];
+}
+
+###Relational
+Database my::db
+(
+   Schema other
+   (
+      Table FIRM_ADDRESS (FIRM_ID INTEGER PRIMARY KEY, STREET VARCHAR(200))
+   )
+   Table PERSON (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), AGE INTEGER, KIND VARCHAR(10), FIRM_ID INTEGER, STREET VARCHAR(200))
+   Table FIRM (ID INTEGER PRIMARY KEY, NAME VARCHAR(200), STREET VARCHAR(200))
+   Join Person_Firm (PERSON.FIRM_ID = FIRM.ID)
+   Join Firm_Address (FIRM.ID = other.FIRM_ADDRESS.FIRM_ID)
+   Filter adults (PERSON.AGE > 18)
+   Filter named (FIRM.NAME is not null)
+)
+
+###Mapping
+Mapping my::map
+(
+   my::Employment: Relational
+   {
+      AssociationMapping
+      (
+         firm: [my::db]@Person_Firm,
+         employees: [my::db]@Person_Firm
+      )
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-22:1
+  property name :@String@[1]  ~Property<my::Person, @String@|1>
+  property age :@Integer@[0..1]  ~Property<my::Person, @Integer@|0..1>
+  property kind :my::Kind[0..1]  ~Property<my::Person, my::Kind|0..1>
+  property address :my::Address[0..1]  ~Property<my::Person, my::Address|0..1>
+
+class my::Firm extends Any  ~Class<my::Firm>  @24:1-28:1
+  property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+  property address :my::Address[0..1]  ~Property<my::Firm, my::Address|0..1>
+
+class my::Address extends Any  ~Class<my::Address>  @30:1-33:1
+  property street :@String@[1]  ~Property<my::Address, @String@|1>
+
+enumeration my::Kind extends Enum  ~Enumeration<my::Kind>  @35:1-38:1
+  property GOOD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='GOOD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @37:4-37:7
+  property BAD  ~Property<Enumeration<my::Kind>, my::Kind|1>  = ^my::Kind(name='BAD')  ~lambda:#LambdaFunction<#{Enumeration<my::Kind>[1]->my::Kind[1]}#>#  @37:10-37:12
+
+association my::Employment  ~@Association@  @40:1-44:1
+  property firm :my::Firm[0..1]  ~Property<my::Person, my::Firm|0..1>
+  property employees :my::Person[*]  ~Property<my::Firm, my::Person|*>
+
+database my::db  ~platform::extensions::pure::relational::metamodel::Database  @47:1-59:1
+  schema other  @49:4-52:4
+    table FIRM_ADDRESS  @51:7-51:75
+      column FIRM_ID SimpleType INTEGER not null  @51:27-51:53
+      column STREET SizedType VARCHAR(200)  @51:56-51:74
+      primaryKey FIRM_ID
+  schema default  @47:1-59:1
+    table PERSON  @53:4-53:128
+      column ID SimpleType INTEGER not null  @53:18-53:39
+      column NAME SizedType VARCHAR(200)  @53:42-53:58
+      column AGE SimpleType INTEGER  @53:61-53:71
+      column KIND SizedType VARCHAR(10)  @53:74-53:89
+      column FIRM_ID SimpleType INTEGER  @53:92-53:106
+      column STREET SizedType VARCHAR(200)  @53:109-53:127
+      primaryKey ID
+    table FIRM  @54:4-54:78
+      column ID SimpleType INTEGER not null  @54:16-54:37
+      column NAME SizedType VARCHAR(200)  @54:40-54:56
+      column STREET SizedType VARCHAR(200)  @54:59-54:77
+      primaryKey ID
+  join Person_Firm  @55:4-55:46
+    equal([my::db]default.PERSON@55:22.FIRM_ID@55:29, [my::db]default.FIRM@55:39.ID@55:44)@55:22
+  join Firm_Address  @56:4-56:59
+    equal([my::db]default.FIRM@56:23.ID@56:28, [my::db]other.FIRM_ADDRESS@56:33.FIRM_ID@56:52)@56:23
+  filter adults  @57:4-57:34
+    greaterThan([my::db]default.PERSON@57:19.AGE@57:26, Integer 18@57:32)@57:19
+  filter named  @58:4-58:39
+    isNotNull([my::db]default.FIRM@58:18.NAME@58:23)@58:18
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @62:1-72:1
+  association [my_Employment] my::Employment  ~platform::extensions::pure::relational::metamodel::RelationalAssociationMapping  @64:4-71:4
+    property firm[, ]  @68:10-68:35
+      [my::db]@Person_Firm@68:24@68:16
+    property employees[, ]  @69:10-69:40
+      [my::db]@Person_Firm@69:29@69:21
+
+###ReverseIndex
+my::Address:
+  my::Firm.address
+  my::Person.address
+my::Employment:
+  my::map
+my::Firm:
+  my::Employment.firm
+my::Kind:
+  my::Person.kind
+my::Person:
+  my::Employment.employees
+my::db:
+  my::map
