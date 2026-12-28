@@ -221,17 +221,14 @@ public class CollectionNatives
         });
 
         // map(T[m], Function<{T[1]->V[m]}>[1]) : V[m]  — generic multiplicity overload
-        // map(T[m], Function<{T[1]->V[1]}>[1]) : V[m] — with m bound to [1], that value's image itself (not a
-        // collection of it: a property or a match arm taking one value takes it); otherwise as map over many, a
-        // [*] holding one value staying a collection
+        // map(T[m], Function<{T[1]->V[1]}>[1]) : V[m] — over one value, that value's image itself (not a collection of
+        // it: a property or a match arm taking one value takes it); otherwise as map over many, a [*] holding one
+        // value staying a collection
         NativeImpl mapMany = natives.get("platform::pure::functions::collection::map_T_MANY__Function_1__V_MANY_");
         natives.put("platform::pure::functions::collection::map_T_m__Function_1__V_m_", (args, eval, genericType, multiplicity) ->
         {
-            boolean toOne = !(multiplicity instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter) && multiplicity != null
-                    && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.lowerBound(multiplicity) == 1
-                    && Long.valueOf(1).equals(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.upperBound(multiplicity));
             platform.pure.metamodel.valuespecification.Collection col = _E_ValueSpecification.toCollection(args.get(0), resolver);
-            return toOne && col._values().size() == 1
+            return col._values().size() == 1 && isOneValue(args.get(0), multiplicity)
                     ? eval.executeFunction(args.get(1), List.of(col._values().getFirst()))
                     : mapMany.apply(args, eval, genericType, multiplicity);
         });
@@ -780,5 +777,18 @@ public class CollectionNatives
                         ._type(pairClass)
                         ._typeArguments(org.eclipse.collections.api.factory.Lists.mutable.with(firstGT, secondGT)));
         return pair;
+    }
+
+    /**
+     * Whether the {@code [m]} given to a function returning {@code [m]} is one value: known where m is bound to
+     * {@code [1]}; inside a function, where m is that function's, the value itself tells (it is not in a collection).
+     */
+    public static boolean isOneValue(ValueSpecification value, platform.pure.metamodel.multiplicity.Multiplicity multiplicity)
+    {
+        return multiplicity instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter
+                ? !(value instanceof platform.pure.metamodel.valuespecification.Collection) && !(_E_ValueSpecification.unwrap(value) instanceof List)
+                : multiplicity != null
+                        && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.lowerBound(multiplicity) == 1
+                        && Long.valueOf(1).equals(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.upperBound(multiplicity));
     }
 }

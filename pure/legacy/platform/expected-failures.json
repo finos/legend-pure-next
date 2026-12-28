@@ -9,14 +9,14 @@
       ]
     },
     {
-      "kind": "known",
+      "kind": "todo",
       "reason": "Any has one more property in next",
       "tests": [
         "meta::pure::functions::meta::tests::properties::testProperties__Boolean_1_"
       ]
     },
     {
-      "kind": "known",
+      "kind": "todo",
       "reason": "The source position of a copy is not the one of legacy",
       "tests": [
         "meta::pure::functions::lang::tests::copy::testSourceInformationCopy__Boolean_1_"
@@ -24,7 +24,7 @@
     },
     {
       "kind": "known",
-      "reason": "Next does not keep the type arguments of a class chosen at run time, as compiled legacy does not",
+      "reason": "The test creates an instance from a class alone, which does not say its type arguments; next takes them from a generic type",
       "tests": [
         "meta::pure::functions::lang::tests::new::testNewGenericFunc__Boolean_1_"
       ]
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "kind": "known",
+      "kind": "todo",
       "reason": "A compiled element of next has no source position",
       "tests": [
         "meta::pure::functions::meta::tests::sourceInformation::testClassSourceInformation__Boolean_1_",
@@ -60,7 +60,7 @@
     },
     {
       "kind": "known",
-      "reason": "A primitive type or an enumeration is not a Class in next",
+      "reason": "Legacy answers nothing where the function declares Class<Any>[1]; next fails, since a [1] always has a value",
       "tests": [
         "meta::pure::functions::meta::tests::class::testClassFromEnumVal__Boolean_1_",
         "meta::pure::functions::meta::tests::class::testClassPrimitive__Boolean_1_",

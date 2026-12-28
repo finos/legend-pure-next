@@ -98,9 +98,9 @@ public final class CollectionNodeFactories
 
         // Lambda-driven natives
         registry.register("platform::pure::functions::collection::map_T_MANY__Function_1__V_MANY_",
-                (args, gt, mul, fe) -> new MapNode(args[0], args[1]));
+                (args, gt, mul, fe) -> new MapNode(args[0], args[1], false));
         registry.register("platform::pure::functions::collection::map_T_m__Function_1__V_m_",
-                (args, gt, mul, fe) -> new MapNode(args[0], args[1]));
+                (args, gt, mul, fe) -> new MapNode(args[0], args[1], true));
         registry.register("platform::pure::functions::collection::map_T_$0_1$__Function_1__V_$0_1$_",
                 (args, gt, mul, fe) -> new MapOptionalNode(args[0], args[1]));
         registry.register("platform::pure::functions::collection::filter_T_MANY__Function_1__T_MANY_",

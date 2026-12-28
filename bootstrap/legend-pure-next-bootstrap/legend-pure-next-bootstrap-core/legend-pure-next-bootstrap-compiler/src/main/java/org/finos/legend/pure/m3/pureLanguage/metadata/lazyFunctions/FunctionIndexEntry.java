@@ -47,6 +47,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Packag
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type;
 
 import java.util.Comparator;
+import java.util.Objects;
 
 /**
  * An entry in the function index that implements {@link PackageableFunction}
@@ -463,8 +464,8 @@ public abstract class FunctionIndexEntry implements PackageableFunction
     }
 
     /**
-     * As {@link #mostSpecificFirst(MetadataAccess)}, for a call whose arguments have the given multiplicities:
-     * a parameter's multiplicity is ranked against its argument's (see {@link #multiplicityRank}).
+     * As {@link #mostSpecificFirst(MetadataAccess)}, for a call whose arguments have the given multiplicities (null
+     * for one not known): a parameter's multiplicity is ranked against its argument's (see {@link #multiplicityRank}).
      */
     public static Comparator<FunctionIndexEntry> mostSpecificFirst(MetadataAccess model, ListIterable<? extends Multiplicity> arguments)
     {
@@ -568,15 +569,15 @@ public abstract class FunctionIndexEntry implements PackageableFunction
             Multiplicity m1 = params1.get(i)._multiplicity();
             Multiplicity m2 = params2.get(i)._multiplicity();
 
-            // Against a concrete argument multiplicity, as legend-pure ranks them: an exact match first, then
-            // a multiplicity parameter (it binds to the argument's exactly), then a concrete multiplicity
-            // containing the argument's, the closest first. Not against the universal [*], which a parameter
+            // Against a known argument multiplicity, as legend-pure ranks them: an exact match first, then a
+            // multiplicity parameter resolving to the argument's, then a multiplicity containing the argument's,
+            // the closest first. Not against the universal [*], which a parameter
             // still beats below: overloads such as cast's tell themselves apart by it, where legend-pure
             // compares every parameter's type (a holder's multiplicity argument among them) first.
             Multiplicity argument = i < arguments.size() ? arguments.get(i) : null;
-            if (isConcrete(argument) && !_Multiplicity.isUniversal(m1) && !_Multiplicity.isUniversal(m2))
+            if (argument != null && !_Multiplicity.isUniversal(m1) && !_Multiplicity.isUniversal(m2))
             {
-                int rankCmp = compareRanks(multiplicityRank(m1, argument), multiplicityRank(m2, argument));
+                int rankCmp = compareRanks(multiplicityRank(params1, i, arguments, model), multiplicityRank(params2, i, arguments, model));
                 if (rankCmp != 0)
                 {
                     return rankCmp;
@@ -622,15 +623,43 @@ public abstract class FunctionIndexEntry implements PackageableFunction
     }
 
     /**
-     * A parameter multiplicity's rank against a concrete argument multiplicity, lower first: [0] an exact
-     * match, [1] a multiplicity parameter, [2, upper bound distance, lower bound distance] a concrete one
-     * containing the argument's, [3] another.
+     * The multiplicity of the parameter at the index once the function's multiplicity parameters are resolved: for one
+     * declared {@code [m]}, what the known arguments given to every parameter declared {@code [m]} have in common.
      */
-    private static long[] multiplicityRank(Multiplicity parameter, Multiplicity argument)
+    private static Multiplicity resolvedMultiplicity(MutableList<VariableExpression> parameters, int index, ListIterable<? extends Multiplicity> arguments, MetadataAccess model)
     {
-        if (parameter instanceof MultiplicityParameter)
+        if (!(parameters.get(index)._multiplicity() instanceof MultiplicityParameter declared))
         {
-            return new long[]{1, 0, 0};
+            return parameters.get(index)._multiplicity();
+        }
+        MutableList<Multiplicity> given = parameters.zip(arguments)
+                .select(pair -> pair.getTwo() != null && pair.getOne()._multiplicity() instanceof MultiplicityParameter other && other._name().equals(declared._name()))
+                .collect(pair -> (Multiplicity) pair.getTwo());
+        return _Multiplicity.findCommonMultiplicity(given, model);
+    }
+
+    private static boolean isSame(Multiplicity m1, Multiplicity m2)
+    {
+        return m1 instanceof MultiplicityParameter p1 && m2 instanceof MultiplicityParameter p2
+                ? _GenericType.scopeKey(p1._owner(), p1._name()).equals(_GenericType.scopeKey(p2._owner(), p2._name()))
+                : isConcrete(m1) && isConcrete(m2)
+                        && _Multiplicity.lowerBound(m1) == _Multiplicity.lowerBound(m2)
+                        && Objects.equals(_Multiplicity.upperBound(m1), _Multiplicity.upperBound(m2));
+    }
+
+    /**
+     * The rank of the parameter at the index against its argument's known multiplicity, lower first: [0] declared as
+     * the argument's, [1] a multiplicity parameter resolving to the argument's, [2, upper bound distance, lower bound
+     * distance] a multiplicity containing the argument's, [3] another. An argument of the enclosing function's {@code [m]}
+     * holds any number of values: a {@code [0..1]} does not contain it.
+     */
+    private static long[] multiplicityRank(MutableList<VariableExpression> parameters, int index, ListIterable<? extends Multiplicity> arguments, MetadataAccess model)
+    {
+        Multiplicity argument = arguments.get(index);
+        Multiplicity parameter = resolvedMultiplicity(parameters, index, arguments, model);
+        if (isSame(parameter, argument))
+        {
+            return new long[]{parameters.get(index)._multiplicity() instanceof MultiplicityParameter ? 1 : 0, 0, 0};
         }
         if (!isConcrete(parameter))
         {
@@ -647,7 +676,7 @@ public abstract class FunctionIndexEntry implements PackageableFunction
         }
         long upperDistance = pUpper == null ? (aUpper == null ? 0 : Long.MAX_VALUE) : pUpper - aUpper;
         long lowerDistance = aLower - pLower;
-        return upperDistance == 0 && lowerDistance == 0 ? new long[]{0, 0, 0} : new long[]{2, upperDistance, lowerDistance};
+        return new long[]{2, upperDistance, lowerDistance};
     }
 
     private static int compareRanks(long[] r1, long[] r2)

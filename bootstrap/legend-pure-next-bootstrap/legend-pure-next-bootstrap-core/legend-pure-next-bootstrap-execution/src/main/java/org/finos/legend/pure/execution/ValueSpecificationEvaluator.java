@@ -1262,7 +1262,7 @@ public class ValueSpecificationEvaluator
         if ((MAP_MANY.equals(id) || MAP_M.equals(id)) && fe._parametersValues().size() == 2 && elementsMarked(fe._parametersValues().get(0))
                 && fe._parametersValues().get(1) instanceof AtomicValue av && av._value() instanceof platform.pure.metamodel.function.LambdaFunction)
         {
-            return mapUpdatingInPlace(fe);
+            return mapUpdatingInPlace(fe, MAP_M.equals(id));
         }
         if (!(fold || ADD.equals(id) || ADD_AT.equals(id) || CONCATENATE.equals(id) || REVERSE.equals(id) || KEY.equals(id)))
         {
@@ -1353,11 +1353,15 @@ public class ValueSpecificationEvaluator
     }
 
     /** {@code map} over a list alone holding its elements, with its lambda written inline: each element is handed over. */
-    private ValueSpecification mapUpdatingInPlace(FunctionExpression fe)
+    private ValueSpecification mapUpdatingInPlace(FunctionExpression fe, boolean keepsMultiplicity)
     {
         List<ValueSpecification> args = evaluateArgs(fe);
         Collection items = _E_ValueSpecification.toCollection(args.get(0), this.natives.resolver());
         FunctionDefinition step = (FunctionDefinition) _E_ValueSpecification.unwrap(args.get(1));
+        if (keepsMultiplicity && items._values().size() == 1 && org.finos.legend.pure.execution.natives.collection.CollectionNatives.isOneValue(args.get(0), fe._multiplicity()))
+        {
+            return evaluateFunctionDefinition(step, List.of(items._values().getFirst()), new boolean[]{true});
+        }
         List<ValueSpecification> results = new java.util.ArrayList<>();
         for (ValueSpecification item : items._values())
         {

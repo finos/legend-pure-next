@@ -319,9 +319,10 @@ function platform::pure::compiler::helper::functionType::compareFunctionTypes(f1
 }
 
 // As compareFunctionTypes for a call whose arguments have the given multiplicities (Java's
-// FunctionIndexEntry.compareFunctionTypes with arguments): against a concrete argument multiplicity, a
-// parameter's is ranked as legend-pure ranks them — an exact match, then a multiplicity parameter, then a
-// concrete one containing the argument's, the closest first; the universal [*] aside, a parameter beating it.
+// FunctionIndexEntry.compareFunctionTypes with arguments), not set for one not known: against a known argument
+// multiplicity, a parameter's is ranked as legend-pure ranks them — an exact match, then a multiplicity parameter
+// resolving to the argument's, then a multiplicity containing the argument's, the closest first; the universal [*]
+// aside, a parameter beating it.
 function platform::pure::compiler::helper::functionType::compareFunctionTypes(f1:FunctionType[1], f2:FunctionType[1], arguments:Multiplicity[*], context:platform::pure::compiler::CompilerContext[1]):Integer[1]
 {
     let params1 = $f1.parameters->cast(@VariableExpression);
@@ -357,9 +358,9 @@ function platform::pure::compiler::helper::functionType::compareFunctionTypes(f1
                   | let m1 = $params1->at($i).multiplicity->toOne();
                     let m2 = $params2->at($i).multiplicity->toOne();
                     let argument = if($i < $arguments->size(), | $arguments->at($i), | []);
-                    let rankCmp = if($argument->isNotEmpty() && $argument->toOne()->instanceOf(ConcreteMultiplicity)
+                    let rankCmp = if($argument->isNotEmpty() && !$argument->toOne()->instanceOf(CompilerNotSetMultiplicity)
                                         && !platform::pure::compiler::helper::multiplicity::isUniversalMultiplicity($m1) && !platform::pure::compiler::helper::multiplicity::isUniversalMultiplicity($m2),
-                       | compareRanks(multiplicityRank($m1, $argument->toOne()), multiplicityRank($m2, $argument->toOne())),
+                       | compareRanks(multiplicityRank($params1, $i, $arguments), multiplicityRank($params2, $i, $arguments)),
                        | 0);
                     let m1IsParam = $m1->instanceOf(MultiplicityParameter);
                     let m2IsParam = $m2->instanceOf(MultiplicityParameter);
@@ -376,12 +377,46 @@ function platform::pure::compiler::helper::functionType::compareFunctionTypes(f1
     }, 0);
 }
 
-// A parameter multiplicity's rank against a concrete argument multiplicity, lower first (Java's
-// FunctionIndexEntry.multiplicityRank): [0] an exact match, [1] a multiplicity parameter, [2, upper bound
-// distance, lower bound distance] a concrete one containing the argument's, [3] another.
-function platform::pure::compiler::helper::functionType::multiplicityRank(parameter:Multiplicity[1], argument:Multiplicity[1]):Integer[3]
+// The multiplicity of the parameter at the index once the function's multiplicity parameters are resolved: for one
+// declared [m], what the known arguments given to every parameter declared [m] have in common (Java's
+// FunctionIndexEntry.resolvedMultiplicity).
+function platform::pure::compiler::helper::functionType::resolvedMultiplicity(parameters:VariableExpression[*], index:Integer[1], arguments:Multiplicity[*]):Multiplicity[1]
 {
-    if($parameter->instanceOf(MultiplicityParameter), | [1, 0, 0], |
+    $parameters->at($index).multiplicity->toOne()->match([
+        declared : MultiplicityParameter[1] |
+            let given = $parameters->zip($arguments)
+                                   ->filter(p | !$p.second->instanceOf(CompilerNotSetMultiplicity) && $p.first.multiplicity->toOne()->isParameterNamed($declared.name))
+                                   ->map(p | $p.second);
+            $given->findCommonMultiplicity()->toOne();,
+        other : Multiplicity[1] | $other
+    ])
+}
+
+function platform::pure::compiler::helper::functionType::isParameterNamed(multiplicity:Multiplicity[1], name:String[1]):Boolean[1]
+{
+    $multiplicity->match([mp : MultiplicityParameter[1] | $mp.name == $name, other : Multiplicity[1] | false])
+}
+
+function platform::pure::compiler::helper::functionType::isSameMultiplicity(m1:Multiplicity[1], m2:Multiplicity[1]):Boolean[1]
+{
+    if([pair(| $m1->instanceOf(MultiplicityParameter) && $m2->instanceOf(MultiplicityParameter),
+             | let p1 = $m1->cast(@MultiplicityParameter);
+               let p2 = $m2->cast(@MultiplicityParameter);
+               scopeKey($p1.owner, $p1.name) == scopeKey($p2.owner, $p2.name);)],
+        | $m1->instanceOf(ConcreteMultiplicity) && $m2->instanceOf(ConcreteMultiplicity)
+              && $m1->multiplicityLowerBound() == $m2->multiplicityLowerBound()
+              && $m1->multiplicityUpperBound() == $m2->multiplicityUpperBound())
+}
+
+// The rank of the parameter at the index against its argument's known multiplicity, lower first (Java's
+// FunctionIndexEntry.multiplicityRank): [0] declared as the argument's, [1] a multiplicity parameter resolving to the
+// argument's, [2, upper bound distance, lower bound distance] a multiplicity containing the argument's, [3] another. An
+// argument of the enclosing function's [m] holds any number of values: a [0..1] does not contain it.
+function platform::pure::compiler::helper::functionType::multiplicityRank(parameters:VariableExpression[*], index:Integer[1], arguments:Multiplicity[*]):Integer[3]
+{
+    let argument = $arguments->at($index);
+    let parameter = $parameters->resolvedMultiplicity($index, $arguments);
+    if($parameter->isSameMultiplicity($argument), | [if($parameters->at($index).multiplicity->toOne()->instanceOf(MultiplicityParameter), | 1, | 0), 0, 0], |
         if(!$parameter->instanceOf(ConcreteMultiplicity), | [3, 0, 0], |
             let pLower = platform::pure::compiler::helper::multiplicity::multiplicityLowerBound($parameter);
             let aLower = platform::pure::compiler::helper::multiplicity::multiplicityLowerBound($argument);
@@ -391,7 +426,7 @@ function platform::pure::compiler::helper::functionType::multiplicityRank(parame
             if($pLower > $aLower || !$containsUpper, | [3, 0, 0], |
                 let upperDistance = if($pUpper == -1, | if($aUpper == -1, | 0, | 9223372036854775807), | $pUpper - $aUpper);
                 let lowerDistance = $aLower - $pLower;
-                if($upperDistance == 0 && $lowerDistance == 0, | [0, 0, 0], | [2, $upperDistance, $lowerDistance]);
+                [2, $upperDistance, $lowerDistance];
             );
         )
     );
