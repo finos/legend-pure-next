@@ -152,7 +152,7 @@ public class AtomicValueResolver
         try
         {
             context.debug("resolveAtomicValue: LAMBDA resolving body");
-            lambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(lambda._expressionSequence(), model, context));
+            lambda._expressionSequence(FunctionDefinitionResolver.resolveLambdaBody(lambda._expressionSequence(), model, context));
         }
         finally
         {

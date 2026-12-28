@@ -17,6 +17,7 @@ import platform::pure::metamodel::valuespecification::*;
 import platform::pure::compiler::resolution::functionDefinitionResolver::*;
 import platform::pure::compiler::resolution::valueSpecification::valueSpecificationResolver::*;
 import platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::letResolver::*;
+import platform::pure::compiler::resolution::columnTypeValidator::*;
 import platform::pure::compiler::*;
 
 Class platform::pure::compiler::resolution::functionDefinitionResolver::ResolveResult
@@ -42,6 +43,18 @@ function platform::pure::compiler::resolution::functionDefinitionResolver::resol
 // FunctionDefinitionResolver.resolveAndValidate.
 function platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence(specs:ValueSpecification[*], params:VariableExpression[*], context:CompilerContext[1], ownersBody:Boolean[1]):ResolveResult[1]
 {
+    resolveStatements($specs, $params, $context, $ownersBody, true)
+}
+
+// The statements of a lambda. The lambda is part of a statement that can still give types to what is in it: its
+// columns are checked with that statement — mirrors Java FunctionDefinitionResolver.resolveLambdaBody.
+function platform::pure::compiler::resolution::functionDefinitionResolver::resolveLambdaBody(specs:ValueSpecification[*], params:VariableExpression[*], context:CompilerContext[1]):ResolveResult[1]
+{
+    resolveStatements($specs, $params, $context, false, false)
+}
+
+function platform::pure::compiler::resolution::functionDefinitionResolver::resolveStatements(specs:ValueSpecification[*], params:VariableExpression[*], context:CompilerContext[1], ownersBody:Boolean[1], checksColumnTypes:Boolean[1]):ResolveResult[1]
+{
     let result = $specs->fold({spec, acc |
         let accContext = if($ownersBody,
             | ^$acc.context(enclosingOwnerBinding = $acc.context.enclosingOwnerBinding->map(b | ^$b(typeBindings = newMap([]->cast(@Pair<String,List<GenericType>>)), multiplicityBindings = newMap([]->cast(@Pair<String,List<Multiplicity>>))))),
@@ -53,6 +66,10 @@ function platform::pure::compiler::resolution::functionDefinitionResolver::resol
                 checkLetDuplicate($fi, $acc.scope, $r.context),
             a:Any[1] | $r.context
         ]);
+        // A statement in error is not checked further: its columns can be without a type because of that error.
+        let checked = if($checksColumnTypes && $ctx2.errors->size() == $acc.context.errors->size(),
+            | $resolved->validateColumnTypes($ctx2),
+            | $ctx2);
         let newScope = $resolved->match([
             fi:FunctionApplication[1] |
                 if($fi.functionName == 'letFunction' && $fi.parametersValues->size() >= 2,
@@ -70,7 +87,7 @@ function platform::pure::compiler::resolution::functionDefinitionResolver::resol
                 ),
             a:Any[1] | $acc.scope
         ]);
-        ^ResolveAccumulator(scope = $newScope, context = $ctx2, resolvedSpecs = $acc.resolvedSpecs->concatenate($resolved));
+        ^ResolveAccumulator(scope = $newScope, context = $checked, resolvedSpecs = $acc.resolvedSpecs->concatenate($resolved));
     }, ^ResolveAccumulator(scope = $params, context = $context, resolvedSpecs = []));
     ^ResolveResult(resolvedSpecs = $result.resolvedSpecs, context = $result.context);
 }

@@ -68,7 +68,7 @@ public class FunctionDefinitionResolver
                 {
                     enclosing.clear();
                 }
-                return ValueSpecificationResolver.resolve(vs, model, context);
+                return resolveStatement(vs, model, context);
             }));
 
             // Validate return type and multiplicity of the last expression.
@@ -97,9 +97,31 @@ public class FunctionDefinitionResolver
             MetadataAccess model,
             CompilationContext context)
     {
-        return expressionSequence.collect(vs ->
-            ValueSpecificationResolver.resolve(vs, model, context)
-        );
+        return expressionSequence.collect(vs -> resolveStatement(vs, model, context));
+    }
+
+    /**
+     * Resolve the statements of a lambda. The lambda is part of a statement that can still give types to what is in it:
+     * its columns are checked with that statement.
+     */
+    public static MutableList<ValueSpecification> resolveLambdaBody(
+            MutableList<? extends ValueSpecification> expressionSequence,
+            MetadataAccess model,
+            CompilationContext context)
+    {
+        return expressionSequence.collect(vs -> ValueSpecificationResolver.resolve(vs, model, context));
+    }
+
+    // A statement in error is not checked further: its columns can be without a type because of that error.
+    private static ValueSpecification resolveStatement(ValueSpecification statement, MetadataAccess model, CompilationContext context)
+    {
+        int checkpoint = context.currentErrorCount();
+        ValueSpecification resolved = ValueSpecificationResolver.resolve(statement, model, context);
+        if (context.currentErrorCount() == checkpoint)
+        {
+            ColumnTypeValidator.validate(resolved, context);
+        }
+        return resolved;
     }
 
     private static void validateReturnType(
