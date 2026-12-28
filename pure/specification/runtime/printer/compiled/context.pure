@@ -302,7 +302,7 @@ function platform::pure::functions::printer::compiled::collectVSRefs(vs: ValueSp
         dot: DotApplication[1] | $dot.parametersValues->map(p | collectVSRefs($p)),
         fe: FunctionExpression[1] | collectFunctionExprRefs($fe),
         l: LambdaFunction<Any>[1] | collectLambdaRefs($l),
-        h: GenericTypeAndMultiplicityHolder<Any>[1] | collectHolderRefs($h),
+        h: GenericTypeAndMultiplicityHolder<Any|?>[1] | collectHolderRefs($h),
         any: ValueSpecification[1] | []
     ]);
 }
@@ -320,7 +320,7 @@ function platform::pure::functions::printer::compiled::collectAtomicValueRefs(a:
     );
 }
 
-function platform::pure::functions::printer::compiled::collectHolderRefs(h: GenericTypeAndMultiplicityHolder<Any>[1]): String[*]
+function platform::pure::functions::printer::compiled::collectHolderRefs(h: GenericTypeAndMultiplicityHolder<Any|?>[1]): String[*]
 {
     let cgt = $h->cast(@Any).classifierGenericType->toOne()->cast(@GenericTypeValue);
     $cgt.typeArguments->map(t | collectGenericTypeRefs($t));

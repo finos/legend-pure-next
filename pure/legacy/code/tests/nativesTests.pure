@@ -317,3 +317,11 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testRootPackageOfAllM
    assertEquals(['meta', 'platform'], $children.name->filter(n | ['meta', 'platform']->contains($n))->sort());
    assertIs(platform::pure::functions::meta::pathToElement('meta'), $children->filter(c | $c.name == 'meta')->toOne());
 }
+
+// A class alone does not say its type arguments, which next requires: they are Any.
+function <<test.Test>> meta::pure::bridge::tests::natives::testNewOfAGenericClass(): Boolean[1]
+{
+   let list = meta::pure::bridge::m3::adapt(List)->cast(@meta::pure::metamodel::type::Class<Any>);
+   assertEquals([1, 2], $list->meta::pure::functions::lang::dynamicNew(^meta::pure::functions::lang::KeyValue(key = 'values', value = [1, 2]))->cast(@List<Any>).values);
+   assertEquals([], $list->meta::pure::functions::lang::new('')->cast(@List<Any>).values);
+}

@@ -68,14 +68,7 @@ public final class NewGenericTypeNode extends PureNode
             }
         }
 
-        if ("platform::pure::metamodel::type::Class".equals(classPath))
-        {
-            if (org.finos.legend.pure.truffle.compiler.helper._GenericType.typeArguments(result) == null
-                    || org.finos.legend.pure.truffle.compiler.helper._GenericType.typeArguments(result).isEmpty())
-            {
-                throw new RuntimeException("Cannot instantiate Class<Class<T>> because the typeArgs are not set for the typeParam");
-            }
-        }
+        org.finos.legend.pure.truffle.compiler.helper._GenericType.requireArguments(result, resolver);
 
         // Resolve a class to use for the SHAPE of the instance. If the rawType
         // isn't registered with the resolver (e.g. an in-progress

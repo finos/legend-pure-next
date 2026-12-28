@@ -40,7 +40,7 @@ function platform::pure::functions::printer::compiled::printCompiledValueSpec(vs
         arrow: ArrowInvocation[1] | printCompiledArrowInvocation($arrow, $ctx),
         dot: DotApplication[1] | printCompiledDotApplication($dot, $ctx),
         l:   LambdaFunction<Any>[1] | printCompiledLambdaFunction($l, $ctx),
-        h:   GenericTypeAndMultiplicityHolder<Any>[1] | printCompiledTypeHolder($h, $ctx),
+        h:   GenericTypeAndMultiplicityHolder<Any|?>[1] | printCompiledTypeHolder($h, $ctx),
         any: ValueSpecification[1] |
             let printed = $ctx.valuePrinters->map(p | $p->eval($any))->head();
             if($printed->isEmpty(), | '/* todo: ' + $any->genericType().type->toOne()->elementToPath() + ' */', | $printed->toOne());
@@ -52,7 +52,7 @@ function platform::pure::functions::printer::compiled::printCompiledValueSpec(vs
 // — so `@T[m]` is NOT valid, both type+mul must use `|`. UndefinedGenericType
 // collapses the type half; UndefinedMultiplicity collapses the mul half too
 // (the holder's mul slot is optional, so `@T|?` is equivalent to `@T` here).
-function platform::pure::functions::printer::compiled::printCompiledTypeHolder(h: GenericTypeAndMultiplicityHolder<Any>[1], ctx: PrintContext[1]): String[1]
+function platform::pure::functions::printer::compiled::printCompiledTypeHolder(h: GenericTypeAndMultiplicityHolder<Any|?>[1], ctx: PrintContext[1]): String[1]
 {
     let cgt = $h->cast(@Any).classifierGenericType->toOne()->cast(@GenericTypeValue);
     let typeArg = if ($cgt.typeArguments->isEmpty(), | [], | $cgt.typeArguments->at(0)->toOne());
@@ -385,12 +385,12 @@ function platform::pure::functions::printer::compiled::printCompiledColSpecBody(
 function platform::pure::functions::printer::compiled::extractCompiledColSpecTypeSuffix(holder: ValueSpecification[1], ctx: PrintContext[1]): String[1]
 {
     $holder->match([
-        h: GenericTypeAndMultiplicityHolder<Any>[1] | extractCompiledColSpecTypeSuffixFromHolder($h, $ctx),
+        h: GenericTypeAndMultiplicityHolder<Any|?>[1] | extractCompiledColSpecTypeSuffixFromHolder($h, $ctx),
         any: ValueSpecification[1] | ''
     ]);
 }
 
-function platform::pure::functions::printer::compiled::extractCompiledColSpecTypeSuffixFromHolder(h: GenericTypeAndMultiplicityHolder<Any>[1], ctx: PrintContext[1]): String[1]
+function platform::pure::functions::printer::compiled::extractCompiledColSpecTypeSuffixFromHolder(h: GenericTypeAndMultiplicityHolder<Any|?>[1], ctx: PrintContext[1]): String[1]
 {
     // Holder's CGT carries typeArguments[0]=GenericType-of-RelationType.
     let cgt = $h->cast(@Any).classifierGenericType->toOne()->cast(@GenericTypeValue);
@@ -464,13 +464,13 @@ function platform::pure::functions::printer::compiled::extractCompiledRelationTy
     if ($holder->isEmpty(),
         | [],
         | $holder->toOne()->match([
-              h: GenericTypeAndMultiplicityHolder<Any>[1] | extractCompiledHolderColumns($h),
+              h: GenericTypeAndMultiplicityHolder<Any|?>[1] | extractCompiledHolderColumns($h),
               any: ValueSpecification[1] | []
           ])
     );
 }
 
-function platform::pure::functions::printer::compiled::extractCompiledHolderColumns(h: GenericTypeAndMultiplicityHolder<Any>[1]): Column<Nil, Any|*>[*]
+function platform::pure::functions::printer::compiled::extractCompiledHolderColumns(h: GenericTypeAndMultiplicityHolder<Any|?>[1]): Column<Nil, Any|*>[*]
 {
     let cgt = $h->cast(@Any).classifierGenericType->toOne()->cast(@GenericTypeValue);
     if ($cgt.typeArguments->isEmpty(),
@@ -577,12 +577,12 @@ function platform::pure::functions::printer::compiled::printCompiledCopySugar(fi
 function platform::pure::functions::printer::compiled::printCompiledNewTarget(target: ValueSpecification[1], ctx: PrintContext[1]): String[1]
 {
     $target->match([
-        h: GenericTypeAndMultiplicityHolder<Any>[1] | extractCompiledHolderTypePath($h, $ctx),
+        h: GenericTypeAndMultiplicityHolder<Any|?>[1] | extractCompiledHolderTypePath($h, $ctx),
         any: ValueSpecification[1] | printCompiledValueSpec($any, $ctx)
     ]);
 }
 
-function platform::pure::functions::printer::compiled::extractCompiledHolderTypePath(h: GenericTypeAndMultiplicityHolder<Any>[1], ctx: PrintContext[1]): String[1]
+function platform::pure::functions::printer::compiled::extractCompiledHolderTypePath(h: GenericTypeAndMultiplicityHolder<Any|?>[1], ctx: PrintContext[1]): String[1]
 {
     let cgt = $h->cast(@Any).classifierGenericType->toOne()->cast(@GenericTypeValue);
     if ($cgt.typeArguments->isEmpty(), | '', | printGenericType($cgt.typeArguments->at(0), $ctx));
@@ -782,14 +782,18 @@ function platform::pure::functions::printer::compiled::escapeStringLiteral(s: St
 //   0 params → `|body`            (bare lambdaPipe)
 //   1 param  → `p|body`           (lambdaParam lambdaPipe)
 //   2+       → `{p1, p2|body}`    (lambdaFunction, braces required)
+// Several statements each end with `;`, in braces whatever the parameters: what
+// follows the lambda would be read as one more of its statements otherwise.
 // Parameters carry type+multiplicity when known — emit `name: T[m]` so the
 // printed form re-parses with the same parameter signature. Bare-name form
 // is reserved for truly type-less lambdas (parser will infer on re-parse).
 function platform::pure::functions::printer::compiled::printCompiledLambdaFunction(l: LambdaFunction<Any>[1], ctx: PrintContext[1]): String[1]
 {
     let params = $l.parameters->map(p | printCompiledLambdaParam($p, $ctx))->joinStrings(', ');
-    let body = $l.expressionSequence->map(b | printCompiledValueSpec($b, $ctx))->joinStrings('; ');
-    if ($l.parameters->size() < 2,
+    let statements = $l.expressionSequence->map(b | printCompiledValueSpec($b, $ctx));
+    let several = $statements->size() > 1;
+    let body = $statements->joinStrings('; ') + if ($several, | ';', | '');
+    if ($l.parameters->size() < 2 && !$several,
         | $params + '|' + $body,
         | '{' + $params + '|' + $body + '}'
     );

@@ -81,7 +81,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 {
     // The GTMH's genericType has typeArguments where the first one is the target class's GenericType
     $vs->match([
-        gtmh:GenericTypeAndMultiplicityHolder[1] |
+        gtmh:GenericTypeAndMultiplicityHolder<Any|?>[1] |
           let gtmhGT = if($gtmh.genericType->isNotEmpty() && !$gtmh.genericType->toOne()->instanceOf(CompilerNotSetGenericType), | $gtmh.genericType, | $gtmh->cast(@Any).classifierGenericType);
           if($gtmhGT->isNotEmpty(),
               | $gtmhGT->toOne()->match([

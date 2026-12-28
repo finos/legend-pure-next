@@ -1,0 +1,48 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import a::*;
+
+Class a::G<|m>
+{
+  p: String[m];
+}
+
+function test(): Integer[1]
+{
+  let g = G;
+  $g.properties->size();
+}
+
+###CompiledGraph
+class a::G extends Any  ~Class<a::G<|m~a::G>>  @17:1-20:1
+  property p :@String@[m]  ~Property<a::G<|m~a::G>, @String@|m>
+
+function test__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Class<#a::G<|?>#>##[1]#  ~@FunctionInvocation@  @24:3-24:11
+    typeParam T -> #Class<#a::G<|?>#>#
+    mulParam m -> [1]
+    AtomicValue  'g' :@String@[1]  ~@AtomicValue@  @24:7-24:7
+    AtomicValue  a::G :#Class<#a::G<|?>#>#[1]  ~@AtomicValue@  @24:11-24:11
+  ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @25:16-25:23
+    DotApplication platform::pure::metamodel::type::Class.properties :#Property<#a::G<|?>#, @Any@|*>##[*]#  ~@DotApplication@  @25:5-25:15
+      Variable g :#Class<#a::G<|?>#>##[1]#  ~@VariableExpression@  @25:3-25:4
+
+###ReverseIndex
+a::G:
+  test__Integer_1_
+platform::pure::functions::collection::size_Any_MANY__Integer_1_:
+  test__Integer_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test__Integer_1_

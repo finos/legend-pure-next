@@ -56,6 +56,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
          pair('check_Boolean_1__Function_1__Boolean_1_', 'platform::pure::functions::asserts::check_Boolean_1__Function_1__Boolean_1_')]),
       elementTypes = newMap([pair('a::Person', 'meta::pure::metamodel::type::Class<a::Person>'), pair('a::Kind', 'meta::pure::metamodel::type::Enumeration<a::Kind>'),
          pair('platform::pure::metamodel::multiplicity::PureOne', 'meta::pure::metamodel::multiplicity::PackageableMultiplicity')]),
+      legacyTypes = newMap([pair('meta::pure::metamodel::type::Class', 'meta::pure::metamodel::type::Class<Any>'), pair('meta::pure::metamodel::Package', 'meta::pure::metamodel::Package')]),
       nextReturns = newMap([pair('genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'), pair('platform::pure::functions::meta::genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'),
          pair('generalizationsOf#1', 'meta::pure::metamodel::type::Class<Any>[*]')]),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
@@ -636,4 +637,12 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testTheCsvOfATdsIsTheB
    let printed = placed('function a::f(t: a::T[1]): Any[*]\n{\n  $t.csv;\n  $t.other;\n}\n');
    assert($printed->contains('$t->meta::pure::bridge::functions::csv()') || $printed->contains('meta::pure::bridge::functions::csv($t)'), | $printed);
    assert($printed->contains('$t.other'), | $printed);
+}
+
+// The instances of a legacy metamodel class are cast to it: with Any for its type arguments, which next requires.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAllOfALegacyMetamodelClassSaysItsTypeArguments(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[*]\n{\n  [meta::pure::metamodel::type::Class.all(), meta::pure::metamodel::Package.all()]\n}\n');
+   assert($printed->contains('->cast(@meta::pure::metamodel::type::Class<Any>), '), | $printed);
+   assert($printed->contains('->cast(@meta::pure::metamodel::Package)]'), | $printed);
 }

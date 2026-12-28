@@ -895,11 +895,7 @@ public final class CompiledGraphPrinter
             }
             if (hasMulArgs)
             {
-                if (hasTypeArgs)
-                {
-                    path += "|";
-                }
-                path += mulArgs.collect(m -> {
+                path += "|" + mulArgs.collect(m -> {
                     String s = printMul(m);
                     // Strip surrounding brackets for inline display
                     return s.startsWith("[") && s.endsWith("]") ? s.substring(1, s.length() - 1) : s;

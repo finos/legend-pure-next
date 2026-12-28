@@ -81,7 +81,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                       if($fi.functionName == 'letFunction',
                           | let m3FI = $m3Expr->cast(@FunctionInvocation);
                             let args = $m3FI.parametersValues;
-                            let varName = $args->at(0)->cast(@AtomicValue<String>).value->cast(@String);
+                            let varName = $args->at(0)->cast(@AtomicValue).value->cast(@String);
                             let newVar = ^VariableExpression(
                                 name = $varName,
                                 genericType = $m3FI.genericType,
@@ -111,7 +111,8 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
 {
     // Compile genericType (when present) and capture the recording-updated
     // context so cast/type-arg references inside this value spec propagate.
-    let gtCompileR = if($vs.genericType->isEmpty(), | [], | match($vs.genericType->toOne(), [g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->compileGenericType($ctx, '', []), a:Any[1] | []]));
+    // What a holder holds is compiled with the holder.
+    let gtCompileR = if($vs.genericType->isEmpty() || $vs->instanceOf(platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder), | [], | match($vs.genericType->toOne(), [g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->compileGenericType($ctx, '', []), a:Any[1] | []]));
     let mGenType = if($gtCompileR->isEmpty(), | []->cast(@GenericType), | $gtCompileR->toOne().value);
     let ctxGT = if($gtCompileR->isEmpty(), | $ctx, | $gtCompileR->toOne().context);
     let mMult = if($vs.multiplicity->isEmpty(), | [], | $vs.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity());
@@ -497,8 +498,9 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
     if($gmh->instanceOf(platform::pure::protocol::grammar::valuespecification::CompilerGenericTypeAndMultiplicityHolder),
         | // Compiler-managed TypeHolder — bare instance with no genericType (matches Java line 118)
           let compilerCGT = ^UserDefinedGenericType(type = CompilerGenericTypeAndMultiplicityHolder);
-          let holder = new($compilerCGT)->cast(@CompilerGenericTypeAndMultiplicityHolder);
+          let holder = new(CompilerGenericTypeAndMultiplicityHolder->holderTypeNotKnownYet())->cast(@CompilerGenericTypeAndMultiplicityHolder<Any|?>);
           let holderWithProps = ^$holder(
+              classifierGenericType = $compilerCGT,
               genericType = ^CompilerNotSetGenericType(),
               multiplicity = PureOne,
               sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
@@ -526,14 +528,21 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               | []->cast(@Multiplicity)
           );
           let classifierGT = ^UserDefinedGenericType(type = UserDefinedGenericTypeAndMultiplicityHolder, typeArguments = $heldGT, multiplicityArguments = $heldMul);
-          let holder = new($classifierGT)->cast(@UserDefinedGenericTypeAndMultiplicityHolder);
+          let holder = new(UserDefinedGenericTypeAndMultiplicityHolder->holderTypeNotKnownYet())->cast(@UserDefinedGenericTypeAndMultiplicityHolder<Any|?>);
           let holderWithProps = ^$holder(
+              classifierGenericType = $classifierGT,
               genericType = $classifierGT,
               multiplicity = PureOne,
               sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
           );
           ^ValueCompileResult(values = [$holderWithProps], openVariables = [], context = $ctxAfterGT);
     );
+}
+
+// The type a holder is made with, before what it holds is known.
+function platform::pure::compiler::structural::valueSpecificationCompiler::holderTypeNotKnownYet(holder:Type[1]):GenericType[1]
+{
+    ^UserDefinedGenericType(type = $holder, typeArguments = ^UndefinedGenericType(), multiplicityArguments = ^UndefinedMultiplicity());
 }
 
 // ============================================================================

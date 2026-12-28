@@ -287,7 +287,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewClassF
     assert($f->eval(|
         assertError(|platform::pure::functions::lang::new(
                         ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = platform::pure::metamodel::type::Class)
-                    ), 'Cannot instantiate Class<Class<T>> because the typeArgs are not set for the typeParam');
+                    ), 'The class \'platform::pure::metamodel::type::Class\' expects 1 type argument (T), got 0');
     ));
 }
 
@@ -931,4 +931,147 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsT
                                  ^$holder(many = 1).one->toOne()->cast(@Date)->platform::pure::functions::date::year();));
     assertEquals('text', $f->eval(|let holder = ^platform::pure::functions::lang::tests::new::AnyHolder(one = %2020-01-02);
                                    ^$holder(one = 'text').one->toOne()->cast(@String);));
+}
+
+// A generic class says nothing of its type parameters: the generic type an instance is made from has to.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithoutTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let message = 'The class \'platform::pure::functions::lang::tests::model::LA_List\' expects 1 type argument (T), got 0';
+    assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List))), $message);
+    // The same for the class a holder names, with and without values
+    assertError(|$f->eval(|newWithValues(LA_List, [])), $message);
+    assertError(|$f->eval(|newWithValues(LA_List, ^KeyExpression(name = 'values', expression = 'a'))), $message);
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithTooManyTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let string = ^UserDefinedGenericType(type = String);
+    assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List, typeArguments = [$string, $string]))),
+        'The class \'platform::pure::functions::lang::tests::model::LA_List\' expects 1 type argument (T), got 2');
+    assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_Person, typeArguments = $string))),
+        'The class \'platform::pure::functions::lang::tests::model::LA_Person\' expects 0 type arguments, got 1');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertIs(String, $f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List, typeArguments = ^UserDefinedGenericType(type = String)))
+        ->genericType().typeArguments->at(0)->cast(@GenericTypeValue).type->toOne()));
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Sized<T|m>
+{
+    first : T[0..1];
+}
+
+// What is written in ^X<...|...> is what the instance says of its type: its multiplicities too, and the arguments of its arguments.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheMultiplicityArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let bounds = {m:platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $m.lowerBound.value->toOne()->toString() + '..' + $m.upperBound.value->map(u | $u->toString())->joinStrings('')};
+    let many = $f->eval(|^Sized<String|*>(first = 'a').classifierGenericType->toOne());
+    assertEquals('0..', $bounds->eval($many->cast(@GenericTypeValue).multiplicityArguments->toOne()->cast(@platform::pure::metamodel::multiplicity::ConcreteMultiplicity)));
+    let some = $f->eval(|^Sized<String|2..5>(first = 'a').classifierGenericType->toOne());
+    assertEquals('2..5', $bounds->eval($some->cast(@GenericTypeValue).multiplicityArguments->toOne()->cast(@platform::pure::metamodel::multiplicity::ConcreteMultiplicity)));
+    // An instance is made from the type of another
+    assertEquals([], $f->eval(|platform::pure::functions::lang::new(^Sized<String|*>(first = 'a').classifierGenericType->toOne())->cast(@Sized<String|*>).first));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheArgumentsOfItsTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let held = $f->eval(|^LA_List<Pair<String, Integer>>().classifierGenericType->toOne())->cast(@GenericTypeValue).typeArguments->toOne()->cast(@GenericTypeValue);
+    assertIs(Pair, $held.type->toOne());
+    assertEquals(['String', 'Integer'], $held.typeArguments->map(a | $a->cast(@GenericTypeValue).type->toOne()->cast(@platform::pure::metamodel::PackageableElement).name));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithoutMultiplicityArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let message = 'The class \'platform::pure::functions::lang::tests::new::Sized\' expects 1 multiplicity argument (m), got 0';
+    let sized = ^UserDefinedGenericType(type = Sized, typeArguments = ^UserDefinedGenericType(type = String));
+    assertError(|$f->eval(|platform::pure::functions::lang::new($sized)), $message);
+    // The same for the type a holder names, with and without values
+    assertError(|$f->eval(|newOfTheType($sized, [])), $message);
+    assertError(|$f->eval(|newOfTheType($sized, ^KeyExpression(name = 'first', expression = 'a'))), $message);
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithTooManyMultiplicityArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let string = ^UserDefinedGenericType(type = String);
+    let one = platform::pure::metamodel::multiplicity::PureOne;
+    assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = Sized, typeArguments = $string, multiplicityArguments = [$one, $one]))),
+        'The class \'platform::pure::functions::lang::tests::new::Sized\' expects 1 multiplicity argument (m), got 2');
+    assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List, typeArguments = $string, multiplicityArguments = $one))),
+        'The class \'platform::pure::functions::lang::tests::model::LA_List\' expects 0 multiplicity arguments, got 1');
+}
+
+// What @X is, for a type known only at run time.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::newOfTheType(genericType:GenericType[1], keyExpressions:KeyExpression[*]):Any[1]
+{
+    let holderType = ^UserDefinedGenericType(type = platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder, typeArguments = $genericType,
+        multiplicityArguments = platform::pure::metamodel::multiplicity::PureOne);
+    new(^platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>(
+            genericType = $holderType, multiplicity = platform::pure::metamodel::multiplicity::PureOne, classifierGenericType = $holderType),
+        $keyExpressions);
+}
+
+// Says each argument of a type: what it is, and its name.
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::argumentsOf(instance:Any[1]):String[*]
+{
+    let type = $instance.classifierGenericType->toOne()->cast(@GenericTypeValue);
+    $type.typeArguments->map(a | $a->match([
+        v:GenericTypeValue[1] | $v.type->toOne()->match([
+            p:TypeParameter[1] | 'type parameter ' + $p.name->toOne(),
+            f:platform::pure::metamodel::type::FunctionType[1] | 'function of ' + $f.parameters->size()->toString(),
+            r:platform::pure::metamodel::relation::RelationType<Any>[1] | 'relation of ' + $r.columns->map(c | $c.name)->joinStrings(','),
+            e:platform::pure::metamodel::PackageableElement[1] | $e.name->toOne()
+        ]),
+        u:platform::pure::metamodel::type::generics::UndefinedGenericType[1] | '?'
+    ]))->concatenate($type.multiplicityArguments->map(m | $m->match([
+        p:platform::pure::metamodel::multiplicity::MultiplicityParameter[1] | 'multiplicity parameter ' + $p.name->toOne(),
+        u:platform::pure::metamodel::multiplicity::UndefinedMultiplicity[1] | '?',
+        e:platform::pure::metamodel::multiplicity::PackageableMultiplicity[1] | $e.name->toOne()
+    ])));
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::pairWith<T>(value:T[1]):Pair<T, String>[1]
+{
+    ^Pair<T, String>(first = $value, second = 'b');
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::sizedOf<T|m>(values:T[m]):Sized<T|m>[1]
+{
+    ^Sized<T|m>(first = $values->platform::pure::functions::collection::head());
+}
+
+// An instance has the arguments as they are written, all of them and in their order: a parameter of the function it is made
+// in is an argument too.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInAGenericFunctionKeepsItsArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['type parameter T', 'String'], $f->eval(|pairWith('a')->argumentsOf()));
+    assertEquals(['type parameter T', 'multiplicity parameter m'], $f->eval(|sizedOf(['a', 'b'])->argumentsOf()));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsArgumentsOfEveryKind<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['function of 1'], $f->eval(|^LA_List<{Integer[1]->String[1]}>()->argumentsOf()));
+    assertEquals(['relation of a,b'], $f->eval(|^LA_List<(a:Integer, b:String)>()->argumentsOf()));
+    assertEquals(['?', '?'], $f->eval(|^Sized<?|?>()->argumentsOf()));
+}
+
+// What @X is, held in a variable.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAHolderKeepsItsArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['String', 'PureOne'], $f->eval(|let sized = @Sized<String|1>|1; new($sized)->argumentsOf();));
+    assertEquals(['Sized'], $f->eval(|let list = @LA_List<Sized<String|1>>|1; new($list)->argumentsOf();));
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::RoundKey extends platform::pure::functions::lang::tests::new::Key
+{
+}
+
+// The lock made has a key already, of a class whose association property is inherited: it is one made here too.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesTooManyToAnAssociationPropertyWhenInherited<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|^Key(lock = ^Lock(key = ^RoundKey()))),
+        'Error instantiating the type \'Lock\'. The property \'key\' has a multiplicity range of [0..1] when the given list has a cardinality equal to 2');
+    // A copy of a key takes the lock of the one it copies
+    assert($f->eval(|let key = ^RoundKey(lock = ^Lock()); ^$key().lock->is($key.lock);));
 }

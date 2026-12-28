@@ -131,6 +131,33 @@ public class _GenericType
     }
 
     /**
+     * What is wrong with the number of arguments given to a type: a class takes one for each of its parameters.
+     *
+     * @param path the path of the type, which it does not know itself before its package is set
+     * @return the message, or {@code null} when each parameter has its argument
+     */
+    public static String argumentsMismatch(Type rawType, String path, int typeArguments, int multiplicityArguments)
+    {
+        if (!(rawType instanceof Class cls))
+        {
+            return null;
+        }
+        MutableList<String> types = cls._typeParameters() == null ? Lists.mutable.empty() : cls._typeParameters().collect(TypeParameter::_name);
+        if (types.size() != typeArguments)
+        {
+            return argumentsMismatch(path, "type", types, typeArguments);
+        }
+        MutableList<String> multiplicities = cls._multiplicityParameters() == null ? Lists.mutable.empty() : cls._multiplicityParameters().collect(platform.pure.metamodel.multiplicity.MultiplicityParameter::_name);
+        return multiplicities.size() == multiplicityArguments ? null : argumentsMismatch(path, "multiplicity", multiplicities, multiplicityArguments);
+    }
+
+    private static String argumentsMismatch(String path, String kind, MutableList<String> parameters, int given)
+    {
+        return "The class '" + path + "' expects " + parameters.size() + " " + kind + " argument" + (parameters.size() == 1 ? "" : "s")
+                + (parameters.isEmpty() ? "" : " (" + parameters.makeString(", ") + ")") + ", got " + given;
+    }
+
+    /**
      * Find the closest common GenericType (Lowest Common Ancestor) for a list
      * of GenericTypes. Uses C3 linearization to walk each type's hierarchy and
      * finds the first type that appears in all linearizations.
@@ -477,12 +504,13 @@ public class _GenericType
     }
 
     /**
-     * Replace all TypeParameter references in a GenericType tree with UndefinedGenericType.
+     * Replace all TypeParameter references in a GenericType tree with UndefinedGenericType, and all
+     * MultiplicityParameter references with UndefinedMultiplicity.
      * Used when a PackageableElement is referenced as a value (e.g., {@code instanceOf(List)}) —
      * the element's classifierGenericType has intrinsic type params (e.g., {@code Class<List<T>>})
      * that are not bound by the call site and should be treated as wildcards.
      */
-    public static GenericType withUndefinedTypeParams(GenericType genericType, MetadataAccess model)
+    public static GenericType withUndefinedParameters(GenericType genericType, MetadataAccess model)
     {
         if (genericType == null)
         {
@@ -494,15 +522,30 @@ public class _GenericType
             {
                 return new UndefinedGenericTypeImpl(model);
             }
-            if (gtv._typeArguments() != null && gtv._typeArguments().anySatisfy(arg -> !isConcrete(arg)))
+            if (namesParameters(gtv))
             {
-                MutableList<GenericType> newArgs = gtv._typeArguments().collect(arg -> withUndefinedTypeParams(arg, model));
-                return ((InferredGenericTypeImpl) asInferred(genericType, model))._typeArguments(newArgs);
+                InferredGenericTypeImpl inferred = (InferredGenericTypeImpl) asInferred(genericType, model);
+                if (gtv._typeArguments() != null)
+                {
+                    inferred._typeArguments(gtv._typeArguments().collect(arg -> withUndefinedParameters(arg, model)));
+                }
+                if (gtv._multiplicityArguments() != null)
+                {
+                    inferred._multiplicityArguments(gtv._multiplicityArguments().collect(m -> m instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter ? new platform.pure.metamodel.multiplicity.UndefinedMultiplicityImpl(model) : m));
+                }
+                return inferred;
             }
         }
         return genericType;
     }
 
+
+    /** Whether a type parameter or a multiplicity parameter is among the arguments of the type, at any depth. */
+    private static boolean namesParameters(GenericTypeValue gtv)
+    {
+        return (gtv._typeArguments() != null && gtv._typeArguments().anySatisfy(arg -> !isConcrete(arg) || (arg instanceof GenericTypeValue v && namesParameters(v))))
+                || (gtv._multiplicityArguments() != null && gtv._multiplicityArguments().anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter));
+    }
 
     /**
      * Returns true if the GenericType is concrete in the given context —

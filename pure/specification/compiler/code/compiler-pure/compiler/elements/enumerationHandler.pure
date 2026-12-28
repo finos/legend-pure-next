@@ -166,7 +166,7 @@ function platform::pure::compiler::elements::compileEnumeration(protocolEnum:pla
                   context = $restored
               );
         );
-    }, ^CompilerListResult<platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any>>(context = $ctx0));
+    }, ^CompilerListResult<platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>>(context = $ctx0));
     let updatedProps = $propsAccum.values;
 
     // Compile stereotypes and tagged values on the enumeration itself — thread

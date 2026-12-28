@@ -39,6 +39,7 @@ public final class Metadata
     private static final String CANONICAL_GENERIC_TYPES = "platform::pure::metamodel::type::generics::optimization::";
     private static final String POINTER_PACKAGE = "platform::pure::metamodel::pointer::";
     private static final String HOLDER = "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder";
+    private static final String USER_DEFINED_HOLDER = "platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder";
     private static final String COMPILER_HOLDER = "platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder";
     private static final String VALUE_SPECIFICATION = "platform::pure::metamodel::valuespecification::";
     private static final String TRANSLATE_VALUE =
@@ -192,23 +193,23 @@ public final class Metadata
                 ._classifierGenericType(classifier);
     }
 
-    /** `@X|m` written in the source: the same holder, over the type and the multiplicity it names, each if it does. */
+    /** `@X|m` written in the source: a holder of the class the compiler gives it, over the type and the multiplicity it names, each if it does. */
     public static Object genericTypeHolderOf(String typePath, List<Object> multiplicities)
     {
-        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl(), HOLDER,
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.UserDefinedGenericTypeAndMultiplicityHolderImpl(), USER_DEFINED_HOLDER,
                 typePath == null ? Lists.fixedSize.of() : Lists.fixedSize.of(classifier(typePath)), multiplicities);
     }
 
     /** The same for a type with arguments of its own, `@Map<String, Integer>`: `type` is a classifier with them. */
     public static Object genericTypeHolderOf(Object type, List<Object> multiplicities)
     {
-        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl(), HOLDER, Lists.fixedSize.of(type), multiplicities);
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.UserDefinedGenericTypeAndMultiplicityHolderImpl(), USER_DEFINED_HOLDER, Lists.fixedSize.of(type), multiplicities);
     }
 
     /** The same for a relation type, `@(a:Integer)`: it has no path, so is given itself. */
     public static Object relationTypeHolderOf(Object relationType, List<Object> multiplicities)
     {
-        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl(), HOLDER, typeArguments(relationType), multiplicities);
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.UserDefinedGenericTypeAndMultiplicityHolderImpl(), USER_DEFINED_HOLDER, typeArguments(relationType), multiplicities);
     }
 
     /** The holder the compiler gives to `~a : x | ...`, over the relation type it infers, if it does. */
@@ -340,6 +341,20 @@ public final class Metadata
             return own;
         }
         return classifier;
+    }
+
+    /**
+     * The classifier of `^X<A|m>(...)`: the multiplicities written belong to it as the type arguments do.
+     */
+    public static Object classifier(String path, List<Object> typeArguments, List<Object> typeVariableValues, List<Object> multiplicities)
+    {
+        Object classifier = classifier(path, typeArguments, typeVariableValues);
+        // Of its own: a canonical classifier is shared, and says no multiplicity.
+        return classifier == null ? null : userDefinedGenericType(runtime)
+                ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) typeOf(classifier))
+                ._typeArguments(values(classifier, "typeArguments"))
+                ._typeVariableValues(typeVariableValues)
+                ._multiplicityArguments(multiplicities);
     }
 
     /**
@@ -1053,7 +1068,8 @@ public final class Metadata
             return null;
         }
         java.util.Map<String, Object> bindings = classBindingsAs(type, ListAdapter.adapt(values(classifier, "typeArguments")).collect(Metadata::typeOf), declaringPath);
-        return bindings == null ? null : bindings.get(name);
+        // An object made in a generic function has the parameter of that function for argument: it binds nothing.
+        return bindings == null ? null : throughBindings(bindings.get(name), Maps.mutable.empty());
     }
 
     // `type`'s type parameters bound to `bound`, seen as its ancestor `ancestorPath`: walked up its
@@ -1192,12 +1208,8 @@ public final class Metadata
             throw new RuntimeException("Cannot create an instance: the generic type names no class");
         }
         String path = path(raw.get(0), "::");
-        // `new(^UserDefinedGenericType(type = Class))` — a metaclass says nothing
-        // about what it would be a class OF without its type argument.
-        if ("platform::pure::metamodel::type::Class".equals(path) && type.__values("typeArguments").isEmpty())
-        {
-            throw new RuntimeException("Cannot instantiate Class<Class<T>> because the typeArgs are not set for the typeParam");
-        }
+        requireArguments((PureObject) raw.get(0), path, "type", type);
+        requireArguments((PureObject) raw.get(0), path, "multiplicity", type);
         try
         {
             PureObject instance = implementationOf(raw.get(0), path);
@@ -1213,6 +1225,24 @@ public final class Metadata
         catch (ReflectiveOperationException e)
         {
             throw new RuntimeException("Cannot create an instance of " + path + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * An instance is made from a type with an argument for each of its class's parameters.
+     */
+    private static void requireArguments(PureObject type, String path, String kind, PureObject genericType)
+    {
+        if ("platform::pure::metamodel::type::Class".equals(type._purePath()))
+        {
+            List<Object> parameters = type.__values(kind + "Parameters");
+            int given = genericType.__values(kind + "Arguments").size();
+            if (parameters.size() != given)
+            {
+                String names = org.eclipse.collections.impl.utility.ListIterate.collect(parameters, p -> ((PureObject) p).__values("name").get(0)).makeString(", ");
+                throw new RuntimeException("The class '" + path + "' expects " + parameters.size() + " " + kind + " argument" + (parameters.size() == 1 ? "" : "s")
+                        + (parameters.isEmpty() ? "" : " (" + names + ")") + ", got " + given);
+            }
         }
     }
 

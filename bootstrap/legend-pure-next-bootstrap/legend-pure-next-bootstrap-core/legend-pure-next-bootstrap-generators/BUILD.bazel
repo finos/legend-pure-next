@@ -83,7 +83,10 @@ junit5_test(
     ],
     deps = [
         ":generators_classes",
+        "@maven//:org_apache_jena_jena_arq",
+        "@maven//:org_apache_jena_jena_core",
         "@maven//:org_eclipse_collections_eclipse_collections",
+        "@maven//:org_eclipse_collections_eclipse_collections_api",
     ],
 )
 

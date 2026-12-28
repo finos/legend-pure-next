@@ -1585,10 +1585,15 @@ function __multiplicityOf(witness) {
   const count = __asArr(witness).length;
   return __multiplicity(count, count);
 }
+// An instance of the metamodel's class at `path`.
+function __metamodelValue(path, slots) {
+  return __newOf(path.split("::").join("$"), { ...slots, classifierGenericType: __pureResolve(`platform::pure::metamodel::type::generics::optimization::GenericType_${path.split("::").join("_")}`) });
+}
 // A type with its arguments, as a holder holds it.
-function __heldType(type, typeArguments) {
+function __heldType(type, typeArguments, multiplicityArguments = []) {
   const held = __newCgt({ type, classifierGenericType: __pureResolve("platform::pure::metamodel::type::generics::optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType") });
   held.typeArguments = typeArguments;
+  if (multiplicityArguments.length > 0) held.multiplicityArguments = multiplicityArguments;
   return held;
 }
 // A relation type whose columns say their type, Column<the relation type, what they hold|how many>: each points back to it, so
@@ -1596,19 +1601,17 @@ function __heldType(type, typeArguments) {
 function __withOwnedColumns(relationType) {
   const owner = __heldType(relationType, []);
   __asArr(relationType.columns).forEach((column) => {
-    const type = __heldType(__pureResolve("platform::pure::metamodel::relation::Column"), [owner, column.genericType]);
-    type.multiplicityArguments = [column.multiplicity];
-    column.classifierGenericType = type;
+    column.classifierGenericType = __heldType(__pureResolve("platform::pure::metamodel::relation::Column"), [owner, column.genericType], [column.multiplicity]);
   });
   return relationType;
 }
-// `typeArguments`: those of each of the types, when they have some (`@Map<String, Integer>`).
-function __gtmHolder(clsPath, typeArgTypes, multiplicities = [], typeArguments = []) {
+// `heldTypes`: each of the types that has arguments (`@Map<String, Integer>`), with them.
+function __gtmHolder(clsPath, typeArgTypes, multiplicities = [], heldTypes = []) {
   const udgCgt = __pureResolve("platform::pure::metamodel::type::generics::optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType");
   const cgt = __newCgt({ type: __pureResolve(clsPath), classifierGenericType: udgCgt });
-  cgt.typeArguments = __asArr(typeArgTypes).map((t, i) => (typeArguments[i]?.length > 0 ? __heldType(t, typeArguments[i]) : __newCgt({ type: t, classifierGenericType: udgCgt })));
+  cgt.typeArguments = __asArr(typeArgTypes).map((t, i) => heldTypes[i] ?? __newCgt({ type: t, classifierGenericType: udgCgt }));
   if (multiplicities.length > 0) cgt.multiplicityArguments = multiplicities;
-  const holder = __newOf("platform$pure$metamodel$valuespecification$GenericTypeAndMultiplicityHolder", { classifierGenericType: cgt });
+  const holder = __newOf(clsPath.split("::").join("$"), { classifierGenericType: cgt });
   holder.genericType = cgt; // self-reference: the holder is described by its own CGT
   return holder;
 }
@@ -3174,6 +3177,15 @@ function __validateCgt(userCgt, holderTypePath) {
   if (__subtypeViaGeneralizations(t, holderTypePath)) return userCgt;
   throw new Error("Cannot change classifierGenericType.type from '" + holderTypePath + "' to '" + tp + "'. The classifier's raw type is system-managed (derived from the instance's metaclass) \u2014 only typeArguments, multiplicityArguments and typeVariableValues are user-customizable. Use platform::pure::functions::lang::new(GenericType[1]) to construct an instance with a different metaclass.");
 }
+// An instance is made from a type with an argument for each of its class's parameters.
+function __requireArguments(path, kind, parameters, args) {
+  const names = __asArr(parameters).map((p) => p.name);
+  const given = __asArr(args).length;
+  if (names.length !== given) {
+    throw new Error("The class '" + path + "' expects " + names.length + " " + kind + " argument" + (names.length === 1 ? "" : "s")
+      + (names.length === 0 ? "" : " (" + names.join(", ") + ")") + ", got " + given);
+  }
+}
 function __toCanonicalCgt(gt) {
   if (gt === null || typeof gt !== "object") return gt;
   // A holder (`@X`, through a parameter) is of type Holder<X|1>.
@@ -3192,11 +3204,9 @@ function __toCanonicalCgt(gt) {
   if (t === null || typeof t !== "object") return gt;
   const tp = typeof t.path === "string" ? t.path : typeof t.__purePath === "string" ? t.__purePath : void 0;
   if (typeof tp !== "string") return gt;
-  if (tp === "platform::pure::metamodel::type::Class") {
-    const tas = gt.typeArguments;
-    if (!Array.isArray(tas) || tas.length === 0) {
-      throw new Error("Cannot instantiate Class<Class<T>> because the typeArgs are not set for the typeParam");
-    }
+  if (__pureTypeOf(t) === "platform::pure::metamodel::type::Class") {
+    __requireArguments(tp, "type", t.typeParameters, gt.typeArguments);
+    __requireArguments(tp, "multiplicity", t.multiplicityParameters, gt.multiplicityArguments);
   }
   if (!tp.startsWith("platform::pure::metamodel::")) return gt;
   // Only canonicalize a BARE (argument-less) generic type to the optimization
@@ -3982,12 +3992,8 @@ function __lambda(fn, syntheticPath, openVars) {
   return fn;
 }
 function __openVariableValues(lam) {
-  const ov = lam && lam.__openVars || {};
-  const entries = [];
-  // Entries are thunks by convention (see wrapLambdaWithAst): the capture is
-  // read here, not at lambda construction, so a snapshot never trips a
-  // temporal-dead-zone ReferenceError for over-approximated open variables.
-  for (const k of Object.keys(ov)) entries.push([k, __newOf("platform$pure$functions$collection$List", { values: __asArr(ov[k]()) })]);
+  const captured = lam && lam.__openVars || {};
+  const entries = Object.entries(captured).map(([name, value]) => [name, __newOf("platform$pure$functions$collection$List", { values: __asArr(value) })]);
   return __pmWithEntries(__PM_EMPTY, entries);
 }
 const __ctorStack = [];

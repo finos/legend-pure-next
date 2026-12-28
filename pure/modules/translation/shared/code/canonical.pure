@@ -314,25 +314,7 @@ function platform::extensions::pure::translation::canonical::inlineOpenVariables
 
 function platform::extensions::pure::translation::canonical::inlineOpenVariablesViaRecompile(lambda: LambdaFunction<Any>[1]): FunctionDefinition<Any>[1]
 {
-   // openVariableValues() returns ALL referenced names — including those
-   // bound by a `let` inside the body (the Truffle backend tags every
-   // VariableExpression node it walks). Strip those out so they don't
-   // get substituted with empty Collections during decompile (which would
-   // silently replace `$letVar` with `[]`).
-   let allCaptures = $lambda->platform::pure::functions::meta::openVariableValues();
-   let letBoundNames = $lambda.expressionSequence
-                          ->filter(vs | $vs->instanceOf(platform::pure::metamodel::valuespecification::FunctionExpression))
-                          ->cast(@platform::pure::metamodel::valuespecification::FunctionExpression)
-                          ->filter(fe | $fe.functionName == 'letFunction'
-                                     && $fe.parametersValues->size() == 2
-                                     && $fe.parametersValues->at(0)->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))
-                          ->map(fe | $fe.parametersValues->at(0)
-                                       ->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value
-                                       ->cast(@String));
-   let captures = $allCaptures->keys()
-                     ->filter(k | !$letBoundNames->contains($k))
-                     ->fold({k, acc | $acc->put($k, $allCaptures->get($k)->toOne())},
-                            newMap([]->cast(@Pair<String, List<Any>>)));
+   let captures = $lambda->platform::pure::functions::meta::openVariableValues();
    let canonicalPkg  = '__canonical__';
    let canonicalName = '__canonical__';
    // Lambda's return type lives on its classifier (LambdaFunction<{params -> ret}>),
@@ -405,33 +387,6 @@ function platform::extensions::pure::translation::canonical::localizeOpenVariabl
    );
 }
 
-// True outer-scope captures of `lambda` — its open-variable values with the
-// let-bound locals stripped out (those are not captures, just body bindings).
-function platform::extensions::pure::translation::canonical::realOpenVariableCaptures(lambda: LambdaFunction<Any>[1]): Map<String, List<Any>>[1]
-{
-   let allCaptures = $lambda->platform::pure::functions::meta::openVariableValues();
-   let letBoundNames = $lambda.expressionSequence
-                          ->filter(vs | $vs->instanceOf(platform::pure::metamodel::valuespecification::FunctionExpression))
-                          ->cast(@platform::pure::metamodel::valuespecification::FunctionExpression)
-                          ->filter(fe | $fe.functionName == 'letFunction'
-                                     && $fe.parametersValues->size() == 2
-                                     && $fe.parametersValues->at(0)->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))
-                          ->map(fe | $fe.parametersValues->at(0)
-                                       ->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value
-                                       ->cast(@String));
-   // `~` (and `~.~`, ...) are construction parent-references, not outer-scope
-   // captures: openVariableValues reports `~` with an empty value list. Binding
-   // it as `let ~ = []` turns the parent-reference into a bogus empty local, so
-   // `^~.foo(...)` deep-copies misresolve and the key-expression cycle detector
-   // false-positives ('firm' -> 'firm'). Leave `~` for the recompile to resolve
-   // against the enclosing construction.
-   $allCaptures->keys()
-      ->filter(k | !$letBoundNames->contains($k)
-                && !$k->startsWith('~'))
-      ->fold({k, acc | $acc->put($k, $allCaptures->get($k)->toOne())},
-             newMap([]->cast(@Pair<String, List<Any>>)));
-}
-
 // The packages of every function called in `exprs` — used to populate the
 // canonical-recompile PureFile's `imports` so short function names (e.g. a
 // `<<test.TestDependency>>` helper like `castViaSeq`) resolve. Without this the
@@ -471,9 +426,9 @@ function platform::extensions::pure::translation::canonical::packageOfPath(path:
 
 function platform::extensions::pure::translation::canonical::localizeOpenVariablesViaRecompile(lambda: LambdaFunction<Any>[1]): FunctionDefinition<Any>[1]
 {
-   // True outer-scope captures (let-bound locals stripped) — each becomes a
-   // top-of-body `let name = value` binding so its `$name` references survive.
-   let captures = $lambda->realOpenVariableCaptures();
+   // Each capture becomes a top-of-body `let name = value` binding so its
+   // `$name` references survive.
+   let captures = $lambda->platform::pure::functions::meta::openVariableValues();
    let canonicalPkg  = '__canonical__';
    let canonicalName = '__canonical__';
    let funcType = $lambda.classifierGenericType.typeArguments

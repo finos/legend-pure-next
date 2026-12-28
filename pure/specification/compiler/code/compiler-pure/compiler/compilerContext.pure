@@ -142,6 +142,9 @@ Class platform::pure::compiler::CompilerContext
     // to attribute the recorded reference to the current caller.
     currentElementPath : String[0..1];
 
+    // What messages call the element whose structure is compiled (pass 2): class 'my::A', function 'my::f__Any_1_'.
+    currentElementDescription : String[0..1];
+
     // Stack of GenericTypes for every enclosing `^X(...)` whose key
     // expressions we are currently resolving. Pushed before walking the
     // KeyExpression collection of `new`/`copy`, popped after. Read by the
@@ -251,14 +254,20 @@ function platform::pure::compiler::bumpRollbackSite(context:CompilerContext[1], 
 // completion (mirrors Java's try/finally).
 function platform::pure::compiler::setCurrentElement(context:CompilerContext[1], path:String[1]):CompilerContext[1]
 {
-    ^$context(currentElementPath = $path);
+    ^$context(currentElementPath = $path, currentElementDescription = []);
+}
+
+// The same with the kind of the element, which messages name it with.
+function platform::pure::compiler::setCurrentElement(context:CompilerContext[1], path:String[1], kind:String[1]):CompilerContext[1]
+{
+    ^$context(currentElementPath = $path, currentElementDescription = $kind + ' \'' + $path + '\'');
 }
 
 // Clear the current element path. Pair with {@code setCurrentElement} after
 // each element finishes its pass 2 / pass 3 work.
 function platform::pure::compiler::clearCurrentElement(context:CompilerContext[1]):CompilerContext[1]
 {
-    ^$context(currentElementPath = []);
+    ^$context(currentElementPath = [], currentElementDescription = []);
 }
 
 // Record a reference: target_path -> currentElementPath. Filters out

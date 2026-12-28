@@ -21,7 +21,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 {
     if($fi.functionName != 'letFunction',
         | $context,
-        | let varName = $fi.parametersValues->at(0)->cast(@AtomicValue<String>).value->cast(@String);
+        | let varName = $fi.parametersValues->at(0)->cast(@AtomicValue).value->cast(@String);
           if($scope->filter(s | $s.name == $varName)->isEmpty(),
               | $context,
               | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);

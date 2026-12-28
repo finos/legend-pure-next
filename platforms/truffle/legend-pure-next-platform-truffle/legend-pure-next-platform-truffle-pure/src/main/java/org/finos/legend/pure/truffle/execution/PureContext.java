@@ -292,7 +292,7 @@ public final class PureContext
 
     // Everything of such a class made or copied within the outermost new/copy expression, however deep: a scope
     // forgets what is made within the expressions it holds.
-    private final java.util.IdentityHashMap<Object, Boolean> withinConstruction = new java.util.IdentityHashMap<>();
+    private java.util.IdentityHashMap<Object, Boolean> withinConstruction = new java.util.IdentityHashMap<>();
 
     public boolean isWithinConstruction(Object value) { return withinConstruction.containsKey(value); }
 
@@ -321,7 +321,11 @@ public final class PureContext
     {
         java.util.List<PureDynamicObject> made = java.util.List.copyOf(madeInConstruction);
         madeInConstruction.clear();
-        withinConstruction.clear();
+        // A new table, not clear(), which goes through the whole capacity: a large expression leaves it large.
+        if (!withinConstruction.isEmpty())
+        {
+            withinConstruction = new java.util.IdentityHashMap<>();
+        }
         if (complete)
         {
             made.forEach(org.finos.legend.pure.truffle.execution.natives.meta.AssociationCounts::check);

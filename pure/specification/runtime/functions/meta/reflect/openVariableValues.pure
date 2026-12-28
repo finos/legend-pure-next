@@ -63,3 +63,12 @@ function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues
       $f->eval(|let lambda = {|1}; $lambda->openVariableValues()->keys();)
    );
 }
+
+// What a lambda binds itself with `let`, or a lambda it holds does, is not captured.
+function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaHoldingLets<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+   assertEquals(
+      ['a'],
+      $f->eval(|let a = 1; let lambda = {|let b = 2; [1, 2]->map(i | let c = $i + $a; $c + $b;);}; $lambda->openVariableValues()->keys();)
+   );
+}

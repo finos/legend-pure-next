@@ -79,7 +79,8 @@ function platform::extensions::pure::translation::decompile::toProtocolGenericTy
    // typeArguments; other shapes have none). Without this the `<String>` is
    // dropped and reflection on `genericType().typeArguments` sees nothing.
    // A packageable rawType round-trips as a `Type_Pointer`, a relation type as its columns, a function type as its
-   // parameters and what it returns; other args (a type parameter) have no form of their own and are dropped.
+   // parameters and what it returns; other args (a type parameter) have no form of their own and are written `?`: a class
+   // takes as many arguments as it has parameters.
    let typeArgs = $gt->match([
       gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.typeArguments,
       e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::type::generics::GenericType)
@@ -89,9 +90,17 @@ function platform::extensions::pure::translation::decompile::toProtocolGenericTy
       gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.typeVariableValues,
       e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)
    ])->map(v | $v->toProtocolValueSpec(newMap([]->cast(@Pair<String, List<Any>>))));
-   let pTypeArgs = $typeArgs
-      ->filter(ta | $ta->rawType()->exists(t | $t->instanceOf(platform::pure::metamodel::PackageableElement) || $t->instanceOf(platform::pure::metamodel::relation::RelationType) || $t->instanceOf(platform::pure::metamodel::type::FunctionType)))
-      ->map(ta | $ta->toProtocolGenericType()->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol));
+   let pTypeArgs = $typeArgs->map(ta |
+      if ($ta->rawType()->exists(t | $t->instanceOf(platform::pure::metamodel::PackageableElement) || $t->instanceOf(platform::pure::metamodel::relation::RelationType) || $t->instanceOf(platform::pure::metamodel::type::FunctionType)),
+         | $ta->toProtocolGenericType()->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
+         | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType()));
+   // A multiplicity parameter is of a scope that is not there any more: `?` too.
+   let pMultiplicityArgs = $gt->match([
+      gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.multiplicityArguments,
+      e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::multiplicity::Multiplicity)
+   ])->map(m | if ($m->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter),
+                  | ^platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity(),
+                  | $m->toProtocolMultiplicity()));
    ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
       type = if ([pair(| $raw->exists(t | $t->instanceOf(platform::pure::metamodel::relation::RelationType)),
                        | $raw->toOne()->cast(@platform::pure::metamodel::relation::RelationType<Any>)->toProtocolRelationType()->cast(@platform::pure::protocol::grammar::type::Type_Protocol)),
@@ -99,7 +108,7 @@ function platform::extensions::pure::translation::decompile::toProtocolGenericTy
                        | $raw->toOne()->cast(@platform::pure::metamodel::type::FunctionType)->toProtocolFunctionType()->cast(@platform::pure::protocol::grammar::type::Type_Protocol))],
                  | ^platform::pure::protocol::grammar::type::Type_Pointer(value = $rawPath)),
       typeArguments = $pTypeArgs,
-      multiplicityArguments = [],
+      multiplicityArguments = $pMultiplicityArgs,
       typeVariableValues = $typeVariableValues
    );
 }
@@ -274,7 +283,7 @@ function platform::extensions::pure::translation::decompile::toProtocolValueSpec
             )
          );
       },
-      {gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder[1] |
+      {gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1] |
          // GenericTypeAndMultiplicityHolder shows up as a value-spec
          // argument to runtime constructors (`new(holder, name, keys)` and
          // friends) where the holder carries the target type + multiplicity
@@ -423,7 +432,7 @@ function platform::extensions::pure::translation::decompile::singleValueToProtoc
    // there any more.
    |if ($v->instanceOf(platform::pure::metamodel::function::LambdaFunction),
       | let lambda = $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>);
-        $lambda->platform::extensions::pure::translation::decompile::lambdaToProtocol($lambda->platform::extensions::pure::translation::canonical::realOpenVariableCaptures());,
+        $lambda->platform::extensions::pure::translation::decompile::lambdaToProtocol($lambda->platform::pure::functions::meta::openVariableValues());,
       | $v->classInstanceToProtocol()
    )));
 }
@@ -494,24 +503,16 @@ function platform::extensions::pure::translation::decompile::primitiveTypePath(v
 // Class-instance PDO → protocol AtomicValue holding the PDO directly. The
 // compiled AtomicValue.value slot accepts Any[1], including class instances;
 // the compiler's resolver treats the embedded PDO as a literal of its
-// classifier's type. We tag the protocol AtomicValue's genericType with a
-// Type_Pointer at the instance's class path so the compiler doesn't have to
+// classifier's type. We tag the protocol AtomicValue's genericType with the
+// instance's own, its arguments included, so the compiler doesn't have to
 // re-derive it during pass-2 resolution.
 function platform::extensions::pure::translation::decompile::classInstanceToProtocol(
    v: Any[1]
 ): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
-   let classPath = $v->genericType()->rawType()
-                     ->toOne('classInstanceToProtocol: captured value has no rawType')
-                     ->elementToPath();
    ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
       value = $v,
-      genericType = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
-         type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $classPath),
-         typeArguments = [],
-         multiplicityArguments = [],
-         typeVariableValues = []
-      ),
+      genericType = $v->genericType()->toProtocolGenericType(),
       multiplicity = ^platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity()
    );
 }

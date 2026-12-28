@@ -3357,7 +3357,7 @@ function <<access.private>> platform::extensions::language::java::translation::n
    if ($isHolder && $args->isNotEmpty(), | $args->at(0), | $raw);
 }
 
-function <<access.private>> platform::extensions::language::java::translation::translateTypeHolder(conv: Conventions[1], holder: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::translateTypeHolder(conv: Conventions[1], holder: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|?>[1]): Code[1]
 {
    // The VS's own type is the HOLDER (that is what `@X` evaluates to); the type and the multiplicity it names are
    // that holder's arguments, each left out when it names none (`@X`, `@[1]`).
@@ -3366,7 +3366,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
       o: platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::type::generics::GenericType)
    ]);
    let types = $named->map(t | $t->rawType());
-   let multiplicities = $conv->heldMultiplicities($holder);
+   let multiplicities = $conv->multiplicitiesOf($holder.genericType);
    assert($conv.metadataElements && $types->forAll(t | $t->instanceOf(platform::pure::metamodel::PackageableElement) || $t->instanceOf(platform::pure::metamodel::relation::RelationType)), | 'No coder for Pure function: genericTypeHolder');
    // An element is named by its path; a relation type has none, and is given as the instance it is.
    let rowType = $types->exists(t | $t->instanceOf(platform::pure::metamodel::relation::RelationType));
@@ -3380,25 +3380,52 @@ function <<access.private>> platform::extensions::language::java::translation::t
              newPureList($multiplicities, javaPureList(javaObject()))], javaObject());
 }
 
-// Whether a held type has arguments, all of them elements, themselves with such arguments: what heldClassifier writes.
+// Whether a type is written with arguments of its own: what heldClassifier writes.
 function <<access.private>> platform::extensions::language::java::translation::isHeldWithItsArguments(g: platform::pure::metamodel::type::generics::GenericType[1]): Boolean[1]
 {
-   let args = $g->variantTypeArguments();
-   $args->isNotEmpty() && $args->forAll(a | $a->rawType()->exists(t | $t->instanceOf(platform::pure::metamodel::PackageableElement)) && ($a->variantTypeArguments()->isEmpty() || $a->isHeldWithItsArguments()));
+   $g->typeArgumentsWritten()->isNotEmpty() || $g->platform::extensions::language::java::translation::multiplicityArgumentsOf()->isNotEmpty();
+}
+
+function <<access.private>> platform::extensions::language::java::translation::typeArgumentsWritten(g: platform::pure::metamodel::type::generics::GenericType[1]): platform::pure::metamodel::type::generics::GenericType[*]
+{
+   $g->match([
+      v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.typeArguments,
+      o: platform::pure::metamodel::type::generics::GenericType[1]      | []->cast(@platform::pure::metamodel::type::generics::GenericType)
+   ]);
 }
 
 // A type with its arguments, `Map<String, Integer>`, as a value.
 function <<access.private>> platform::extensions::language::java::translation::heldClassifier(conv: Conventions[1], g: platform::pure::metamodel::type::generics::GenericType[1]): Code[1]
 {
    let path = $g->rawType()->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath();
-   let args = $g->variantTypeArguments()->map(a | $conv->heldClassifier($a));
-   j_invoke(javaClass($conv->pdbClass('Metadata')), 'classifier', if ($args->isEmpty(), | [j_string($path)], | [j_string($path), newPureList($args, javaPureList(javaObject()))]), javaObject());
+   let args = $g->typeArgumentsWritten()->map(a | $conv->typeArgumentAsWritten($a));
+   let multiplicities = $conv->multiplicitiesAsWritten($g);
+   j_invoke(javaClass($conv->pdbClass('Metadata')), 'classifier',
+            if ([pair(| $multiplicities->isNotEmpty(), | [j_string($path), newPureList($args, javaPureList(javaObject())), newPureList([], javaPureList(javaObject())), newPureList($multiplicities, javaPureList(javaObject()))]),
+                 pair(| $args->isEmpty(), | [j_string($path)])],
+                | [j_string($path), newPureList($args, javaPureList(javaObject()))]), javaObject());
 }
 
-// The multiplicity `@X|m` names, as a value: a parameter is the count of the argument it stands for here.
-function <<access.private>> platform::extensions::language::java::translation::heldMultiplicities(conv: Conventions[1], holder: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1]): Code[*]
+// A type argument as it is written: an element by its path, or with its own arguments; a type parameter, a function type,
+// a relation type or `?` as the value it is. None is left out: the ones after it would move.
+function <<access.private>> platform::extensions::language::java::translation::typeArgumentAsWritten(conv: Conventions[1], g: platform::pure::metamodel::type::generics::GenericType[1]): Code[1]
 {
-   $holder.genericType->platform::extensions::language::java::translation::multiplicityArgumentsOf()->map(m | $m->match([
+   let element = $g->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::PackageableElement))->cast(@platform::pure::metamodel::PackageableElement);
+   if ([pair(| $element->isEmpty(), | $conv->translateMetamodelValue($g)),
+        pair(| $g->isHeldWithItsArguments(), | $conv->heldClassifier($g))],
+       | j_string($element->toOne()->elementToPath()));
+}
+
+// The multiplicity arguments of a type as they are written: a parameter is itself.
+function <<access.private>> platform::extensions::language::java::translation::multiplicitiesAsWritten(conv: Conventions[1], g: platform::pure::metamodel::type::generics::GenericType[*]): Code[*]
+{
+   $g->platform::extensions::language::java::translation::multiplicityArgumentsOf()->map(m | $conv->translateMetamodelValue($m));
+}
+
+// The multiplicities `@X|m` names, as values: a parameter is the count of the argument it stands for here.
+function <<access.private>> platform::extensions::language::java::translation::multiplicitiesOf(conv: Conventions[1], genericType: platform::pure::metamodel::type::generics::GenericType[*]): Code[*]
+{
+   $genericType->platform::extensions::language::java::translation::multiplicityArgumentsOf()->map(m | $m->match([
       c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1]  | $conv->translateMetamodelValue($c),
       p: platform::pure::metamodel::multiplicity::MultiplicityParameter[1] | $conv->multiplicityWitness($p)->map(w |
             j_invoke(javaClass($conv->pdbClass('Metadata')), 'multiplicityOf', [j_variable(javaObject(), $w.parameter)], javaObject())),
@@ -4123,7 +4150,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    // argument, and it carries the values (see extractNameFromGenericTypeAndMultiplicityHolder).
    let fromHolder = $fe.parametersValues->slice(1, $fe.parametersValues->size())
                        ->filter(p | $p->instanceOf(platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder))
-                       ->cast(@platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder)
+                       ->cast(@platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|?>)
                        ->map(h | $h.classifierGenericType.typeArguments);
    let values    = $fe.genericType->concatenate($fromHolder)
                       ->filter(g | $g->instanceOf(platform::pure::metamodel::type::generics::GenericTypeValue))
@@ -5000,7 +5027,7 @@ function platform::extensions::language::java::translation::translateExpression(
                                      | $conv->translateCollectionLiteral($c)),
       // `@CC_Person` — a type written as a value. With metadata it is the
       // holder the platform builds for that type.
-      h: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1] | $conv->translateTypeHolder($h),
+      h: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|?>[1] | $conv->translateTypeHolder($h),
       // A language extension's value (an expression island compiled to its own class): it evaluates to the
       // instance itself, so it is emitted as the instance — what `^Class(...)` with its slots emits.
       x: ValueSpecification[1]  | if ($x->isUserClassInstance(),
@@ -5039,7 +5066,9 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::translateMetamodelInstance(conv: Conventions[1], v: Any[1], cls: platform::pure::metamodel::type::Class<Any>[1]): Code[1]
 {
    let clsType = javaClass($cls->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot()) + 'Impl');
-   let built = $cls->platform::extensions::language::java::translation::allMetamodelProperties()->filter(p | $p.name != 'classifierGenericType')
+   // A parameter is told by its name: its owner is the class or the function that declares it, not a value of its own.
+   let isParameter = $v->instanceOf(platform::pure::metamodel::type::generics::TypeParameter) || $v->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter);
+   let built = $cls->platform::extensions::language::java::translation::allMetamodelProperties()->filter(p | $p.name != 'classifierGenericType' && !($isParameter && $p.name == 'owner'))
       ->fold({p, acc | platform::extensions::language::java::translation::setMetamodelProperty($conv, $acc, $clsType, $p, $p->eval($v))}, j_new($clsType, []));
    let classified = $conv->withClassifier($built, $clsType, $cls, [], []);
    // The columns of a relation type say their type, which points back to it: they are told once it is built.
@@ -5048,7 +5077,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
       | $classified);
 }
 
-function <<access.private>> platform::extensions::language::java::translation::setMetamodelProperty(conv: Conventions[1], acc: Code[1], clsType: platform::extensions::language::java::metamodel::Type[1], p: platform::pure::metamodel::function::property::Property<Any, Any>[1], values: Any[*]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::setMetamodelProperty(conv: Conventions[1], acc: Code[1], clsType: platform::extensions::language::java::metamodel::Type[1], p: platform::pure::metamodel::function::property::Property<Any, Any|*>[1], values: Any[*]): Code[1]
 {
    if([pair(| $values->isEmpty(), | $acc),
        pair(| $values->size() == 1, | $acc->invokeSetter($p.name->toOne(), $conv->translateMetamodelValue($values->toOne())->asValueOfProperty($p, $conv), $clsType))],
@@ -5056,7 +5085,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 }
 
 // Every property of `cls`, inherited ones included, metamodel ancestors and all (allUserProperties stops at them).
-function <<access.private>> platform::extensions::language::java::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any>[*]
+function <<access.private>> platform::extensions::language::java::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any|*>[*]
 {
    let supers = $cls.generalizations->map(g | $g.general->rawType())
                     ->filter(t | $t->isNotEmpty() && $t->toOne()->instanceOf(platform::pure::metamodel::type::Class))
@@ -5920,10 +5949,10 @@ function <<access.private>> platform::extensions::language::java::translation::a
 function <<access.private>> platform::extensions::language::java::translation::newTargetGenericTypes(target: ValueSpecification[1]): platform::pure::metamodel::type::generics::GenericType[*]
 {
    let direct = $target->filter(t | $t->instanceOf(platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder))
-                   ->cast(@platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder);
+                   ->cast(@platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>);
    let held   = $target->filter(t | $t->instanceOf(AtomicValue))->cast(@AtomicValue).value
                    ->filter(v | $v->instanceOf(platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder))
-                   ->cast(@platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder);
+                   ->cast(@platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>);
    $direct->concatenate($held)->map(h | $h.classifierGenericType.typeArguments);
 }
 
@@ -5935,22 +5964,23 @@ function <<access.private>> platform::extensions::language::java::translation::w
         let typeArgs = $genericType->filter(g | $g->instanceOf(platform::pure::metamodel::type::generics::GenericTypeValue))
                           ->cast(@platform::pure::metamodel::type::generics::GenericTypeValue)
                           ->map(g | $g.typeArguments)
-                          ->map(ta | $ta->rawType())
-                          ->filter(t | $t->instanceOf(platform::pure::metamodel::PackageableElement))
-                          ->map(t | j_string($t->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()));
+                          ->map(ta | $conv->typeArgumentAsWritten($ta));
+        // `^X<A|m>(...)`: and so do the multiplicities.
+        let multiplicities = $conv->multiplicitiesAsWritten($genericType);
         // `^X(8)(...)`: a class may declare type VARIABLES, and their values
         // belong to the classifier — that is where `$x` is read from.
         let typeVars = $typeVariableValues->map(v | $conv->translateExpression($v)->toObjectCode());
-        // With neither, the classifier says nothing the object's class does not: it is not built here, and a read of
+        // With none, the classifier says nothing the object's class does not: it is not built here, and a read of
         // classifierGenericType answers from the class (the platform runtime's LazyObject). Metadata is paid for by
         // the code that reads it, not by every `^X(...)`.
-        if ($typeArgs->isEmpty() && $typeVars->isEmpty(),
+        if ($typeArgs->isEmpty() && $typeVars->isEmpty() && $multiplicities->isEmpty(),
            | $ctor,
            | $ctor->invokeSetter('classifierGenericType',
                 j_invoke(javaClass($conv->pdbClass('Metadata')), 'classifier',
                           [j_string($pureClass->at(0)->elementToPath()),
                            newPureList($typeArgs, javaPureList()),
-                           newPureList($typeVars, javaPureList())], javaObject()), $cls)););
+                           newPureList($typeVars, javaPureList())]
+                          ->concatenate(if ($multiplicities->isEmpty(), | []->cast(@Code), | newPureList($multiplicities, javaPureList(javaObject())))), javaObject()), $cls)););
 }
 
 // `Metadata.set(Metadata.set(instance, "k1", v1), "k2", v2)` — the setters of a
@@ -6322,7 +6352,7 @@ function <<access.private>> platform::extensions::language::java::translation::g
 function <<access.private>> platform::extensions::language::java::translation::extractNewTargetName(conv: Conventions[1], holder: ValueSpecification[1]): String[1]
 {
    $holder->match([
-      gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder[1] |
+      gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1] |
          $conv->extractNameFromGenericTypeAndMultiplicityHolder($gmh);,
       av: AtomicValue[1] |
          let v = $av.value;
@@ -6337,14 +6367,14 @@ function <<access.private>> platform::extensions::language::java::translation::e
 function <<access.private>> platform::extensions::language::java::translation::extractNameFromHolderValue(conv: Conventions[1], v: Any[1]): String[1]
 {
    if ($v->instanceOf(platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder),
-      | $conv->extractNameFromGenericTypeAndMultiplicityHolder($v->cast(@platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder)),
+      | $conv->extractNameFromGenericTypeAndMultiplicityHolder($v->cast(@platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>)),
    | if ($v->instanceOf(platform::pure::metamodel::PackageableElement),
       | $v->cast(@platform::pure::metamodel::PackageableElement).name->toOneMany()->at(0),
       | 'PureInstance'
    ));
 }
 
-function <<access.private>> platform::extensions::language::java::translation::extractNameFromGenericTypeAndMultiplicityHolder(conv: Conventions[1], gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder[1]): String[1]
+function <<access.private>> platform::extensions::language::java::translation::extractNameFromGenericTypeAndMultiplicityHolder(conv: Conventions[1], gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1]): String[1]
 {
    // The wrapped class is the T parameter of GMH<T>; look it up via
    // classifierGenericType.typeArguments[0].rawType(). The instance's
@@ -6862,7 +6892,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 
 // `cls`'s properties including those inherited from user superclasses, stopping
 // at metamodel ancestors. Same walk as the JS translator's allUserProperties.
-function <<access.private>> platform::extensions::language::java::translation::allUserProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any>[*]
+function <<access.private>> platform::extensions::language::java::translation::allUserProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any|*>[*]
 {
    let supers = $cls.generalizations
                     ->map(g | $g.general->rawType())
@@ -7268,11 +7298,7 @@ function platform::extensions::language::java::translation::translateLambda(conv
 // A lambda's Java return type. Normally its declared function type, carried as
 // the type argument of its classifier (`{->String[0..1]}`).
 //
-// A lambda assembled at RUN TIME has none: `^LambdaFunction<{->String[0..1]}>(...)`
-// loses the argument, because a structural FunctionType has no element path and
-// `withClassifier` can only pass named types to `Metadata.classifier` (which
-// resolves each one with `installed.element((String) typeArgument)`). Fall back
-// to the type of the body's last expression, which is what the lambda returns.
+// One that says none returns what its body's last expression is.
 function <<access.private>> platform::extensions::language::java::translation::lambdaReturnType(conv: Conventions[1], lf: LambdaFunction<platform::pure::metamodel::type::Any>[1]): platform::extensions::language::java::metamodel::Type[1]
 {
    let declared = $lf.classifierGenericType.typeArguments
@@ -7313,7 +7339,8 @@ function <<access.private>> platform::extensions::language::java::translation::b
    // cast(@T) in the body resolves T off the parameter that witnesses it: a default's lambda, say, reads
    // its class's type parameters off `$this` (testNewDefaultValueBindsTheClassTypeParameters).
    let bodyConv = if ($conv.typeVarWitness->isEmpty(), | ^$conv(typeVarWitness = $f.parameters->witnessesOfTypeParameters()), | $conv);
-   let bodyStatements = $bodyConv->buildJavaBody($f.expressionSequence->toOneMany());
+   // Declared to return many, a body whose last value is one gives a list of it.
+   let bodyStatements = $bodyConv->buildJavaBodyReturning($f.expressionSequence->toOneMany(), $returnType->platform::extensions::language::java::translation::isCollectionType());
 
    let javaCls = javaClass(['public'], $conv.basePackageName + '.' + $className);
    let javaMtd = javaMethod(['public', 'static'], $returnType, 'execute', $jParams, $bodyStatements);

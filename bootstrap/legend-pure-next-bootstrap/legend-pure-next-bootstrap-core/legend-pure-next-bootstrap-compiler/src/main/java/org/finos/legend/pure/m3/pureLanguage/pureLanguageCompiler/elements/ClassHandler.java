@@ -56,12 +56,10 @@ public final class ClassHandler
 
     public static platform.pure.metamodel.type.Class firstPass(platform.pure.protocol.grammar.type.Class grammar, MetadataAccess model, org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext context)
     {
-        return new ClassImpl() // the classifierGenericType is set in the secondPass
+        ClassImpl result = new ClassImpl() // the classifierGenericType is set in the secondPass
                    ._name(grammar._name());
-    }
 
-    public static platform.pure.metamodel.type.Class secondPass(ClassImpl result, platform.pure.protocol.grammar.type.Class grammar, MutableList<String> imports, MetadataAccess model, CompilationContext context)
-    {
+        // Known before any type is compiled: a type which names this class is checked against them.
         // Compile and set type parameters (e.g., T, U for Class<T, U>)
         MutableList<TypeParameter> typeParameters = grammar._typeParameters()
                 .collect(tp -> GenericTypeCompiler.compileTypeParameter(tp, result, model))
@@ -79,6 +77,13 @@ public final class ClassHandler
         {
             result._multiplicityParameters(multiplicityParameters);
         }
+        return result;
+    }
+
+    public static platform.pure.metamodel.type.Class secondPass(ClassImpl result, platform.pure.protocol.grammar.type.Class grammar, MutableList<String> imports, MetadataAccess model, CompilationContext context)
+    {
+        MutableList<TypeParameter> typeParameters = result._typeParameters();
+        MutableList<platform.pure.metamodel.multiplicity.MultiplicityParameter> multiplicityParameters = result._multiplicityParameters();
 
         // Register declared type/multiplicity params in scope so property GenericType references reuse the same objects
         PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);

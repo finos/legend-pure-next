@@ -115,7 +115,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           if($fname == 'new',
               | let firstArg = $fi.parametersValues->at(0);
                 $firstArg->match([
-                    gtmh:platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1] |
+                    gtmh:platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|?>[1] |
                         if($gtmh.genericType->isEmpty(),
                             | []->cast(@platform::pure::metamodel::type::generics::GenericType),
                             | let gt = $gtmh.genericType->toOne();
@@ -455,7 +455,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         sourceInformation = $fi.sourceInformation
     );
     let emptyLambda = platform::pure::functions::lang::new(
-        ^UserDefinedGenericType(type = LambdaFunction)
+        ^UserDefinedGenericType(type = LambdaFunction, typeArguments = ^UndefinedGenericType())
     )->cast(@LambdaFunction<Any>);
     let lambda = ^$emptyLambda(
         parameters = [$lambdaParam],

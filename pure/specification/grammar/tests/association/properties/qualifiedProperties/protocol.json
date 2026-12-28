@@ -87,6 +87,13 @@
                 "_type" : "UserDefinedGenericType",
                 "type" : {
                   "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 68,
+                    "endLine" : 6,
+                    "startColumn" : 52,
+                    "startLine" : 6
+                  },
                   "value" : "AssociationClassB"
                 }
               },

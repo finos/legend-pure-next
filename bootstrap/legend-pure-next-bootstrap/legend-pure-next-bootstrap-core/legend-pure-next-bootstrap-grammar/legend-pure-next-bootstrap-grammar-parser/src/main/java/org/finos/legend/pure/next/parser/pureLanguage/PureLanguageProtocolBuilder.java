@@ -555,7 +555,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected UserDefinedGenericTypeImpl buildExpressionInstanceGenericType(final M3Parser.ExpressionInstanceContext ctx)
     {
-        UserDefinedGenericTypeImpl __result = new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value((ctx.qualifiedName() != null ? ctx.qualifiedName().getText() : "Unknown")));
+        UserDefinedGenericTypeImpl __result = new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._p_sourceInformation(ctx.qualifiedName() != null ? buildSourceInfo(ctx.qualifiedName()) : null)._value((ctx.qualifiedName() != null ? ctx.qualifiedName().getText() : "Unknown")));
         if (ctx.typeArguments() != null) __result._typeArguments(ListAdapter.adapt(ctx.typeArguments().typeOrUndefined()).collect(this::buildTypeOrUndefined));
         if (ctx.multiplicityArguments() != null) __result._multiplicityArguments(ListAdapter.adapt(ctx.multiplicityArguments().multiplicityArgument()).collect(this::parseMultiplicityArgument));
         if (ctx.typeVariableValues() != null) __result._typeVariableValues(ListAdapter.adapt(ctx.typeVariableValues().instanceLiteral()).collect(this::buildInstanceLiteral));

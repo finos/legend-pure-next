@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-The type 'Nope' can't be found (at tds/tds_E_unknownType:21c7-21c10)
+The type 'Nope' can't be found in function 'test::tds::unknownType__Any_MANY_' (at tds/tds_E_unknownType:21c7-21c10)
 
 ###Pure
 function test::tds::unknownType(): Any[*]

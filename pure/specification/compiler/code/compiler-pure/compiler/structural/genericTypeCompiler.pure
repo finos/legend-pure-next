@@ -63,6 +63,8 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
 
 function platform::pure::compiler::structural::genericTypeCompiler::compileGenericType(protocolGT:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*], elementContext:String[1], ownerContext:String[1]):CompilerResult<GenericType>[1]
 {
+    // A type in a body is given no owner by its caller: it is the element being compiled
+    let owner = if($ownerContext == '', | $context.currentElementDescription->orElse(''), | $ownerContext);
     let protocolType = $protocolGT.type->toOne();
     let result = $protocolType->match([
         p:platform::pure::protocol::grammar::type::Type_Pointer[1] |
@@ -84,7 +86,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                   ),
                 | let allMatches = $context->resolveAllElements($p.value);
                   let elemCtx = if($elementContext->length() > 0, | ' in ' + $elementContext, | '');
-                  let ownerCtx = if($ownerContext->length() > 0, | ' in ' + $ownerContext, | '');
+                  let ownerCtx = if($owner->length() > 0, | ' in ' + $owner, | '');
                   let siCtx = if($p.p_sourceInformation->isNotEmpty(),
                       | formatSourceInfo($p.p_sourceInformation->cast(@platform::pure::protocol::grammar::SourceInformation), $context),
                       | ''
@@ -118,10 +120,11 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                               // identity (the test-output `@String@` marker).
                               // recordedCtx (from resolveElementR above) carries the
                               // reverse-index reference for the resolved type.
-                              let resolvedElem = $resolvedOptWithPackage->toOne();
+                              let resolvedElem = $resolvedOptWithPackage->toOne()->cast(@Type);
+                              let mismatch = $resolvedElem->argumentsMismatch($protocolGT.typeArguments->size(), $protocolGT.multiplicityArguments->size());
                               ^CompilerResult<GenericType>(
-                                  value = buildCanonicalOrUserDefinedGenericType($resolvedElem->cast(@Type)->toTypePointer(), $recordedCtx),
-                                  context = $recordedCtx
+                                  value = buildCanonicalOrUserDefinedGenericType($resolvedElem->toTypePointer(), $recordedCtx),
+                                  context = if($mismatch->isEmpty(), | $recordedCtx, | ^$recordedCtx(errors += $mismatch->toOne() + $elemCtx + $ownerCtx + $siCtx))
                               );
                         );
                   );
@@ -135,7 +138,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                       context = $context
                   ),
                 | let tElemCtx = if($elementContext->length() > 0, | ' in ' + $elementContext, | '');
-                  let tOwnerCtx = if($ownerContext->length() > 0, | ' in ' + $ownerContext, | '');
+                  let tOwnerCtx = if($owner->length() > 0, | ' in ' + $owner, | '');
                   let siCtx = if($t.p_sourceInformation->isNotEmpty(),
                       | formatSourceInfo($t.p_sourceInformation->toOne()->cast(@platform::pure::protocol::grammar::SourceInformation), $context),
                       | ''
@@ -149,7 +152,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
         ft:platform::pure::protocol::grammar::type::FunctionType[1] |
             let ftParamAccum = $ft.parameters->fold({fp, acc |
                 let fpType = $fp.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-                let fpGtResult = $fpType->compileGenericType($acc.context, $packagePath, $typeParameters, '', $ownerContext);
+                let fpGtResult = $fpType->compileGenericType($acc.context, $packagePath, $typeParameters, '', $owner);
                 let fpMult = $fp.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($acc.context);
                 ^$acc(
                     values += ^VariableExpression(
@@ -163,7 +166,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                     context = $fpGtResult.context
                 );
             }, ^CompilerListResult<VariableExpression>(context = $context));
-            let ftReturnGT = $ft.returnType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ftParamAccum.context, $packagePath, $typeParameters, '', $ownerContext);
+            let ftReturnGT = $ft.returnType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ftParamAccum.context, $packagePath, $typeParameters, '', $owner);
             let ftReturnMul = $ft.returnMultiplicity->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($ftParamAccum.context);
             let functionType = new(^UserDefinedGenericType(type = FunctionType))->cast(@FunctionType);
             let compiledFT = ^$functionType(
@@ -176,7 +179,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                 context = $ftReturnGT.context
             );,
         rt:platform::pure::protocol::grammar::relation::RelationType[1] |
-            let rtResult = compileRelationType($rt, $context, $packagePath, $typeParameters, $ownerContext);
+            let rtResult = compileRelationType($rt, $context, $packagePath, $typeParameters, $owner);
             ^CompilerResult<GenericType>(
                 value = $rtResult.value,
                 context = $rtResult.context
@@ -190,7 +193,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
 
     // Compile type arguments — mirrors Java line 85: gtv._typeArguments().collect(arg -> compile(arg, ...))
     let typeArgResult = $protocolGT.typeArguments->fold({a, acc |
-        let argResult = compileGenericTypeArg($a, $acc.context, $packagePath, $typeParameters, $ownerContext);
+        let argResult = compileGenericTypeArg($a, $acc.context, $packagePath, $typeParameters, $owner);
         ^$acc(values += $argResult.value, context = $argResult.context);
     }, ^CompilerListResult<GenericType>(context = $result.context));
 

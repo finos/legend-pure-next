@@ -589,6 +589,7 @@ function platform::pure::parser::mappings::buildExpressionInstanceNew(ctx: Antlr
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       genericType         = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
          type                  = ^platform::pure::protocol::grammar::type::Type_Pointer(
+            p_sourceInformation = $qn->map(n | buildSourceInfo($n, $lineOffset)),
             value = if($qn->isNotEmpty(), |$qn->toOne()->getText(), |'Unknown')),
          // `^MyClass<TArg|MArg>(...)` — pull typeArguments / multiplicityArguments /
          // typeVariableValues from the expressionInstance ctx; mirrors the production

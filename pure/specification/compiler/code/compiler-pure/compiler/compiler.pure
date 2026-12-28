@@ -391,7 +391,7 @@ function platform::pure::compiler::runCompilePass2(e:platform::pure::protocol::g
         c:platform::pure::protocol::grammar::type::Class[1] |
             let packagePath = if($c.package->isEmpty(), | '', | $c.package->toOne().value);
             let className = if($packagePath == '', | $c.name, | $packagePath + '::' + $c.name);
-            let scopedCtx = $acc.context->setCurrentElement($className);
+            let scopedCtx = $acc.context->setCurrentElement($className, 'class');
             let r = $c->compileClass($scopedCtx);
             let compiledClass = $r.value->toOne()->cast(@platform::pure::metamodel::PackageableElement);
             let ctx = $r.context->clearCurrentElement();
@@ -401,7 +401,7 @@ function platform::pure::compiler::runCompilePass2(e:platform::pure::protocol::g
         p:platform::pure::protocol::grammar::type::PrimitiveType[1] |
             let primPackagePath = if($p.package->isEmpty(), | '', | $p.package->toOne().value);
             let primName = if($primPackagePath == '', | $p.name, | $primPackagePath + '::' + $p.name);
-            let scopedCtx = $acc.context->setCurrentElement($primName);
+            let scopedCtx = $acc.context->setCurrentElement($primName, 'primitive type');
             let r = $p->compilePrimitive($scopedCtx);
             let compiledPrim = $r.value->toOne()->cast(@platform::pure::metamodel::PackageableElement);
             let primRCtx = $r.context->clearCurrentElement();
@@ -411,7 +411,7 @@ function platform::pure::compiler::runCompilePass2(e:platform::pure::protocol::g
         assoc:platform::pure::protocol::grammar::relationship::Association[1] |
             let assocPackagePath = if($assoc.package->isEmpty(), | '', | $assoc.package->toOne().value);
             let assocName = if($assocPackagePath == '', | $assoc.name, | $assocPackagePath + '::' + $assoc.name);
-            let scopedCtx = $acc.context->setCurrentElement($assocName);
+            let scopedCtx = $acc.context->setCurrentElement($assocName, 'association');
             let r = $assoc->compileAssociation($scopedCtx);
             let compiledAssoc = $r.value->toOne()->cast(@platform::pure::metamodel::PackageableElement);
             let assocRCtx = $r.context->clearCurrentElement();
@@ -421,7 +421,7 @@ function platform::pure::compiler::runCompilePass2(e:platform::pure::protocol::g
         en:platform::pure::protocol::grammar::type::Enumeration[1] |
             let enumPackagePath = if($en.package->isEmpty(), | '', | $en.package->toOne().value);
             let enumName = if($enumPackagePath == '', | $en.name, | $enumPackagePath + '::' + $en.name);
-            let scopedCtx = $acc.context->setCurrentElement($enumName);
+            let scopedCtx = $acc.context->setCurrentElement($enumName, 'enumeration');
             let r = $en->compileEnumeration($scopedCtx);
             let compiledEnum = $r.value->toOne()->cast(@platform::pure::metamodel::PackageableElement);
             let enumRCtx = $r.context->clearCurrentElement();
@@ -431,7 +431,7 @@ function platform::pure::compiler::runCompilePass2(e:platform::pure::protocol::g
         fn:platform::pure::protocol::grammar::function::NativeFunction[1] |
             let fnPackagePath = if($fn.package->isEmpty(), | '', | $fn.package->toOne().value);
             let fnName = if($fnPackagePath == '', | $fn.name, | $fnPackagePath + '::' + $fn.name);
-            let scopedCtx = $acc.context->setCurrentElement($fnName);
+            let scopedCtx = $acc.context->setCurrentElement($fnName, 'native function');
             let r = $fn->compileNativeFunctionPass2($scopedCtx);
             let compiledFn = $r.value->toOne()->cast(@platform::pure::metamodel::PackageableElement);
             let fnRCtx = $r.context->clearCurrentElement();
@@ -441,7 +441,7 @@ function platform::pure::compiler::runCompilePass2(e:platform::pure::protocol::g
         fd:platform::pure::protocol::grammar::function::UserDefinedFunction[1] |
             let fdPackagePath = if($fd.package->isEmpty(), | '', | $fd.package->toOne().value);
             let fdName = if($fdPackagePath == '', | $fd.name, | $fdPackagePath + '::' + $fd.name);
-            let scopedCtx = $acc.context->setCurrentElement($fdName);
+            let scopedCtx = $acc.context->setCurrentElement($fdName, 'function');
             let r = $fd->compileUserDefinedFunctionPass2($scopedCtx);
             let compiledFd = $r.value->toOne()->cast(@platform::pure::metamodel::PackageableElement);
             let fdRCtx = $r.context->clearCurrentElement();

@@ -78,23 +78,7 @@ function <<test.TestDependency>> platform::extensions::pure::translation::canoni
 // under `canonicalTest::fixture` so the printed source has a stable name.
 function <<test.TestDependency>> platform::extensions::pure::translation::canonical::tests::decompileAndPrint(lambda: LambdaFunction<Any>[1]): String[1]
 {
-   // Mirror `inlineOpenVariablesViaRecompile`: strip let-bound names from
-   // the capture set so we don't substitute `$letVar` references with the
-   // empty-Collection sentinel returned by openVariableValues for them.
-   let allCaptures = $lambda->platform::pure::functions::meta::openVariableValues();
-   let letBoundNames = $lambda.expressionSequence
-                          ->filter(vs | $vs->instanceOf(platform::pure::metamodel::valuespecification::FunctionExpression))
-                          ->cast(@platform::pure::metamodel::valuespecification::FunctionExpression)
-                          ->filter(fe | $fe.functionName == 'letFunction'
-                                     && $fe.parametersValues->size() == 2
-                                     && $fe.parametersValues->at(0)->instanceOf(platform::pure::metamodel::valuespecification::AtomicValue))
-                          ->map(fe | $fe.parametersValues->at(0)
-                                       ->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value
-                                       ->cast(@String));
-   let captures = $allCaptures->keys()
-                     ->filter(k | !$letBoundNames->contains($k))
-                     ->fold({k, acc | $acc->put($k, $allCaptures->get($k)->toOne())},
-                            newMap([]->cast(@Pair<String, List<Any>>)));
+   let captures = $lambda->platform::pure::functions::meta::openVariableValues();
    // The lambda's return type lives on its classifier
    // (`LambdaFunction<{params -> ret}>`), not on a dedicated slot.
    let funcType = $lambda.classifierGenericType.typeArguments
@@ -1205,7 +1189,7 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
    };
 
    assertEquals(
-      '|[1, 2, 3, 4, 5]->platform::pure::functions::collection::filter(x|$x > 0)->platform::pure::functions::collection::filter(x|let threshold = 10; $x < $threshold)->platform::pure::functions::collection::filter(x|$x == 3)',
+      '|[1, 2, 3, 4, 5]->platform::pure::functions::collection::filter(x|$x > 0)->platform::pure::functions::collection::filter({x|let threshold = 10; $x < $threshold;})->platform::pure::functions::collection::filter(x|$x == 3)',
       canonicalAndPrintWithModes(
          $lambda,
          [platform::extensions::pure::translation::canonical::CanonicalMode.FilterFusion]

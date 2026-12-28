@@ -152,6 +152,7 @@ public class MetaNatives
                 }
             }
 
+            requireHeldArguments(gtmh);
             Object instance = createInstance(classPath, gtmh);
 
             if (gtmh._genericType() != null
@@ -198,7 +199,10 @@ public class MetaNatives
                 }
             }
 
+            // Made within the new/copy expression that holds this one, as an instance with values is.
+            eval.pushFreshScope();
             eval.madeInConstruction(instance);
+            eval.popFreshScopeAndRegister(instance);
             return _E_ValueSpecification.wrap(instance, genericType, multiplicity, resolver);
         });
 
@@ -222,13 +226,7 @@ public class MetaNatives
                 }
             }
 
-            if ("platform::pure::metamodel::type::Class".equals(classPath))
-            {
-                if (_GenericType.typeArguments(gt) == null || _GenericType.typeArguments(gt).isEmpty())
-                {
-                    throw new RuntimeException("Cannot instantiate Class<Class<T>> because the typeArgs are not set for the typeParam");
-                }
-            }
+            requireArguments(gt);
 
             Object instance = createInstanceByPath(classPath);
             // Platform-level canonical anchor: when the input GT has no type/mult args,
@@ -291,6 +289,7 @@ public class MetaNatives
             if (typeHolder instanceof GenericTypeAndMultiplicityHolder gtmh2)
             {
                 // Step 2: Create the instance
+                requireHeldArguments(gtmh2);
                 Object instance = createInstance(classPath, gtmh2);
                 if (gtmh2._genericType() != null
                         && _GenericType.typeArguments(gtmh2._genericType()) != null
@@ -1375,6 +1374,28 @@ public class MetaNatives
         return preferCanonicalAnchor(cgt, resolver);
     }
 
+    /**
+     * An instance is made from a type with an argument for each of its class's parameters.
+     */
+    private static void requireArguments(platform.pure.metamodel.type.generics.GenericType genericType)
+    {
+        String mismatch = genericType instanceof GenericTypeValue value && value._type() instanceof platform.pure.metamodel.type.Class cls
+                ? _GenericType.argumentsMismatch(cls, org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(cls), _GenericType.typeArguments(value).size(), _GenericType.multiplicityArguments(value).size())
+                : null;
+        if (mismatch != null)
+        {
+            throw new RuntimeException(mismatch);
+        }
+    }
+
+    private static void requireHeldArguments(GenericTypeAndMultiplicityHolder holder)
+    {
+        if (holder._genericType() != null)
+        {
+            _GenericType.typeArguments(holder._genericType()).take(1).forEach(MetaNatives::requireArguments);
+        }
+    }
+
     private static platform.pure.metamodel.type.generics.GenericType preferCanonicalAnchor(
             platform.pure.metamodel.type.generics.GenericType cgt,
             MetadataAccess resolver)
@@ -2205,6 +2226,22 @@ public class MetaNatives
         {
             appendToProperty(target, reverse._name(), instanceVS, resolver);
         }
+    }
+
+    /** Whether the class of an instance, or one it extends, is an end of an association. */
+    public static boolean hasAssociationProperties(DynamicInstance instance, MetadataAccess resolver)
+    {
+        return resolver != null
+                && resolver.getElement(instance.getClassPath()) instanceof platform.pure.metamodel.type.Class cls
+                && hasAssociationProperties(cls);
+    }
+
+    private static boolean hasAssociationProperties(platform.pure.metamodel.type.Class cls)
+    {
+        return cls._propertiesFromAssociations() != null && cls._propertiesFromAssociations().notEmpty()
+                || cls._generalizations() != null && cls._generalizations().anySatisfy(g -> g != null && g._general() != null
+                        && _GenericType.type(g._general()) instanceof platform.pure.metamodel.type.Class general
+                        && hasAssociationProperties(general));
     }
 
     /** Throws unless each association property of what `^X(...)` made has as many values as it says. */

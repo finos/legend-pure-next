@@ -39,6 +39,26 @@ function platform::pure::compiler::helper::genericType::buildUserDefinedGenericT
     ^UserDefinedGenericType(type = $rawType);
 }
 
+// What is wrong with the number of arguments given to a type: a class takes one for each of its parameters.
+function platform::pure::compiler::helper::genericType::argumentsMismatch(type:Type[1], typeArguments:Integer[1], multiplicityArguments:Integer[1]):String[0..1]
+{
+    $type->match([
+        c : Class<Any>[1] |
+            if([pair(| $c.typeParameters->size() != $typeArguments,
+                     | $c->argumentsMismatch('type', $c.typeParameters.name, $typeArguments)),
+                pair(| $c.multiplicityParameters->size() != $multiplicityArguments,
+                     | $c->argumentsMismatch('multiplicity', $c.multiplicityParameters.name, $multiplicityArguments))],
+               | []),
+        a : Any[1] | []
+    ]);
+}
+
+function platform::pure::compiler::helper::genericType::argumentsMismatch(class:Class<Any>[1], kind:String[1], parameters:String[*], given:Integer[1]):String[1]
+{
+    'The class \'' + $class->platform::pure::functions::meta::elementToPath() + '\' expects ' + $parameters->size()->toString() + ' ' + $kind + ' argument' + if($parameters->size() == 1, | '', | 's')
+        + if($parameters->isEmpty(), | '', | ' (' + $parameters->joinStrings(', ') + ')') + ', got ' + $given->toString();
+}
+
 // Canonical-anchor-aware variant of buildUserDefinedGenericType: when rawType
 // is a named PackageableElement with a `GenericType_<name>` UDPGT-PE in
 // core.pdb, returns that canonical anchor; otherwise returns a fresh UDGT.
@@ -1133,13 +1153,13 @@ function platform::pure::compiler::helper::genericType::asInferredGenericType(gt
     ]);
 }
 
-// Mirrors Java _GenericType.withUndefinedTypeParams (lines 474-493).
+// Mirrors Java _GenericType.withUndefinedParameters.
 //
 // Used when a PackageableElement is referenced as a value (e.g.
 // {@code instanceOf(List)}, or {@code let g = MyClass;}) — the element's
 // classifierGenericType has intrinsic type parameters (e.g.
 // {@code Class<List<T>>}) that are not bound by the call site and should
-// be treated as wildcards. Without this, an outer call's parameter binder
+// be treated as wildcards, its multiplicity parameters likewise. Without this, an outer call's parameter binder
 // sees the inner T as a "free" TypeParameter, fails to bind, and the
 // surrounding type-parameter is left unbound — leaving the value typed
 // as TypeParameter rather than the intended Class.
@@ -1147,20 +1167,30 @@ function platform::pure::compiler::helper::genericType::asInferredGenericType(gt
 // The reproducer at
 // {@code specification/compiler/tests/valueSpecification/atomicValue/element/classWithTypeParameter.pure}
 // demonstrates the failure mode this fixes.
-function platform::pure::compiler::helper::genericType::withUndefinedTypeParams(gt:GenericType[1]):GenericType[1]
+function platform::pure::compiler::helper::genericType::withUndefinedParameters(gt:GenericType[1]):GenericType[1]
 {
     $gt->match([
         gtv : GenericTypeValue[1] |
             if($gtv.type->isNotEmpty() && $gtv.type->toOne()->instanceOf(TypeParameter),
                 | ^UndefinedGenericType()->cast(@GenericType),
-                | if($gtv.typeArguments->isNotEmpty() && $gtv.typeArguments->exists(arg | !$arg->isConcreteGenericType()),
-                    | let newArgs = $gtv.typeArguments->map(arg | withUndefinedTypeParams($arg));
-                      let inferred = asInferredGenericType($gtv)->cast(@InferredGenericType);
-                      ^$inferred(typeArguments = $newArgs)->cast(@GenericType);,
+                | if($gtv->namesParameters(),
+                    | let inferred = asInferredGenericType($gtv)->cast(@InferredGenericType);
+                      ^$inferred(typeArguments = $gtv.typeArguments->map(arg | withUndefinedParameters($arg)),
+                                 multiplicityArguments = $gtv.multiplicityArguments->map(m | if($m->instanceOf(MultiplicityParameter), | ^platform::pure::metamodel::multiplicity::UndefinedMultiplicity()->cast(@Multiplicity), | $m)))->cast(@GenericType);,
                     | $gt
                 )
             ),
         other : GenericType[1] | $gt
+    ]);
+}
+
+// Whether a type parameter or a multiplicity parameter is among the arguments of the type, at any depth.
+function platform::pure::compiler::helper::genericType::namesParameters(gt:GenericType[1]):Boolean[1]
+{
+    $gt->match([
+        gtv : GenericTypeValue[1] | $gtv.multiplicityArguments->exists(m | $m->instanceOf(MultiplicityParameter))
+                                        || $gtv.typeArguments->exists(arg | !$arg->isConcreteGenericType() || $arg->namesParameters()),
+        other : GenericType[1] | false
     ]);
 }
 
