@@ -52,6 +52,8 @@ import java.util.Map;
  */
 public class ValueSpecificationEvaluator
 {
+    public static final String COLUMN_VALUE = "platform::pure::functions::relation::columnValue_Any_1__String_1__Any_$0_1$_";
+
     private final NativeRegistry natives;
     private final Deque<FunctionExpression> callStack = new ArrayDeque<>();
     // Function whose body is currently being executed (the "executing function"
@@ -672,6 +674,22 @@ public class ValueSpecificationEvaluator
                     {
                         boolean[] updatableInPlace = argumentUpdatability(fe);
                         yield evaluateFunctionDefinition(fd, evaluateArgs(fe), updatableInPlace);
+                    }
+                    finally
+                    {
+                        popScope();
+                    }
+                }
+
+                // $row.name, the read of a relation's column, is a call of the Pure columnValue($row, 'name')
+                case platform.pure.metamodel.relation.Column column ->
+                {
+                    pushScope();
+                    try
+                    {
+                        yield evaluateFunctionDefinition(
+                                (FunctionDefinition) this.natives.resolver().getElement(COLUMN_VALUE),
+                                List.of(evaluateArgs(fe).get(0), _E_ValueSpecification.wrap(column._name(), null, null, this.natives.resolver())));
                     }
                     finally
                     {
@@ -1635,6 +1653,7 @@ public class ValueSpecificationEvaluator
      *   <li>{@link FunctionDefinition} — evaluates expression sequence with bound parameters</li>
      *   <li>{@link NativeFunction} — delegates to the native registry</li>
      *   <li>{@link platform.pure.metamodel.function.property.AbstractProperty} — accesses property on first arg</li>
+     *   <li>{@link platform.pure.metamodel.relation.Column} — reads its cell in the row given</li>
      * </ul>
      */
     public ValueSpecification executeFunction(ValueSpecification fnVS, List<ValueSpecification> args)
@@ -1654,6 +1673,10 @@ public class ValueSpecificationEvaluator
                 }
                 yield accessProperty(args.get(0), prop._name(), prop._genericType(), prop._multiplicity(), isEnumValueProperty(prop));
             }
+            // A column is a function from a row to its cell, read as $row.name reads it.
+            case platform.pure.metamodel.relation.Column column -> evaluateFunctionDefinition(
+                    (FunctionDefinition) this.natives.resolver().getElement(COLUMN_VALUE),
+                    List.of(args.get(0), _E_ValueSpecification.wrap(column._name(), null, null, this.natives.resolver())));
             case null -> throw new RuntimeException("Cannot execute null function");
             default -> throw new RuntimeException(
                     "Cannot execute function of type: " + _E_ValueSpecification.unwrap(fnVS).getClass().getSimpleName());

@@ -1,0 +1,97 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::metamodel::extension::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+import platform::extensions::pure::translation::relationCast::*;
+
+// `$rel->cast(@Relation<(val:Small)>)`, Small having a constraint, checks each value of the column val, on every host. It is the
+// call `$rel->cast(@Relation<Any>)->checkedColumn('val', v | $v->cast(@Small))`, which a translator translates in its place.
+
+function platform::extensions::pure::translation::relationCast::isCastToConstrainedColumns(fe: FunctionExpression[1]): Boolean[1]
+{
+   $fe.functionName == 'cast' && $fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::PackageableElement) && $f->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->startsWith('platform::pure::functions::lang::cast_'))
+      && $fe->constrainedColumns()->isNotEmpty();
+}
+
+function platform::extensions::pure::translation::relationCast::castToConstrainedColumnsAsCalls(fe: FunctionExpression[1]): FunctionExpression[1]
+{
+   let holder = $fe->writtenHolder()->toOne();
+   let target = $holder->heldType()->toOne();
+   let any    = ^UserDefinedGenericType(type = Any);
+   let cast   = $fe->castTo($fe.parametersValues->at(0), $holder, ^$target(typeArguments = $any), $fe.multiplicity);
+   $fe->constrainedColumns()->fold({c, rel | $fe->checkedColumnCall($rel, $c, $holder)}, $cast);
+}
+
+function platform::extensions::pure::translation::relationCast::checkedColumnCall(fe: FunctionExpression[1], rel: FunctionExpression[1], column: Column<Nil, Any|*>[1], holder: UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1]): FunctionExpression[1]
+{
+   let checked = pathToElement('platform::pure::functions::relation::value::checkedColumn_Relation_m__String_1__Function_1__Relation_m_')->cast(@PackageableFunction<Any>);
+   let any     = ^UserDefinedGenericType(type = Any);
+   let value   = ^VariableExpression(name = 'pureCell', genericType = $any, multiplicity = PureOne, sourceInformation = $fe.sourceInformation);
+   let check   = ^LambdaFunction<{Any[1]->Any[1]}>(
+      parameters         = $value,
+      expressionSequence = $fe->castTo($value, $holder, $column.genericType->cast(@GenericTypeValue), PureOne),
+      sourceInformation  = $fe.sourceInformation);
+   ^FunctionInvocation(
+      functionName      = 'checkedColumn',
+      func              = $checked->cast(@Function<Any>),
+      parametersValues  = [$rel,
+                           ^AtomicValue(value = $column.name->toOne(), genericType = ^UserDefinedGenericType(type = String), multiplicity = PureOne),
+                           ^AtomicValue(value = $check, genericType = $checked.parameters->at(2).genericType, multiplicity = PureOne)],
+      genericType       = $fe.genericType,
+      multiplicity      = $fe.multiplicity,
+      sourceInformation = $fe.sourceInformation);
+}
+
+// The cast of a value to a type, as the cast `fe` is written.
+function platform::extensions::pure::translation::relationCast::castTo(fe: FunctionExpression[1], value: ValueSpecification[1], holder: UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1], type: GenericTypeValue[1], multiplicity: platform::pure::metamodel::multiplicity::Multiplicity[1]): FunctionExpression[1]
+{
+   let held = $holder.genericType->cast(@GenericTypeValue)->toOne();
+   ^FunctionInvocation(
+      functionName      = $fe.functionName,
+      func              = $fe.func,
+      parametersValues  = [$value, ^$holder(genericType = ^$held(typeArguments = $type))],
+      genericType       = $type,
+      multiplicity      = $multiplicity,
+      sourceInformation = $fe.sourceInformation);
+}
+
+// The columns whose type has a constraint, its own or one it inherits, of the relation type a cast is written with.
+function platform::extensions::pure::translation::relationCast::constrainedColumns(fe: FunctionExpression[1]): Column<Nil, Any|*>[*]
+{
+   $fe->writtenHolder()->map(h | $h->heldType())->filter(t | $t.type == Relation).typeArguments
+      ->filter(a | $a->instanceOf(GenericTypeValue))->cast(@GenericTypeValue).type
+      ->filter(t | $t->instanceOf(RelationType))->cast(@RelationType<Any>).columns
+      ->filter(c | $c.genericType->hasConstraints());
+}
+
+function platform::extensions::pure::translation::relationCast::writtenHolder(fe: FunctionExpression[1]): UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[0..1]
+{
+   $fe.parametersValues->tail()->filter(h | $h->instanceOf(UserDefinedGenericTypeAndMultiplicityHolder))->cast(@UserDefinedGenericTypeAndMultiplicityHolder<Any|?>)->head();
+}
+
+function platform::extensions::pure::translation::relationCast::heldType(holder: UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1]): GenericTypeValue[0..1]
+{
+   $holder.genericType->filter(g | $g->instanceOf(GenericTypeValue))->cast(@GenericTypeValue).typeArguments
+      ->filter(a | $a->instanceOf(GenericTypeValue))->cast(@GenericTypeValue)->head();
+}
+
+function platform::extensions::pure::translation::relationCast::hasConstraints(genericType: GenericType[1]): Boolean[1]
+{
+   $genericType->filter(g | $g->instanceOf(GenericTypeValue))->cast(@GenericTypeValue).type->exists(t |
+      ($t->instanceOf(ElementWithConstraints) && $t->cast(@ElementWithConstraints).constraints->isNotEmpty()) || $t.generalizations->exists(g | $g.general->hasConstraints()));
+}

@@ -19,6 +19,32 @@ load("@pure_suites//:suites.bzl", "MODULES")
 
 _ROOTS = ["pure/modules/", "pure/legacy"]
 
+# The legacy modules built on the legacy platform (//pure/legacy/modules) that Java and JavaScript translate and run too. The
+# others run on Truffle only for now, which translates nothing ahead.
+_ON_EVERY_HOST = [
+    "core_functions_json",
+    "core_functions_relation",
+    "core_functions_standard",
+    "core_functions_unclassified",
+    "core_functions_variant",
+    "platform_dsl_diagram",
+    "platform_dsl_graph",
+    "platform_dsl_mapping",
+    "platform_dsl_path",
+    "platform_dsl_store",
+    "platform_dsl_tds",
+    "platform_precise_primitives",
+    "platform_store_relational",
+]
+
+def on_truffle_only(module):
+    """Whether only Truffle runs a module: a legacy one built on the legacy platform, not in _ON_EVERY_HOST."""
+    return "legacy_platform" in MODULES[module]["dependencies"] and module not in _ON_EVERY_HOST
+
+def on_the_legacy_layer(module):
+    """Whether a module is translated on top of the legacy platform and its bridge, apart from them."""
+    return "legacy_platform" in MODULES[module]["dependencies"]
+
 def _built(module):
     """Whether its PDBs are 'build/<name>.pdb' below its directory (tools/bazel/pure.bzl: pure_module)."""
     directory = MODULES[module]["dir"]
@@ -58,8 +84,7 @@ def _package_of(module):
 def _translatable(module, own, without):
     manifest = MODULES[module]
 
-    # Those built on the legacy platform run on Truffle only for now, which translates nothing ahead.
-    if "legacy_platform" in manifest["dependencies"]:
+    if on_truffle_only(module):
         return False
     return len([root for root in _ROOTS if manifest["dir"].startswith(root)]) > 0 and manifest["testsMode"] == "split" and \
            module not in own and len([m for m in _closure(module) if m in without]) == 0
@@ -67,11 +92,17 @@ def _translatable(module, own, without):
 def _held_by(module, candidates):
     """The module it is translated with: one it depends on that holds the same package tree. A translation is of
     a package tree, whatever the modules defining it."""
-    return [m for m in _closure(module) if m != module and m in candidates and _package_of(m) == _package_of(module)]
+    if on_the_legacy_layer(module):
+        return []
+    return [m for m in _closure(module) if m != module and m in candidates and not on_the_legacy_layer(m) and _package_of(m) == _package_of(module)]
 
 def modules_ahead(own = [], without = [], only = None):
-    """{module: {"package": the root of its package tree, "pdbs": its PDBs after those of its dependencies, "tests": the
-    language's own tests PDBs its tests need ('core-tests', 'compiler-tests')}}.
+    """{module: {"package": the root of its package tree, "elements": the files listing what it holds, "pdbs": its PDBs after
+    those of its dependencies, "tests": the language's own tests PDBs its tests need ('core-tests', 'compiler-tests')}}.
+
+    A legacy module built on the legacy platform shares its packages with others: its "package" is None, and it is
+    translated from "elements" instead, {'': what its PDB holds, '-tests': what the PDB of its tests holds}. The others have
+    no "elements".
 
     A module defining the package tree of one it depends on (the legacy platform, on the bridge) is translated
     with it: its PDBs are among those of that one, and it has no entry (modules_held says which).
@@ -85,7 +116,11 @@ def modules_ahead(own = [], without = [], only = None):
     holders = [module for module in candidates if not _held_by(module, candidates)]
     return {
         module: {
-            "package": _package_of(module),
+            "package": None if on_the_legacy_layer(module) else _package_of(module),
+            "elements": {
+                suffix: "//%s:build/%s%s.elements" % (MODULES[module]["dir"], module, suffix)
+                for suffix in ["", "-tests"]
+            } if on_the_legacy_layer(module) else {},
             "pdbs": _unique([pdb for m in [module] + [c for c in candidates if module in _held_by(c, candidates)] for pdb in _pdbs(m)]),
             "tests": _unique([
                 name

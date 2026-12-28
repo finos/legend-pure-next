@@ -120,7 +120,7 @@ function <<test.TestDependency>> platform::pure::functions::boolean::tests::is::
 
 function <<test.TestDependency>> platform::pure::functions::boolean::tests::is::upTo(n:Integer[1]):Integer[*]
 {
-    range($n)
+    integerRange($n)
 }
 
 function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEmptyCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
@@ -207,7 +207,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsColle
     assertFalse($f->eval(|let xs = [1, 2, 3]->map(x|$x); is($xs->add(4)->init(), $xs);));
     assertFalse($f->eval(|let xs = [1, 2, 3]->map(x|$x); is([0]->concatenate($xs)->tail(), $xs);));
     // a run of Integers, which Truffle holds unboxed and drop views without copying
-    assertFalse($f->eval(|let rest = range(300)->drop(1); is([]->concatenate($rest), $rest);));
+    assertFalse($f->eval(|let rest = integerRange(300)->drop(1); is([]->concatenate($rest), $rest);));
 }
 
 Class <<test.TestDependency>> platform::pure::functions::boolean::tests::is::Shelf

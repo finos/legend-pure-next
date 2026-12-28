@@ -108,7 +108,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 
         let cls = ^platform::pure::metamodel::type::Class<Any>(name = 'RG_C',
             package = ^platform::pure::metamodel::pointer::PackagePointer(path = 'platform::pure::functions::meta'),
-            properties = ^platform::pure::metamodel::function::property::Property<Nil,Any|*>(name = 'p',
+            properties = ^platform::pure::metamodel::function::property::Property<Any,Any|*>(name = 'p',
                 aggregation = platform::pure::metamodel::function::property::AggregationKind.None,
                 genericType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = String),
                 multiplicity = platform::pure::metamodel::multiplicity::PureOne,
@@ -125,14 +125,14 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 {
     assert($f->eval(|
         let value = ^platform::pure::metamodel::type::Enum(name = 'V', classifierGenericType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = ^platform::pure::metamodel::pointer::EnumerationPointer<Any>(path = 'platform::pure::functions::meta::RG_E')));
-        let defaultValue = ^platform::pure::metamodel::function::LambdaFunction<{->Any[1]}>(
+        let defaultValue = ^platform::pure::metamodel::function::LambdaFunction<{platform::pure::metamodel::type::Enumeration<Any>[1]->Any[1]}>(
             expressionSequence = ^platform::pure::metamodel::valuespecification::AtomicValue(value = $value, genericType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = ^platform::pure::metamodel::pointer::EnumerationPointer<Any>(path = 'platform::pure::functions::meta::RG_E')), multiplicity = platform::pure::metamodel::multiplicity::PureOne));
         let enumeration = ^platform::pure::metamodel::type::Enumeration<Any>(name = 'RG_E',
             package = ^platform::pure::metamodel::pointer::PackagePointer(path = 'platform::pure::functions::meta'),
             // As the compiler emits it: every enumeration extends Enum.
             generalizations = ^platform::pure::metamodel::relationship::Generalization(specific = ~.~,
                 general = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = platform::pure::metamodel::type::Enum)),
-            properties = ^platform::pure::metamodel::function::property::Property<Nil,Any|*>(name = 'V',
+            properties = ^platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Enumeration<Any>,Any|1>(name = 'V',
                 aggregation = platform::pure::metamodel::function::property::AggregationKind.None,
                 genericType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = String),
                 multiplicity = platform::pure::metamodel::multiplicity::PureOne,

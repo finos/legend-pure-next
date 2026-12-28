@@ -28,6 +28,7 @@ function
 {
     ^FuncColSpecArray<{U[1]->Any[*]}, P>
     (
+        columns = $cl.genericType->columns(),
         funcSpecs = $funcSpecs
     );
 }

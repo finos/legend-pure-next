@@ -212,7 +212,7 @@ public class AtomicValueResolver
         {
             if (i > 0) sb.append('|');
             VariableExpression p = params.get(i);
-            sb.append(_GenericType.print(p._genericType()));
+            sb.append(typeKey(p._genericType()));
             sb.append(':');
             sb.append(_Multiplicity.print(p._multiplicity()));
         }
@@ -229,7 +229,7 @@ public class AtomicValueResolver
                 VariableExpression resolved = plcc.resolveVariable(name);
                 if (resolved != null)
                 {
-                    sb.append(_GenericType.print(resolved._genericType())).append(':');
+                    sb.append(typeKey(resolved._genericType())).append(':');
                     sb.append(_Multiplicity.print(resolved._multiplicity()));
                 }
                 else
@@ -239,6 +239,15 @@ public class AtomicValueResolver
             }
         }
         return sb.toString();
+    }
+
+    /**
+     * A type as the key tells it from another: with the paths of its classes, and whose its type parameters are. The T of the function
+     * called and the T of the one calling it are both printed T, and only the second is known.
+     */
+    private static String typeKey(platform.pure.metamodel.type.generics.GenericType genericType)
+    {
+        return _GenericType.print(genericType, true) + (genericType == null ? "" : _GenericType.collectReferencedTypeParameterKeys(genericType).toSortedList());
     }
 
     /**

@@ -30,7 +30,7 @@ Class meta::pure::functions::meta::CompilationFailure
    legacySourceInformation : meta::pure::functions::meta::SourceInformation[0..1];
 }
 
-// Each expression compiled against the elements that are loaded. It is next's to read: its names are next's, or paths.
+// Each expression, placed by the loader as a source is, among the elements that are loaded: its syntax and its names are legacy's.
 function meta::pure::functions::meta::compileValueSpecification<|m>(value: String[m]): meta::pure::functions::meta::CompilationResult[m]
 {
    $value->meta::pure::bridge::functions::compiledExpressions()->cast(@[m])
@@ -44,16 +44,24 @@ function meta::pure::bridge::functions::compiledExpressions(values: String[*]): 
 
 function meta::pure::bridge::functions::compiledExpression(value: String[1]): meta::pure::functions::meta::CompilationResult[1]
 {
+   let compiled = $value->meta::pure::bridge::loader::asNextSyntax()->meta::pure::bridge::functions::compiledByNext();
+   if($compiled.first.values->isNotEmpty(),
+      | ^meta::pure::functions::meta::CompilationResult(failure = ^meta::pure::functions::meta::CompilationFailure(message = $compiled.first.values->joinStrings('\n'))),
+      | ^meta::pure::functions::meta::CompilationResult(
+           result = meta::pure::bridge::m3::adapt($compiled.second.values->toOne())->cast(@meta::pure::metamodel::valuespecification::ValueSpecification)));
+}
+
+// The errors of an expression, which may have a #TDS{…}#, or, when it has none, what next compiles it to.
+function meta::pure::bridge::functions::compiledByNext(value: String[1]): Pair<List<String>, List<platform::pure::metamodel::valuespecification::ValueSpecification>>[1]
+{
    let compiled = platform::pure::functions::lang::tryEval(|
       platform::pure::compiler::compile(
-         platform::pure::functions::meta::parse('expression', 'function meta::pure::bridge::compiled::expression(): Any[*]\n{\n  ' + $value + '\n}\n'), false, true));
+         platform::pure::functions::meta::parse('expression', 'function meta::pure::bridge::compiled::expression(): Any[*]\n{\n  ' + $value + '\n}\n')
+            ->meta::pure::bridge::loader::placed(meta::pure::bridge::m3::planConstants()->meta::pure::bridge::loader::loadedContext($value)), platform::extensions::pure::tds::compiler::tdsExtension(), true));
    let errors = if($compiled.failure->isNotEmpty(), | $compiled.failure.message, | $compiled.value.errors);
-   if($errors->isNotEmpty(),
-      | ^meta::pure::functions::meta::CompilationResult(failure = ^meta::pure::functions::meta::CompilationFailure(message = $errors->joinStrings('\n'))),
-      | let function = $compiled.value.elements
+   let result = if($errors->isNotEmpty(), | [],
+      | $compiled.value.elements
            ->filter(e | $e->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::function::UserDefinedFunction))
-           ->cast(@platform::pure::metamodel::function::UserDefinedFunction<Any>)->toOne();
-        ^meta::pure::functions::meta::CompilationResult(
-           result = meta::pure::bridge::m3::adapt($function.expressionSequence->last()->toOne())->cast(@meta::pure::metamodel::valuespecification::ValueSpecification));
-   );
+           ->cast(@platform::pure::metamodel::function::UserDefinedFunction<Any>)->toOne().expressionSequence->last());
+   pair(^List<String>(values = $errors), ^List<platform::pure::metamodel::valuespecification::ValueSpecification>(values = $result));
 }

@@ -90,7 +90,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               context = $ctx1
           );,
         | // Reconstruct surface form for the error message.
-          let tildes = range(0, $depth)->map(i | '~')->joinStrings('.');
+          let tildes = integerRange(0, $depth)->map(i | '~')->joinStrings('.');
           let siCtxOob = formatMetamodelSourceInfo($dot.sourceInformation, $context);
           ^CompilerResult<ValueSpecification>(
               value = $dot,
@@ -124,7 +124,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let resolvedParamResults = $dot.parametersValues->map(p | if($p->isUntypedLambda(),
         | ^CompilerResult<ValueSpecification>(value = $p, context = $context),
         | resolveValueSpecification($p, $scope, $context)));
-    let ctx1 = range(0, $resolvedParamResults->size())->filter(i | !$dot.parametersValues->at($i)->isUntypedLambda())
+    let ctx1 = integerRange(0, $resolvedParamResults->size())->filter(i | !$dot.parametersValues->at($i)->isUntypedLambda())
         ->fold({i, c | $resolvedParamResults->at($i).context}, $context);
     let resolvedParams = $resolvedParamResults->map(r | if($r.value->isEmpty(), | [], | $r.value->toOne()));
 
@@ -278,7 +278,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                               let allOverridden = $candidates->tail()->fold({other, ok |
                                                   if(!$ok, | false,
                                                       | // Compare parameter types (skip receiver at index 0)
-                                                        let paramsMatch = range(1, $paramCount)->fold({i, match |
+                                                        let paramsMatch = integerRange(1, $paramCount)->fold({i, match |
                                                             if(!$match, | false,
                                                                 | let msGT = printGenericType(makeAsConcreteAsPossible($mostSpecific.parameters->at($i).genericType->toOne(), $classBindings, $context));
                                                                   let otGT = printGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $classBindings, $context));
@@ -413,7 +413,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 // yet (an untyped lambda) rules nothing out.
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::acceptsArguments(qp:QualifiedProperty<Any>[1], arguments:ValueSpecification[*], bindings:ParametersBinding[1], context:CompilerContext[1]):Boolean[1]
 {
-    range(1, $arguments->size())->forAll(i |
+    integerRange(1, $arguments->size())->forAll(i |
         let argument = $arguments->at($i);
         let parameter = $qp.parameters->at($i);
         $argument.genericType->isEmpty() || $argument.multiplicity->isEmpty() || $parameter.genericType->isEmpty()
@@ -426,7 +426,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 // parameters (the receiver aside) is one the other's parameter at that position accepts.
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::isAtLeastAsSpecificAs(qp:QualifiedProperty<Any>[1], other:QualifiedProperty<Any>[1], bindings:ParametersBinding[1], context:CompilerContext[1]):Boolean[1]
 {
-    range(1, $qp.parameters->size())->forAll(i |
+    integerRange(1, $qp.parameters->size())->forAll(i |
         isCompatibleGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $bindings, $context), makeAsConcreteAsPossible($qp.parameters->at($i).genericType->toOne(), $bindings, $context), $context)
             && multiplicitySubsumes(makeAsConcreteAsPossible($other.parameters->at($i).multiplicity->toOne(), $bindings), makeAsConcreteAsPossible($qp.parameters->at($i).multiplicity->toOne(), $bindings));
     );
@@ -536,7 +536,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::withLambdaArgumentsTyped(params:ValueSpecification[*], found:AbstractProperty<Any>[1], receiver:ValueSpecification[1], owner:Class<Any>[1], scope:VariableExpression[*], context:CompilerContext[1]):Pair<List<ValueSpecification>, CompilerContext>[1]
 {
     let bindings = buildBindingsFromGenericType($owner, $receiver.genericType->toOne());
-    range(0, $params->size())->fold({i, acc |
+    integerRange(0, $params->size())->fold({i, acc |
         let p = $params->at($i);
         if(!$p->isUntypedLambda(), | pair(^List<ValueSpecification>(values = $acc.first.values->concatenate($p)), $acc.second), |
             let typedLambda = $found->match([

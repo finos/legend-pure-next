@@ -13,66 +13,67 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Pure
-native function over<T>(): Window<T>[1];
+native function myOver<T>(): Window<T>[1];
 
-native function extend<T,R>(r: Relation<T>[1], window: Window<T>[1], f: FuncColSpec<{Relation<T>[1],Window<T>[1],T[1]->Any[0..1]}, R>[1]): Relation<T+R>[1];
+native function myExtend<T,R>(r: Relation<T>[1], window: Window<T>[1], f: FuncColSpec<{Relation<T>[1],Window<T>[1],T[1]->Any[0..1]}, R>[1]): Relation<T+R>[1];
 
-native function lag<T>(w: Relation<T>[1], r: T[1]): T[0..1];
+native function myLag<T>(w: Relation<T>[1], r: T[1]): T[0..1];
 
 function f(x: Relation<(legal:String, other:Integer[0..1])>[1]): Any[*]
 {
-  $x->extend(over(), ~new : {p, w, r|$p->lag($r).legal->toOne() + 'w'})
+  $x->myExtend(myOver(), ~new : {p, w, r|$p->myLag($r).legal->toOne() + 'w'})
 }
 
 ###CompiledGraph
-native function over__Window_1_():Window<T~over__Window_1_>[1]  ~NativeFunction<{->Window<T~over__Window_1_>[1]}>
+native function myOver__Window_1_():Window<T~myOver__Window_1_>[1]  ~NativeFunction<{->Window<T~myOver__Window_1_>[1]}>
 
-native function extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_(r:Relation<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], window:Window<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], f:FuncColSpec<{Relation<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], Window<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_[1]->@Any@[0..1]}, R~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]):Relation<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_+R~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], Window<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], FuncColSpec<{Relation<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], Window<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_[1]->@Any@[0..1]}, R~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]->Relation<T~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_+R~extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]}>
+native function myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_(r:Relation<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], window:Window<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], f:FuncColSpec<{Relation<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_[1]->@Any@[0..1]}, R~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]):Relation<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_+R~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], FuncColSpec<{Relation<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1], T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_[1]->@Any@[0..1]}, R~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]->Relation<T~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_+R~myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_>[1]}>
 
-native function lag_Relation_1__T_1__T_$0_1$_(w:Relation<T~lag_Relation_1__T_1__T_$0_1$_>[1], r:T~lag_Relation_1__T_1__T_$0_1$_[1]):T~lag_Relation_1__T_1__T_$0_1$_[0..1]  ~NativeFunction<{Relation<T~lag_Relation_1__T_1__T_$0_1$_>[1], T~lag_Relation_1__T_1__T_$0_1$_[1]->T~lag_Relation_1__T_1__T_$0_1$_[0..1]}>
+native function myLag_Relation_1__T_1__T_$0_1$_(w:Relation<T~myLag_Relation_1__T_1__T_$0_1$_>[1], r:T~myLag_Relation_1__T_1__T_$0_1$_[1]):T~myLag_Relation_1__T_1__T_$0_1$_[0..1]  ~NativeFunction<{Relation<T~myLag_Relation_1__T_1__T_$0_1$_>[1], T~myLag_Relation_1__T_1__T_$0_1$_[1]->T~myLag_Relation_1__T_1__T_$0_1$_[0..1]}>
 
 function f_Relation_1__Any_MANY_(x:Relation<(legal:@String@[1], other:@Integer@[0..1])>[1]):@Any@[*]  ~UserDefinedFunction<{Relation<(legal:@String@[1], other:@Integer@[0..1])>[1]->@Any@[*]}>
-  ArrowInvocation extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_ :#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#, new:#String##[1]#)#>##[1]#  ~@ArrowInvocation@  @24:5-24:71
+  ArrowInvocation myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_ :#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#, new:#String##[1]#)#>##[1]#  ~@ArrowInvocation@  @24:5-24:77
     typeParam R -> #(new:#String##[1]#)#
     typeParam T -> #(legal:#String##[1]#, other:#Integer##[0..1]#)#
     Variable x :#Relation<(legal:@String@[1], other:@Integer@[0..1])>##[1]#  ~@VariableExpression@  @24:3-24:4  updatableInPlaceIf x
-    FunctionInvocation over__Window_1_ :#Window<#(legal:@String@[1], other:@Integer@[0..1])#>##[1]#  ~@FunctionInvocation@  @24:14-24:19
+    FunctionInvocation myOver__Window_1_ :#Window<#(legal:@String@[1], other:@Integer@[0..1])#>##[1]#  ~@FunctionInvocation@  @24:16-24:23
       typeParam T -> #(legal:@String@[1], other:@Integer@[0..1])#
-    FunctionInvocation funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>#[1], #Window<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>#[1], #(legal:#String##[1]#, other:#Integer##[0..1]#)#[1]->@Any@[1]}#, #(new:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:23-24:70
+    FunctionInvocation funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>#[1], #Window<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>#[1], #(legal:#String##[1]#, other:#Integer##[0..1]#)#[1]->@Any@#[0..1]#}#, #(new:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:27-24:76
       typeParam T -> #(new:#String##[1]#)#
       typeParam U -> #(legal:#String##[1]#, other:#Integer##[0..1]#)#
-      Lambda(p:#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, w:#Window<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, r:#(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#) :#LambdaFunction<#{#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, #Window<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, #(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @24:29-24:70
-        FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @24:55-24:69
-          ArrowInvocation toOne_T_MANY__T_1_ :#String##[1]#  ~@ArrowInvocation@  @24:55-24:63
+      mulParam m -> #[0..1]#
+      Lambda(p:#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, w:#Window<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, r:#(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#) :#LambdaFunction<#{#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, #Window<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#, #(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @24:33-24:76
+        FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @24:61-24:75
+          ArrowInvocation toOne_T_MANY__T_1_ :#String##[1]#  ~@ArrowInvocation@  @24:61-24:69
             typeParam T -> #String#
-            FunctionInvocation map_T_$0_1$__Function_1__V_$0_1$_ :#String##[0..1]#  ~@FunctionInvocation@  @24:49-24:54
+            FunctionInvocation map_T_$0_1$__Function_1__V_$0_1$_ :#String##[0..1]#  ~@FunctionInvocation@  @24:55-24:60
               typeParam T -> #(legal:#String##[1]#, other:#Integer##[0..1]#)#
               typeParam V -> #String#
-              ArrowInvocation lag_Relation_1__T_1__T_$0_1$_ :#(legal:#String##[1]#, other:#Integer##[0..1]#)##[0..1]#  ~@ArrowInvocation@  @24:40-24:48
+              ArrowInvocation myLag_Relation_1__T_1__T_$0_1$_ :#(legal:#String##[1]#, other:#Integer##[0..1]#)##[0..1]#  ~@ArrowInvocation@  @24:44-24:54
                 typeParam T -> #(legal:#String##[1]#, other:#Integer##[0..1]#)#
-                Variable p :#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#  ~@VariableExpression@  @24:38-24:39  updatableInPlaceIf p
-                Variable r :#(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#  ~@VariableExpression@  @24:46-24:47
+                Variable p :#Relation<#(legal:#String##[1]#, other:#Integer##[0..1]#)#>##[1]#  ~@VariableExpression@  @24:42-24:43  updatableInPlaceIf p
+                Variable r :#(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#  ~@VariableExpression@  @24:52-24:53
               Lambda(v_automap:#(legal:#String##[1]#, other:#Integer##[0..1]#)#[1]) :#LambdaFunction<#{#(legal:#String##[1]#, other:#Integer##[0..1]#)#[1]->#String##[1]#}#>#[1]  ~@AtomicValue@
-                DotApplication column legal :#String##[1]#  ~@DotApplication@  @24:49-24:54
+                DotApplication column legal :#String##[1]#  ~@DotApplication@  @24:55-24:60
                   Variable v_automap :#(legal:#String##[1]#, other:#Integer##[0..1]#)##[1]#  ~@VariableExpression@
-          AtomicValue  'w' :@String@[1]  ~@AtomicValue@  @24:67-24:69
-      AtomicValue  'new' :@String@[1]  ~@AtomicValue@  @24:23-24:25
+          AtomicValue  'w' :@String@[1]  ~@AtomicValue@  @24:73-24:75
+      AtomicValue  'new' :@String@[1]  ~@AtomicValue@  @24:27-24:29
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(new:#String##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
 
 ###ReverseIndex
-extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_:
+myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_:
   f_Relation_1__Any_MANY_
-lag_Relation_1__T_1__T_$0_1$_:
+myLag_Relation_1__T_1__T_$0_1$_:
   f_Relation_1__Any_MANY_
-over__Window_1_:
+myOver__Window_1_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::collection::map_T_$0_1$__Function_1__V_$0_1$_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::lang::toOne_T_MANY__T_1_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::relation::Window:
-  extend_Relation_1__Window_1__FuncColSpec_1__Relation_1_
-  over__Window_1_
+  myExtend_Relation_1__Window_1__FuncColSpec_1__Relation_1_
+  myOver__Window_1_
 platform::pure::functions::relation::funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::string::plus_String_1__String_1__String_1_:

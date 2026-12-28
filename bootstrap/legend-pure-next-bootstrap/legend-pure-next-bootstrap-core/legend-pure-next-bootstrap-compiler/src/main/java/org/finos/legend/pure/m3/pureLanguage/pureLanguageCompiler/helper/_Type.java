@@ -341,18 +341,6 @@ public final class _Type
     }
 
     /**
-     * Check if a type is in the Function hierarchy (i.e. Function or a subtype
-     * of Function like FunctionDefinition, LambdaFunction, etc.).
-     *
-     * <p>Pointer-aware via {@link _PackageableElement#simpleName}.</p>
-     */
-    public static boolean isFunctionType(Type type, MetadataAccess model)
-    {
-        return linearize(type, model).anySatisfy(t ->
-                t instanceof PackageableElement pe && "Function".equals(_PackageableElement.simpleName(pe)));
-    }
-
-    /**
      * Check if {@code subtype} is a subtype of (or equal to) {@code supertype}.
      * <p>
      * Nil (bottom type) is a subtype of every type.
@@ -373,15 +361,10 @@ public final class _Type
 
     /**
      * Whether a type is the one of this name in the metamodel: its path is compared, as a class elsewhere may have the
-     * same name (the Any of the grammar protocol). One not in a package yet has its name for path.
+     * same name (the Any of the grammar protocol).
      */
     private static boolean isMetamodelType(Type type, String name)
     {
-        if (!(type instanceof PackageableElement pe) || !name.equals(_PackageableElement.simpleName(pe)))
-        {
-            return false;
-        }
-        String path = _PackageableElement.path(pe);
-        return path.equals(name) || path.equals("platform::pure::metamodel::type::" + name);
+        return type instanceof PackageableElement pe && ("platform::pure::metamodel::type::" + name).equals(_PackageableElement.path(pe));
     }
 }

@@ -140,6 +140,10 @@ public final class MetaNodeFactories
         registry.register("platform::pure::functions::meta::lenientPathToElement_String_1__String_1__PackageableElement_$0_1$_",
                 (args, gt, mul, fe) -> new PathToElementNode(args, gt, mul, true));
 
+        // moduleNameOfPath — the module holding an element
+        registry.register("platform::pure::functions::meta::moduleNameOfPath_String_1__String_$0_1$_",
+                (args, gt, mul, fe) -> new ModuleNameOfPathNode(args[0]));
+
         // elementPath — element ancestry chain
         registry.register("platform::pure::functions::meta::elementPath_PackageableElement_1__PackageableElement_$1_MANY$_",
                 (args, gt, mul, fe) -> new ElementPathNode(args[0]));
@@ -170,6 +174,8 @@ public final class MetaNodeFactories
         // findFunctionsByNameAndArity — compiler native: search resolver for functions
         registry.register("platform::pure::compiler::findFunctionsByNameAndArity_String_1__Integer_1__PackageableFunction_MANY_",
                 (args, gt, mul, fe) -> new FindFunctionsByNameAndArityNode(args[0], args[1]));
+        registry.register("platform::pure::compiler::findFunctionsByName_String_1__PackageableFunction_MANY_",
+                (args, gt, mul, fe) -> new FindFunctionsByNameNode(args[0]));
 
         // findAllTypes — compiler native: enumerate every PE Type across all
         // loaded modules. Used by buildLinearizationCache to seed the cache

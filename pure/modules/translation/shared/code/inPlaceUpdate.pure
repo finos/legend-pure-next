@@ -59,8 +59,8 @@ function platform::extensions::pure::translation::inPlaceUpdate::flagReadingArgu
    let f = $fe.func;
    let n = $fe.parametersValues->size();
    if ($f->isEmpty(), | [],
-   |if ($f->toOne()->instanceOf(platform::pure::metamodel::function::UserDefinedFunction), | range($n),
-   |if ($f->toOne()->instanceOf(platform::pure::metamodel::function::property::QualifiedProperty), | range(1, $n),
+   |if ($f->toOne()->instanceOf(platform::pure::metamodel::function::UserDefinedFunction), | integerRange($n),
+   |if ($f->toOne()->instanceOf(platform::pure::metamodel::function::property::QualifiedProperty), | integerRange(1, $n),
    |if (!$f->toOne()->instanceOf(platform::pure::metamodel::function::NativeFunction), | [],
    | let path = $f->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath();
      if ([ 'platform::pure::functions::collection::add_T_MANY__T_1__T_$1_MANY$_',
@@ -78,7 +78,7 @@ function platform::extensions::pure::translation::inPlaceUpdate::flagReadingArgu
 // The bit of parameter `i` in an updatability mask: 2 to the power i.
 function platform::extensions::pure::translation::inPlaceUpdate::updatableInPlaceBit(i: Integer[1]): Integer[1]
 {
-   range($i)->fold({k, acc | $acc * 2}, 1)
+   integerRange($i)->fold({k, acc | $acc * 2}, 1)
 }
 
 // ----------------------------------------------------------------------------
@@ -93,7 +93,7 @@ function platform::extensions::pure::translation::inPlaceUpdate::updatableInPlac
 function platform::extensions::pure::translation::inPlaceUpdate::writtenInOrder(keys: FunctionExpression[*], base: String[1]): Boolean[1]
 {
    $keys->forAll(k | ($k.parametersValues->size() == 2) && $k.parametersValues->at(0)->instanceOf(AtomicValue))
-      && range(1, $keys->size())->forAll(j | $keys->at($j).parametersValues->at(1)->leavesAlone($base, $keys->take($j)->map(k | $k->writtenName())));
+      && integerRange(1, $keys->size())->forAll(j | $keys->at($j).parametersValues->at(1)->leavesAlone($base, $keys->take($j)->map(k | $k->writtenName())));
 }
 
 // The same, of a copy whose source may be any expression: only a variable can be written this way.

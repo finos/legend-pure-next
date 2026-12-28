@@ -145,8 +145,8 @@ function platform::pure::compiler::helper::parametersBinding::unify_step1_pairwi
     $fcpb.typeBindings->keyValues()->fold({kv, b |
         if($kv.second.values->size() > 1,
             | let vals = $kv.second.values;
-              range($vals->size())->fold({i, b2 |
-                  range($i + 1, $vals->size())->fold({j, b3 |
+              integerRange($vals->size())->fold({i, b2 |
+                  integerRange($i + 1, $vals->size())->fold({j, b3 |
                       let res1 = collectTypeParameterBindings($vals->at($i), $vals->at($j), $b3);
                       collectTypeParameterBindings($vals->at($j), $vals->at($i), $res1);
                   }, $b2)

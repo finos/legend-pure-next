@@ -114,10 +114,9 @@ public class NewResolver
             return;
         }
 
-        String path = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(cls);
-        if ("platform::pure::metamodel::type::Nil".equals(path))
+        if (org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.isBottomType(cls))
         {
-            context.addError(new CompilationError("Cannot instantiate '" + path + "', which has no values", fe._sourceInformation()));
+            context.addError(new CompilationError("Cannot instantiate '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(cls) + "', which has no values", fe._sourceInformation()));
             return;
         }
 
@@ -267,36 +266,32 @@ public class NewResolver
                     if (prop._genericType() != null && keyValueVS._genericType() != null)
                     {
                         GenericType resolvedPropGT = _GenericType.makeAsConcreteAsPossible(prop._genericType(), classBindings, model);
-                        platform.pure.metamodel.type.Type propRawType = _GenericType.type(resolvedPropGT);
-                        platform.pure.metamodel.type.Type valRawType = _GenericType.type(keyValueVS._genericType());
-                        String pName = propRawType instanceof platform.pure.metamodel.PackageableElement pe ? pe._name() : null;
-                        String vName = valRawType instanceof platform.pure.metamodel.PackageableElement pe ? pe._name() : null;
-                        // Skip check for unresolved/abstract types, type parameters, and
-                        // meta-level types (ValueSpecification subtypes used in meta construction)
-                        String valPath = valRawType instanceof platform.pure.metamodel.PackageableElement vpe
-                                ? org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(vpe) : "";
-                        String pPath = propRawType instanceof platform.pure.metamodel.PackageableElement ppe
-                                ? org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(ppe) : "";
-                        boolean sameRawType = (pName != null && pName.equals(vName)) || (!pPath.isEmpty() && pPath.equals(valPath));
-                        // Skip when the value type is a subtype of the property type (linearization check)
-                        boolean isSubtype = propRawType != null && valRawType != null
-                                && propRawType != valRawType
-                                && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.linearize(valRawType, model).contains(propRawType);
-                        boolean skip = pName == null || vName == null
-                                || sameRawType || isSubtype
-                                || "Any".equals(pName) || "Any".equals(vName)
-                                || "Nil".equals(vName) || "Unknown".equals(pName) || "Unknown".equals(vName)
-                                || valRawType instanceof platform.pure.metamodel.type.generics.TypeParameter;
-                        if (!skip && !_GenericType.isCompatible(resolvedPropGT, keyValueVS._genericType(), model))
+                        if (!fits(resolvedPropGT, keyValueVS._genericType(), model))
                         {
                             context.addError(new CompilationError(
-                                    "Type mismatch for property '" + propName + "': expected " + _GenericType.print(prop._genericType()) + ", got " + _GenericType.print(keyValueVS._genericType()),
+                                    "Type mismatch for property '" + propName + "': expected " + _GenericType.print(resolvedPropGT) + ", got " + _GenericType.print(keyValueVS._genericType()),
                                     fe._sourceInformation()));
                         }
                     }
                 }
             }
         });
+    }
+
+    /**
+     * Whether a value of a type can be held by a property of another. A type parameter of the enclosing function may be
+     * any type: a value of it fits a property of that parameter, or of Any.
+     */
+    private static boolean fits(GenericType property, GenericType value, MetadataAccess model)
+    {
+        platform.pure.metamodel.type.Type propertyType = _GenericType.type(property);
+        if (_GenericType.type(value) instanceof platform.pure.metamodel.type.generics.TypeParameter
+                && propertyType != null
+                && !(propertyType instanceof platform.pure.metamodel.type.generics.TypeParameter))
+        {
+            return org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.isTopType(propertyType);
+        }
+        return _GenericType.isCompatible(property, value, model);
     }
 
     /**

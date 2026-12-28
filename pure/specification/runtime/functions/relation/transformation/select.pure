@@ -1,0 +1,100 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// Every column.
+function <<PCT.function>> platform::pure::functions::relation::select<T>(r:Relation<T>[1]):Relation<T>[1]
+{
+  $r;
+}
+
+// One column.
+function <<PCT.function>> platform::pure::functions::relation::select<T,Z>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1]):Relation<Z>[1]
+{
+  let value = $r->toRelationValue();
+  ^RelationValue<Z>(columns = $value.columns->columnsNamed($cols.name), rows = $value.rows->map(row | ^RelationRow<Z>(values = newMap($row->cells($cols.name)))->asRow()));
+}
+
+// Several columns, in the order they are asked in.
+function <<PCT.function>> platform::pure::functions::relation::select<T,Z>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1]):Relation<Z>[1]
+{
+  let value = $r->toRelationValue();
+  ^RelationValue<Z>(columns = $value.columns->columnsNamed($cols.names), rows = $value.rows->map(row | ^RelationRow<Z>(values = newMap($row->cells($cols.names)))->asRow()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::select::testSelectEveryColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         a,b
+         1,x
+         2,y
+         3,z
+      #''',
+               $f->eval(| '''
+                   a, b
+                   1, x
+                   2, y
+                   3, z'''->csvToRelation(@(a:Integer, b:String))->select()->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::select::testSelectAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         b
+         x
+         y
+         z
+      #''',
+               $f->eval(| '''
+                   a, b
+                   1, x
+                   2, y
+                   3, z'''->csvToRelation(@(a:Integer, b:String))->select(~b)->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::select::testSelectSeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         b,a
+         x,2
+         y,null
+         null,1
+         w,2
+      #''',
+               $f->eval(| '''
+                   a, b
+                   2, x
+                   , y
+                   1,
+                   2, w'''->csvToRelation(@(a:Integer[0..1], b:String[0..1]))->select(~[b, a])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::select::testSelectAColumnWithASpaceInItsName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         'my col'
+         1
+      #''',
+               $f->eval(| '''
+                   my col, b
+                   1, 2'''->csvToRelation(@('my col':Integer, b:Integer))->select(~'my col')->toString()));
+}

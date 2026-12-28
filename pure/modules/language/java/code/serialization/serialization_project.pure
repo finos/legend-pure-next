@@ -45,5 +45,5 @@ function <<access.private>> platform::extensions::language::java::serialization:
 function <<access.private>> platform::extensions::language::java::serialization::numberedLines(text: String[1]): String[1]
 {
    let lines = $text->replace('\n\n', '\n<<EMPTY>>\n')->split('\n');
-   range($lines->size())->map(i| format('%04d %s', [$i + 1, if($lines->at($i) == '<<EMPTY>>', |'', |$lines->at($i))]))->joinStrings('\n');
+   integerRange($lines->size())->map(i| format('%04d %s', [$i + 1, if($lines->at($i) == '<<EMPTY>>', |'', |$lines->at($i))]))->joinStrings('\n');
 }

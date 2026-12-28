@@ -12,11 +12,36 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::functions::relation::*;
 import platform::pure::metamodel::relation::*;
 import platform::pure::test::pct::*;
 
 // The number of rows in a relation: rows, not distinct values, whatever the columns; an empty relation gives 0, not nothing.
-//
-// Its tests are in pure/modules/functions/relation: they write relations as `#TDS`, a literal of an extension, which the tests
-// of core cannot hold.
-native function <<PCT.function>> platform::pure::functions::relation::size<T>(rel:Relation<T>[1]):Integer[1];
+function <<PCT.function>> platform::pure::functions::relation::size<T>(rel:Relation<T>[1]):Integer[1]
+{
+  $rel->toRelationValue().rows->size();
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::size::testSize<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(3, $f->eval(| '''
+      val, str
+      1, a
+      3, ewe
+      4, qw'''->csvToRelation(@(val:Integer, str:String))->size()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::size::testSizeOfARelationHeldInAVariable<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(3, $f->eval(| let t = '''
+      val, str
+      1, a
+      3, ewe
+      4, qw'''->csvToRelation(@(val:Integer, str:String));
+                              $t->size();));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::size::testSizeOfAnEmptyRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(0, $f->eval(| 'val, str'->csvToRelation(@(val:Integer, str:String))->size()));
+}

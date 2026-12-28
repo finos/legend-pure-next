@@ -73,7 +73,7 @@ function platform::pure::functions::meta::creation::newEnumerationProperty(value
         aggregation = AggregationKind.None,
         genericType = ^UserDefinedGenericType(type = $enumeration),
         // Like every default, a function of the object the property belongs to: `this` is the enumeration.
-        defaultValue = ^LambdaFunction<{Enumeration<Any>[1]->Any[1]}>(
+        defaultValue = ^LambdaFunction<{Enumeration<Any>[1]->Enum[1]}>(
             parameters = platform::pure::functions::meta::creation::newEnumerationThisParameter($enumeration),
             expressionSequence = platform::pure::functions::meta::creation::newEnumerationDefaultExpression($valueName, $enumeration)
         )

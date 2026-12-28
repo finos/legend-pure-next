@@ -36,11 +36,19 @@ function platform::pure::parser::mappings::buildColumnBuilders(ctx: AntlrContext
    let oneCols = $ctx->getChildren('oneColSpec');
    if($isArray,
       | if(anyHasChild($oneCols, 'extraFunction'),
-           | buildColSpecArrayCall($ctx, $oneCols, 'aggColSpecArray', $lineOffset),
+           | buildColSpecArrayCall($ctx, $oneCols, columnFunction('aggColSpecArray', $oneCols->at(0)), $lineOffset),
         | if(anyHasChild($oneCols, 'anyLambda'),
-             | buildColSpecArrayCall($ctx, $oneCols, 'funcColSpecArray', $lineOffset),
+             | buildColSpecArrayCall($ctx, $oneCols, columnFunction('funcColSpecArray', $oneCols->at(0)), $lineOffset),
              | buildColSpecArrayNamed($ctx, $oneCols, $lineOffset))),
       | buildOneColSpec($oneCols->at(0), $lineOffset));
+}
+
+// The function making a column whose lambda is over a window ({p, w, r | ...}) is the one of that name ending with 2.
+// An array of columns is told by its first one.
+function platform::pure::parser::mappings::columnFunction(name: String[1], oneCol: AntlrContext[1]): String[1]
+{
+   let overWindow = $oneCol->getChild('anyLambda')->map(l | $l->getChild('lambdaFunction'))->exists(l | $l->getChildren('lambdaParam')->size() == 3);
+   if($overWindow, | $name + '2', | $name);
 }
 
 function platform::pure::parser::mappings::anyHasChild(ctxs: AntlrContext[*], childName: String[1]): Boolean[1]
@@ -101,7 +109,7 @@ function platform::pure::parser::mappings::buildOneColSpec(ctx: AntlrContext[1],
                       | 'colSpec');
    ^platform::pure::protocol::grammar::valuespecification::FunctionInvocation(
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
-      functionName        = $fnName,
+      functionName        = columnFunction($fnName, $ctx),
       parametersValues    = buildOneColSpecParams($ctx, $hasLambda, $hasExtra, $lineOffset)
    );
 }

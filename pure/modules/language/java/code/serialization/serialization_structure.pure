@@ -247,7 +247,7 @@ function <<access.private>> platform::extensions::language::java::serialization:
 {
    let classPkg = $class.package->packageToString();
    let stackPkg = $sfer.stack->head()->map(c| $c.package->packageToString());
-   let imported = $classPkg == 'java.lang'
+   let imported = ($classPkg == 'java.lang' && !$sfer.stack->exists(c| $c.hidingJavaLang->contains($class.simpleName)))
       || ($classPkg == $stackPkg && !$sfer.imports->filter(i| $i->instanceOf(platform::extensions::language::java::metamodel::Class))->cast(@platform::extensions::language::java::metamodel::Class)->exists(c|$c.simpleName == $class.simpleName))
       || $sfer.imports->exists({i|
             $i->match([

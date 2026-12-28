@@ -78,6 +78,13 @@ public final class ScopedMetadataAccess implements MetadataAccess
     }
 
     @Override
+    public String moduleName(String path)
+    {
+        Module holder = this.modules().detect(m -> m.hasElement(path));
+        return holder == null ? null : holder.name();
+    }
+
+    @Override
     public java.util.Set<String> moduleNames()
     {
         java.util.Set<String> names = new java.util.HashSet<>();

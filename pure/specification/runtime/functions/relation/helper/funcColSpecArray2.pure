@@ -28,6 +28,7 @@ function
 {
     ^FuncColSpecArray<{Relation<U>[1], Window<U>[1], U[1]->Any[*]}, P>
     (
+        columns = $cl.genericType->columns(),
         funcSpecs = $funcSpecs
     );
 }

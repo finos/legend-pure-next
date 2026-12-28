@@ -61,6 +61,7 @@ function <<access.private>> platform::extensions::language::java::factory::using
       fields               = $class.fields,
       methods              = $class.methods,
       additionalImports    = $class.additionalImports,
+      hidingJavaLang       = $class.hidingJavaLang,
       projectionParentName = $class.projectionParentName
    )
 }
@@ -117,6 +118,12 @@ function platform::extensions::language::java::factory::inferImports(class:platf
       },
       |^$class(additionalImports=$class.additionalImports->map(c| javaClass($c))->filter(c| $c.package != $class.package)->map(c| $c->typeToString()));
    );
+}
+
+// The names of the classes every Java file sees without importing them.
+function platform::extensions::language::java::factory::javaLangClassNames(): String[*]
+{
+   javaLangPackage().classNames;
 }
 
 function <<access.private>> platform::extensions::language::java::factory::containsSimpleCode(codes:Code[*]): Boolean[1]

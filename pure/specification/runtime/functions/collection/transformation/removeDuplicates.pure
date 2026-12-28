@@ -83,3 +83,17 @@ function <<PCT.test>> platform::pure::functions::collection::tests::removeDuplic
     assertEquals([], $f->eval(|[]->removeDuplicates({x, y | $x->toString() == $y->toString()})));
     assertEquals([], $f->eval(|[]->removeDuplicatesBy({x | $x->toString()})));
 }
+
+// Two instances with the same values for their equality keys are duplicates, as two dates and two decimals are.
+function <<PCT.test>> platform::pure::functions::collection::tests::removeDuplicates::testRemoveDuplicatesOfEqualValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(| [pair(1, 'a'), pair(1, 'a')]->removeDuplicates()->size()));
+    assertEquals(1, $f->eval(| ['2020-01-01', '2020-01-01']->map(d | $d->parseDate())->removeDuplicates()->size()));
+    assertEquals(1, $f->eval(| ['1.5', '1.5']->map(d | $d->parseDecimal())->removeDuplicates()->size()));
+}
+
+// Two variants holding the same JSON are duplicates.
+function <<PCT.test>> platform::pure::functions::collection::tests::removeDuplicates::testRemoveDuplicatesOfEqualVariants<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(| ['a', 'a']->map(x | $x->platform::pure::functions::variant::convert::toVariant())->removeDuplicates()->size()));
+}

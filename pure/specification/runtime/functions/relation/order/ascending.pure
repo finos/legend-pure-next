@@ -1,0 +1,41 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// To sort by a column, the smallest value first.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::ascending<T>(column:ColSpec<T>[1]):SortInfo<T>[1]
+{
+  ^SortInfo<T>(column = $column, direction = SortType.ASC);
+}
+
+// The same, with the place of the empty values.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::ascending<T>(column:ColSpec<T>[1], emptyOrder:EmptyOrder[1]):SortInfo<T>[1]
+{
+  ^SortInfo<T>(column = $column, direction = SortType.ASC, emptyOrder = $emptyOrder);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::ascending::testAscending<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(['a', 'ASC'], $f->eval(| let info = ~a:Integer->ascending();
+                                 [$info.column.name, $info.direction->toString()];));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::ascending::testAscendingWithEmptyOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('LAST', $f->eval(| ~a:Integer->ascending(EmptyOrder.LAST).emptyOrder->toOne()->toString()));
+}

@@ -1,0 +1,54 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+Class test::Box<T>
+{
+  content: T[*];
+}
+
+native function test::each<T,V>(box: Box<T>[1], f: Function<{T[1]->V[*]}>[1]): V[*];
+native function test::each<T,V>(several: T[*], f: Function<{T[1]->V[*]}>[1]): V[*];
+
+function test::use(boxes: Box<Integer>[*]): Integer[*]
+{
+  $boxes->each(b|$b.content);
+}
+
+###CompiledGraph
+class test::Box extends Any  ~Class<test::Box<T~test::Box>>  @17:1-20:1
+  property content :T~test::Box[*]  ~Property<test::Box<T~test::Box>, T~test::Box|*>
+
+native function test::each_Box_1__Function_1__V_MANY_(box:test::Box<T~test::each_Box_1__Function_1__V_MANY_>[1], f:Function<{T~test::each_Box_1__Function_1__V_MANY_[1]->V~test::each_Box_1__Function_1__V_MANY_[*]}>[1]):V~test::each_Box_1__Function_1__V_MANY_[*]  ~NativeFunction<{test::Box<T~test::each_Box_1__Function_1__V_MANY_>[1], Function<{T~test::each_Box_1__Function_1__V_MANY_[1]->V~test::each_Box_1__Function_1__V_MANY_[*]}>[1]->V~test::each_Box_1__Function_1__V_MANY_[*]}>
+
+native function test::each_T_MANY__Function_1__V_MANY_(several:T~test::each_T_MANY__Function_1__V_MANY_[*], f:Function<{T~test::each_T_MANY__Function_1__V_MANY_[1]->V~test::each_T_MANY__Function_1__V_MANY_[*]}>[1]):V~test::each_T_MANY__Function_1__V_MANY_[*]  ~NativeFunction<{T~test::each_T_MANY__Function_1__V_MANY_[*], Function<{T~test::each_T_MANY__Function_1__V_MANY_[1]->V~test::each_T_MANY__Function_1__V_MANY_[*]}>[1]->V~test::each_T_MANY__Function_1__V_MANY_[*]}>
+
+function test::use_Box_MANY__Integer_MANY_(boxes:test::Box<@Integer@>[*]):@Integer@[*]  ~UserDefinedFunction<{test::Box<@Integer@>[*]->@Integer@[*]}>
+  ArrowInvocation test::each_T_MANY__Function_1__V_MANY_ :#Integer##[*]#  ~@ArrowInvocation@  @27:9-27:28
+    typeParam T -> #test::Box<#Integer#>#
+    typeParam V -> #Integer#
+    Variable boxes :#test::Box<@Integer@>##[*]#  ~@VariableExpression@  @27:3-27:8  updatableInPlaceIf boxes
+    Lambda(b:#test::Box<@Integer@>##[1]#) :#LambdaFunction<#{#test::Box<@Integer@>##[1]#->#Integer##[*]#}#>#[1]  ~@AtomicValue@  @27:16-27:27
+      DotApplication test::Box.content :#Integer##[*]#  ~@DotApplication@  @27:20-27:27
+        Variable b :#test::Box<@Integer@>##[1]#  ~@VariableExpression@  @27:18-27:19
+
+###ReverseIndex
+test::Box:
+  test::each_Box_1__Function_1__V_MANY_
+  test::use_Box_MANY__Integer_MANY_
+test::Box.content:
+  test::use_Box_MANY__Integer_MANY_
+test::each_T_MANY__Function_1__V_MANY_:
+  test::use_Box_MANY__Integer_MANY_

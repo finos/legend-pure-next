@@ -143,6 +143,13 @@ function platform::extensions::language::java::translation::translateElementsToJ
    $paths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::PackageableElement))->platform::extensions::language::java::translation::translateElements();
 }
 
+// The same of the elements the files list, a path a line, the files joined by ',': a module sharing its packages with
+// others, which the build translates from what its PDBs hold.
+function platform::extensions::language::java::translation::translateListedElementsToJava(files: String[1]): String[1]
+{
+   $files->split(',')->map(f | $f->platform::pure::functions::io::readFile()->split('\n'))->filter(p | $p != '')->platform::extensions::language::java::translation::translateElementsToJava();
+}
+
 function platform::extensions::language::java::translation::translateElements(elements: platform::pure::metamodel::PackageableElement[*]): String[1]
 {
    let conv     = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true);
@@ -265,14 +272,14 @@ function platform::extensions::language::java::translation::translateFunctionToJ
    let base = defaultConventions(platform::extensions::language::java::translation::platform::platformRoot());
    let conv = ^$base(metadataElements = true);
    let udf  = $functionPath->pathToElement()->cast(@UserDefinedFunction<Any>);
-   $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports()->classToString();
+   $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports($udf)->classToString();
 }
 
 // The `//// FILE` block of a function's class, or of its stub when it doesn't translate.
 function platform::extensions::language::java::translation::udfFileOrStub(conv: Conventions[1], udf: UserDefinedFunction<Any>[1]): String[1]
 {
    let className = $conv->udfClassName($udf);
-   let attempt   = tryEval(| $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions());
+   let attempt   = tryEval(| $conv->translateUdf($udf)->platform::extensions::language::java::translation::withImports($udf)->platform::extensions::language::java::serialization::classToStringWithPositions());
    let source    = if ($attempt.failure->isEmpty(),
                       | $attempt.value->toOne(),
                       | $className->untranslatedStub($udf.parameters->size(), $udf->elementToPath() + ': ' + $attempt.failure->toOne().message));
@@ -286,7 +293,7 @@ function platform::extensions::language::java::translation::udfFileOrStub(conv: 
 function platform::extensions::language::java::translation::nativeFileOrStub(conv: Conventions[1], native: platform::pure::metamodel::function::NativeFunction<Any>[1]): String[1]
 {
    let className = $conv->udfClassName($native);
-   let attempt   = tryEval(| $conv->translateNative($native)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions());
+   let attempt   = tryEval(| $conv->translateNative($native)->platform::extensions::language::java::translation::withImports($native)->platform::extensions::language::java::serialization::classToStringWithPositions());
    let source    = if ($attempt.failure->isEmpty(),
                       | $attempt.value->toOne(),
                       | $className->untranslatedStub($native.parameters->size(), $native->elementToPath() + ': ' + $attempt.failure->toOne().message));
@@ -347,7 +354,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
    let open    = platform::extensions::language::java::serialization::markerOpen();
    // The `//// FILE` line is consumed by the emitter, so the first content line
    // is Java line 1 — the same numbering a StackTraceElement reports.
-   let rows = range($content->size())
+   let rows = integerRange($content->size())
       ->filter(i | $content->at($i)->contains($open))
       ->map(i | $content->at($i)->split($open)->tail()->map(m |
            let marker = $m->split('*/')->at(0);
@@ -366,7 +373,7 @@ function platform::extensions::language::java::translation::untranslatedStub(cla
 {
    let message = 'not translated: ' + $reason->split('\n')->at(0);
    javaClass(['public'], $className)
-      ->addMethod(javaMethod(['public', 'static'], javaObject(), 'execute', range($arity)->map(i | j_parameter(javaObject(), 'a' + $i->toString())),
+      ->addMethod(javaMethod(['public', 'static'], javaObject(), 'execute', integerRange($arity)->map(i | j_parameter(javaObject(), 'a' + $i->toString())),
            j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string($message)]))))
       ->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToString();
 }

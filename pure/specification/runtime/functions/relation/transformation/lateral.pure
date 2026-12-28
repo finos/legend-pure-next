@@ -1,0 +1,83 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// Each row with every row of the relation a function gives for it. A row it gives none for is not kept.
+function <<PCT.function>> platform::pure::functions::relation::lateral<T,V>(rel:Relation<T>[1], f:Function<{T[1]->Relation<V>[1]}>[1]):Relation<T+V>[1]
+{
+  let value = $rel->toRelationValue();
+  let given = $value.rows->map(l | $f->eval($l)->toRelationValue());
+  ^RelationValue<T+V>
+  (
+    columns = $value.columns->concatenate($f->columnsGiven()),
+    rows    = $value.rows->zip($given)->map(p | $p.second.rows->map(r | $p.first->joinedRow($r)->asRow()))
+  );
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateral<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         id,name,ref,city
+         1,a,1,x
+         1,a,1,y
+      #''',
+               $f->eval(| '''
+                   id, name
+                   1, a
+                   2, b
+                   3, c'''->csvToRelation(@(id:Integer, name:String))->lateral(l | '''
+                   ref, city
+                   1, x
+                   1, y
+                   4, z'''->csvToRelation(@(ref:Integer, city:String))->filter(r | $r.ref == $l.id))->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateralOfNoRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         id,name,ref,city
+
+      #''',
+               $f->eval(| '''
+                   id, name
+                   1, a
+                   2, b
+                   3, c'''->csvToRelation(@(id:Integer, name:String))->filter(r | $r.id > 5)->lateral(l | '''
+                   ref, city
+                   1, x
+                   1, y
+                   4, z'''->csvToRelation(@(ref:Integer, city:String))->filter(r | $r.ref == $l.id))->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateralWithAFlattenedValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         id,name,n
+         1,a,1
+         2,b,1
+         2,b,2
+      #''',
+               $f->eval(| '''
+                   id, name
+                   1, a
+                   2, b
+                   3, c'''->csvToRelation(@(id:Integer, name:String))->filter(r | $r.id < 3)->lateral(l | integerRange(1, $l.id + 1)->flatten(~n))->toString()));
+}

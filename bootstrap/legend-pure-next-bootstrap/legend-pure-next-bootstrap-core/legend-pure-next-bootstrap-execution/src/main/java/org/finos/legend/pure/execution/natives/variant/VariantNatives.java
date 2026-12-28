@@ -16,12 +16,14 @@ package org.finos.legend.pure.execution.natives.variant;
 
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.GenericTypeValue;
+import platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolder;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
 import org.finos.legend.pure.execution.DynamicInstance;
 import org.finos.legend.pure.execution.JsonValue;
 import org.finos.legend.pure.execution.natives.NativeRegistry.LazyNativeImpl;
 import org.finos.legend.pure.execution.natives.NativeRegistry.NativeImpl;
 import org.finos.legend.pure.execution.PureMap;
+import org.finos.legend.pure.execution.PrimitiveInstance;
 import org.finos.legend.pure.execution.PureTypeResolver;
 import org.finos.legend.pure.execution.PureVariant;
 import org.finos.legend.pure.execution._E_ValueSpecification;
@@ -99,7 +101,7 @@ public class VariantNatives
             return _E_ValueSpecification.wrap(new PureVariant(json), genericType, multiplicity, resolver);
         });
 
-        // to(Variant[0..1], GenericTypeAndMultiplicityHolder<T|?>[1]) : T[0..1] — genericType is the resolved T
+        // to(Variant[0..1], GenericTypeAndMultiplicityHolder<T|?>[1]) : T[0..1] — of the type the holder names
         natives.put("platform::pure::functions::variant::convert::to_Variant_$0_1$__GenericTypeAndMultiplicityHolder_1__T_$0_1$_", (args, eval, genericType, multiplicity) ->
         {
             PureVariant variant = unwrapVariant(args.get(0));
@@ -107,11 +109,12 @@ public class VariantNatives
             {
                 return _E_ValueSpecification.wrap(null, genericType, multiplicity, resolver);
             }
-            Object result = jsonToPure(variant.getValue(), genericType, resolver);
-            return _E_ValueSpecification.wrap(result, genericType, multiplicity, resolver);
+            GenericType target = heldType(args.get(1), genericType);
+            Object result = jsonToPure(variant.getValue(), target, resolver);
+            return _E_ValueSpecification.wrap(result, target, multiplicity, resolver);
         });
 
-        // toMany(Variant[0..1], GenericTypeAndMultiplicityHolder<T|?>[1]) : T[*] — genericType is the resolved T
+        // toMany(Variant[0..1], GenericTypeAndMultiplicityHolder<T|?>[1]) : T[*] — of the type the holder names
         natives.put("platform::pure::functions::variant::convert::toMany_Variant_$0_1$__GenericTypeAndMultiplicityHolder_1__T_MANY_", (args, eval, genericType, multiplicity) ->
         {
             PureVariant variant = unwrapVariant(args.get(0));
@@ -124,17 +127,34 @@ public class VariantNatives
             {
                 throw new RuntimeException("Expect variant that contains an 'ARRAY', but got '" + json.typeName() + "'");
             }
+            GenericType target = heldType(args.get(1), genericType);
             List<Object> results = new ArrayList<>(array.values().size());
             for (JsonValue element : array.values())
             {
-                Object result = jsonToPure(element, genericType, resolver);
+                Object result = jsonToPure(element, target, resolver);
                 if (result != null)
                 {
                     results.add(result);
                 }
             }
-            return _E_ValueSpecification.wrap(results, genericType, multiplicity, resolver);
+            return _E_ValueSpecification.wrap(results, target, multiplicity, resolver);
         });
+    }
+
+    /**
+     * The type the holder given as {@code @T} names. The call's own T is not enough: where the holder is a parameter, it is
+     * the type parameter of the function it is in.
+     */
+    private static GenericType heldType(ValueSpecification argument, GenericType resolved)
+    {
+        Object holder = argument instanceof GenericTypeAndMultiplicityHolder ? argument : _E_ValueSpecification.unwrap(argument);
+        return holder instanceof GenericTypeAndMultiplicityHolder held
+                && held._genericType() instanceof GenericTypeValue named
+                && named._typeArguments() != null
+                && !named._typeArguments().isEmpty()
+                && named._typeArguments().get(0) instanceof GenericTypeValue type
+                ? type
+                : resolved;
     }
 
     /**
@@ -240,10 +260,9 @@ public class VariantNatives
         {
             return JsonValue.JsonBoolean.of(booleanValue);
         }
-        if (value instanceof String stringValue)
+        if (value instanceof String || value instanceof PrimitiveInstance)
         {
-            // Covers String and the string-based date representations
-            return new JsonValue.JsonString(stringValue);
+            return new JsonValue.JsonString(value.toString());
         }
         throw new RuntimeException(PureTypeResolver.getPureTypeName(value) + " - not supported!");
     }

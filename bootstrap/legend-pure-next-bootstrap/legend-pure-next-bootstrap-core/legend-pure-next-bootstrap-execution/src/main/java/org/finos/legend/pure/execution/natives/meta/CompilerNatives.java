@@ -155,6 +155,17 @@ public class CompilerNatives implements NativesExtension
             return org.finos.legend.pure.execution.natives.collection.CollectionNatives.makeCollection(wrapped, resolver);
         });
 
+        // platform::pure::compiler::findFunctionsByName(name:String[1]):PackageableFunction<Any>[*]
+        registry.register("platform::pure::compiler::findFunctionsByName_String_1__PackageableFunction_MANY_", (args, eval, genericType, multiplicity) ->
+        {
+            CompositePureLanguageMetadata metadata = new CompositePureLanguageMetadata(resolver.getMetadataAccessExtension(PureLanguageMetadata.class), resolver);
+            org.eclipse.collections.api.map.MutableMap<Integer, org.eclipse.collections.api.list.MutableList<FunctionIndexEntry>> entries = metadata.findFunctionHeadersByName((String) _E_ValueSpecification.unwrap(args.get(0)));
+            List<platform.pure.metamodel.valuespecification.ValueSpecification> wrapped = entries == null
+                    ? new java.util.ArrayList<>()
+                    : entries.valuesView().flatCollect(e -> e).collect(entry -> _E_ValueSpecification.wrap(entry, null, null, resolver)).toList();
+            return org.finos.legend.pure.execution.natives.collection.CollectionNatives.makeCollection(wrapped, resolver);
+        });
+
         // platform::pure::compiler::findAllTypes():Type[*]
         // Enumerates every Type-typed PackageableElement across all loaded
         // modules. Used by buildLinearizationCache to seed the cache without
@@ -293,7 +304,7 @@ public class CompilerNatives implements NativesExtension
             }
             return live;
         }
-        if (value instanceof String || value instanceof Number || value instanceof Boolean
+        if (value instanceof String || value instanceof Number || value instanceof Boolean || value instanceof org.finos.legend.pure.execution.PrimitiveInstance
                 || value instanceof Character)
         {
             return value;

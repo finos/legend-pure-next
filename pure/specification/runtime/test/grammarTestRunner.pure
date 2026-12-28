@@ -51,8 +51,8 @@ function <<test.TestDependency>> platform::pure::test::grammar::runGrammarCorpus
     let total = $fixtures->size() + $errorFixtures->size();
     startProgress('Running ' + $total->toString() + ' grammar corpus checks from ' + $testDir + '...');
     let prefixLen = $testDir->length() + 1;
-    let cases = range(0, $fixtures->size())->map(i | grammarCase($fixtures->at($i), $files, $prefixLen, $i + 1, $total))
-        ->concatenate(range(0, $errorFixtures->size())->map(i | grammarErrorCase($errorFixtures->at($i), $prefixLen, $fixtures->size() + $i + 1, $total)));
+    let cases = integerRange(0, $fixtures->size())->map(i | grammarCase($fixtures->at($i), $files, $prefixLen, $i + 1, $total))
+        ->concatenate(integerRange(0, $errorFixtures->size())->map(i | grammarErrorCase($errorFixtures->at($i), $prefixLen, $fixtures->size() + $i + 1, $total)));
     finishProgress();
     let mismatches = $cases->filter(c | $c.error->isNotEmpty());
 
@@ -130,7 +130,7 @@ function <<test.TestDependency>> platform::pure::test::grammar::compareProtocol(
 function <<test.TestDependency>> platform::pure::test::grammar::firstDifference(actual:String[1], expected:String[1]):String[1]
 {
     let common = if ($actual->length() < $expected->length(), | $actual->length(), | $expected->length());
-    let differing = range(0, $common)->filter(i | $actual->substring($i, $i + 1) != $expected->substring($i, $i + 1));
+    let differing = integerRange(0, $common)->filter(i | $actual->substring($i, $i + 1) != $expected->substring($i, $i + 1));
     let at = if ($differing->isEmpty(), | $common, | $differing->at(0));
     let from = if ($at > 60, | $at - 60, | 0);
     'at character ' + $at->toString()

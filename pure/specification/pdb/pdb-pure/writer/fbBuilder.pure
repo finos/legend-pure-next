@@ -242,7 +242,7 @@ function platform::pure::pdb::fbb::setAt(list:Integer[*], i:Integer[1], v:Intege
 
 function platform::pure::pdb::fbb::startObject(b:platform::pure::pdb::fbb::Builder[1], numFields:Integer[1]):platform::pure::pdb::fbb::Builder[1]
 {
-   ^$b(vtable = range(0, $numFields)->map(x | 0), objectStart = $b.written);
+   ^$b(vtable = integerRange(0, $numFields)->map(x | 0), objectStart = $b.written);
 }
 
 // Scalar field: written (and slotted) only when it differs from the default.
@@ -294,13 +294,13 @@ function platform::pure::pdb::fbb::endObject(b:platform::pure::pdb::fbb::Builder
    let vtableloc = $b.written
       + mod(4 - mod($b.written, 4), 4) + 4;
    // trimmed vtable size = (highest field id with a non-zero slot) + 1; 0 if none.
-   let nonZeroIdx = range(0, $b.vtable->size())->filter(i | $b.vtable->at($i) != 0);
+   let nonZeroIdx = integerRange(0, $b.vtable->size())->filter(i | $b.vtable->at($i) != 0);
    let trimmedSize = if($nonZeroIdx->isEmpty(), |0, |$nonZeroIdx->last()->toOne() + 1);
    // Candidate vtable bytes in final front→back order: vtable size, object
    // size, then slot offsets low-id first (each u16 little-endian; shorts
    // after the 4-aligned soffset never pad, so this flat list is exact).
    let candVals = [($trimmedSize + 2) * 2, $vtableloc - $b.objectStart]
-      ->concatenate(range(0, $trimmedSize)->map(i |
+      ->concatenate(integerRange(0, $trimmedSize)->map(i |
          let p = $b.vtable->at($i);
          if($p != 0, |$vtableloc - $p, |0);));
    let cand = $candVals->map(v | platform::pure::functions::binary::intToLeBytes($v, 2))->platform::pure::functions::binary::binaryConcat();

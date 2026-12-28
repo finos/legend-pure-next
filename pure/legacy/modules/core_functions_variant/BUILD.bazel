@@ -15,3 +15,8 @@
 load("//pure/legacy/modules:legacy_module.bzl", "legacy_module")
 
 legacy_module(name = "core_functions_variant")
+
+exports_files(
+    ["expected-failures.json"],
+    visibility = ["//platforms:__subpackages__"],
+)

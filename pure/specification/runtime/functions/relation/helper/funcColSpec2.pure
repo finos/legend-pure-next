@@ -25,10 +25,11 @@ function
         PCT.grammarDoc='~col : {p,f,r|$r.val+3}',
         PCT.grammarCharacters='~:'
     }
-    platform::pure::functions::relation::funcColSpec2<U,T>(f:Function<{Relation<U>[1], Window<U>[1], U[1]->Any[*]}>[1], s:String[1], cl:CompilerGenericTypeAndMultiplicityHolder<T|1>[1]):FuncColSpec<{Relation<U>[1], Window<U>[1], U[1]->Any[1]}, T>[1]
+    platform::pure::functions::relation::funcColSpec2<U,T|m>(f:Function<{Relation<U>[1], Window<U>[1], U[1]->Any[m]}>[1], s:String[1], cl:CompilerGenericTypeAndMultiplicityHolder<T|1>[1]):FuncColSpec<{Relation<U>[1], Window<U>[1], U[1]->Any[m]}, T>[1]
 {
-    ^FuncColSpec<{Relation<U>[1], Window<U>[1], U[1]->Any[1]}, T>
+    ^FuncColSpec<{Relation<U>[1], Window<U>[1], U[1]->Any[m]}, T>
     (
+        columns = $cl.genericType->columns(),
         name = $s,
         function = $f
     );

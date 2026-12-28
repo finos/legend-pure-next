@@ -202,6 +202,15 @@ public abstract class BuiltObject extends PureObject
     {
     }
 
+    /**
+     * What computes the default value of a property for this object, null when the class gives it none. Generated
+     * for a class whose properties have some, its own or inherited.
+     */
+    protected java.util.function.Supplier<Object> __defaultValue(String property)
+    {
+        return null;
+    }
+
     /** Give {@code target}, an object of this class, what the fields hold; a growable list is read-only for both from then on. */
     protected void __copyFieldsInto(BuiltObject target)
     {

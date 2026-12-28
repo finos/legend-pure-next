@@ -17,7 +17,7 @@
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load(":translation.bzl", "java_translation_srcjar")
-load("//tools/bazel:modules_ahead.bzl", "modules_ahead", "modules_in")
+load("//tools/bazel:modules_ahead.bzl", "modules_ahead", "modules_in", "on_the_legacy_layer")
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
 _CORE = "//pure/specification:core.pdb"
@@ -151,7 +151,7 @@ java_library(
 # wait for them: it generates the Java of a module it runs. Of the Java language model and its translator, which the engine
 # holds, only the tests, together: 'pure-java-java'. The translator prints a module with all it calls: what the engine, the
 # extensions and the modules it depends on hold already is left out.
-# Not the bridge and the legacy platform either: ':legacy' has them.
+# Not the bridge and the legacy platform either: ':legacy' has them, and a legacy module built on them is generated on top of it.
 _MODULES_AHEAD = modules_ahead(own = ["java", "java-translation", "legacy", "legacy_platform"])
 
 _MODULE_STEPS = {
@@ -160,6 +160,15 @@ _MODULE_STEPS = {
         (_WITHOUT_TESTS + ["//pure/specification:%s.pdb" % name for name in ahead["tests"]] + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS], _T + "translateTestPackagesToJava_String_1__String_1_", [ahead["package"]], ""),
     ]
     for module, ahead in _MODULES_AHEAD.items()
+    if ahead["package"]
+} | {
+    # By what their PDBs hold: the tests with the code, as a class holds all the functions of a file.
+    module: [
+        (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translateListedElementsToJava_String_1__String_1_", ["$(execpath %s)" % ahead["elements"][""]], "", [ahead["elements"][""]]),
+        (_WITHOUT_TESTS + ["//pure/specification:%s.pdb" % name for name in ahead["tests"]] + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS], _T + "translateListedElementsToJava_String_1__String_1_", [",".join(["$(execpath %s)" % file for file in ahead["elements"].values()])], "", ahead["elements"].values()),
+    ]
+    for module, ahead in _MODULES_AHEAD.items()
+    if ahead["elements"]
 } | {
     "java": [
         (_WITH_TESTS + ["//pure/modules/language/java:build/java-tests.pdb"], _T + "translateTestPackagesToJava_String_1__String_1_", ["platform::extensions::language::java"], ""),
@@ -176,7 +185,7 @@ _MODULE_STEPS = {
         ":mapping_generated",
         ":relational_generated",
         ":tds_generated",
-    ] + [":module_%s_generated" % m for m in modules_in(module, _MODULES_AHEAD) if m != module],
+    ] + ([":legacy_generated"] if on_the_legacy_layer(module) else []) + [":module_%s_generated" % m for m in modules_in(module, _MODULES_AHEAD) if m != module],
 ) for module, steps in _MODULE_STEPS.items()]
 
 [java_import(
@@ -188,7 +197,7 @@ _MODULE_STEPS = {
     name = "module_" + module,
     srcs = [":module_%s_generated.srcjar" % module],
     runtime_deps = [":module_%s_positions" % module],
-    deps = [":module_" + m for m in modules_in(module, _MODULES_AHEAD) if m != module] + [
+    deps = ([":legacy"] if on_the_legacy_layer(module) else []) + [":module_" + m for m in modules_in(module, _MODULES_AHEAD) if m != module] + [
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
@@ -213,48 +222,7 @@ _MODULE_STEPS = {
     ],
 ) for module in _MODULE_STEPS.keys()]
 
-# The loader of legacy sources alone, translated ahead, and the CLI with it: what the commands of pure/legacy/tools run.
-_LOADER_AHEAD = modules_ahead(only = ["legacy_loader"])
-
-java_translation_srcjar(
-    name = "loader_generated",
-    steps = [
-        step
-        for module, ahead in _LOADER_AHEAD.items()
-        for step in [
-            (_WITHOUT_TESTS + [pdb for pdb in ahead["pdbs"] if pdb not in _WITHOUT_TESTS and not pdb.endswith("-tests.pdb")], _T + "translatePackagesToJava_String_1__String_1_", [ahead["package"]], ""),
-        ]
-    ],
-    without = [
-        ":engine_generated",
-        ":diagram_generated",
-        ":mapping_interface_generated",
-        ":mapping_generated",
-        ":relational_generated",
-        ":tds_generated",
-    ],
-)
-
-java_import(
-    name = "loader_positions",
-    jars = [":loader_generated-positions.jar"],
-)
-
-java_library(
-    name = "loader",
-    srcs = [":loader_generated.srcjar"],
-    runtime_deps = [":loader_positions"],
-    deps = [
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
-        "@maven//:org_eclipse_collections_eclipse_collections",
-        "@maven//:org_eclipse_collections_eclipse_collections_api",
-    ],
-)
-
+# The CLI with the loader of legacy sources, translated ahead: what the commands of pure/legacy/tools run.
 java_binary(
     name = "pure-java-loader",
     jvm_flags = [
@@ -264,7 +232,7 @@ java_binary(
     main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
     visibility = ["//pure/legacy:__subpackages__"],
     runtime_deps = [
-        ":loader",
+        ":module_legacy_loader",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
     ],
 )
@@ -276,7 +244,7 @@ java_translation_srcjar(
         (
             _WITH_TESTS + ["//pure/specification:pdb-tests.pdb", "//pure/specification:pdb_writer-tests.pdb", "//pure/specification:island_pdb_writer-with-tests.pdb"],
             _T + "translateTestPackagesToJava_String_1__String_1_",
-            ["platform::pure::pdb,platform::pure::compiler::test"],
+            ["platform::pure::pdb,platform::pure::compiler"],
             "",
         ),
         (
@@ -321,7 +289,8 @@ java_library(
     ],
 )
 
-# The legacy platform with the bridge it is on (one package tree), apart from the modules, which do not wait for it.
+# The legacy platform with the bridge it is on (one package tree), apart from the modules, which do not wait for it: on the
+# loader, which the bridge calls.
 _LEGACY_AHEAD = modules_ahead(only = ["legacy", "legacy_platform"])
 
 java_translation_srcjar(
@@ -341,6 +310,7 @@ java_translation_srcjar(
         ":mapping_generated",
         ":relational_generated",
         ":tds_generated",
+        ":module_legacy_loader_generated",
     ],
 )
 
@@ -354,6 +324,7 @@ java_library(
     srcs = [":legacy_generated.srcjar"],
     runtime_deps = [":legacy_positions"],
     deps = [
+        ":module_legacy_loader",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",

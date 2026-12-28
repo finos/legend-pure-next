@@ -70,6 +70,7 @@ public final class NativeRegistry
         org.finos.legend.pure.truffle.execution.natives.string.StringNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.collection.CollectionNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.lang.LangNodeFactories.registerAll(registry);
+        org.finos.legend.pure.truffle.execution.natives.relation.RelationNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.meta.MetaNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.meta.antlr.AntlrNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.io.IONodeFactories.registerAll(registry);
@@ -77,7 +78,6 @@ public final class NativeRegistry
         org.finos.legend.pure.truffle.execution.natives.lang.AssertNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.date.DateNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.variant.VariantNodeFactories.registerAll(registry);
-        org.finos.legend.pure.truffle.execution.natives.relation.RelationNodeFactories.registerAll(registry);
         org.finos.legend.pure.truffle.execution.natives.javacompile.JavaCompileNodeFactories.registerAll(registry);
         // Extensions ship as separate jars (legend-pure-next-truffle-extension/*)
         // and contribute additional natives via the NativesExtension SPI.
@@ -100,7 +100,7 @@ public final class NativeRegistry
 
     /**
      * The factory implementing the native function {@code nativeFunction}: registered under its full id
-     * ({@code platform::pure::functions::relation::size_Relation_1__Integer_1_}), never its name alone — two
+     * ({@code platform::pure::functions::collection::size_Any_MANY__Integer_1_}), never its name alone — two
      * natives of one name in different packages are never one another's. Null when none is registered.
      */
     public Factory lookupNative(Object nativeFunction, org.finos.legend.pure.truffle.compiler.module.MetadataAccess resolver)

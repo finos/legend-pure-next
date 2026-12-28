@@ -1,0 +1,80 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// How legacy groups the operators of an expression without parentheses. Expected values are legacy's answers, as legend-pure
+// 5.110.0 itself gives them; where next, reading the same text, would give another, that one is in the comment.
+
+import meta::pure::functions::boolean::*;
+
+function usecases::operators::none(): Boolean[0..1]
+{
+  []
+}
+
+// ! is of the comparison after it: not (!true) == [], which is false.
+function <<test.Test>> usecases::operators::testNotIsOfTheEqualityAfterIt(): Boolean[1]
+{
+  let yes = true;
+  assertEquals(true, !$yes == usecases::operators::none());
+  assertEquals(false, !$yes != usecases::operators::none());
+  assertEquals(true, !'a' == 'b');
+  assertEquals(true, !'a'
+                        // over lines
+                        ->length() == 1 + 1 && $yes);
+}
+
+// 1 == (1 == true): not (1 == 1) == true, which is true.
+function <<test.Test>> usecases::operators::testEqualitiesGroupFromTheRight(): Boolean[1]
+{
+  let one = 1;
+  assertEquals(false, $one == 1 == true);
+  assertEquals(true, true == $one == 1);
+}
+
+// false < ('b' == 'b'): not (false < 'b') == 'b', which does not compile.
+function <<test.Test>> usecases::operators::testAComparisonIsOfTheEqualityAfterIt(): Boolean[1]
+{
+  let no = false;
+  assertEquals(true, $no < 'b' == 'b');
+}
+
+// (true || false) > true is false: not true || (false > true), which is true.
+function <<test.Test>> usecases::operators::testAComparisonIsOfAllBeforeIt(): Boolean[1]
+{
+  let yes = true;
+  let no = false;
+  assertEquals(false, $yes || $no > $yes);
+  assertEquals(true, $no && $no < $yes);
+}
+
+// 10 < (1 + 2) * 4 is true: not 10 < 1 + (2 * 4), which is false.
+function <<test.Test>> usecases::operators::testAProductIsOfTheComparedSumBeforeIt(): Boolean[1]
+{
+  let two = 2;
+  assertEquals(true, 10 < 1 + $two * 4);
+  assertEquals(false, 10 <= 1 + $two * 4 - 3);
+  assertEquals(true, 5 >= 9 - $two * 3 - 16);
+}
+
+// Those next groups alike.
+function <<test.Test>> usecases::operators::testTheOthersGroupAsUsual(): Boolean[1]
+{
+  let two = 2;
+  let yes = true;
+  assertEquals(9, 1 + $two * 4);
+  assertEquals(-5, 1 - $two - 4);
+  assertEquals(true, 9 == 1 + $two * 4);
+  assertEquals(true, $yes || $yes && false);
+  assertEquals(true, 1 + $two < 4 && $yes);
+}

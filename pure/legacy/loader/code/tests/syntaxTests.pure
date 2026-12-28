@@ -1,0 +1,192 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's syntax as next's. How legacy groups operators is what legend-pure 5.110.0 compiles (operators.pure of
+// //pure/legacy/loader/test runs on both).
+
+import meta::pure::bridge::loader::*;
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testADocumentationLiteralIsTheDocTagOfTheElementAfterIt(): Boolean[1]
+{
+   assertEquals('\n\n\nfunction {meta::pure::profiles::doc.doc = \'Hashes text.\'} a::hash(t: String[1]): String[1]\n{\n  $t\n}\n',
+      '\'\'\'\nHashes text.\n\'\'\'\nfunction a::hash(t: String[1]): String[1]\n{\n  $t\n}\n'->asNextSyntax());
+   assertEquals('\nClass <<a::p.s>> {a::p.t = \'x\', meta::pure::profiles::doc.doc = \'Doc.\'} a::C\n{\n}\n',
+      '\'\'\'Doc.\'\'\'\nClass <<a::p.s>> {a::p.t = \'x\'} a::C\n{\n}\n'->asNextSyntax());
+   assertEquals('\nnative function <<a::p.s>> {meta::pure::profiles::doc.doc = \'Doc.\'} a::f(): String[1];\n',
+      '\'\'\'Doc.\'\'\'\nnative function <<a::p.s>> a::f(): String[1];\n'->asNextSyntax());
+   assertEquals('\nClass {meta::pure::profiles::doc.doc = \'D\'} a::X\n{\n}\n',
+      '\'\'\'D\'\'\'\nClass a::X\n{\n}\n'->asNextSyntax());
+   assertEquals('\nEnum {meta::pure::profiles::doc.doc = \'D\'} a::X\n{\n}\n',
+      '\'\'\'D\'\'\'\nEnum a::X\n{\n}\n'->asNextSyntax());
+   assertEquals('\nProfile {meta::pure::profiles::doc.doc = \'D\'} a::X\n{\n}\n',
+      '\'\'\'D\'\'\'\nProfile a::X\n{\n}\n'->asNextSyntax());
+   assertEquals('\nAssociation {meta::pure::profiles::doc.doc = \'D\'} a::X\n{\n}\n',
+      '\'\'\'D\'\'\'\nAssociation a::X\n{\n}\n'->asNextSyntax());
+   assertEquals('\nPrimitive {meta::pure::profiles::doc.doc = \'D\'} a::X\n{\n}\n',
+      '\'\'\'D\'\'\'\nPrimitive a::X\n{\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testADocumentationLiteralIsDedentedAndEscaped(): Boolean[1]
+{
+   assertEquals('\n\n\n\n\nfunction {meta::pure::profiles::doc.doc = \'First line.\\n\\n  Indented, it\\\'s \\\\\\\\ kept.\'} a::f(): String[1]\n{\n  \'x\'\n}\n',
+      '\'\'\'\n    First line.\n\n      Indented, it\'s \\\\ kept.\n\'\'\'\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n'->asNextSyntax());
+   assertEquals('\n\n\n\n\nfunction {meta::pure::profiles::doc.doc = \'First.\\n\\nSecond.\'} a::f(): String[1]\r\n{\r\n  \'x\'\r\n}\r\n',
+      '\'\'\'\r\nFirst.\r\n\r\nSecond.\r\n\'\'\'\r\nfunction a::f(): String[1]\r\n{\r\n  \'x\'\r\n}\r\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testATripleQuotedStringWhichDocumentsNothingIsLeft(): Boolean[1]
+{
+   assertEquals('function a::f(): String[1]\n{\n  \'\'\'\n  text\n  \'\'\'\n}\n',
+      'function a::f(): String[1]\n{\n  \'\'\'\n  text\n  \'\'\'\n}\n'->asNextSyntax());
+   assertEquals('// \'\'\'not a doc\'\'\'\n/* \'\'\'nor this\'\'\' */\nfunction a::f(): String[1]\n{\n  \'a \\\' \'\'\' b\'\n}\n',
+      '// \'\'\'not a doc\'\'\'\n/* \'\'\'nor this\'\'\' */\nfunction a::f(): String[1]\n{\n  \'a \\\' \'\'\' b\'\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testOnlyPureSectionsAreRewritten(): Boolean[1]
+{
+   assertEquals('\nfunction {meta::pure::profiles::doc.doc = \'D\'} a::f(): String[1]\n{\n  \'x\'\n}\n###Diagram\nDiagram a::D\n(\n  \'\'\'not a doc\'\'\'\n)\n',
+      '\'\'\'D\'\'\'\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n###Diagram\nDiagram a::D\n(\n  \'\'\'not a doc\'\'\'\n)\n'->asNextSyntax());
+   assertEquals('function a::f(): String[1]\n{\n  \'x\'\n}\n###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n\n\n\n###Pure\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n',
+      'function a::f(): String[1]\n{\n  \'x\'\n}\n###Mapping\nMapping a::M\n(\n  a::C: Pure { name: \'x\' }\n)\n###Pure\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n'->asNextSyntax());
+   assertEquals('/* it\'s\n### no section\n*/\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n',
+      '/* it\'s\n### no section\n*/\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMeasureIsSetAside(): Boolean[1]
+{
+   assertEquals('Class a::C\n{\n}\n\n// legacy Measure a::RomanLength set aside: next has no units\n\n\n\n\n\nfunction a::f(): String[1]\n{\n  \'}\'\n}\n',
+      'Class a::C\n{\n}\n\nMeasure a::RomanLength\n{\n   *Pes: x -> $x;\n   Cubitum: x -> $x * 1.5;\n}\n\nfunction a::f(): String[1]\n{\n  \'}\'\n}\n'->asNextSyntax());
+   assertEquals('\n// legacy Measure a::X set aside: next has no units\n\n\n',
+      '\'\'\'D\'\'\'\nMeasure a::X\n{\n}\n'->asNextSyntax());
+}
+
+// A cell in quotes is a Pure string in legacy, with escapes.
+function <<test.Test>> meta::pure::bridge::loader::tests::testATdsHasItsBracesAndNextsQuotes(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[1]\n{\n  #TDS{\n    id, \'my col\'\n    1, "[1,2,3]"\n    2, "it\'s ""x"""\n    3, plain\n  }#\n}\n',
+      'function a::f(): Any[1]\n{\n  #TDS\n    id, \'my col\'\n    1, \'[1,2,3]\'\n    2, \'it\\\'s "x"\'\n    3, plain\n  #\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[1]\n{\n  #TDS{\n    t\n    it\'s\n    "1"\n  }#->size()\n}\n',
+      'function a::f(): Any[1]\n{\n  #TDS\n    t\n    it\'s\n    \'1\'\n  #->size()\n}\n'->asNextSyntax());
+}
+
+// A negation or a comparison aside.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnEqualityTakesTheOperandBeforeIt(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  !($a == $b);\n}\n',
+      'function a::f(): Any[*]\n{\n  !$a == $b;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !($a != $b + 1 * 2) && $c;\n}\n',
+      'function a::f(): Any[*]\n{\n  !$a != $b + 1 * 2 && $c;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !!($p == $q);\n}\n',
+      'function a::f(): Any[*]\n{\n  !!$p == $q;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !($p == !($q == $r));\n}\n',
+      'function a::f(): Any[*]\n{\n  !$p == !$q == $r;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $p < ($q == $r);\n}\n',
+      'function a::f(): Any[*]\n{\n  $p < $q == $r;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  if(!($p.size == $p.other + 1), |true, |false);\n}\n',
+      'function a::f(): Any[*]\n{\n  if(!$p.size == $p.other + 1, |true, |false);\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testEqualitiesGroupFromTheRight(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  $a == ($b == $c);\n}\n',
+      'function a::f(): Any[*]\n{\n  $a == $b == $c;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $p && $a != ($b == $c);\n}\n',
+      'function a::f(): Any[*]\n{\n  $p && $a != $b == $c;\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAComparisonAfterAndOrOrTakesAllBeforeIt(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  ($p && $q) > $r;\n}\n',
+      'function a::f(): Any[*]\n{\n  $p && $q > $r;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  ($p || $q && $r) <= $s || $t;\n}\n',
+      'function a::f(): Any[*]\n{\n  $p || $q && $r <= $s || $t;\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAProductTakesTheComparedSumBeforeIt(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  $a < ($b + $c) * $d;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a < $b + $c * $d;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a >= ($b - $c) / $d + $e;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a >= $b - $c / $d + $e;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a < ($b * $c + $d) * $e;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a < $b * $c + $d * $e;\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testWhatNextGroupsAsLegacyIsLeft(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  $a == $b + $c * $d;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a == $b + $c * $d;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a + $b * $c - $d;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a + $b * $c - $d;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $p || $q && $r;\n}\n',
+      'function a::f(): Any[*]\n{\n  $p || $q && $r;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a == $b && !$c || $d == $e;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a == $b && !$c || $d == $e;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  ($a + $b) == $c;\n}\n',
+      'function a::f(): Any[*]\n{\n  ($a + $b) == $c;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !($a == $b);\n}\n',
+      'function a::f(): Any[*]\n{\n  !($a == $b);\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a - 1 < $b;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a - 1 < $b;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  -$a * $b;\n}\n',
+      'function a::f(): Any[*]\n{\n  -$a * $b;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a < $b + $c;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a < $b + $c;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !$x->isEmpty() && $a != -1;\n}\n',
+      'function a::f(): Any[*]\n{\n  !$x->isEmpty() && $a != -1;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a > $b && $p;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a > $b && $p;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  %2014-02-27T05:01:35.231+0000 == %2014-02-27;\n}\n',
+      'function a::f(): Any[*]\n{\n  %2014-02-27T05:01:35.231+0000 == %2014-02-27;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  $a < 1.5e-3 * 2;\n}\n',
+      'function a::f(): Any[*]\n{\n  $a < 1.5e-3 * 2;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  let x = $a == $b;\n}\n',
+      'function a::f(): Any[*]\n{\n  let x = $a == $b;\n}\n'->asNextSyntax());
+}
+
+// Over lines and comments.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnOperandIsAValueWithAllAppliedToIt(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  !($a\n    // first\n    ->at(0)\n    .name == \'x\');\n}\n',
+      'function a::f(): Any[*]\n{\n  !$a\n    // first\n    ->at(0)\n    .name == \'x\';\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !($a->cast(@List<Any>).values->size() == 1);\n}\n',
+      'function a::f(): Any[*]\n{\n  !$a->cast(@List<Any>).values->size() == 1;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !(^List<Function<{Any[1]->Any[1]}>>(values = []) == $b);\n}\n',
+      'function a::f(): Any[*]\n{\n  !^List<Function<{Any[1]->Any[1]}>>(values = []) == $b;\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  !(#TDS{\n a, b\n "c", 1\n }# == $b);\n}\n',
+      'function a::f(): Any[*]\n{\n  !#TDS\n a, b\n \'c\', 1\n # == $b;\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testWhatBracketsAndLambdasHoldIsGroupedToo(): Boolean[1]
+{
+   assertEquals('function a::f(): Any[*]\n{\n  $a->filter(x | !($x.b == 1))->map({x, y: List<Any>[1] | $x == ($y == $z)});\n}\n',
+      'function a::f(): Any[*]\n{\n  $a->filter(x | !$x.b == 1)->map({x, y: List<Any>[1] | $x == $y == $z});\n}\n'->asNextSyntax());
+   assertEquals('function a::f(): Any[*]\n{\n  if(!($a == 1), | [!($b == 2)], | ^X(c = !($d == 3)));\n}\n',
+      'function a::f(): Any[*]\n{\n  if(!$a == 1, | [!$b == 2], | ^X(c = !$d == 3));\n}\n'->asNextSyntax());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testOperatorsInTypesStringsAndCommentsAreLeft(): Boolean[1]
+{
+   assertEquals('function <<a::p.s>> {a::p.t = \'!a == b\'} a::f<T|m>(x: Map<String, List<T>>[0..1], g: Function<{T[*]->Boolean[1]}>[1]): Pair<T, T>[m]\n{\n  // !a == b\n  /* a == b == c */\n  \'!a == b == c\'\n}\n',
+      'function <<a::p.s>> {a::p.t = \'!a == b\'} a::f<T|m>(x: Map<String, List<T>>[0..1], g: Function<{T[*]->Boolean[1]}>[1]): Pair<T, T>[m]\n{\n  // !a == b\n  /* a == b == c */\n  \'!a == b == c\'\n}\n'->asNextSyntax());
+}
+
+// What is rewritten over several lines leaves as many.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnElementStaysOnItsLine(): Boolean[1]
+{
+   let source = '\'\'\'\nDoc.\n\nMore.\n\'\'\'\nMeasure a::M\n{\n  *A: x -> $x;\n}\n\n\'\'\'Doc.\'\'\'\n\nfunction\n  <<a::p.s>>\n  a::f(): String[1]\n{\n  \'x\'\n}\n###Mapping\nMapping a::m\n(\n)\n###Pure\nClass a::C\n{\n}\n';
+   let rewritten = $source->asNextSyntax();
+   ['a::f()', 'Class a::C']->map(e | assertEquals($source->substring(0, $source->indexOf($e))->newLines(), $rewritten->substring(0, $rewritten->indexOf($e))->newLines()));
+   true;
+}

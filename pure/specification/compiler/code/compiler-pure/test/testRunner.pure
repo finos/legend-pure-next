@@ -89,7 +89,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::runCompiledGrap
     // Wrap each test in tryEval so a single assertion failure doesn't abort
     // the whole run — collect (name, errorOrEmpty) pairs and report at the
     // end. Mirrors {@code runTests} in functionTestRunner.pure.
-    let results = range(0, $total)->map(i |
+    let results = integerRange(0, $total)->map(i |
         let f = $files->at($i);
         let name = substring($f, $prefixLen, $f->length() - 5);
         tickProgress($i + 1, $total, $name);

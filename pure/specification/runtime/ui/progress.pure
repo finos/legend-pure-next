@@ -32,7 +32,7 @@ import platform::pure::functions::string::*;
 //
 // Usage:
 //   startProgress('Running 247 tests from spec/...');
-//   range(0, $total)->map(i | tickProgress($i + 1, $total, $name); doWork($i););
+//   integerRange(0, $total)->map(i | tickProgress($i + 1, $total, $name); doWork($i););
 //   finishProgress();
 //   println('OK: 247 / 247 passed in 1234 ms');
 // ---------------------------------------------------------------------------
@@ -142,7 +142,7 @@ function platform::pure::ui::progress::finishProgress():Boolean[1]
 //
 // Usage:
 //   startProgress3();
-//   range(0, $total)->map(i |
+//   integerRange(0, $total)->map(i |
 //     tickProgress3('Pass 3/3', $i + 1, $total, $elementName); doWork($i);
 //   );
 //   finishProgress3();

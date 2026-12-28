@@ -84,11 +84,20 @@
       ]
     },
     {
-      "kind": "todo",
+      "kind": "known",
       "reason": "The test names a unit (RomanLength): next has no units",
       "tests": [
         "meta::pure::functions::meta::tests::pathToElement::testPathToElement__Boolean_1_",
         "meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip__Boolean_1_"
+      ]
+    },
+    {
+      "kind": "known",
+      "reason": "Next's toOne says in its own words what it was given (toOne expected exactly 1 element, got 2)",
+      "tests": [
+        "meta::pure::functions::multiplicity::tests::getUpperBound::testGetUpperBoundOneManyError__Boolean_1_",
+        "meta::pure::functions::multiplicity::tests::getUpperBound::testGetUpperBoundZeroManyError__Boolean_1_",
+        "meta::pure::functions::multiplicity::tests::toOne::testToOneError__Boolean_1_"
       ]
     }
   ],

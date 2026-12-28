@@ -25,9 +25,10 @@ native function test_FuncColSpec_1__Any_1_(x:FuncColSpec<{@String@[1]->@Any@[0..
 
 function test__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
   FunctionInvocation test_FuncColSpec_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @20:3-20:22
-    FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#String#[1]->@Any@[1]}#, #(name:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:9-20:21
+    FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#String#[1]->@Any@#[0..1]#}#, #(name:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:9-20:21
       typeParam T -> #(name:@String@[1])#
       typeParam U -> #String#
+      mulParam m -> #[0..1]#
       Lambda(x:#String##[1]#) :#LambdaFunction<#{#String##[1]#->@String@[1]}#>#[1]  ~@AtomicValue@  @20:16-20:21
         AtomicValue  'ok' :@String@[1]  ~@AtomicValue@  @20:18-20:21
       AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @20:9-20:12

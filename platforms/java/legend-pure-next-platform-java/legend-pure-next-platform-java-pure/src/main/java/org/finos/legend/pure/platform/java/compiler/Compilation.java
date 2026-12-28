@@ -89,6 +89,12 @@ public final class Compilation
         return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(Metadata.runtime().functionsByNameAndArity((String) name, ((Number) arity).longValue()));
     }
 
+    /** `findFunctionsByName(name)`: the same index, whatever the number of parameters. */
+    public static org.eclipse.collections.api.list.MutableList<Object> findFunctionsByName(Object name)
+    {
+        return org.finos.legend.pure.platform.java.runtime.PureCollections.mutable(Metadata.runtime().functionsByName((String) name));
+    }
+
     /**
      * `unescapePureString(s)`: the parser hands escape sequences through as the
      * two characters they were written as; this is where they become one.
@@ -217,8 +223,9 @@ public final class Compilation
                 time.length > 1 ? Integer.parseInt(time[1]) : 0,
                 seconds);
         java.time.LocalDateTime utc = zone == null ? when : when.minusMinutes(offsetMinutes(zone));
-        String text = String.format("%04d-%02d-%02dT%02d:%02d",
-                utc.getYear(), utc.getMonthValue(), utc.getDayOfMonth(), utc.getHour(), utc.getMinute());
+        String toTheHour = String.format("%04d-%02d-%02dT%02d", utc.getYear(), utc.getMonthValue(), utc.getDayOfMonth(), utc.getHour());
+        // One written to the hour stays to the hour.
+        String text = time.length > 1 ? toTheHour + String.format(":%02d", utc.getMinute()) : toTheHour;
         return hasSeconds ? text + String.format(":%02d", utc.getSecond()) + fraction : text;
     }
 

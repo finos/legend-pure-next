@@ -1,0 +1,14 @@
+###Error
+No matching function 'eval' found for argument types (Function<{String[?]->String[1]}>[1], String[*]) (at valueSpecification/collection/collectionFunctions_E_multiplicityParameterAndConcrete:7c18-7c27)
+
+###Pure
+function test::tst<|m>(a: Function<{String[m]->String[1]}>[1], b: Function<{String[1]->String[1]}>[1], s: String[*]): String[1]
+{
+  [$a, $b]->at(0)->eval($s)
+}
+
+###CompilerStats
+inferenceRollbacks: 2
+candidateEvaluations: 2
+rollbackSites:
+  MULTI_CANDIDATE_PRE_RESOLVE = 1

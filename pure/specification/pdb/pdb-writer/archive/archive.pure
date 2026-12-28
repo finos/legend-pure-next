@@ -251,9 +251,9 @@ function platform::pure::pdb::archive::zipArchive(entries:platform::pure::pdb::a
    let sizes = $packed->map(e | 30 + $e.nameBytes->binarySize() + $e.data->binarySize());
    // offsets->at(i) = local-header offset of entry i; last value = central-dir offset.
    let offsets = $sizes->fold({s, acc | $acc->concatenate($acc->at($acc->size() - 1) + $s)}, [0]);
-   let locals = range(0, $packed->size())->map(i |
+   let locals = integerRange(0, $packed->size())->map(i |
       platform::pure::pdb::archive::zipLocalBytes($packed->at($i)))->binaryConcat();
-   let central = range(0, $packed->size())->map(i |
+   let central = integerRange(0, $packed->size())->map(i |
       platform::pure::pdb::archive::zipCentralBytes($packed->at($i), $offsets->at($i)))->binaryConcat();
    let n = $packed->size();
    // disk number, central-dir start disk, entries on disk, entries total,
@@ -320,7 +320,7 @@ function platform::pure::pdb::archive::archiveEntries(elements:Any[*], serializa
    let total = $infos->size();
    let shown = $progressLabel->isNotEmpty();
    if($shown, | startProgress($progressLabel->toOne() + ' (' + $total->toString() + ' elements)'), | true);
-   let elementEntries = range(0, $total)->map(n |
+   let elementEntries = integerRange(0, $total)->map(n |
       let i = $infos->at($n);
       if($shown, | tickProgress($n + 1, $total, $i.path), | true);
       ^platform::pure::pdb::archive::ArchiveEntry(

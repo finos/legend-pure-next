@@ -1,0 +1,41 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// The rows of a relation, then those a function gives from them, then those it gives from these, until it gives none.
+function <<PCT.function>> platform::pure::functions::relation::recurse<T>(initial:Relation<T>[1], recurse:Function<{Relation<T>[1]->Relation<T>[1]}>[1]):Relation<T>[1]
+{
+  let next = $recurse->eval($initial);
+  if($next->size() == 0, | $initial, | $initial->concatenate($next->recurse($recurse)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testRecurse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([1, 2, 4, 8],
+               $f->eval(| '''
+                   a
+                   1'''->csvToRelation(@(a:Integer))->recurse(r | $r->filter(x | $x.a < 8)->map(x | $x.a * 2)->flatten(~a))->map(r | $r.a)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testRecurseOnce<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([9],
+               $f->eval(| '''
+                   a
+                   9'''->csvToRelation(@(a:Integer))->recurse(r | $r->filter(x | $x.a < 8))->map(r | $r.a)));
+}

@@ -1,4 +1,5 @@
 // Copyright 2024 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -212,7 +213,9 @@ public class RdfPureGenerator
                 sb.append(" ");
             }
             sb.append(prop.name).append(": ");
-            sb.append(prop.fullTypeName);
+            // A property of any value (a literal) holds one of Pure, in the grammar model too: its own Any is the parent of
+            // its classes, which no String is an instance of.
+            sb.append("Any".equals(prop.typeName) ? "platform::pure::metamodel::type::Any" : prop.fullTypeName);
             sb.append(mapMultiplicity(prop.multiplicity));
             sb.append(";\n");
         });

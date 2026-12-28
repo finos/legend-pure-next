@@ -292,6 +292,7 @@ public final class ModuleRegistry implements MetadataAccess
             }
             removeChildrenByIdentity(newAnchor, toRemove);
         }
+        removeTopLevelElements(removed);
         // Drop cached element lookups owned by this module — otherwise
         // re-registering with fresh content (e.g. an IDE recompile of
         // welcome.pure) would still serve the old objects from the cache.
@@ -321,19 +322,25 @@ public final class ModuleRegistry implements MetadataAccess
     @TruffleBoundary
     public List<Object> functionsByNameAndArity(String name, int arity)
     {
-        Map<String, Map<Integer, List<Object>>> idx = functionsByNameArity;
-        if (idx == null)
+        return functionIndex().getOrDefault(name, Map.of()).getOrDefault(arity, List.of());
+    }
+
+    /** The functions of that short name, whatever the number of their parameters. */
+    @TruffleBoundary
+    public List<Object> functionsByName(String name)
+    {
+        List<Object> found = new ArrayList<>();
+        functionIndex().getOrDefault(name, Map.of()).values().forEach(found::addAll);
+        return found;
+    }
+
+    private Map<String, Map<Integer, List<Object>>> functionIndex()
+    {
+        if (functionsByNameArity == null)
         {
-            idx = buildFunctionIndex();
-            functionsByNameArity = idx;
+            functionsByNameArity = buildFunctionIndex();
         }
-        Map<Integer, List<Object>> byArity = idx.get(name);
-        if (byArity == null)
-        {
-            return List.of();
-        }
-        List<Object> hits = byArity.get(arity);
-        return hits != null ? hits : List.of();
+        return functionsByNameArity;
     }
 
     @TruffleBoundary
@@ -467,6 +474,13 @@ public final class ModuleRegistry implements MetadataAccess
         return null;
     }
 
+    @Override
+    public String moduleName(String path)
+    {
+        Module holder = moduleOfPath(path);
+        return holder == null ? null : holder.name();
+    }
+
     /**
      * Find which module owns the given element instance (one previously
      * returned from {@link #getElement}). Uses each module's reverse-lookup
@@ -551,7 +565,84 @@ public final class ModuleRegistry implements MetadataAccess
                 foldChildrenInto(anchorPdo, otherPdo);
             }
         }
+        if (ROOT.equals(path) && anchorPdo != null)
+        {
+            addTopLevelElements(anchorPdo);
+        }
         return first == null ? ABSENT_PATH : first;
+    }
+
+    /** The path of the root package. */
+    private static final String ROOT = "::";
+
+    private static boolean isTopLevel(String path)
+    {
+        return !path.isEmpty() && !path.contains("::");
+    }
+
+    /**
+     * Give the root package the top-level elements of every module. Only the module declaring the root (core)
+     * stores one, with its own children: the others store what they have at the top level.
+     */
+    private void addTopLevelElements(org.finos.legend.pure.truffle.execution.PureDynamicObject root)
+    {
+        java.util.LinkedHashMap<String, Object> topLevel = new java.util.LinkedHashMap<>();
+        for (Module m : modules.values())
+        {
+            for (String path : m.elementPaths())
+            {
+                if (isTopLevel(path) && !topLevel.containsKey(path))
+                {
+                    topLevel.put(path, getElement(path));
+                }
+            }
+        }
+        synchronized (root)
+        {
+            java.util.List<Object> children = new java.util.ArrayList<>();
+            if (root.readSlot(SLOT_CHILDREN) instanceof org.finos.legend.pure.truffle.execution.types.PureSequence stored)
+            {
+                for (int i = 0; i < stored.size(); i++)
+                {
+                    Object child = stored.getBoxed(i);
+                    children.add(child);
+                    topLevel.remove(childName(child));
+                }
+            }
+            children.addAll(topLevel.values());
+            root.writeSlot(SLOT_CHILDREN, new org.finos.legend.pure.truffle.execution.types.ObjectSequence(children.toArray()));
+        }
+    }
+
+    /**
+     * Take the top-level elements of a removed module out of the root package: its next lookup adds back those
+     * the remaining modules have.
+     */
+    private void removeTopLevelElements(Module removed)
+    {
+        if (elementCache.remove(ROOT) instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject root)
+        {
+            synchronized (root)
+            {
+                if (root.readSlot(SLOT_CHILDREN) instanceof org.finos.legend.pure.truffle.execution.types.PureSequence children)
+                {
+                    java.util.List<Object> kept = new java.util.ArrayList<>();
+                    for (int i = 0; i < children.size(); i++)
+                    {
+                        if (!removed.hasElement(childName(children.getBoxed(i))))
+                        {
+                            kept.add(children.getBoxed(i));
+                        }
+                    }
+                    root.writeSlot(SLOT_CHILDREN, new org.finos.legend.pure.truffle.execution.types.ObjectSequence(kept.toArray()));
+                }
+            }
+        }
+    }
+
+    private static String childName(Object child)
+    {
+        return (String) ((org.finos.legend.pure.truffle.execution.PureDynamicObject) child).readSlot(SLOT_PROPERTY_NAME);
     }
 
     private static final int SLOT_CHILDREN =

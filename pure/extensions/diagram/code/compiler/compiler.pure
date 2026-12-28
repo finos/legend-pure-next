@@ -212,7 +212,7 @@ function platform::extensions::pure::diagram::compiler::duplicateIdErrors(
       ->concatenate($d.propertyViews->map(v | viewError($v.p_sourceInformation, $v.id)))
       ->concatenate($d.associationViews->map(v | viewError($v.p_sourceInformation, $v.id)))
       ->concatenate($d.generalizationViews->map(v | viewError($v.p_sourceInformation, $v.id)));
-   range($views->size())
+   integerRange($views->size())
       ->filter(i | $views->take($i).message->contains($views->at($i).message))
       ->map(i | viewError($views->at($i).at, 'Diagram ' + $path + ': view id \'' + $views->at($i).message + '\' is used more than once'));
 }

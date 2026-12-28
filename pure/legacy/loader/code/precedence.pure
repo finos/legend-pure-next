@@ -1,0 +1,344 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The operators of legacy Pure, grouped as legacy groups them. Next has one ladder (||, &&, equality, comparison, sum, product,
+// each from the left). Legacy has none: its grammar reads the operators in a row, and its parser groups them (combinedExpression
+// in M3Parser.g4 and AntlrContextToM3CoreInstance, legend-pure 5.110.0), which differs from next's:
+//   - an equality belongs to the operand just before it, and takes what follows up to the next && or ||:
+//     !a == b is !(a == b), a == b == c is a == (b == c), a < b == c is a < (b == c);
+//   - a comparison after && or || is of all there is before it: a && b > c is (a && b) > c;
+//   - once a sum is compared, a product takes all of it: a < b + c * d is a < (b + c) * d.
+// An expression both group alike is left as it is; another is given the parentheses that make next read it as legacy does.
+
+import meta::pure::bridge::loader::*;
+import platform::pure::functions::string::*;
+import platform::pure::functions::collection::*;
+
+// ---- The rows of operands and operators of the tokens ----
+
+// An operand (its first and last tokens) or an operator of a row; a prefix is a ! or a sign before an operand.
+Class meta::pure::bridge::loader::RowPart
+{
+   operator: String[0..1];
+   prefix: Boolean[1] = false;
+   start: Integer[1];
+   end: Integer[1];
+}
+
+// What is read inside a bracket, or outside any.
+Class meta::pure::bridge::loader::Bracketed
+{
+   row: RowPart[*];
+   // the last of the row is an operand, which more may be applied to
+   open: Boolean[1] = false;
+   // the next value is of that operand: after ->, a dot, ^, @ or ~
+   awaiting: Boolean[1] = false;
+   // that value is a type, or what is copied: after ^ or @
+   awaitingType: Boolean[1] = false;
+   // the last token is such a type, which may have type arguments; how many < of them are open
+   typed: Boolean[1] = false;
+   angles: Integer[1] = 0;
+   parent: Bracketed[0..1];
+}
+
+Class meta::pure::bridge::loader::Scan
+{
+   frame: Bracketed[1];
+   // whether the last token is no blank
+   adjacent: Boolean[1] = false;
+   // the rows read, but those next groups as legacy does
+   rows: List<RowPart>[*];
+   // the '''…''' outside any bracket
+   docs: Integer[*];
+}
+
+// Reads the expressions of the tokens: operands with an operator between each two. Anything else (`,`, `;`, `|`, `=`, `:`, a
+// second operand) ends one.
+function meta::pure::bridge::loader::scanned(tokens: String[*]): Scan[1]
+{
+   integerRange($tokens->size())->fold({i: Integer[1], scan: Scan[1] | $scan->reading($tokens->at($i), $i)}, ^Scan(frame = ^Bracketed()))->rowEnded();
+}
+
+function meta::pure::bridge::loader::reading(scan: Scan[1], token: String[1], i: Integer[1]): Scan[1]
+{
+   let f = $scan.frame;
+   if([
+      pair(| $token->isSpace() || $token->startsWith('//') || $token->startsWith('/*'), | ^$scan(adjacent = false)),
+      pair(| $f.angles > 0, | $scan->within($f->takingUpTo($i)->withAngles($f.angles + if($token == '<', | 1, | if($token == '>', | -1, | 0))))),
+      pair(| ['(', '[', '{']->contains($token), | $scan->opened($token, $i)),
+      pair(| [')', ']', '}']->contains($token), | $scan->closed($i)),
+      pair(| $f.open && !$f.awaiting && $token->continues(), | $scan->within($f->continued($token, $i)))
+   ], | $scan->readingOperand($token, $i));
+}
+
+// The scan after a token which is no blank.
+function meta::pure::bridge::loader::within(scan: Scan[1], frame: Bracketed[1]): Scan[1]
+{
+   ^$scan(adjacent = true, frame = $frame);
+}
+
+// Whether a token is of the row of an operand which is complete: what is applied to it, or an operator after it.
+function meta::pure::bridge::loader::continues(token: String[1]): Boolean[1]
+{
+   ['->', '.']->contains($token) || binaryOperators()->contains($token);
+}
+
+function meta::pure::bridge::loader::continued(f: Bracketed[1], token: String[1], i: Integer[1]): Bracketed[1]
+{
+   if([
+      pair(| ['->', '.']->contains($token), | $f->awaitingValue()),
+      pair(| $f.typed && $token == '<', | $f->withAngles(1))
+   ], | $f->withOperator(^RowPart(operator = $token, start = $i, end = $i)));
+}
+
+// A sign or an operand; anything else ends the row.
+function meta::pure::bridge::loader::readingOperand(scan: Scan[1], token: String[1], i: Integer[1]): Scan[1]
+{
+   let f = $scan.frame;
+   if([
+      pair(| !$f.open && ['!', '-', '+']->contains($token), | $scan->within($f->withOperator(^RowPart(operator = $token, prefix = true, start = $i, end = $i)))),
+      pair(| ['^', '@', '~']->contains($token), | $scan->operandAt($i, true, $token != '~')),
+      pair(| $token->isValue() && $f.awaiting, | $scan->within($f->takingUpTo($i)->withTyped($f.awaitingType))),
+      pair(| $token->isValue(), | $scan->withDoc($token, $i)->operandAt($i, false, false))
+   ], | $scan->rowEnded()->within($scan.frame->emptied()));
+}
+
+function meta::pure::bridge::loader::isValue(token: String[1]): Boolean[1]
+{
+   $token->matches('[\\w$\'"][\\s\\S]*|[#%][\\s\\S]+')
+}
+
+function meta::pure::bridge::loader::withDoc(scan: Scan[1], token: String[1], i: Integer[1]): Scan[1]
+{
+   if($scan.frame.parent->isEmpty() && $token->startsWith('\'\'\''), | ^$scan(docs = $scan.docs->concatenate($i)), | $scan);
+}
+
+function meta::pure::bridge::loader::operandAt(scan: Scan[1], i: Integer[1], awaiting: Boolean[1], awaitingType: Boolean[1]): Scan[1]
+{
+   let before = if($scan.frame.open, | $scan->rowEnded(), | $scan);
+   $before->within($before.frame->withOperand(^RowPart(start = $i, end = $i), $awaiting, $awaitingType));
+}
+
+// A bracket is of the operand before it, or begins one.
+function meta::pure::bridge::loader::opened(scan: Scan[1], token: String[1], i: Integer[1]): Scan[1]
+{
+   let f = $scan.frame;
+   let outer = if($f.open && ($f.awaiting || $token == '(' || $scan.adjacent), | $scan, | $scan->operandAt($i, false, false));
+   $outer->within(^Bracketed(parent = $outer.frame));
+}
+
+function meta::pure::bridge::loader::closed(scan: Scan[1], i: Integer[1]): Scan[1]
+{
+   let ended = $scan->rowEnded();
+   if($ended.frame.parent->isEmpty(), | $ended, | $ended->within($ended.frame.parent->toOne()->takingUpTo($i)));
+}
+
+function meta::pure::bridge::loader::rowEnded(scan: Scan[1]): Scan[1]
+{
+   let row = $scan.frame.row;
+   let complete = if($scan.frame.open, | $row, | $row->init());
+   let rows = if($complete->mayGroupOtherwise(), | $scan.rows->concatenate(list($complete)), | $scan.rows);
+   ^$scan(rows = $rows, frame = $scan.frame->emptied());
+}
+
+// ---- What is inside a bracket after a token ----
+
+function meta::pure::bridge::loader::emptied(f: Bracketed[1]): Bracketed[1]
+{
+   ^Bracketed(parent = $f.parent);
+}
+
+function meta::pure::bridge::loader::withOperator(f: Bracketed[1], operator: RowPart[1]): Bracketed[1]
+{
+   ^Bracketed(parent = $f.parent, row = $f.row->concatenate($operator));
+}
+
+function meta::pure::bridge::loader::withOperand(f: Bracketed[1], operand: RowPart[1], awaiting: Boolean[1], awaitingType: Boolean[1]): Bracketed[1]
+{
+   ^Bracketed(parent = $f.parent, row = $f.row->concatenate($operand), open = true, awaiting = $awaiting, awaitingType = $awaitingType);
+}
+
+// The last operand of the row with the tokens up to one.
+function meta::pure::bridge::loader::takingUpTo(f: Bracketed[1], i: Integer[1]): Bracketed[1]
+{
+   let last = $f.row->last()->toOne();
+   ^Bracketed(parent = $f.parent, row = $f.row->init()->concatenate(^$last(end = $i)), open = true);
+}
+
+function meta::pure::bridge::loader::awaitingValue(f: Bracketed[1]): Bracketed[1]
+{
+   ^Bracketed(parent = $f.parent, row = $f.row, open = true, awaiting = true);
+}
+
+function meta::pure::bridge::loader::withTyped(f: Bracketed[1], typed: Boolean[1]): Bracketed[1]
+{
+   ^Bracketed(parent = $f.parent, row = $f.row, open = true, typed = $typed);
+}
+
+function meta::pure::bridge::loader::withAngles(f: Bracketed[1], angles: Integer[1]): Bracketed[1]
+{
+   ^Bracketed(parent = $f.parent, row = $f.row, open = true, angles = $angles);
+}
+
+// Whether next may group a row another way than legacy: it has an equality or a comparison, and another operator.
+function meta::pure::bridge::loader::mayGroupOtherwise(row: RowPart[*]): Boolean[1]
+{
+   let operators = $row.operator;
+   $operators->size() > 1 && $row->last().operator->isEmpty() && $operators->exists(o | equalities()->concatenate(comparisons())->contains($o));
+}
+
+function meta::pure::bridge::loader::equalities(): String[*]
+{
+   ['==', '!=']
+}
+
+function meta::pure::bridge::loader::comparisons(): String[*]
+{
+   ['<', '<=', '>', '>=']
+}
+
+function meta::pure::bridge::loader::sums(): String[*]
+{
+   ['+', '-']
+}
+
+function meta::pure::bridge::loader::products(): String[*]
+{
+   ['*', '/']
+}
+
+function meta::pure::bridge::loader::binaryOperators(): String[*]
+{
+   ['||', '&&']->concatenate(equalities())->concatenate(comparisons())->concatenate(sums())->concatenate(products())
+}
+
+// ---- What legacy makes of a row ----
+
+// A row as the tree legacy makes of it: an operand, or an operator and what it is applied to.
+Class meta::pure::bridge::loader::Operation
+{
+   operator: String[0..1];
+   values: Operation[*];
+   start: Integer[1];
+   end: Integer[1];
+}
+
+// What is read at the start of a row, and the rest of it.
+Class meta::pure::bridge::loader::Operand
+{
+   value: Operation[1];
+   rest: RowPart[*];
+}
+
+// Operators, each with the operand after it.
+Class meta::pure::bridge::loader::Run
+{
+   parts: Pair<String, Operation>[*];
+   rest: RowPart[*];
+}
+
+// As legacy's parser does, a run of arithmetic operators and comparisons, then one of && and ||, and so on: each is applied to all
+// there is before it.
+function meta::pure::bridge::loader::legacyGroups(row: RowPart[*]): Operation[1]
+{
+   let first = $row->operand();
+   $first.value->appliedTo($first.rest);
+}
+
+function meta::pure::bridge::loader::appliedTo(before: Operation[1], row: RowPart[*]): Operation[1]
+{
+   let arithmetic = $row->run(arithmeticOperators());
+   let booleans = $row->run(['&&', '||']);
+   if([
+      pair(| $row->isEmpty(), | $before),
+      pair(| $arithmetic.parts->isNotEmpty(), | $before->arithmetic($arithmetic.parts)->appliedTo($arithmetic.rest))
+   ], | $before->applying($booleans.parts, {weaker: String[1], stronger: String[1] | $weaker == '||' && $stronger == '&&'})->appliedTo($booleans.rest));
+}
+
+function meta::pure::bridge::loader::arithmeticOperators(): String[*]
+{
+   comparisons()->concatenate(sums())->concatenate(products())
+}
+
+// The operand a row starts with, with the ! or sign before it, which take the equality after it too, and that equality.
+function meta::pure::bridge::loader::operand(row: RowPart[*]): Operand[1]
+{
+   let first = $row->at(0);
+   let inner = if($first.prefix, | $row->tail()->operand(), | ^Operand(value = ^Operation(start = $first.start, end = $first.end), rest = $row->tail()));
+   let value = if($first.prefix, | ^Operation(operator = $first.operator, values = $inner.value, start = $first.start, end = $inner.value.end), | $inner.value);
+   let next = $inner.rest->head().operator;
+   if($next->isEmpty() || !equalities()->contains($next->toOne()), | ^Operand(value = $value, rest = $inner.rest), |
+      let compared = $inner.rest->tail()->operand();
+      let run = $compared.rest->run(arithmeticOperators());
+      ^Operand(value = $value->operation($next->toOne(), $compared.value->arithmetic($run.parts)), rest = $run.rest);
+   );
+}
+
+// The operators a row starts with, as long as they are of these.
+function meta::pure::bridge::loader::run(row: RowPart[*], operators: String[*]): Run[1]
+{
+   let operator = $row->head().operator;
+   if($operator->isEmpty() || !$operators->contains($operator->toOne()), | ^Run(rest = $row), |
+      let operand = $row->tail()->operand();
+      let after = $operand.rest->run($operators);
+      ^Run(parts = pair($operator->toOne(), $operand.value)->concatenate($after.parts), rest = $after.rest);
+   );
+}
+
+function meta::pure::bridge::loader::arithmetic(before: Operation[1], parts: Pair<String, Operation>[*]): Operation[1]
+{
+   $before->applying($parts, {weaker: String[1], stronger: String[1] |
+      comparisons()->contains($weaker) && !comparisons()->contains($stronger) || sums()->contains($weaker) && products()->contains($stronger)});
+}
+
+// The operators of a run applied one after the other: one after a weaker one of the run takes that one's last value.
+function meta::pure::bridge::loader::applying(before: Operation[1], parts: Pair<String, Operation>[*], isWeaker: Function<{String[1], String[1]->Boolean[1]}>[1]): Operation[1]
+{
+   $parts->fold({part: Pair<String, Operation>[1], done: Pair<Boolean, Operation>[1] |
+      let last = $done.second;
+      pair(true, if($done.first && $isWeaker->eval($last.operator->toOne(), $part.first),
+         | $last.values->at(0)->operation($last.operator->toOne(), $last.values->at(1)->operation($part.first, $part.second)),
+         | $last->operation($part.first, $part.second)));
+   }, pair(false, $before)).second;
+}
+
+function meta::pure::bridge::loader::operation(left: Operation[1], operator: String[1], right: Operation[1]): Operation[1]
+{
+   ^Operation(operator = $operator, values = [$left, $right], start = $left.start, end = $right.end)
+}
+
+// ---- The parentheses next needs to read a tree ----
+
+function meta::pure::bridge::loader::parentheses(tree: Operation[1]): Edit[*]
+{
+   integerRange($tree.values->size())->map(n |
+      let value = $tree.values->at($n);
+      // next's operators are applied from the left
+      let kept = $value->level() > $tree->level() || $value->level() == $tree->level() && ($n == 0 || $tree.values->size() == 1);
+      if($kept, | [], | [^Edit(index = $value.start, before = '('), ^Edit(index = $value.end, after = ')')])->concatenate($value->parentheses());
+   )
+}
+
+// How tightly next binds an operation: its rank in next's ladder; an operand and what a prefix is before are above.
+function meta::pure::bridge::loader::level(tree: Operation[1]): Integer[1]
+{
+   if([
+      pair(| $tree.values->size() < 2, | 6),
+      pair(| $tree.operator == '||', | 0),
+      pair(| $tree.operator == '&&', | 1),
+      pair(| equalities()->contains($tree.operator->toOne()), | 2),
+      pair(| comparisons()->contains($tree.operator->toOne()), | 3),
+      pair(| sums()->contains($tree.operator->toOne()), | 4)
+   ], | 5)
+}

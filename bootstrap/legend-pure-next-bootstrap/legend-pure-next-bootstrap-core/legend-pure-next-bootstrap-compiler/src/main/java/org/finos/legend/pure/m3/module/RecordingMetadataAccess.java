@@ -98,6 +98,12 @@ public final class RecordingMetadataAccess implements MetadataAccess
     }
 
     @Override
+    public String moduleName(String path)
+    {
+        return inner.moduleName(path);
+    }
+
+    @Override
     public Set<String> elementPaths()
     {
         return inner.elementPaths();

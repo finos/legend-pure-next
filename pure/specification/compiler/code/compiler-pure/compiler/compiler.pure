@@ -205,7 +205,7 @@ function platform::pure::compiler::padRight(s:String[1], width:Integer[1]):Strin
 
 function platform::pure::compiler::repeatString(s:String[1], n:Integer[1]):String[1]
 {
-    range(0, $n)->fold({i, acc | $acc + $s}, '');
+    integerRange(0, $n)->fold({i, acc | $acc + $s}, '');
 }
 
 function platform::pure::compiler::getOrCreatePackagePath(ctx:CompilerContext[1], packagePath:String[1]):CompilerResult<Package>[1]
@@ -603,7 +603,7 @@ function platform::pure::compiler::compile(files:platform::pure::protocol::PureF
     // Pass 1 across all entries (skeleton building)
     // ============================================================================
     let pass1Start = currentTimeMillis();
-    let pass1Ctx = range(0, $total)->fold({i, ctx |
+    let pass1Ctx = integerRange(0, $total)->fold({i, ctx |
         let e = $entries->at($i);
         if($silent, | true, | tickProgress3('  Pass 1/3 — Skeletons [1/3]: ' + $label, $i + 1, $total, $e.fullPath));
         let elemCtx = ^$ctx(debugState = $debugState, sourceId = $e.sourceId, imports = $e.imports);
@@ -619,7 +619,7 @@ function platform::pure::compiler::compile(files:platform::pure::protocol::PureF
     // Pass 2 across all entries (compile element bodies)
     // ============================================================================
     let pass2Start = currentTimeMillis();
-    let pass2Result = range(0, $total)->fold({i, acc |
+    let pass2Result = integerRange(0, $total)->fold({i, acc |
         let e = $entries->at($i);
         if($silent, | true, | tickProgress3('  Pass 2/3 — Bodies [2/3]: ' + $label, $i + 1, $total, $e.fullPath));
         let priorCtx = $acc.context;
@@ -646,7 +646,7 @@ function platform::pure::compiler::compile(files:platform::pure::protocol::PureF
     // don't produce a metamodel element and are silently skipped.
     // ============================================================================
     let pass3Start = currentTimeMillis();
-    let pass3RawCtx = range(0, $total)->fold({i, ctx |
+    let pass3RawCtx = integerRange(0, $total)->fold({i, ctx |
         let e = $entries->at($i);
         if($silent, | true, | tickProgress3('  Pass 3/3 — Resolution [3/3]: ' + $label, $i + 1, $total, $e.fullPath));
         let elemOpt = $ctx.elementMap->get($e.fullPath);

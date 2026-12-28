@@ -43,6 +43,7 @@ public final class PureASTBuilder
 {
 
     private static final int SLOT_EXPRESSION_SEQUENCE = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("expressionSequence");
+    public static final String COLUMN_VALUE = "platform::pure::functions::relation::columnValue_Any_1__String_1__Any_$0_1$_";
     private static final int SLOT_FUNC = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("func");
     private static final int SLOT_FUNCTION_NAME = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("functionName");
     private static final int SLOT_GENERIC_TYPE = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("genericType");
@@ -483,6 +484,13 @@ public final class PureASTBuilder
                 "platform::pure::metamodel::function::property::AbstractProperty", resolver))
         {
             return lowerPropertyAccess(resolvedFunc, fe);
+        }
+        // $row.name, the read of a relation's column, is a call of the Pure columnValue($row, 'name')
+        if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(resolvedFunc, "platform::pure::metamodel::relation::Column"))
+        {
+            Object name = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(resolvedFunc, SLOT_NAME);
+            return new RawUserFunctionCallNode(resolver.getElement(COLUMN_VALUE),
+                    new PureNode[]{lowerArgs(fe)[0], new org.finos.legend.pure.truffle.execution.ast.literal.AtomicValueNode(name)});
         }
         String pureType = org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeOf(resolvedFunc);
         throw new RuntimeException(

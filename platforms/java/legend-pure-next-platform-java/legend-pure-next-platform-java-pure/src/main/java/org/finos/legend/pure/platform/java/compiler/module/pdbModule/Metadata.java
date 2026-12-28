@@ -39,6 +39,7 @@ public final class Metadata
     private static final String CANONICAL_GENERIC_TYPES = "platform::pure::metamodel::type::generics::optimization::";
     private static final String POINTER_PACKAGE = "platform::pure::metamodel::pointer::";
     private static final String HOLDER = "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder";
+    private static final String COMPILER_HOLDER = "platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder";
     private static final String VALUE_SPECIFICATION = "platform::pure::metamodel::valuespecification::";
     private static final String TRANSLATE_VALUE =
             "platform::extensions::language::java::translation::translateFunctionValueProgram_UserDefinedFunction_1__String_1__String_1_";
@@ -162,12 +163,12 @@ public final class Metadata
         {
             return null;
         }
-        // Each argument as `^A(...)` would be classified: the canonical GenericType element when the metadata
+        // Each argument, a path or a classifier with arguments of its own, as `^A(...)` would be classified: the canonical GenericType element when the metadata
         // has one (`^TDS<Any>` carries GenericType_..._Any, as the compiler gives Truffle), else a fresh one.
         List<Object> arguments = new java.util.ArrayList<>(typeArguments.size());
         for (Object typeArgument : typeArguments)
         {
-            arguments.add(classifier((String) typeArgument));
+            arguments.add(typeArgument instanceof String ? classifier((String) typeArgument) : typeArgument);
         }
         return userDefinedGenericType(installed)
                 ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element)
@@ -194,14 +195,62 @@ public final class Metadata
     /** `@X|m` written in the source: the same holder, over the type and the multiplicity it names, each if it does. */
     public static Object genericTypeHolderOf(String typePath, List<Object> multiplicities)
     {
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl(), HOLDER,
+                typePath == null ? Lists.fixedSize.of() : Lists.fixedSize.of(classifier(typePath)), multiplicities);
+    }
+
+    /** The same for a type with arguments of its own, `@Map<String, Integer>`: `type` is a classifier with them. */
+    public static Object genericTypeHolderOf(Object type, List<Object> multiplicities)
+    {
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl(), HOLDER, Lists.fixedSize.of(type), multiplicities);
+    }
+
+    /** The same for a relation type, `@(a:Integer)`: it has no path, so is given itself. */
+    public static Object relationTypeHolderOf(Object relationType, List<Object> multiplicities)
+    {
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl(), HOLDER, typeArguments(relationType), multiplicities);
+    }
+
+    /** The holder the compiler gives to `~a : x | ...`, over the relation type it infers, if it does. */
+    public static Object compilerTypeHolderOf(Object relationType, List<Object> multiplicities)
+    {
+        return holder(new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.CompilerGenericTypeAndMultiplicityHolderImpl(), COMPILER_HOLDER, typeArguments(relationType), multiplicities);
+    }
+
+    /**
+     * A relation type whose columns say their type, Column<the relation type, what they hold|how many>: each points back to
+     * it, so they are told once it is built.
+     */
+    public static Object withOwnedColumns(Object relationType)
+    {
+        PdbRuntime installed = runtime;
+        Object column = installed == null || PdbRuntime.DECODING.get() ? null : installed.element("platform::pure::metamodel::relation::Column");
+        if (column != null)
+        {
+            Object owner = userDefinedGenericType(installed)._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) relationType);
+            values(relationType, "columns").forEach(c -> ((org.finos.legend.pure.m3.platform.pure.metamodel.relation.ColumnImpl) c)
+                    ._classifierGenericType(userDefinedGenericType(installed)
+                            ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) column)
+                            ._typeArguments(Lists.fixedSize.of(owner, first(values(c, "genericType"))))
+                            ._multiplicityArguments(values(c, "multiplicity"))));
+        }
+        return relationType;
+    }
+
+    private static List<Object> typeArguments(Object relationType)
+    {
+        return relationType == null ? Lists.fixedSize.of() : Lists.fixedSize.of(new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl()
+                ._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) relationType));
+    }
+
+    private static Object holder(org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolder holder, String holderPath, List<Object> typeArguments, List<Object> multiplicities)
+    {
         org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl held =
                 new org.finos.legend.pure.m3.platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl();
-        held._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element(HOLDER))
-                ._typeArguments(typePath == null ? Lists.fixedSize.of() : Lists.fixedSize.of(classifier(typePath)))
+        held._type((org.finos.legend.pure.m3.platform.pure.metamodel.type.Type) element(holderPath))
+                ._typeArguments(typeArguments)
                 ._multiplicityArguments(multiplicities);
-        return new org.finos.legend.pure.m3.platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolderImpl()
-                ._genericType(held)
-                ._classifierGenericType(held);
+        return holder._genericType(held)._classifierGenericType(held);
     }
 
     /** What a multiplicity parameter stands for, bound by `witness`: exactly as many values as it has. */
@@ -221,6 +270,55 @@ public final class Metadata
                 value, bound(m, "lowerBound", 0L), bound(m, "upperBound", -1L)));
         List<Object> types = values(held, "typeArguments");
         return types.isEmpty() ? value : castTo(value, typeOf(types.get(0)));
+    }
+
+    /** `to($holder)` and `toMany($holder)` of a variant: the conversion to the type a held `@X` names. */
+    public static java.util.function.Function variantConverter(Object holder)
+    {
+        return variantConverterTo(first(values(first(values(holder, "genericType")), "typeArguments")));
+    }
+
+    /** As the translator composes it for a type it knows (translation.pure: variantConverter). */
+    private static java.util.function.Function variantConverterTo(Object genericType)
+    {
+        List<Object> arguments = values(genericType, "typeArguments");
+        String name = variantTypeName(genericType);
+        switch (path(typeOf(genericType), "::"))
+        {
+            case "platform::pure::metamodel::variant::Variant":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asVariant;
+            case "platform::pure::metamodel::type::primitives::Integer":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asInteger;
+            case "platform::pure::metamodel::type::primitives::Float":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asFloat;
+            case "platform::pure::metamodel::type::primitives::Boolean":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asBoolean;
+            case "platform::pure::metamodel::type::primitives::String":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asString;
+            case "platform::pure::metamodel::type::primitives::StrictDate":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asStrictDate;
+            case "platform::pure::metamodel::type::primitives::DateTime":
+                return org.finos.legend.pure.platform.java.runtime.Variant::asDateTime;
+            case "platform::pure::functions::collection::List":
+                return arguments.size() == 1
+                        ? org.finos.legend.pure.platform.java.runtime.Variant.asList(variantConverterTo(arguments.get(0)), name)
+                        : org.finos.legend.pure.platform.java.runtime.Variant.unsupported(name);
+            case "platform::pure::functions::collection::Map":
+                return arguments.size() == 2 && "platform::pure::metamodel::type::primitives::String".equals(path(typeOf(arguments.get(0)), "::"))
+                        ? org.finos.legend.pure.platform.java.runtime.Variant.asMap(variantConverterTo(arguments.get(1)), name)
+                        : org.finos.legend.pure.platform.java.runtime.Variant.unsupported(name);
+            default:
+                return org.finos.legend.pure.platform.java.runtime.Variant.unsupported(name);
+        }
+    }
+
+    /** A type as the error messages of a variant print it (translation.pure: variantTypeName). */
+    private static String variantTypeName(Object genericType)
+    {
+        String path = path(typeOf(genericType), "::");
+        String name = path.startsWith("platform::pure::metamodel::") || path.startsWith("platform::pure::functions::") ? path.substring(path.lastIndexOf("::") + 2) : path;
+        List<Object> arguments = values(genericType, "typeArguments");
+        return arguments.isEmpty() ? name : name + ListAdapter.adapt(arguments).collect(Metadata::variantTypeName).makeString("<", ", ", ">");
     }
 
     /**
@@ -268,6 +366,12 @@ public final class Metadata
     public static Object lenientElement(String path)
     {
         return path.startsWith(LOCAL_ROOT) ? LOCAL_ROOTS.get(path) : runtime().element(path.isEmpty() ? "::" : path);
+    }
+
+    /** `moduleNameOfPath(path)`: the name of the module holding the element, or null. */
+    public static String moduleName(String path)
+    {
+        return runtime().moduleName(path);
     }
 
     /** `pathToElement(path, separator)`: the path is written with `separator`. */
@@ -471,6 +575,10 @@ public final class Metadata
             return element("platform::pure::metamodel::type::primitives::"
                     + ((org.finos.legend.pure.platform.java.runtime.PureDate) value).kind);
         }
+        if (value instanceof org.finos.legend.pure.platform.java.runtime.Variant variant)
+        {
+            return element(variant._purePath());
+        }
         String primitive = PRIMITIVES.get(value == null ? null : value.getClass());
         if (primitive == null)
         {
@@ -637,6 +745,23 @@ public final class Metadata
             List<Object> read = ((PureObject) owner).__values(name);
             return read.size() == 1 ? read.get(0) : read;
         }
+        if (function instanceof PureObject column && "platform::pure::metamodel::relation::Column".equals(column._purePath()))
+        {
+            // A column is a function from a row to its cell, read as $row.name reads it.
+            Object row = args.get(0) instanceof List<?> given && given.size() == 1 ? given.get(0) : args.get(0);
+            try
+            {
+                return org.finos.legend.pure.platform.java.execution.Execute.invoke(COLUMN_VALUE, row, column.__values("name").get(0));
+            }
+            catch (RuntimeException e)
+            {
+                throw e;
+            }
+            catch (Exception e)
+            {
+                throw new RuntimeException("Cannot read the column " + column.__values("name").get(0) + ": " + e.getMessage(), e);
+            }
+        }
         if (function instanceof PureObject)
         {
             String path = path(function, "::");
@@ -752,6 +877,11 @@ public final class Metadata
         if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction3)
         {
             return 3;
+        }
+        if (function instanceof PureObject column && "platform::pure::metamodel::relation::Column".equals(column._purePath()))
+        {
+            // The row it is read in.
+            return 1;
         }
         boolean declares = function instanceof PureObject && !((PureObject) function)._purePath().endsWith("::property::Property");
         return declares ? values(function, "parameters").size() : given;
@@ -1294,6 +1424,8 @@ public final class Metadata
         return type == long.class ? Long.class : type == double.class ? Double.class : type == boolean.class ? Boolean.class : type;
     }
 
+    private static final String COLUMN_VALUE = "platform::pure::functions::relation::columnValue_Any_1__String_1__Any_$0_1$_";
+
     private static boolean isProperty(PureObject function)
     {
         return function._purePath().startsWith("platform::pure::metamodel::function::property::");
@@ -1468,17 +1600,23 @@ public final class Metadata
      * object, {Owner[1]->V[1]}, called with it), or null when the class gives the property none. A default
      * that needs its own value is an error (testNewDefaultValueCycleIsAnError).
      */
-    static List<Object> defaultValue(PureObject object, String property)
+    static List<Object> defaultValue(BuiltObject object, String property)
     {
         if (runtime == null || FINDING_DEFAULT.get())
         {
             return null;
         }
         String classPath = object._purePath();
-        Object lambda = defaultValueOf(classPath, property);
-        if (lambda == null)
+        java.util.function.Supplier<Object> generated = object.__defaultValue(property);
+        Object lambda = generated == null ? defaultValueOf(classPath, property) : null;
+        if (generated == null && lambda == null)
         {
             return null;
+        }
+        if (generated == null && runtime().isDefined(classPath))
+        {
+            // Only a class the program itself built has its default translated from the metadata.
+            throw notGenerated(classPath + "." + property);
         }
         MutableSet<String> computing;
         synchronized (COMPUTING_DEFAULTS)
@@ -1491,7 +1629,7 @@ public final class Metadata
         }
         try
         {
-            Object result = invoke(lambda, Lists.fixedSize.with(object));
+            Object result = generated == null ? invoke(lambda, Lists.fixedSize.with(object)) : generated.get();
             return result == null ? Lists.fixedSize.empty() : result instanceof List<?> list ? Lists.immutable.<Object>withAll(list).castToList() : Lists.fixedSize.with(result);
         }
         finally

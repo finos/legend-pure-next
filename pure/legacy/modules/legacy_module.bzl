@@ -27,3 +27,13 @@ def legacy_module(name):
         generated = {"//pure/legacy/modules:%s.zip" % name: "code/"},
         sources = ["code"],
     )
+
+    # What each PDB holds, a path a line, as its entries name it ('elements/a/b/f_String_1_.UserDefinedFunction' is
+    # 'a::b::f_String_1_'): what Java and JavaScript translate of the module, which shares its packages with others.
+    [native.genrule(
+        name = pdb + "_elements",
+        srcs = ["build/%s.pdb" % pdb],
+        outs = ["build/%s.elements" % pdb],
+        cmd = "unzip -Z1 $< | sed -n -e '/\\.Package$$/d' -e 's|^elements/\\(.*\\)\\.[A-Za-z]*$$|\\1|p' | sed 's|/|::|g' > $@",
+        visibility = ["//visibility:public"],
+    ) for pdb in [name, name + "-tests"]]

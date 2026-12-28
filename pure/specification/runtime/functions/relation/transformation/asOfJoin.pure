@@ -1,0 +1,204 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// Each row of a relation with the closest row of another a condition holds for, or with nothing in its columns when there is
+// none. The condition is one comparison of a column of
+// the second with a value of the first, which tells what the closest is: the last row before with > or >=, the first after with < or <=.
+function <<PCT.function>> platform::pure::functions::relation::asOfJoin<T,V>(rel1:Relation<T>[1], rel2:Relation<V>[1], match:Function<{T[1],V[1]->Boolean[1]}>[1]):Relation<T+V>[1]
+{
+  $rel1->asOfJoin($rel2, $match, {l, r | true});
+}
+
+// A second condition has to hold too, for the closest row to be looked for among some rows only.
+function <<PCT.function>> platform::pure::functions::relation::asOfJoin<T,V>(rel1:Relation<T>[1], rel2:Relation<V>[1], match:Function<{T[1],V[1]->Boolean[1]}>[1], join:Function<{T[1],V[1]->Boolean[1]}>[1]):Relation<T+V>[1]
+{
+  let left    = $rel1->toRelationValue();
+  let right   = $rel2->toRelationValue();
+  let order   = $match->cast(@LambdaFunction<Any>)->closestFirst();
+  let closest = $right.rows->sort({a, b | $a->compareRows($b, $order)});
+  ^RelationValue<T+V>
+  (
+    columns = $left.columns->concatenate($right.columns),
+    rows    = $left.rows->map(l | $l->joinedRow($closest->find(r | $join->eval($l, $r) && $match->eval($l, $r)))->asRow())
+  );
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheLastBefore<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         time,k,at,k2,price
+         5,a,4,b,40
+         9,a,8,a,80
+         1,b,null,null,null
+      #''',
+               $f->eval(| '''
+                   time, k
+                   5, a
+                   9, a
+                   1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+                   at, k2, price
+                   2, a, 20
+                   8, a, 80
+                   4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time > $q.at})->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheFirstAfter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         time,k,at,k2,price
+         5,a,8,a,80
+         9,a,null,null,null
+         1,b,2,a,20
+      #''',
+               $f->eval(| '''
+                   time, k
+                   5, a
+                   9, a
+                   1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+                   at, k2, price
+                   2, a, 20
+                   8, a, 80
+                   4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time < $q.at})->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheOtherSideFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         time,k,at,k2,price
+         5,a,4,b,40
+         9,a,8,a,80
+         1,b,null,null,null
+      #''',
+               $f->eval(| '''
+                   time, k
+                   5, a
+                   9, a
+                   1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+                   at, k2, price
+                   2, a, 20
+                   8, a, 80
+                   4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $q.at < $t.time})->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinAmongSomeRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         time,k,at,k2,price
+         5,a,2,a,20
+         9,a,8,a,80
+         1,b,null,null,null
+      #''',
+               $f->eval(| '''
+                   time, k
+                   5, a
+                   9, a
+                   1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+                   at, k2, price
+                   2, a, 20
+                   8, a, 80
+                   4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time > $q.at}, {t, q | $t.k == $q.k2})->toString()));
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithoutAComparison():Boolean[1]
+{
+  assertError(| '''
+      time, k
+      5, a
+      9, a
+      1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+      at, k2, price
+      2, a, 20
+      8, a, 80
+      4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time == $q.at}), 'The condition of an asOfJoin has to be one comparison (>, >=, < or <=) of a column of the second relation with a value of the first: other conditions are given in a second function');
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithAComputedValueOfTheSecondRelation():Boolean[1]
+{
+  assertError(| '''
+      time, k
+      5, a
+      9, a
+      1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+      at, k2, price
+      2, a, 20
+      8, a, 80
+      4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | -$t.time < -$q.at}), 'The condition of an asOfJoin has to be one comparison (>, >=, < or <=) of a column of the second relation with a value of the first: other conditions are given in a second function');
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheSecondRelationOnBothSides():Boolean[1]
+{
+  assertError(| '''
+      time, k
+      5, a
+      9, a
+      1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+      at, k2, price
+      2, a, 20
+      8, a, 80
+      4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $q.at < $t.time + $q.price}), 'The condition of an asOfJoin has to be one comparison (>, >=, < or <=) of a column of the second relation with a value of the first: other conditions are given in a second function');
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTwoConditions():Boolean[1]
+{
+  assertError(| '''
+      time, k
+      5, a
+      9, a
+      1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+      at, k2, price
+      2, a, 20
+      8, a, 80
+      4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time > $q.at && $t.k == $q.k2}), 'The condition of an asOfJoin has to be one comparison (>, >=, < or <=) of a column of the second relation with a value of the first: other conditions are given in a second function');
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithAComputedValueOfTheFirstRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         time,k,at,k2,price
+         5,a,4,b,40
+         9,a,8,a,80
+         1,b,2,a,20
+      #''',
+               $f->eval(| '''
+                   time, k
+                   5, a
+                   9, a
+                   1, b'''->csvToRelation(@(time:Integer, k:String))->asOfJoin('''
+                   at, k2, price
+                   2, a, 20
+                   8, a, 80
+                   4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time + 2 > $q.at})->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinOfColumnsOfTheSameName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([4, 8], $f->eval(| '''
+      at
+      5
+      9'''->csvToRelation(@(at:Integer))->asOfJoin('''
+      at, price
+      2, 20
+      8, 80
+      4, 40'''->csvToRelation(@(at:Integer, price:Integer))->rename(~at, ~when), {t, q | $t.at->toOne() > $q.when->toOne()})->map(r | $r.when->toOne())));
+}

@@ -28,6 +28,7 @@ function
 {
     ^AggColSpec<{U[1]->V[0..1]}, {V[*]->K[0..1]}, T>
     (
+        columns = $cl.genericType->columns(),
         name = $s,
         map = $map,
         reduce = $reduce

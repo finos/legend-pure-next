@@ -83,7 +83,7 @@ record MemoKey(String function, List<Object> arguments)
 
     private static boolean isPrimitive(Object value)
     {
-        return value == null || value instanceof String || value instanceof Number || value instanceof Boolean || value instanceof byte[]
+        return value == null || value instanceof String || value instanceof Number || value instanceof Boolean || value instanceof byte[] || value instanceof PrimitiveInstance
                 || value instanceof java.time.temporal.Temporal || value.getClass().getName().startsWith("java.");
     }
 

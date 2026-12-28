@@ -145,11 +145,11 @@ function meta::pure::bridge::loader::asNext(path: String[1]): String[1]
 // A function path as next's: at the mapped path, else the one next's imports find by its name.
 function meta::pure::bridge::loader::renamedAsNexts(path: String[1], context: Context[1]): String[1]
 {
-   if($context.next->get($path->asNext())->isNotEmpty(),
-      | $path->asNext(),
-      | let byName = $context.nextDefaultFunctions->get($path->substring($path->lastIndexOf('::') + 2, $path->length()));
-        if($byName->isEmpty(), | $path, | $byName->toOne());
-   );
+   let byName = $context.nextDefaultFunctions->get($path->substring($path->lastIndexOf('::') + 2, $path->length()));
+   if([pair(| $context.nexts->get($path)->isNotEmpty(), | $context.nexts->get($path)->toOne()),
+       pair(| $context.next->get($path->asNext())->isNotEmpty(), | $path->asNext()),
+       pair(| $byName->isNotEmpty(), | $byName->toOne())],
+      | $path);
 }
 
 // A path listed as next's at another path, that one; a path no legacy element is at but next's is, next's
@@ -218,8 +218,8 @@ function meta::pure::bridge::loader::namedLegacy(g: platform::pure::protocol::gr
 }
 
 // A function's parameters, as overloading tells them apart: '(Type[m], ...)', a legacy metamodel type as
-// legacy:Name (a simple name in a legacy source means the legacy one), a type parameter as _, a function
-// type as next's Function.
+// legacy:Name (a simple name in a legacy source means the legacy one), a legacy type routed to next's as that
+// one, a type parameter as _, a function type as next's Function.
 function meta::pure::bridge::loader::signature(f: platform::pure::protocol::grammar::function::PackageableFunction[1], legacy: Boolean[1], context: Context[1]): String[1]
 {
    let legacyNames = $context.wraps->keys()->map(k | $k->split('::')->last()->toOne());
@@ -230,12 +230,20 @@ function meta::pure::bridge::loader::signature(f: platform::pure::protocol::gram
                   let name = $t.value->split('::')->last()->toOne();
                   if($f.typeParameters.name->contains($t.value), | '_',
                      | if(($t.value->contains('::') && $context.wraps->get($t.value)->isNotEmpty()) || ($legacy && !$t.value->contains('::') && $legacyNames->contains($name)),
-                          | 'legacy:' + $name, | $name));,
+                          | 'legacy:' + $name, | if($legacy, | $f->routedType($t.value, $context), | $name)));,
                o: Any[1] | '?'
             ])),
          o: Any[1] | '?'
       ]) + printMultiplicity($p.multiplicity->toOne()))
       ->joinStrings('(', ', ', ')');
+}
+
+// The name of a type a legacy function declares: of next's one it is routed to, if it is (written in full, or of the
+// function's own package); otherwise its own.
+function meta::pure::bridge::loader::routedType(f: platform::pure::protocol::grammar::function::PackageableFunction[1], type: String[1], context: Context[1]): String[1]
+{
+   let path = if($type->contains('::'), | $type, | $f.package->map(p | $p.value + '::')->joinStrings('') + $type);
+   $context.nexts->get($path)->concatenate($type)->at(0)->split('::')->last()->toOne();
 }
 
 // A call with the metamodel elements it is given by name adapted: legacy code holds legacy objects. Not the
@@ -262,7 +270,7 @@ function meta::pure::bridge::loader::withLegacyFunctionArguments(f: platform::pu
          || (!$f.functionName->contains('::') && $context.nextDefaultFunctions->get($f.functionName + $arity)->isNotEmpty()), | $f, |
       let overloads = if($f.functionName->contains('::'), | $f.functionName, | $imports->map(i | $i + '::' + $f.functionName))
          ->map(p | $context.legacyFunctionParameters->get($p + $arity)->map(l | $l.values));
-      ^$f(parametersValues = range(0, $f.parametersValues->size())->map(i |
+      ^$f(parametersValues = integerRange(0, $f.parametersValues->size())->map(i |
          let declared = $overloads->map(o | $o->signatureTypes()->at($i))->removeDuplicates();
          let value = $f.parametersValues->at($i);
          let class = if($declared->size() == 1 && $declared->toOne()->startsWith('legacy:'),
@@ -359,13 +367,57 @@ function meta::pure::bridge::loader::withRenamedProperty(f: platform::pure::prot
            | $f));
 }
 
+// A read of the text of a TDS ($t.csv), as the bridge's: legacy has the quotes of the column names in it, next has not.
+function meta::pure::bridge::loader::withLegacyCsv(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
+{
+   if($f->instanceOf(platform::pure::protocol::grammar::valuespecification::DotApplication) && $f.functionName == 'csv' && $f.parametersValues->size() == 1,
+      | ^platform::pure::protocol::grammar::valuespecification::FunctionInvocation(functionName = 'meta::pure::bridge::functions::csv', parametersValues = $f.parametersValues,
+           p_sourceInformation = $f.p_sourceInformation),
+      | $f);
+}
+
+// The names of the columns a call reads (r.'\'2011__|__sum\'') or writes (~'\'2011__|__sum\''), without the quotes legacy
+// has in the name of a pivoted column: next only prints them.
+function meta::pure::bridge::loader::withUnquotedColumns(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
+{
+   if([pair(| $f->instanceOf(platform::pure::protocol::grammar::valuespecification::DotApplication), | ^$f(functionName = $f.functionName->withoutQuotes())),
+       pair(| $f.functionName->split('::')->last()->toOne()->toLower()->contains('colspec'), | ^$f(parametersValues = $f.parametersValues->map(p | $p->withUnquotedName())))],
+      | $f);
+}
+
+function meta::pure::bridge::loader::withUnquotedName(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   $v->match([
+      a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $a.value->match([
+         s: String[1] | ^$a(value = $s->withoutQuotes()),
+         o: Any[1] | $a
+      ]),
+      c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(i | $i->withUnquotedName())),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ]);
+}
+
+// A column's name without the quotes around it, escaped or not.
+function meta::pure::bridge::loader::withoutQuotes(name: String[1]): String[1]
+{
+   let quote = if($name->startsWith('\\\''), | '\\\'', | '\'');
+   if($name->startsWith($quote) && $name->endsWith($quote) && $name->length() > 2 * $quote->length(),
+      | $name->substring($quote->length(), $name->length() - $quote->length()),
+      | $name);
+}
+
 // The properties legacy classes declare named like one of next's Any's (`anys`, classifierGenericType aside:
 // its reads cross to the bridge), to their new name: legacy<Name>.
 function meta::pure::bridge::loader::renamedProperties(legacy: platform::pure::protocol::grammar::PackageableElement[*], anys: String[*]): Pair<String, String>[*]
 {
    $legacy->filter(e | $e->instanceOf(platform::pure::protocol::grammar::type::Class))->cast(@platform::pure::protocol::grammar::type::Class).properties.name
       ->filter(n | $anys->contains($n) && $n != 'classifierGenericType')->removeDuplicates()
-      ->map(n | pair($n, 'legacy' + $n->substring(0, 1)->toUpper() + $n->substring(1, $n->length())));
+      ->map(n | pair($n, $n->renamedProperty()));
+}
+
+function meta::pure::bridge::loader::renamedProperty(name: String[1]): String[1]
+{
+   'legacy' + $name->substring(0, 1)->toUpper() + $name->substring(1, $name->length())
 }
 
 // A read of a property of Any (legacy's is next's: the read is next's code) as the bridge's legacy view of it.
@@ -523,7 +575,7 @@ function meta::pure::bridge::loader::withArguments(e: platform::pure::protocol::
 // whatever legacy declares by their names.
 function meta::pure::bridge::loader::grammarCalls(): String[*]
 {
-   ['new', 'copy', 'letFunction', 'keyExpression', 'getAll', 'getAllVersions', 'getAllVersionsInRange', 'range', '__paren__',
+   ['new', 'copy', 'letFunction', 'keyExpression', 'getAll', 'getAllVersions', 'getAllVersionsInRange', 'integerRange', '__paren__',
     'colSpec', 'funcColSpec', 'funcColSpec2', 'aggColSpec', 'aggColSpec2', 'colSpecArray', 'funcColSpecArray', 'funcColSpecArray2', 'aggColSpecArray', 'aggColSpecArray2']
 }
 
@@ -544,7 +596,12 @@ function meta::pure::bridge::loader::called(call: platform::pure::protocol::gram
         // (legacy's own is not among the signatures: next has it, so it is dropped)
         let bridges = redirected()->filter(r | $paths->exists(p | $p + $arity == $r.first)
            && !$paths->exists(p | $p + $arity != $r.first && $context.legacySignatures->get($p + $arity)->isNotEmpty())).second;
-        if([pair(| $bridges->isNotEmpty(), | $bridges->at(0)), pair(| $legacy->isEmpty(), | $name)], | $legacy->at(0));
+        // one routed to a function of another name, which next's imports do not find by legacy's
+        let routed = $paths->map(p | $context.nexts->get($p))->filter(p | $p->split('::')->last() != $name);
+        if([pair(| $bridges->isNotEmpty(), | $bridges->at(0)),
+            pair(| $legacy->isNotEmpty(), | $legacy->at(0)),
+            pair(| $routed->isNotEmpty(), | $routed->at(0))],
+           | $name);
    );
 }
 
@@ -583,6 +640,29 @@ function meta::pure::bridge::loader::expression(source: String[1]): platform::pu
 {
    platform::pure::functions::meta::parse('expression', 'function expression::f(): Any[*]\n{\n  ' + $source + '\n}\n')
       ->declared()->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction)->toOne().expressionSequence->toOne();
+}
+
+// A cast to a function type (Function<{...}>), which is next's, of the next function a legacy value stands for: legacy code
+// runs what it casts so.
+function meta::pure::bridge::loader::castingNextFunction(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   $v->match([
+      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
+         if($f.functionName->split('::')->last()->toOne() != 'cast' || $f.parametersValues->size() != 2 || !$f.parametersValues->at(1)->holdsFunctionType(), | $f,
+            | ^$f(parametersValues = [expression('meta::pure::bridge::m3::nexts($__value)')->substituted($f.parametersValues->at(0)), $f.parametersValues->at(1)])),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ]);
+}
+
+function meta::pure::bridge::loader::holdsFunctionType(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): Boolean[1]
+{
+   $v->match([
+      h: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1] | $h.genericType->match([
+         g: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->isFunctionType(),
+         o: Any[*] | false
+      ]),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | false
+   ]);
 }
 
 // A fold accumulating several values, by the bounds its lambda declares ([1..3]) or the values it starts from
@@ -663,19 +743,18 @@ function meta::pure::bridge::loader::asFunctionType(g: platform::pure::protocol:
    ]);
 }
 
-// A #TDS literal with the types its header names renamed as references are: the header, its first line
-// holding something, is text the parser keeps as it is ('id, payload:meta::...::Variant[0..1]').
+// A #TDS literal with the types its header names renamed: that header, its first line holding something, is text the parser keeps
+// as it is ('id, payload:meta::...::Variant[0..1]').
 function meta::pure::bridge::loader::withRenamedTdsTypes(i: platform::pure::protocol::grammar::valuespecification::Island[1], imports: String[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::Island[1]
 {
    let text = $i.text;
-   if(!$text->startsWith('TDS'), | $i, |
+   if(!$text->startsWith('TDS{'), | $i, |
       let firstEnd = $text->indexOf('\n');
-      let start = if($firstEnd >= 0 && $text->substring(3, $firstEnd)->trim() == '', | $firstEnd + 1, | 3);
+      let start = if($firstEnd >= 0 && $text->substring(4, $firstEnd)->trim() == '', | $firstEnd + 1, | 4);
       let end = $text->indexOf('\n', $start);
-      let headerEnd = if($end < 0, | $text->length(), | $end);
-      let header = $text->substring($start, $headerEnd);
-      let renamed = $header->tdsColumns()->map(c | $c->withRenamedTdsType($imports, $context))->joinStrings(',');
-      ^$i(text = $text->substring(0, $start) + $renamed + $text->substring($headerEnd, $text->length()));
+      let headerEnd = if($end < 0, | $text->length() - 1, | $end);
+      let columns = $text->substring($start, $headerEnd)->tdsColumns()->map(c | $c->withRenamedTdsType($imports, $context));
+      ^$i(text = $text->substring(0, $start) + $columns->joinStrings(',') + $text->substring($headerEnd, $text->length()));
    );
 }
 
@@ -743,10 +822,11 @@ function meta::pure::bridge::loader::placed(section: platform::pure::protocol::S
          a: Any[1] | $a
       ]),
       post = x: Any[1] | $x->match([
-         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated(),
+         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction(),
          p: platform::pure::protocol::grammar::function::property::Property[1] | if($context.renamedProperties->get($p.name)->isEmpty(), | $p, | ^$p(name = $context.renamedProperties->get($p.name)->toOne())),
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(v | $v->asLegacyValue($imports, $context))),
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->withRenamedTdsTypes($imports, $context),
+         k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),
          a: Any[1] | $a
       ])
    );
@@ -782,7 +862,7 @@ function meta::pure::bridge::loader::repositioned(file: platform::pure::protocol
    let expected = $file->errorsExpectedAt();
    if($expected->isEmpty(), | $file, |
       let printed = platform::pure::functions::meta::parse('printed', printProtocolFile($file))->errorsExpectedAt();
-      let moved = newMap(range(0, $expected->size())->map(i | pair($expected->at($i)->startOf(), $expected->at($i)->movedAs($printed->at($i)))));
+      let moved = newMap(integerRange(0, $expected->size())->map(i | pair($expected->at($i)->startOf(), $expected->at($i)->movedAs($printed->at($i)))));
       let rewrite = ^Rewrite(
          pointer = p: platform::pure::protocol::grammar::PointerValue[1] | $p,
          functionName = c: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $c.functionName,
@@ -834,7 +914,7 @@ function meta::pure::bridge::loader::movedAs(f: platform::pure::protocol::gramma
    let line = $f.parametersValues->at(2)->integer();
    let column = $f.parametersValues->at(3)->integer();
    let starts = $f.parametersValues->at(0)->calls()->map(c | $c->startOf());
-   let at = {arrow: Integer[1] | range(0, $starts->size())->filter(i | ($line->isEmpty() || $starts->at($i).first == $line) && ($column->isEmpty() || $starts->at($i).second + $arrow == $column))};
+   let at = {arrow: Integer[1] | integerRange(0, $starts->size())->filter(i | ($line->isEmpty() || $starts->at($i).first == $line) && ($column->isEmpty() || $starts->at($i).second + $arrow == $column))};
    let index = $at->eval(0)->concatenate($at->eval(2))->head();
    if($index->isEmpty(), | $f, |
       let start = $printed.parametersValues->at(0)->calls()->at($index->toOne())->startOf();
@@ -1181,14 +1261,14 @@ function meta::pure::bridge::loader::functionTyped(p: platform::pure::protocol::
 // The packages of elements (and the root), each as a legacy Package when named as a value.
 function meta::pure::bridge::loader::packageTypes(paths: String[*]): Pair<String, String>[*]
 {
-   $paths->map(p | let parts = $p->split('::'); range(1, $parts->size())->map(i | $parts->take($i)->joinStrings('::'));)
+   $paths->map(p | let parts = $p->split('::'); integerRange(1, $parts->size())->map(i | $parts->take($i)->joinStrings('::'));)
       ->concatenate('::')->removeDuplicates()->sort()->map(p | pair($p, 'meta::pure::metamodel::Package'));
 }
 
 // A name not among `bound`: itself, else with the first numeric suffix free.
 function meta::pure::bridge::loader::fresh(name: String[1], bound: String[*]): String[1]
 {
-   if(!$bound->contains($name), | $name, | range(1, 1000)->map(i | $name + '_' + $i->toString())->filter(n | !$bound->contains($n))->at(0));
+   if(!$bound->contains($name), | $name, | integerRange(1, 1000)->map(i | $name + '_' + $i->toString())->filter(n | !$bound->contains($n))->at(0));
 }
 
 // The adapters of next's functions taking metamodel objects (functions among them: a legacy function legacy
@@ -1208,8 +1288,8 @@ function meta::pure::bridge::loader::nextAdapter(f: platform::pure::protocol::gr
       let package = $f.package.value->toOne();
       let legacyPackage = 'meta::pure::' + $package->substring('platform::pure::'->length(), $package->length());
       let name = $f.functionName->toOne();
-      let parameters = range(0, $f.parameters->size())->map(i | $f.parameters->at($i)->adapterParameter($legacyTypes->at($i)));
-      let arguments = range(0, $f.parameters->size())->map(i | $f.parameters->at($i)->unwrappedArgument($legacyTypes->at($i), $context));
+      let parameters = integerRange(0, $f.parameters->size())->map(i | $f.parameters->at($i)->adapterParameter($legacyTypes->at($i)));
+      let arguments = integerRange(0, $f.parameters->size())->map(i | $f.parameters->at($i)->unwrappedArgument($legacyTypes->at($i), $context));
       let call = $package + '::' + $name + $arguments->joinStrings('(', ', ', ')');
       let result = $f->legacyReturn($legacyOf, $context.nextImports, $context);
       let source = 'function ' + $legacyPackage + '::' + adapters() + '::' + $name + printTypeAndMulParams($f.typeParameters, $f.multiplicityParameters)
@@ -1280,7 +1360,7 @@ function meta::pure::bridge::loader::typeWitnesses(v: platform::pure::protocol::
       f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
          let name = $f.functionName->split('::')->last()->toOne();
          let arity = $f.parametersValues->size()->toString();
-         range(0, $f.parametersValues->size())
+         integerRange(0, $f.parametersValues->size())
             ->filter(i | $f.parametersValues->at($i)->instanceOf(platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder))
             ->map(i | $name + '#' + $arity + '#' + $i->toString())
             ->concatenate($f.parametersValues->map(p | $p->typeWitnesses()));,
@@ -1298,7 +1378,7 @@ function meta::pure::bridge::loader::typeWitnesses(v: platform::pure::protocol::
 function meta::pure::bridge::loader::withTypeParameters(e: platform::pure::protocol::grammar::PackageableElement[1], context: Context[1]): platform::pure::protocol::grammar::PackageableElement[1]
 {
    $e->match([
-      f: platform::pure::protocol::grammar::function::PackageableFunction[1] | ^$f(parameters = range(0, $f.parameters->size())->map(i | $f->typeParameterAt($i, $context))),
+      f: platform::pure::protocol::grammar::function::PackageableFunction[1] | ^$f(parameters = integerRange(0, $f.parameters->size())->map(i | $f->typeParameterAt($i, $context))),
       o: platform::pure::protocol::grammar::PackageableElement[1] | $o
    ]);
 }
@@ -1321,7 +1401,7 @@ function meta::pure::bridge::loader::typeParametersKeptAsValues(e: platform::pur
 {
    $e->match([
       f: platform::pure::protocol::grammar::function::UserDefinedFunction[1] |
-         range(0, $f.parameters->size())->filter(i | $f.parameters->at($i)->typeParameterOf($f)->isNotEmpty()
+         integerRange(0, $f.parameters->size())->filter(i | $f.parameters->at($i)->typeParameterOf($f)->isNotEmpty()
                && $context.typeWitnesses->get($f.functionName->toOne() + '#' + $f.parameters->size()->toString() + '#' + $i->toString())->isNotEmpty()
                && $f.expressionSequence->exists(x | $x->mentions($f.parameters->at($i).name)))
             ->map(i | 'type parameter kept a value (its body uses it): ' + $f->path() + '(' + $f.parameters->at($i).name + ')'),
@@ -1558,7 +1638,7 @@ function meta::pure::bridge::loader::reprintedProblem(printed: String[1], path: 
 function meta::pure::bridge::loader::sourcesOf(entry: String[1]): SourceFile[*]
 {
    let m = $entry->split(' ');
-   $m->at(1)->parsedUnder()->map(p | ^SourceFile(module = $m->at(0), from = $m->at(1), to = $m->at(2), path = $p.path, file = $p.file, setAside = $p.setAside));
+   $m->at(1)->parsedUnder(text: String[1] | $text->asNextSyntax())->map(p | ^SourceFile(module = $m->at(0), from = $m->at(1), to = $m->at(2), path = $p.path, file = $p.file, setAside = $p.setAside));
 }
 
 // A function whose parameters or result are legacy metamodel objects, or of a legacy class kept over next's:
@@ -1627,7 +1707,13 @@ Class meta::pure::bridge::loader::Parsed
 // The sources under a directory, each parsed.
 function meta::pure::bridge::loader::parsedUnder(directory: String[1]): Parsed[*]
 {
-   directoryTree($directory)->filter(f | $f->endsWith('.pure'))->map(f | $f->parsedSettingAside(readFile($f)));
+   $directory->parsedUnder(text: String[1] | $text);
+}
+
+// Those of a legacy module are given in next's syntax (asNextSyntax()).
+function meta::pure::bridge::loader::parsedUnder(directory: String[1], syntax: Function<{String[1]->String[1]}>[1]): Parsed[*]
+{
+   directoryTree($directory)->filter(f | $f->endsWith('.pure'))->map(f | $f->parsedSettingAside($syntax->eval(readFile($f))));
 }
 
 // A source parsed, without the elements next's parser cannot read (a legacy feature next lacks: units,
@@ -1649,11 +1735,11 @@ function meta::pure::bridge::loader::parsedSettingAside(path: String[1], text: S
       let number = if($message->startsWith('For input string: "'), | $message->substring(19, $message->length())->split('"')->at(0), | []);
       let line = if($attempts > 50, | -1, |
          if($number->isNotEmpty(),
-            | range(0, $lines->size())->filter(i | $lines->at($i)->contains($number->toOne()))->concatenate(-1)->at(0),
+            | integerRange(0, $lines->size())->filter(i | $lines->at($i)->contains($number->toOne()))->concatenate(-1)->at(0),
             | if($at < 0, | -1, |
                  let position = $message->substring($at + ' at line '->length(), $message->length());
                  $position->substring(0, $position->indexOf(':'))->parseInteger() - 1;)));
-      let starts = range(0, $lines->size())->filter(i | $lines->at($i)->isElementStart());
+      let starts = integerRange(0, $lines->size())->filter(i | $lines->at($i)->isElementStart());
       let start = $starts->filter(i | $i <= $line)->last();
       if($line < 0 || $start->isEmpty(), | ^Parsed(path = $path, setAside = $setAside), |
          let end = $starts->filter(i | $i > $start->toOne())->head();

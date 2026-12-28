@@ -1,0 +1,115 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::test::pct::*;
+
+// A relation as a `#TDS` literal: the column names, then a line per row.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::toString<T>(rel:Relation<T>[1]):String[1]
+{
+  $rel->toString(false);
+}
+
+// The same, with the type and the multiplicity of each column when asked.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::toString<T>(rel:Relation<T>[1], typesAndMuls:Boolean[1]):String[1]
+{
+  let value = $rel->toRelationValue();
+  '#TDS\n   ' + $value.columns->map(c | $c->printColumn($typesAndMuls))->joinStrings(',') + '\n'
+    + $value.rows->map(r | '   ' + $value.columns->map(c | $r->columnValue($c.name->toOne())->s($c.genericType->cast(@GenericTypeValue).type))->joinStrings(','))->joinStrings('\n')
+    + '\n#';
+}
+
+// The name of a column, quoted unless it is made of letters, digits and `_`.
+function platform::pure::functions::relation::printColumn(c:Column<Nil, Any|*>[1], typeAndMul:Boolean[1]):String[1]
+{
+  let name = $c.name->toOne();
+  let printed = if($name->matches('^[a-zA-Z0-9_]+$'), | $name, | '\'' + $name->escapeStringLiteral() + '\'');
+  if($typeAndMul,
+     | $printed + ':' + $c.genericType->printGenericType(^PrintContext(mode = PrintMode.FullFQN, imports = [], shortenable = [])) + $c.multiplicity->printMultiplicity(),
+     | $printed);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         val,other,txt
+         1,2,aa
+         2,null,ee
+      #''', $f->eval(| '''
+      val, other, txt
+      1, 2, aa
+      2, , ee'''->csvToRelation(@(val:Integer, other:Integer[0..1], txt:String))->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithTypesAndMultiplicities<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         val:Integer[0..1],other:Float[1]
+         1,2.5
+      #''', $f->eval(| '''
+      val, other
+      1, 2.5'''->csvToRelation(@(val:Integer[0..1], other:Float))->toString(true)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithASpaceInAColumnName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         'my col',b
+         1,2
+      #''', $f->eval(| '''
+      my col, b
+      1, 2'''->csvToRelation(@('my col':Integer, b:Integer))->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithoutRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         a
+
+      #''', $f->eval(| 'a'->csvToRelation(@(a:Integer))->toString()));
+}
+
+// Each number is read back from its cell as the kind it is.
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringOfDecimals<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         d,n
+         11d,11d
+         1.10d,11
+         2d,1.5
+      #''', $f->eval(| '''
+      d, n
+      11, 11d
+      1.10d, 11
+      2d, 1.5'''->csvToRelation(@(d:Decimal, n:Number))->toString()));
+  assertEquals(['11D', '11', '1.5'], $f->eval(| '''
+      n
+      11d
+      11
+      1.5'''->csvToRelation(@(n:Number))->map(r | $r.n->toRepresentation())));
+}
+
+// A quote in the name of a column is a character like any other: the name is written in quotes, its own escaped.
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithAQuoteInAColumnName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('#TDS\n   \'\\\'a\',\'it\\\'s\'\n   1,2\n#', $f->eval(| '\'a, it\'s\n1, 2'->csvToRelation(@('\'a':Integer, 'it\'s':Integer))->toString()));
+}

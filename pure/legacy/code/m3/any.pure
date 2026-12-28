@@ -21,3 +21,16 @@ function meta::pure::bridge::m3::classifierGenericType(x: Any[1]): meta::pure::m
 {
    meta::pure::bridge::m3::unwrap($x).classifierGenericType->map(g | meta::pure::bridge::m3::adapt($g))->cast(@meta::pure::metamodel::type::generics::GenericType)
 }
+
+// The next object each value stands for, as unwrap() gives it, with the multiplicity of the values: what legacy code casts to a
+// function type, to run it, may be legacy's view of a function.
+function meta::pure::bridge::m3::nexts<|m>(values: Any[m]): Any[m]
+{
+   $values->meta::pure::bridge::m3::unwrappedAll()->cast(@[m])
+}
+
+// Apart, for map to be the one of [*]: that of [0..1] is chosen for a [m].
+function meta::pure::bridge::m3::unwrappedAll(values: Any[*]): Any[*]
+{
+   $values->map(v | meta::pure::bridge::m3::unwrap($v))
+}

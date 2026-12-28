@@ -1,0 +1,52 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::pct::*;
+
+// Classes named as one a host has of its own.
+
+Class <<test.TestDependency>> platform::pure::functions::tests::classNames::Object
+{
+    name  : String[1];
+    parts : Any[*];
+    inner : platform::pure::functions::tests::classNames::Object[0..1];
+    describe(prefix:String[1])
+    {
+        $prefix + $this.name + $this.inner->map(i | $i.describe('/'))->joinStrings('')
+    }:String[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::tests::classNames::Holder
+{
+    held : platform::pure::functions::tests::classNames::Object[1];
+    any  : Any[0..1];
+}
+
+function <<test.TestDependency>> platform::pure::functions::tests::classNames::describe(value:Any[1]):String[1]
+{
+    $value->match([
+        o : platform::pure::functions::tests::classNames::Object[1] | $o.describe('object '),
+        h : platform::pure::functions::tests::classNames::Holder[1] | 'holder of ' + $h.held->platform::pure::functions::tests::classNames::describe(),
+        a : Any[1]                   | 'any'
+    ])
+}
+
+function <<PCT.test>> platform::pure::functions::tests::classNames::testClassNamedObject<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let object = ^platform::pure::functions::tests::classNames::Object(name = 'a', parts = [1, 'two'], inner = ^platform::pure::functions::tests::classNames::Object(name = 'b'));
+    assertEquals('object a/b', $f->eval(|$object->platform::pure::functions::tests::classNames::describe()));
+    assertEquals('holder of object a/b', $f->eval(|^platform::pure::functions::tests::classNames::Holder(held = $object, any = 1)->platform::pure::functions::tests::classNames::describe()));
+    assertEquals('any', $f->eval(|1->platform::pure::functions::tests::classNames::describe()));
+    assertSize($f->eval(|$object.parts), 2);
+}

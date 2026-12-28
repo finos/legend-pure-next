@@ -16,7 +16,9 @@ package org.finos.legend.pure.truffle.execution.natives.relation;
 
 import org.finos.legend.pure.truffle.execution.natives.NativeRegistry;
 
-/** Registers the Truffle nodes of the natives of {@code platform::pure::functions::relation}. */
+/**
+ * The natives of {@code platform::pure::functions::relation}.
+ */
 public final class RelationNodeFactories
 {
     private RelationNodeFactories()
@@ -25,6 +27,10 @@ public final class RelationNodeFactories
 
     public static void registerAll(NativeRegistry registry)
     {
-        registry.register("platform::pure::functions::relation::size_Relation_1__Integer_1_", (args, gt, mul, fe) -> new SizeNode(args[0]));
+        // asRow(RelationRow<T>[1]) : T[1] — the row itself
+        registry.register("platform::pure::functions::relation::asRow_RelationRow_1__T_1_",
+                (args, gt, mul, fe) -> args[0]);
+        registry.register("platform::pure::functions::relation::eval_ColSpec_1__T_1__Z_$0_1$_",
+                (args, gt, mul, fe) -> new ColumnEvalNode(args[0], args[1]));
     }
 }

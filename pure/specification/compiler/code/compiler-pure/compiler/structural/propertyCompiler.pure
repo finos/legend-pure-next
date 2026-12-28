@@ -89,7 +89,7 @@ function platform::pure::compiler::structural::propertyCompiler::compileProperty
                                                 referenceLogSize = $defaultResult.context->toOne().referenceLogSize);
                 if($defaultResult.values->isEmpty(),
                     | pair($builtProp, $withReferences),
-                    | pair(^$builtProp(defaultValue = $defaultResult.values->at(0)->cast(@AtomicValue).value->toOne()->cast(@LambdaFunction<Any>)), $withReferences)
+                    | pair(^$builtProp(defaultValue = $defaultResult.values->at(0)->cast(@AtomicValue).value->toOne()->cast(@LambdaFunction<{Nil[1]->Any[1]}>)), $withReferences)
                 );
           );
           ^CompilerResult<Property<Nil, Any|*>>(
@@ -149,7 +149,7 @@ function platform::pure::compiler::structural::propertyCompiler::resolveProperty
                     let ctx2 = ^$dvResolvedCtx(currentElementPath = $savedDvPath);
                     // A default is a function of the object it is read on: `this` is its parameter, so its
                     // type is {Owner[1]->V[1]} (Property.defaultValue in m3) and a host calls it with the object.
-                    let resolvedLambda = platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$lambda(parameters = $thisVar, expressionSequence = $resolveResult.resolvedSpecs->cast(@ValueSpecification)));
+                    let resolvedLambda = platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$lambda(parameters = $thisVar, expressionSequence = $resolveResult.resolvedSpecs->cast(@ValueSpecification)))->cast(@LambdaFunction<{Nil[1]->Any[1]}>);
                     let resolvedProp = ^$prop(defaultValue = $resolvedLambda);
                     // Validate type and multiplicity of the resolved default value
                     let lastExpr = $resolveResult.resolvedSpecs->at($resolveResult.resolvedSpecs->size() - 1);
@@ -207,7 +207,7 @@ function platform::pure::compiler::structural::propertyCompiler::compileEnumProp
         returnMultiplicity = $pureOne
     );
     let defaultLambdaGT = ^InferredGenericType(type = LambdaFunction, typeArguments = [^InferredGenericType(type = $lambdaReturn)]);
-    let emptyLambda = new($defaultLambdaGT)->cast(@LambdaFunction<Any>);
+    let emptyLambda = new($defaultLambdaGT)->cast(@LambdaFunction<{Nil[1]->Any[1]}>);
 
     // Compile stereotypes and tagged values on the enum value
     let stereoResult = compilePropertyStereotypes($p, $context, $ownerCtx);

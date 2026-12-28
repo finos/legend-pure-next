@@ -235,8 +235,6 @@ public class NativeRegistry
             org.eclipse.collections.api.factory.Maps.mutable.<String, String>empty()
                     .withKeyValue("platform::pure::functions::collection::getAll_Class_1__T_MANY_",
                             "there is no store of instances to read: the instances of a class exist only where a query is translated")
-                    .withKeyValue("platform::pure::functions::relation::size_Relation_1__Integer_1_",
-                            "relations are written with the TDS extension, which the bootstrap does not read")
                     .withKeyValue("platform::extensions::language::java::compileAndExecute_String_1__String_1__String_1__Any_MANY__Any_MANY_",
                             "compiling Java at run time needs a Java compiler: Truffle and the Java platform have one")
                     .withKeyValue("platform::extensions::language::truffle::truffleAstFor_LambdaFunction_1__String_1_",
@@ -466,6 +464,7 @@ public class NativeRegistry
         MathNatives.register(natives, lazyNatives, resolver);
         BooleanNatives.register(natives, lazyNatives, resolver);
         LangNatives.register(natives, lazyNatives, resolver);
+        org.finos.legend.pure.execution.natives.relation.RelationNatives.register(natives, lazyNatives, resolver);
         AssertNatives.register(natives, lazyNatives, resolver);
         CollectionNatives.register(natives, lazyNatives, resolver);
         MetaNatives.register(natives, lazyNatives, resolver);

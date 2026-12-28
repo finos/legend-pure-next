@@ -58,6 +58,16 @@ Class <<test.TestDependency>> platform::extensions::pure::translation::canonical
    lastName  : String[1];
 }
 
+Class <<test.TestDependency>> platform::extensions::pure::translation::canonical::tests::model::TS_Team
+{
+   lead : TS_Person[1];
+}
+
+function <<test.TestDependency>> platform::extensions::pure::translation::canonical::tests::model::fullName(p: TS_Person[1]): String[1]
+{
+   $p.firstName + $p.lastName;
+}
+
 // ----------------------------------------------------------------------------
 // Helpers
 // ----------------------------------------------------------------------------
@@ -1242,27 +1252,14 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
 }
 
 // ----------------------------------------------------------------------------
-// Regression: the canonical decompile→recompile path leaves a
-// `CompilerNotSetMultiplicity` sentinel on a filter lambda parameter when
-// the lambda body is multi-expression (e.g. {@code (x | let t = ...; bool)}),
-// while parse→compile of the equivalent source infers it correctly to
-// {@code PureOne}. This isolates the bug to the canonical pipeline, NOT
-// the compiler/printer.
-//
-// The test asserts the divergence directly: same logical UDF, two
-// construction paths, two different parameter-multiplicity slot
-// contents. When the underlying bug is fixed, the second assertion will
-// flip — `CompilerNotSetMultiplicity` will become a real
-// `ConcreteMultiplicity` — and this test will fail, signalling the fix
-// can land and the canonical-side workarounds (the
-// {@code _noRoundtrip} marker, the documented test limitations) can
-// be removed.
+// The parameter of a filter lambda whose body is several expressions gets its
+// multiplicity on both paths: the source compiled as it is, and the same
+// function decompiled and compiled again by the canonical pipeline.
 // ----------------------------------------------------------------------------
 
 // Helper — drill into a UDF whose body is exactly one `filter(coll, lam)`
 // FunctionExpression and return the filter lambda's first parameter's
-// multiplicity slot value. Both paths in the regression test produce this
-// same shape; the slot contents differ.
+// multiplicity slot value.
 function <<test.TestDependency>> platform::extensions::pure::translation::canonical::tests::firstFilterLambdaParamMul(udf: UserDefinedFunction<Any>[1]): platform::pure::metamodel::multiplicity::Multiplicity[1]
 {
    let filterFE = $udf.expressionSequence->at(0)->cast(@platform::pure::metamodel::valuespecification::FunctionExpression);
@@ -1271,7 +1268,7 @@ function <<test.TestDependency>> platform::extensions::pure::translation::canoni
    $lam.parameters->at(0)->cast(@platform::pure::metamodel::valuespecification::VariableExpression).multiplicity->toOne();
 }
 
-function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testCanonical_letInFilterBody_compilerInfersMul_canonicalLeavesSentinel(): Boolean[1]
+function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testCanonical_letInFilterBody_infersParameterMultiplicity(): Boolean[1]
 {
    // -- Path A: parse + compile the source directly. The standard 3-arg
    // compile (which delegates to the same 4-arg form canonical uses) should
@@ -1309,12 +1306,8 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
    );
    let canonicalUDF = $canonical->cast(@UserDefinedFunction<platform::pure::metamodel::type::Any>);
    let canonicalMul = $canonicalUDF->firstFilterLambdaParamMul();
-   // BUG MARKER — when this assertion fires (i.e. the canonical pipeline
-   // is fixed to infer the multiplicity correctly), flip to `assert(!...)`
-   // and remove the surrounding workarounds tracked in
-   // canonical_tests.pure and filterWithLetInLambdaBody_noRoundtrip.pure.
-   assert($canonicalMul->instanceOf(platform::pure::metamodel::multiplicity::CompilerNotSetMultiplicity),
-      | 'Path B regression: canonical recompile USED to leave CompilerNotSetMultiplicity on the filter lambda param. If this is firing the bug is fixed — flip the assertion and clean up workarounds. Type was: ' + $canonicalMul->type()->toOne()->elementToPath()
+   assert(!$canonicalMul->instanceOf(platform::pure::metamodel::multiplicity::CompilerNotSetMultiplicity),
+      | 'Path B: the canonical recompile left CompilerNotSetMultiplicity on the filter lambda param'
    );
    true;
 }
@@ -1350,4 +1343,83 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
                        multiplicity = ^platform::pure::metamodel::multiplicity::CompilerNotSetMultiplicity()),
                     newMap([]->cast(@platform::pure::functions::collection::Pair<String, List<Any>>))),
                'toProtocolValueSpec: unhandled subtype; classifier=platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder');
+}
+
+// What a lambda takes and gives is part of its type: without it, what `map` makes of it would be a value of any type,
+// which a property of a class refuses.
+function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testCanonical_localize_lambdaKeepsItsFunctionType(): Boolean[1]
+{
+   let name = 'Ada';
+   let lambda = {| ^TS_Team(lead = [$name]->map(n | ^TS_Person(firstName = $n, lastName = 'L'))->toOne())};
+
+   assertEquals(
+      '''
+      ###Pure
+      import platform::extensions::pure::translation::canonical::tests::model::*;
+
+      function <<test.TestDependency>> __canonical__::__canonical__(): TS_Team[1]
+      {
+        let name = 'Ada';
+        ^TS_Team(lead = toOne(map([$name], n|^TS_Person(firstName = $n, lastName = 'L'))));
+      }
+      ''',
+      canonicalAndPrintWithModes(
+         $lambda,
+         [platform::extensions::pure::translation::canonical::CanonicalMode.LocalizeOpenVariables]
+      )
+   );
+}
+
+// A captured lambda is written in the canonical function, where the functions it calls have to be found: this one is in
+// no package that is always imported.
+function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testCanonical_localize_lambdaCaptureCallingAFunctionOfAnotherPackage(): Boolean[1]
+{
+   let greet = {p: TS_Person[1] | $p->fullName()};
+   let lambda = {| ^TS_Person(firstName = 'Ada', lastName = 'L')->map($greet)};
+
+   assertEquals(
+      '''
+      ###Pure
+      import platform::extensions::pure::translation::canonical::tests::model::*;
+
+      function <<test.TestDependency>> __canonical__::__canonical__(): String[1]
+      {
+        let greet = p:TS_Person[1]|fullName($p);
+        map(^TS_Person(firstName = 'Ada', lastName = 'L'), $greet);
+      }
+      ''',
+      canonicalAndPrintWithModes(
+         $lambda,
+         [platform::extensions::pure::translation::canonical::CanonicalMode.LocalizeOpenVariables]
+      )
+   );
+}
+
+Primitive <<test.TestDependency>> platform::extensions::pure::translation::canonical::tests::model::Below(x: Integer[1]) extends Integer
+[
+  $this < $x
+]
+
+// A type is written with the values of its variables, wherever it is: Below(8), not Below.
+function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testCanonical_localize_typeWithAVariable(): Boolean[1]
+{
+   let value = 1;
+   let lambda = {| $value->cast(@Below(8)) + 1};
+
+   assertEquals(
+      '''
+      ###Pure
+      import platform::extensions::pure::translation::canonical::tests::model::*;
+
+      function <<test.TestDependency>> __canonical__::__canonical__(): Integer[1]
+      {
+        let value = 1;
+        cast($value, @Below(8)) + 1;
+      }
+      ''',
+      canonicalAndPrintWithModes(
+         $lambda,
+         [platform::extensions::pure::translation::canonical::CanonicalMode.LocalizeOpenVariables]
+      )
+   );
 }

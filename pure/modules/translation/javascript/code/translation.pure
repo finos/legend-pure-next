@@ -13,6 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::extensions::pure::translation::columnRead::*;
+import platform::extensions::pure::translation::relationCast::*;
 import platform::extensions::language::javascript::factories::*;
 import platform::extensions::language::javascript::metamodel::*;
 import platform::extensions::language::javascript::translation::*;
@@ -178,7 +180,6 @@ function platform::extensions::language::javascript::translation::collectionCode
       pair('platform::pure::functions::lang::toOne_T_MANY__T_1_', toOneCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_', atCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::size_Any_MANY__Integer_1_', sizeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
-      pair('platform::pure::functions::relation::size_Relation_1__Integer_1_', relationSizeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::head_T_MANY__T_$0_1$_', headCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::last_T_MANY__T_$0_1$_', lastCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::collection::tail_T_MANY__T_MANY_', tailCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -290,6 +291,8 @@ function platform::extensions::language::javascript::translation::assertionAndTy
       pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__GetterOverride_1__T_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::new_GenericType_1__Any_1_', newCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::relation::asRow_RelationRow_1__T_1_', asRowCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::relation::eval_ColSpec_1__T_1__Z_$0_1$_', columnEvalCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::tryEval_Function_1__TryResult_1_', tryEvalCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::memoize_AddressableFunction_1__T_n__U_o__V_m_', memoizeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::memoize_AddressableFunction_1__T_n__U_o__W_p__V_m_', memoizeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -302,8 +305,10 @@ function platform::extensions::language::javascript::translation::assertionAndTy
       pair('platform::pure::compiler::structural::valueSpecificationCompiler::normalizeDateString_String_1__String_1_', normalizeDateStringCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::compiler::findAllTypes__Type_MANY_', findAllTypesCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::compiler::findFunctionsByNameAndArity_String_1__Integer_1__PackageableFunction_MANY_', findFunctionsByNameAndArityCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::compiler::findFunctionsByName_String_1__PackageableFunction_MANY_', findFunctionsByNameCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::elementToPath_PackageableElement_1__String_1__String_1_', elementToPathCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::lenientPathToElement_String_1__String_1__PackageableElement_$0_1$_', lenientPathToElementCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::meta::moduleNameOfPath_String_1__String_$0_1$_', moduleNameOfPathCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::elementPath_PackageableElement_1__PackageableElement_$1_MANY$_', elementPathCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::letFunction_String_1__T_m__T_m_', letFunctionCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::evaluate_Function_1__List_MANY__Any_MANY_', evaluateCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -379,7 +384,7 @@ function platform::extensions::language::javascript::translation::mapDateAndOthe
       pair('platform::pure::functions::binary::binaryToHex_Binary_1__String_1_', binaryToHexCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::utf8BytesToString_Binary_1__String_1_', utf8BytesToStringCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::binary::leBytesToFloat_Binary_1__Float_1_', leBytesToFloatCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
-      pair('platform::pure::functions::collection::range_Integer_1__Integer_1__Integer_1__Integer_MANY_', rangeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::collection::integerRange_Integer_1__Integer_1__Integer_1__Integer_MANY_', rangeCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::meta::resolveAndReturnGraph_Map_1__PackageableElement_MANY_', resolveAndReturnGraphCoder_ValueSpecification_MANY__Convention_1__Expression_1_)
    ];
 }
@@ -576,12 +581,29 @@ function platform::extensions::language::javascript::translation::encodePeRef(v:
 // `@X`, `@X|m` or `@[m]` as a value: the type and the multiplicity it names (each left out when it names none).
 function platform::extensions::language::javascript::translation::typeHolderExpr(holder: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1], conv: Convention[0..1]): Expression[1]
 {
-   let held           = $holder->genericType();
+   // the type the holder holds, not its class: they differ for the one the compiler gives to `~a : x | ...`
+   let held           = $holder.genericType->toOne();
    let path           = $held->rawType()->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath();
    let types          = $held->typeArgumentsOf()->map(t | $t->rawType());
+   let arguments      = $held->typeArgumentsOf()->filter(t | $t->rawType()->isNotEmpty())->map(t | jsArrayLit($t->heldTypeArguments()));
    let multiplicities = $held->multiplicityArgumentsOf()->map(m | $m->multiplicityExpr($conv));
-   jsCall(jsId('__gtmHolder'), [jsStrLit($path), jsArrayLit($types->map(t | encodePeRef($t)))]
-      ->concatenate(if ($multiplicities->isEmpty(), | []->cast(@Expression), | jsArrayLit($multiplicities))));
+   jsCall(jsId('__gtmHolder'), [jsStrLit($path), jsArrayLit($types->map(t | $t->heldTypeExpr()))]
+      ->concatenate(if ([pair(| $held->typeArgumentsOf()->exists(t | $t->heldTypeArguments()->isNotEmpty()), | [jsArrayLit($multiplicities), jsArrayLit($arguments)]),
+                         pair(| $multiplicities->isNotEmpty(), | jsArrayLit($multiplicities))], | []->cast(@Expression))));
+}
+
+// The arguments of a held type (`String` and `Integer` of `Map<String, Integer>`), each with its own.
+function platform::extensions::language::javascript::translation::heldTypeArguments(g: platform::pure::metamodel::type::generics::GenericType[1]): Expression[*]
+{
+   $g->typeArgumentsOf()->filter(a | $a->rawType()->isNotEmpty())->map(a | jsCall(jsId('__heldType'), [$a->rawType()->toOne()->heldTypeExpr(), jsArrayLit($a->heldTypeArguments())]));
+}
+
+// The type a holder names: an element, or a relation type, which has no path and is written as the instance it is.
+function platform::extensions::language::javascript::translation::heldTypeExpr(t: platform::pure::metamodel::type::Type[1]): Expression[1]
+{
+   if ($t->instanceOf(platform::pure::metamodel::relation::RelationType),
+      | $t->cast(@platform::pure::metamodel::relation::RelationType<Any>)->relationTypeToObject(),
+      | encodePeRef($t));
 }
 
 function platform::extensions::language::javascript::translation::typeArgumentsOf(g: platform::pure::metamodel::type::generics::GenericType[*]): platform::pure::metamodel::type::generics::GenericType[*]
@@ -784,7 +806,7 @@ function platform::extensions::language::javascript::translation::localNames(fun
    let signature = $functions->map(f | safeJsName($f->elementToPath()->split('::')->last()->toOne()));
    let shorts    = $short->filter(n | $n != '')->timesSeen();
    let signed    = $signature->timesSeen();
-   newMap(range($functions->size())->map(i | pair($functions->at($i)->elementToPath(),
+   newMap(integerRange($functions->size())->map(i | pair($functions->at($i)->elementToPath(),
       if ([pair(| ($short->at($i) != '') && ($shorts->get($short->at($i)) == 1), | $short->at($i)),
            pair(| ($signed->get($signature->at($i)) == 1) && $shorts->get($signature->at($i))->isEmpty(), | $signature->at($i))],
           | jsUdfName($functions->at($i))))));
@@ -926,6 +948,11 @@ function platform::extensions::language::javascript::translation::translateExpre
              | jsCall(jsId('__ctorAt'), [jsNumLit($selfDepth->toOne()->toString())]),
              |if ($recvDepth->isNotEmpty(),
              | jsAccess(jsCall(jsId('__ctorAt'), [jsNumLit($recvDepth->toOne()->toString())]), $fe.functionName),
+             |if ($fe->isColumnRead(),
+             | let given = translateExpression($fe->columnReadAsCall(), $conv);
+               if ($fe.multiplicity->isExactlyOneMult(), | jsCall(jsId('__one'), [$given]), | $given);,
+             |if ($fe->isCastToConstrainedColumns(),
+             | translateExpression($fe->castToConstrainedColumnsAsCalls(), $conv),
              |if ($isProperty,
              // QualifiedProperty-with-args (`$p.fullName(true)`) — bare slot
              // access would emit `__pdo(p).fullName` then call `undefined`.
@@ -1006,7 +1033,7 @@ function platform::extensions::language::javascript::translation::translateExpre
                        // updatable in place; nothing otherwise, which is no argument updatable in place.
                        let read = $udf.expressionSequence->platform::extensions::pure::translation::inPlaceUpdate::flagReaders($udf.parameters->map(p | $p.name));
                        let mask = if ($read->isEmpty(), | [],
-                          | $conv->updatableInPlaceMask(range($udf.parameters->size())
+                          | $conv->updatableInPlaceMask(integerRange($udf.parameters->size())
                                ->filter(i | $read->contains($udf.parameters->at($i).name) && ($i < $fe.parametersValues->size()))
                                ->map(i | pair($i, $fe.parametersValues->at($i)->cast(@ValueSpecification)))));
                        $fe->oneOfACollection(jsCall(jsId($udfName),
@@ -1019,7 +1046,7 @@ function platform::extensions::language::javascript::translation::translateExpre
                             jsId('undefined'););
                  )
              );
-         )));
+         )))));
       },
       // A language extension's value (an expression island compiled to its own class) evaluates to the
       // instance itself: emitted as the instance, as a canonicalised `^X(...)` is (translatePureValueToTs).
@@ -1732,7 +1759,7 @@ function platform::extensions::language::javascript::translation::updatableInPla
    let params = $udf.parameters->map(p | jsParam(safeJsName($p.name)));
    if ($read->isEmpty(),
       | ^UpdatableInPlaceSignature(parameters = $params, prologue = [], conv = $conv),
-      | let conditional = range($names->size())->filter(i | $read->contains($names->at($i)));
+      | let conditional = integerRange($names->size())->filter(i | $read->contains($names->at($i)));
         let flags = $conditional->map(i | pair($names->at($i), safeJsName($names->at($i)) + '_pureUpdatableInPlace'));
         ^UpdatableInPlaceSignature(
            parameters = $params->concatenate(^platform::extensions::language::javascript::metamodel::ParameterDeclaration(name = jsId('pureUpdatableInPlace'), initializer = jsNumLit('0'))),
@@ -2066,7 +2093,7 @@ function platform::extensions::language::javascript::translation::onlyReadsOrCom
    $isRead || ($fe.func->exists(f | $f->instanceOf(platform::pure::metamodel::function::NativeFunction))
                   && ['keyExpression', 'plus', 'minus', 'times', 'divide', 'rem', 'mod', 'equal', 'not', 'and', 'or', 'lessThan', 'lessThanEqual', 'toString', 'toOne',
                       'size', 'isEmpty', 'isNotEmpty', 'at', 'length', 'joinStrings', 'concatenate', 'add', 'head', 'last', 'tail', 'init', 'take', 'drop',
-                      'slice', 'contains', 'indexOf', 'substring', 'startsWith', 'endsWith', 'toUpper', 'toLower', 'trim', 'range']->contains($fe.functionName));
+                      'slice', 'contains', 'indexOf', 'substring', 'startsWith', 'endsWith', 'toUpper', 'toLower', 'trim', 'integerRange']->contains($fe.functionName));
 }
 
 // Emit `classifierGenericType: { type: __pureResolve('classPath') }` for the
@@ -2210,8 +2237,8 @@ function platform::extensions::language::javascript::translation::genericTypeToC
 // only compiled code holds a structural relation type, never the standalone parser.
 function platform::extensions::language::javascript::translation::relationTypeToObject(rt: platform::pure::metamodel::relation::RelationType<Any>[1]): Expression[1]
 {
-   newWithSetters('platform::pure::metamodel::relation::RelationType',
-      jsEntry('columns', jsArrayLit($rt.columns->cast(@platform::pure::metamodel::relation::Column<Nil, Any|*>)->map(c | $c->columnToObject()))));
+   jsCall(jsId('__withOwnedColumns'), newWithSetters('platform::pure::metamodel::relation::RelationType',
+      jsEntry('columns', jsArrayLit($rt.columns->cast(@platform::pure::metamodel::relation::Column<Nil, Any|*>)->map(c | $c->columnToObject())))));
 }
 
 function platform::extensions::language::javascript::translation::columnToObject(c: platform::pure::metamodel::relation::Column<Nil, Any|*>[1]): Expression[1]
@@ -2497,12 +2524,6 @@ function platform::extensions::language::javascript::translation::sizeCoder(args
    if ($args->at(0)->isAnArrayForSure($conv),
       | jsCall(jsId('BigInt'), [jsLength(translateExpression($args->at(0), $conv))]),
       | jsCall(jsId('__size'), [translateExpression($args->at(0), $conv)]));
-}
-
-// `size(relation)`: its rows, counted by the relation runtime (runtime-lib.js, __relationSize).
-function platform::extensions::language::javascript::translation::relationSizeCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
-{
-   jsCall(jsId('__relationSize'), [translateExpression($args->at(0), $conv)]);
 }
 
 function platform::extensions::language::javascript::translation::headCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
@@ -3301,7 +3322,7 @@ function platform::extensions::language::javascript::translation::emitConstraint
              let ownConv = if ($isClass,
                               | $conv->withClassTypeParamWitness($t->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>), safeJsName('this')),
                               | $conv);
-             let ownStmts = range(0, $constraints->size())->map(i |
+             let ownStmts = integerRange(0, $constraints->size())->map(i |
                 emitOneConstraintCheck($constraints->at($i), $i, $owner, $typeVars, $siteTypeVarValues, $ownConv)
              );
              let inheritedStmts = $generalizations->map(g |
@@ -3345,7 +3366,7 @@ function platform::extensions::language::javascript::translation::emitOneConstra
    let n = if ($typeVars->size() < $siteTypeVarValues->size(),
                | $typeVars->size(),
                | $siteTypeVarValues->size());
-   let bindings = range(0, $n)->map(i |
+   let bindings = integerRange(0, $n)->map(i |
       jsLet(safeJsName($typeVars->at($i).name->toOne()), translateExpression($siteTypeVarValues->at($i), $conv))->cast(@platform::extensions::language::javascript::metamodel::Statement)
    );
    // Predicate body: the constraint's `functionDefinition` is a
@@ -3669,6 +3690,18 @@ function platform::extensions::language::javascript::translation::memoizeCoder(a
    jsCall(jsId('__memoize'), $args->map(a | $a->translateExpression($conv)));
 }
 
+// `asRow($row)`: the row itself.
+function platform::extensions::language::javascript::translation::asRowCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   $args->toOne()->translateExpression($conv);
+}
+
+// `eval(~name, $row)`: what `$row.name` is.
+function platform::extensions::language::javascript::translation::columnEvalCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   $args->at(0)->columnEvalAsCall($args->at(1))->translateExpression($conv);
+}
+
 // tryEval(thunk) — Pure native returns `TryResult<V|m>` with `value` and
 // `failure: Error[0..1]` slots. Wrap the runtime helper which builds the
 // shape so the adapter's liftToPdo can rebuild a TryResult PDO.
@@ -3901,6 +3934,15 @@ function platform::extensions::language::javascript::translation::findFunctionsB
 {
    jsCall(jsId('__findFunctionsByNameAndArity'), $args->map(a | $a->translateExpression($conv)));
 }
+function platform::extensions::language::javascript::translation::findFunctionsByNameCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__findFunctionsByName'), $args->map(a | $a->translateExpression($conv)));
+}
+
+function platform::extensions::language::javascript::translation::moduleNameOfPathCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__moduleNameOfPath'), $args->map(a | $a->translateExpression($conv)));
+}
 
 // lenientPathToElement(p[, sep]) -> the resolved element or undefined (Pure
 // empty) when the path doesn't exist. Pure's lenient form returns `[0..1]`
@@ -4016,19 +4058,20 @@ function platform::extensions::language::javascript::translation::toVariantCoder
 // type arguments, so @Map<String, Variant> would lose its String/Variant args).
 function platform::extensions::language::javascript::translation::variantToCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   jsCall(jsId('__variantTo'), [translateExpression($args->at(0), $conv), $args->at(1)->variantTargetDesc()]);
+   jsCall(jsId('__variantTo'), [translateExpression($args->at(0), $conv), $args->at(1)->variantTargetDesc($conv)]);
 }
 
 function platform::extensions::language::javascript::translation::variantToManyCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
-   jsCall(jsId('__variantToMany'), [translateExpression($args->at(0), $conv), $args->at(1)->variantTargetDesc()]);
+   jsCall(jsId('__variantToMany'), [translateExpression($args->at(0), $conv), $args->at(1)->variantTargetDesc($conv)]);
 }
 
-function platform::extensions::language::javascript::translation::variantTargetDesc(holder: ValueSpecification[1]): Expression[1]
+function platform::extensions::language::javascript::translation::variantTargetDesc(holder: ValueSpecification[1], conv: Convention[1]): Expression[1]
 {
    let gt = $holder->holderUserGenericType();
    if ($gt->isEmpty(),
-       | jsObject([jsEntry('p', jsStrLit('?')), jsEntry('a', jsArrayLit([]))]),
+       | // the holder is a value (a parameter), which only then says its type
+         jsCall(jsId('__variantTargetOf'), [translateExpression($holder, $conv)]),
        | $gt->toOne()->variantTypeDesc());
 }
 
@@ -4370,8 +4413,8 @@ function platform::extensions::language::javascript::translation::parseCoder(arg
    jsCall(jsId('__pureParseTop'), $args->map(a | $a->translateExpression($conv)));
 }
 
-// range(count) → [0n, 1n, …, count-1n]
-// range(start, end) → [start, start+1, …, end-1] (empty when start >= end)
+// integerRange(count) → [0n, 1n, …, count-1n]
+// integerRange(start, end) → [start, start+1, …, end-1] (empty when start >= end)
 // Pure's range UDF is recursive divide-and-conquer for tree-walker safety;
 // the TS host runs natively, so a direct Array.from is simpler and faster.
 // Emitted as a runtime helper (__range) so both overloads share one entry.
@@ -4651,14 +4694,14 @@ function platform::extensions::language::javascript::translation::functionRefToA
 ): Expression[1]
 {
    let arity = $funcType.parameters->size();
-   let argNames = range(0, $arity)->map(i | '__a' + $i->toString());
+   let argNames = integerRange(0, $arity)->map(i | '__a' + $i->toString());
    // A native passed as a value: its coder, by full id, fed synthetic arguments.
    let coder = $f->coderFor($conv);
    let arrow = if ($coder->isNotEmpty(),
       | // Native function with a coder: feed it synthetic `__aN`
         // VariableExpressions so the coder renders its inline form.
         // each as many as its parameter takes
-        let fakeArgs = range(0, $arity)->map(i |
+        let fakeArgs = integerRange(0, $arity)->map(i |
            ^platform::pure::metamodel::valuespecification::VariableExpression(
               name = $argNames->at($i),
               genericType = ^platform::pure::metamodel::type::generics::CompilerNotSetGenericType(),
@@ -5115,7 +5158,7 @@ function platform::extensions::language::javascript::translation::qpWithArgsDisp
    let qpName    = if ($qp.id->isEmpty(), | $fe.functionName, | $qp.id->toOne());
    let argExprs  = $fe.parametersValues->map(p | $p->translateExpression($conv));
    // The arguments' updatability mask, bit i for argument i: the override that runs reads the bits of its own parameters.
-   let mask      = $conv->updatableInPlaceMask(range(1, $fe.parametersValues->size())->map(i | pair($i, $fe.parametersValues->at($i)->cast(@ValueSpecification))));
+   let mask      = $conv->updatableInPlaceMask(integerRange(1, $fe.parametersValues->size())->map(i | pair($i, $fe.parametersValues->at($i)->cast(@ValueSpecification))));
    // Dispatch on the RECEIVER's runtime class, not the static owner, so a
    // subclass override wins (`$x.poly()` with $x:SuperClass holding a
    // SubClass1 returns 'sub1'). __qp walks from the receiver's class up its
@@ -5398,7 +5441,7 @@ function platform::extensions::language::javascript::translation::constraintChec
    conv: Convention[1]): platform::extensions::language::javascript::metamodel::ClassMember[*]
 {
    let checks = emitConstraintsForType($cls, [], $conv);
-   let typeVariables = range(0, $cls.typeVariables->size())->map(i |
+   let typeVariables = integerRange(0, $cls.typeVariables->size())->map(i |
       jsLet(safeJsName($cls.typeVariables->at($i).name->toOne()), jsCall(jsId('__readTypeVar'), [jsId('__this'), jsNumLit($i->toString())]))
          ->cast(@platform::extensions::language::javascript::metamodel::Statement));
    if ($checks->isEmpty(),
@@ -5572,7 +5615,7 @@ function platform::extensions::language::javascript::translation::translateQpEnt
    let updatableInPlace    = $qpFn->updatableInPlaceSignature(if ($owner->isEmpty(), | $conv, | $conv->withClassTypeParamWitness($owner->toOne(), $receiverName)));
    let qpParams = $updatableInPlace.parameters;
    let bodyConv = $updatableInPlace.conv;
-   let tvBindings = range(0, $typeVars->size())->map(i |
+   let tvBindings = integerRange(0, $typeVars->size())->map(i |
       jsLet(safeJsName($typeVars->at($i).name->toOne()),
             jsCall(jsId('__readTypeVar'), [jsId($receiverName), jsNumLit($i->toString())]))
          ->cast(@platform::extensions::language::javascript::metamodel::Statement)
@@ -5644,7 +5687,7 @@ function platform::extensions::language::javascript::translation::buildJsFunctio
    // Drop spurious `let ~ = ...` bindings: `~` is the parent/self reference,
    // resolved inside a construction via __ctorAt — never a real JS variable
    // (`const ~ = []` is invalid TS). makeCanonical's localize pass can emit one.
-   let stmts = range(0, $lastIdx)->map(i | $exprs->at($i))
+   let stmts = integerRange(0, $lastIdx)->map(i | $exprs->at($i))
                   ->filter(e | !$e->isParentRefLet())
                   ->map(e | $e->translateStatement($conv));
    // If the last expression is `letFunction(name, value)`, Pure's "let-as-last"

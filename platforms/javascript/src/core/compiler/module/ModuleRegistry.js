@@ -303,6 +303,9 @@ function createRegistryState() {
         const n = Number(arity);
         return functionIndexEntries().filter((e) => e.name === name && e.arity === n).map((e) => e.path);
     }
+    function functionsByName(name) {
+        return functionIndexEntries().filter((e) => e.name === name).map((e) => e.path);
+    }
 
     // Invoke a metadata-addressed function: first module that can, answers.
     function invoke(path, args) {
@@ -331,7 +334,7 @@ function createRegistryState() {
         addInvalidationListener: (l) => invalidationListeners.push(l),
         has, allPaths, resolve, resolveAll,
         subtypeOf, instanceOf, classifierPath, directSupers,
-        allTypes, functionsByNameAndArity, invoke, allElementKinds,
+        allTypes, functionsByNameAndArity, functionsByName, invoke, allElementKinds,
         get elementCount() { return allPaths().size; },
     };
 }
@@ -465,6 +468,8 @@ export class ModuleRegistry {
     hasElement(path) { return this.#state.has(path); }
     /** The element's proxy (its reads go through the metadata globals), or null when no module stores it. */
     getElement(path) { return this.#state.has(path) ? globalThis.__pureResolve(path) : null; }
+    /** The name of the module holding the element, the first of several; null when none does. */
+    moduleName(path) { return this.modules.find((m) => m.hasElement(path))?.name ?? null; }
     elementPaths() { return this.#state.allPaths(); }
     /** `[path, kind, moduleName]` for every element, without decoding any (see allElementKinds). */
     elementKinds() { return this.#state.allElementKinds(); }
@@ -481,5 +486,6 @@ export class ModuleRegistry {
     directSupers(path) { return this.#state.directSupers(path); }
     allTypes() { return this.#state.allTypes(); }
     functionsByNameAndArity(name, arity) { return this.#state.functionsByNameAndArity(name, arity); }
+    functionsByName(name) { return this.#state.functionsByName(name); }
     invoke(path, args) { return this.#state.invoke(path, args); }
 }

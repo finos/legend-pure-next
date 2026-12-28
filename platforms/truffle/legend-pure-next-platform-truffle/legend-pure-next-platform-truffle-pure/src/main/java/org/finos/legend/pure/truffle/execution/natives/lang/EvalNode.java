@@ -126,6 +126,12 @@ public final class EvalNode extends PureNode
             return org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY;
         }
         MetadataAccess resolver = evaluator.resolver();
+        // A column is a function from a row to its cell, read as $row.name reads it.
+        if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(fn, "platform::pure::metamodel::relation::Column"))
+        {
+            return evaluator.executeFunction(resolver.getElement(org.finos.legend.pure.truffle.execution.PureASTBuilder.COLUMN_VALUE),
+                    new Object[]{args[0], org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(fn, SLOT_NAME)}, propertyReader);
+        }
         if (org.finos.legend.pure.truffle.compiler.helper._Any.isType(fn,
                 "platform::pure::metamodel::function::FunctionDefinition", resolver))
         {

@@ -24,10 +24,11 @@ function
         PCT.grammarDoc='~col : x|$x.val+3',
         PCT.grammarCharacters='~:'
     }
-    platform::pure::functions::relation::funcColSpec<U,T>(f:Function<{U[1]->Any[*]}>[1], s:String[1], cl:CompilerGenericTypeAndMultiplicityHolder<T|1>[1]):FuncColSpec<{U[1]->Any[1]}, T>[1]
+    platform::pure::functions::relation::funcColSpec<U,T|m>(f:Function<{U[1]->Any[m]}>[1], s:String[1], cl:CompilerGenericTypeAndMultiplicityHolder<T|1>[1]):FuncColSpec<{U[1]->Any[m]}, T>[1]
 {
-    ^FuncColSpec<{U[1]->Any[1]}, T>
+    ^FuncColSpec<{U[1]->Any[m]}, T>
     (
+        columns = $cl.genericType->columns(),
         name = $s,
         function = $f
     );

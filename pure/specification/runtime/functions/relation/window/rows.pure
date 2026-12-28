@@ -1,0 +1,155 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// A frame counted in rows.
+Class platform::pure::functions::relation::Rows extends platform::pure::functions::relation::Frame
+{
+}
+
+// The rows around each one, counted from it: rows(-3, 0) are the three before and itself.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::rows(offsetFrom:Integer[1], offsetTo:Integer[1]):Rows[1]
+{
+  assert($offsetFrom <= $offsetTo, 'Invalid window frame boundary - lower bound of window frame cannot be greater than the upper bound!');
+  ^Rows(offsetFrom = ^FrameIntValue(value = $offsetFrom), offsetTo = ^FrameIntValue(value = $offsetTo));
+}
+
+// From the first row of the partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::rows(offsetFrom:UnboundedFrameValue[1], offsetTo:Integer[1]):Rows[1]
+{
+  ^Rows(offsetFrom = $offsetFrom, offsetTo = ^FrameIntValue(value = $offsetTo));
+}
+
+// To the last row of the partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::rows(offsetFrom:Integer[1], offsetTo:UnboundedFrameValue[1]):Rows[1]
+{
+  ^Rows(offsetFrom = ^FrameIntValue(value = $offsetFrom), offsetTo = $offsetTo);
+}
+
+// The whole partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::rows(offsetFrom:UnboundedFrameValue[1], offsetTo:UnboundedFrameValue[1]):Rows[1]
+{
+  ^Rows(offsetFrom = $offsetFrom, offsetTo = $offsetTo);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,40
+         1,3,5,35
+         2,1,7,7
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+// A row looking at none has no value.
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsAfter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,35
+         1,3,30,5
+         1,3,5,null
+         2,1,7,20
+         2,2,20,null
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(1, 2)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+// A row looking at none has no value.
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,null
+         1,3,30,10
+         1,3,5,40
+         2,1,7,null
+         2,2,20,7
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(unbounded(), -1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsToTheLast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,35
+         1,3,5,5
+         2,1,7,27
+         2,2,20,20
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(0, unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsOfTheWholePartition<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,45
+         1,3,5,45
+         2,1,7,27
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::rows::testRowsTheWrongWayRound():Boolean[1]
+{
+  assertError(| rows(1, 0), 'Invalid window frame boundary - lower bound of window frame cannot be greater than the upper bound!');
+}

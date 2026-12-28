@@ -378,6 +378,43 @@ function platform::pure::compiler::helper::genericType::scopeKey(owner:Any[0..1]
     );
 }
 
+// Whether two types are the same one, known or not: a type parameter is by its owner and its name (the T of a function is not the
+// T of another), an operation by its sides, a relation type by its columns — mirrors Java _GenericType.isSame.
+function platform::pure::compiler::helper::genericType::isSameGenericType(left:GenericType[1], right:GenericType[1]):Boolean[1]
+{
+    [$left, $right]->match([
+        o : GenericTypeOperation[*]  | $o->at(0).operationType == $o->at(1).operationType
+                                          && $o->at(0).left->isSameGenericType($o->at(1).left) && $o->at(0).right->isSameGenericType($o->at(1).right),
+        v : GenericTypeValue[*]      | isSameType($v->at(0).type, $v->at(1).type)
+                                          && $v->at(0).typeArguments->size() == $v->at(1).typeArguments->size()
+                                          && $v->at(0).typeArguments->zip($v->at(1).typeArguments)->forAll(p | $p.first->isSameGenericType($p.second)),
+        u : UndefinedGenericType[*]  | true,
+        g : GenericType[*]           | false
+    ]);
+}
+
+function platform::pure::compiler::helper::genericType::isSameType(left:Type[0..1], right:Type[0..1]):Boolean[1]
+{
+    if($left->isEmpty() || $right->isEmpty(),
+        | false,
+        | [$left->toOne(), $right->toOne()]->match([
+              t : TypeParameter[*]       | scopeKey($t->at(0).owner, $t->at(0).name) == scopeKey($t->at(1).owner, $t->at(1).name),
+              r : RelationType<Any>[*]   | let columns = $r->map(x | ^List<Column<Any,Any|*>>(values = $x.columns->cast(@Column<Any,Any|*>)));
+                                           $columns->at(0).values->size() == $columns->at(1).values->size()
+                                              && $columns->at(0).values->zip($columns->at(1).values)->forAll(p | $p.first->isSameColumn($p.second));,
+              e : PackageableElement[*]  | $e->at(0)->elementToPath() == $e->at(1)->elementToPath(),
+              o : Type[*]                | $o->at(0) == $o->at(1)
+          ]));
+}
+
+function platform::pure::compiler::helper::genericType::isSameColumn(left:Column<Any,Any|*>[1], right:Column<Any,Any|*>[1]):Boolean[1]
+{
+    $left.name == $right.name
+        && $left.genericType->toOne()->isSameGenericType($right.genericType->toOne())
+        && $left.multiplicity->toOne()->multiplicitySubsumes($right.multiplicity->toOne())
+        && $right.multiplicity->toOne()->multiplicitySubsumes($left.multiplicity->toOne());
+}
+
 // The type parameters referenced within a GenericType (its nested function and relation types and type
 // arguments included).
 function platform::pure::compiler::helper::genericType::collectReferencedTypeParameters(genericType:GenericType[1]):TypeParameter[*]
@@ -832,19 +869,17 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType_Ar
               | // Deref pointer types — ClassPointer carries only `path`,
                 // so `cls.typeParameters` trips the strict pointer guard.
                 let typeParams = $common->derefTypeIfPointer($context)->toOne()->match([cls : Class<Any>[1] | $cls.typeParameters, other : Type[1] | []]);
-                let commonArgs = range($argCount)->map({i |
+                let commonArgs = integerRange($argCount)->map({i |
                     let argsAtPos = $withArgs->map(gt | $gt.typeArguments->at($i));
                     let argContravariant = if($i < $typeParams->size() && $typeParams->at($i).contravariant == true, | !$contravariant, | $contravariant);
-                    findCommonGenericType($argsAtPos, $argContravariant, $context);
-                })->filter(a | $a->isNotEmpty())->map(a | $a->toOne());
-
-                if($commonArgs->size() == $argCount,
-                    | $resultType->match([
-                          rtv : GenericTypeValue[1] | ^$rtv(typeArguments = $commonArgs),
-                          other : GenericType[1] | $resultType
-                      ]),
-                    | $resultType
-                );,
+                    // One not known yet stays so: without it, the type would pass for a complete one.
+                    let commonArg = findCommonGenericType($argsAtPos, $argContravariant, $context);
+                    if($commonArg->isEmpty(), | ^CompilerNotSetGenericType(), | $commonArg->toOne());
+                });
+                $resultType->match([
+                    rtv : GenericTypeValue[1] | ^$rtv(typeArguments = $commonArgs),
+                    other : GenericType[1] | $resultType
+                ]);,
               | $resultType
           );,
         | $resultType
@@ -863,16 +898,11 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
         | buildInferredGenericType(Nil),
         | let nonNullValues = $genericTypes->filter(gt | $gt->instanceOf(GenericTypeValue))->cast(@GenericTypeValue);
 
-          let firstName = if($nonNullValues->isNotEmpty() && $nonNullValues->at(0).type->isNotEmpty() && $nonNullValues->at(0).type->toOne()->instanceOf(TypeParameter),
-              | $nonNullValues->at(0).type->toOne()->cast(@TypeParameter).name,
-              | []
-          );
-          let allSameTp = if($firstName->isNotEmpty(),
-              | $nonNullValues->forAll(gt | $gt.type->isNotEmpty() && $gt.type->toOne()->instanceOf(TypeParameter) && $gt.type->toOne()->cast(@TypeParameter).name == $firstName->toOne()),
-              | false
-          );
-          if($allSameTp,
-              | $nonNullValues->at(0),
+          // Types not known yet (T, T+V), or any (?), are in common when they are the same — mirrors Java
+          let first = $genericTypes->at(0);
+          let unknown = $first->match([o:GenericTypeOperation[1] | true, u:UndefinedGenericType[1] | true, v:GenericTypeValue[1] | $v.type->exists(t | $t->instanceOf(TypeParameter)), g:GenericType[1] | false]);
+          if($unknown && $genericTypes->forAll(gt | $first->isSameGenericType($gt)),
+              | $first,
               | let rawTypes = $nonNullValues->filter(gt | $gt.type->isNotEmpty() && !$gt.type->toOne()->instanceOf(TypeParameter))->map(gt | $gt.type->toOne());
                 if($rawTypes->isEmpty(),
                     | [],
@@ -1059,7 +1089,7 @@ function platform::pure::compiler::helper::genericType::isCompatibleGenericTypeV
                         // typeParameters lives on the live Class — fetch it via the
                         // canonical element.
                         let typeParams = $declaredType->derefTypeIfPointer($context)->toOne()->match([cls : Class<Any>[1] | $cls.typeParameters, other : Type[1] | []]);
-                        range($declared.typeArguments->size())->forAll({i |
+                        integerRange($declared.typeArguments->size())->forAll({i |
                             let argContravariant = if($i < $typeParams->size() && $typeParams->at($i).contravariant == true, | !$contravariant, | $contravariant);
                             isCompatibleGenericType($declared.typeArguments->at($i), $resolvedActualV.typeArguments->at($i), $argContravariant, $context);
                         });
@@ -1347,4 +1377,24 @@ function platform::pure::compiler::helper::genericType::reconcileInferredRT(expe
           // self-wired typeArgument) is shared by reference, not rebuilt.
           ^RelationType<Any>(classifierGenericType = $actualRT.classifierGenericType, columns = $newCols);
     );
+}
+
+function <<test.Test>> platform::pure::compiler::helper::genericType::tests::testFindCommonGenericType_typeParametersOfTheSameNameAndOwner():Boolean[1]
+{
+    let t = {| buildInferredGenericType(^TypeParameter(name = 'T', contravariant = false, owner = Class))};
+    let v = buildInferredGenericType(^TypeParameter(name = 'V', contravariant = false, owner = Class));
+    let context = platform::pure::compiler::newPlainCompilerContext();
+    assertEquals('T', findCommonGenericType([$t->eval(), $t->eval()], $context)->toOne()->printGenericType());
+    assertEquals('T+V', findCommonGenericType([^GenericTypeOperation(left = $t->eval(), right = $v, operationType = GenericTypeOperationType.Union),
+                                               ^GenericTypeOperation(left = $t->eval(), right = $v, operationType = GenericTypeOperationType.Union)], $context)->toOne()->printGenericType());
+}
+
+function <<test.Test>> platform::pure::compiler::helper::genericType::tests::testFindCommonGenericType_typeParametersOfTheSameNameAndAnotherOwner():Boolean[1]
+{
+    let t = {owner:Class<Any>[1] | buildInferredGenericType(^TypeParameter(name = 'T', contravariant = false, owner = $owner))};
+    let v = buildInferredGenericType(^TypeParameter(name = 'V', contravariant = false, owner = Class));
+    let context = platform::pure::compiler::newPlainCompilerContext();
+    assertEquals([], findCommonGenericType([$t->eval(Class), $t->eval(Enumeration)], $context));
+    assertEquals([], findCommonGenericType([^GenericTypeOperation(left = $t->eval(Class), right = $v, operationType = GenericTypeOperationType.Union),
+                                            ^GenericTypeOperation(left = $t->eval(Enumeration), right = $v, operationType = GenericTypeOperationType.Union)], $context));
 }

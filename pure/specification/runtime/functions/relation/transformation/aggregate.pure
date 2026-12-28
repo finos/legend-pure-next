@@ -1,0 +1,125 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// One row: an aggregate over every row of a relation.
+function <<PCT.function>> platform::pure::functions::relation::aggregate<T,K,V,R>(r:Relation<T>[1], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<R>[1]
+{
+  ^RelationValue<R>(columns = $agg.columns, rows = ^RelationRow<R>(values = newMap($r->toRelationValue().rows->aggregateOf($agg)))->asRow());
+}
+
+// Several aggregates.
+function <<PCT.function>> platform::pure::functions::relation::aggregate<T,K,V,R>(r:Relation<T>[1], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<R>[1]
+{
+  let value = $r->toRelationValue();
+  ^RelationValue<R>(columns = $agg.columns, rows = ^RelationRow<R>(values = newMap($agg.aggSpecs->map(a | $value.rows->aggregateOf($a))))->asRow());
+}
+
+// An aggregate computed from the relation itself.
+function <<PCT.function>> platform::pure::functions::relation::aggregate<T,R>(r:Relation<T>[1], agg:FuncColSpec<{Relation<T>[1]->Any[0..1]}, R>[1]):Relation<R>[1]
+{
+  ^RelationValue<R>(columns = $agg.columns, rows = ^RelationRow<R>(values = newMap($r->cellOf($agg)))->asRow());
+}
+
+// Several aggregates computed from the relation itself.
+function <<PCT.function>> platform::pure::functions::relation::aggregate<T,R>(r:Relation<T>[1], agg:FuncColSpecArray<{Relation<T>[1]->Any[*]}, R>[1]):Relation<R>[1]
+{
+  ^RelationValue<R>(columns = $agg.columns, rows = ^RelationRow<R>(values = newMap($agg.funcSpecs->map(a | $r->cellOf($a))))->asRow());
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::aggregate::testAggregate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         total
+         6
+      #''',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->aggregate(~total : x | $x.id : y | $y->fold({v, s | $v + $s}, 0))->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::aggregate::testAggregateWithSeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         total,names
+         6,x:y:z
+      #''',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->aggregate(~[total : x | $x.id : y | $y->fold({v, s | $v + $s}, 0), names : x | $x.name : y | $y->joinStrings(':')])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::aggregate::testAggregateSkipsEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         n
+         1
+      #''',
+               $f->eval(| '''
+                   grp, id
+                   1, 1
+                   2,
+                   1,'''->csvToRelation(@(grp:Integer, id:Integer[0..1]))->aggregate(~n : x | $x.id : y | $y->size())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::aggregate::testAggregateNoRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         n
+         0
+      #''',
+               $f->eval(| '''
+                   grp, id
+                   1, 1'''->csvToRelation(@(grp:Integer, id:Integer))->filter(r | $r.id > 1)->aggregate(~n : x | $x.id : y | $y->size())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::aggregate::testAggregateTheRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         n
+         3
+      #''',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->aggregate(~n : r | $r->size())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::aggregate::testAggregateTheRelationWithSeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         n,names
+         3,xyz
+      #''',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->aggregate(~[n : r | $r->size(), names : r | $r->map(x | $x.name)->joinStrings('')])->toString()));
+}

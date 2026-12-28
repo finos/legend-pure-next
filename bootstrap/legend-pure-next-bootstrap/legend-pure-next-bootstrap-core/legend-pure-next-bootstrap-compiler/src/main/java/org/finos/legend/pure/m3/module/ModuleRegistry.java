@@ -16,6 +16,7 @@
 package org.finos.legend.pure.m3.module;
 
 import org.finos.legend.pure.m3.LanguageExtension;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
 import platform.pure.metamodel.PackageableElement;
 import platform.pure.metamodel.type.Type;
 import org.eclipse.collections.api.factory.Lists;
@@ -114,6 +115,14 @@ public final class ModuleRegistry implements MetadataAccess
                     && removed.getElement(e.getKey()) instanceof platform.pure.metamodel.Package contributed && contributed != anchor)
             {
                 removeChildrenFrom(anchor, contributed);
+            }
+        }
+        if (this.elementCache.get(ROOT) instanceof platform.pure.metamodel.Package root)
+        {
+            // Its next lookup adds back those the remaining modules have.
+            synchronized (root)
+            {
+                root._children().removeIf(child -> removed.hasElement(_PackageableElement.simpleName(child)));
             }
         }
         this.modules.remove(removed);
@@ -266,6 +275,13 @@ public final class ModuleRegistry implements MetadataAccess
     }
 
     @Override
+    public String moduleName(String path)
+    {
+        Module holder = this.modules.detect(m -> m.hasElement(path));
+        return holder == null ? null : holder.name();
+    }
+
+    @Override
     public java.util.Set<String> moduleNames()
     {
         java.util.Set<String> names = new java.util.HashSet<>();
@@ -331,7 +347,32 @@ public final class ModuleRegistry implements MetadataAccess
         {
             throw new RuntimeException("Element '" + path + "' is defined in multiple modules");
         }
+        if (ROOT.equals(path) && found instanceof platform.pure.metamodel.Package root)
+        {
+            addTopLevelElements(root);
+        }
         return found;
+    }
+
+    /** The path of the root package. */
+    private static final String ROOT = "::";
+
+    /**
+     * Give the root package the top-level elements of every module. Only the module declaring the root (core)
+     * stores one, with its own children: the others store what they have at the top level.
+     */
+    private void addTopLevelElements(platform.pure.metamodel.Package root)
+    {
+        MutableList<PackageableElement> topLevel = modules
+                .flatCollect(Module::elementPaths)
+                .distinct()
+                .select(path -> !path.isEmpty() && !path.contains("::"))
+                .collect(this::getElement);
+        synchronized (root)
+        {
+            Set<String> names = root._children().collect(_PackageableElement::simpleName).toSet();
+            root._children().addAll(topLevel.reject(element -> names.contains(_PackageableElement.simpleName(element))));
+        }
     }
 
     private static void addNewChildrenInto(platform.pure.metamodel.Package anchor, platform.pure.metamodel.Package other)

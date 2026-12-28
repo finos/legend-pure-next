@@ -358,3 +358,17 @@ function meta::pure::bridge::m3::overrides::Testable_tests(this: meta::pure::met
 {
    []
 }
+
+// ---- getter overrides: next's functions take next's property, legacy's give legacy's ----
+
+function meta::pure::bridge::m3::overrides::GetterOverride_getterOverrideToOne(this: meta::pure::metamodel::type::GetterOverride[1]): Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1]->Any[0..1]}>[0..1]
+{
+   $this._next->cast(@platform::pure::metamodel::type::GetterOverride).getterOverrideToOne->map(f |
+      {o: Any[1], p: meta::pure::metamodel::function::property::Property<Nil, Any|0..1>[1] | $f->eval($o, $p._next->toOne()->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|0..1>))})->head()
+}
+
+function meta::pure::bridge::m3::overrides::GetterOverride_getterOverrideToMany(this: meta::pure::metamodel::type::GetterOverride[1]): Function<{Any[1], meta::pure::metamodel::function::property::Property<Nil, Any|*>[1]->Any[*]}>[0..1]
+{
+   $this._next->cast(@platform::pure::metamodel::type::GetterOverride).getterOverrideToMany->map(f |
+      {o: Any[1], p: meta::pure::metamodel::function::property::Property<Nil, Any|*>[1] | $f->eval($o, $p._next->toOne()->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|*>))})->head()
+}

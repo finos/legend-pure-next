@@ -273,4 +273,36 @@ public class _GenericTypeTest
         assertTrue(resultStr.startsWith("LambdaFunction"), "Expected LambdaFunction but got: " + resultStr);
         assertTrue(resultStr.contains("Integer"), "Expected Integer in type args but got: " + resultStr);
     }
+
+    @Test
+    public void testFindCommonGenericType_typeParametersOfTheSameNameAndOwner()
+    {
+        GenericType common = _GenericType.findCommonGenericType(Lists.mutable.with(typeParameter("T", "Class"), typeParameter("T", "Class")), m3);
+        assertEquals("T", _GenericType.print(common));
+        GenericType sum = _GenericType.findCommonGenericType(Lists.mutable.with(union(typeParameter("T", "Class"), typeParameter("V", "Class")), union(typeParameter("T", "Class"), typeParameter("V", "Class"))), m3);
+        assertEquals("T+V", _GenericType.print(sum));
+    }
+
+    @Test
+    public void testFindCommonGenericType_typeParametersOfTheSameNameAndAnotherOwner()
+    {
+        assertNull(_GenericType.findCommonGenericType(Lists.mutable.with(typeParameter("T", "Class"), typeParameter("T", "Enumeration")), m3));
+        assertNull(_GenericType.findCommonGenericType(Lists.mutable.with(union(typeParameter("T", "Class"), typeParameter("V", "Class")), union(typeParameter("T", "Enumeration"), typeParameter("V", "Class"))), m3));
+    }
+
+    private static GenericType typeParameter(String name, String owner)
+    {
+        return new platform.pure.metamodel.type.generics.InferredGenericTypeImpl(m3)
+                ._type(new platform.pure.metamodel.type.generics.TypeParameterImpl(m3)
+                        ._name(name)
+                        ._owner((platform.pure.metamodel.type.Class) m3.getElement("platform::pure::metamodel::type::" + owner)));
+    }
+
+    private static GenericType union(GenericType left, GenericType right)
+    {
+        return new platform.pure.metamodel.relation.GenericTypeOperationImpl(m3)
+                ._left(left)
+                ._right(right)
+                ._operationType((platform.pure.metamodel.relation.GenericTypeOperationType) org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Enumeration.resolveEnumValue("platform::pure::metamodel::relation::GenericTypeOperationType", "Union", m3));
+    }
 }

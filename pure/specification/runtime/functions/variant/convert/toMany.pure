@@ -49,3 +49,15 @@ function <<test.Test>> platform::pure::functions::variant::convert::tests::toMan
 {
     assertError(| fromJson('"a"')->toMany(@Variant), 'Expect variant that contains an \'ARRAY\', but got \'STRING\'\nPure stack trace:\n    at lambda (variant/convert/toMany.pure:50c34)');
 }
+
+// The type is given by the one calling this.
+function <<test.TestDependency>> platform::pure::functions::variant::convert::tests::toMany::converted<T>(variant: Variant[0..1], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[1]): T[*]
+{
+    $variant->toMany($type);
+}
+
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::toMany::testToManyOfATypeGivenAsAParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([1, 2], $f->eval(|fromJson('[1, 2]')->platform::pure::functions::variant::convert::tests::toMany::converted(@Integer)));
+    assertEquals([1, 2, 3], $f->eval(|fromJson('[[1, 2], [3]]')->platform::pure::functions::variant::convert::tests::toMany::converted(@List<Integer>).values));
+}

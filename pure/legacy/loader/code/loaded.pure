@@ -1,0 +1,142 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What a text compiled at run time is placed among: the elements it names, found among those that are loaded, as the
+// protocol elements the loader reads from sources (their declarations alone).
+
+import meta::pure::bridge::loader::*;
+import platform::pure::functions::printer::compiled::*;
+
+// The context of a legacy text among the loaded elements. 'constants' are the lines of a plan any text has: legacy's
+// default imports, and the legacy metamodel classes with the next class each wraps.
+function meta::pure::bridge::loader::loadedContext(constants: String[*], text: String[1]): Context[1]
+{
+   let nextImports = platform::pure::functions::printer::compiled::defaultImports();
+   let legacyImports = $constants->planned('import');
+   let named = $text->namedElements($legacyImports->concatenate($legacyImports->map(i | $i->asNext()))->concatenate($nextImports)->removeDuplicates());
+   let elements = $named->concatenate($named->classesOf()->classesRead())->removeDuplicates();
+   let next = $elements->filter(e | $e->platform::pure::functions::meta::elementToPath()->startsWith('platform::'));
+   let legacy = $elements->filter(e | !$e->platform::pure::functions::meta::elementToPath()->startsWith('platform::'));
+   let context = $constants->concatenate($nextImports->map(i | 'nextImport ' + $i))->concatenate($next->map(e | $e->bootstrapEntry()))
+      ->context([], $next->declarations(), $legacy->declarations());
+   ^$context(
+      renamedProperties = newMap($elements->classesOf()->map(c | $c->propertiesRenamed())->removeDuplicates()),
+      elementTypes = newMap($context.elementTypes->keyValues()->concatenate($elements->filter(e | $e->instanceOf(platform::pure::metamodel::Package))
+         ->map(p | pair($p->platform::pure::functions::meta::elementToPath(), 'meta::pure::metamodel::Package'))))
+   );
+}
+
+// The elements a text may name: a path (legacy's, next's of it, or the one it is routed to), or a simple name in one of
+// the packages. A function answers to its name and to its id.
+function meta::pure::bridge::loader::namedElements(text: String[1], packages: String[*]): platform::pure::metamodel::PackageableElement[*]
+{
+   let names = $text->platform::pure::functions::string::regexpExtract('[A-Za-z_][A-Za-z0-9_$]*(?:::[A-Za-z_][A-Za-z0-9_$]*)*', true)->removeDuplicates();
+   let routed = newMap(routes());
+   let simple = $names->filter(n | !$n->contains('::'));
+   let routedNames = $packages->map(p | $simple->map(n | $routed->get($p + '::' + $n)));
+   let paths = $names->filter(n | $n->contains('::'))->map(n | [$n, $n->asNext()]->concatenate($routed->get($n)))->concatenate($routedNames)->removeDuplicates();
+   $packages->map(p | $p->elementsIn($simple))
+      ->concatenate($paths->groupBy(p | $p->packagePartOf())->keyValues()->map(g | $g.first->elementsIn($g.second.values->map(p | $p->shortNameOf()))))
+      ->removeDuplicates();
+}
+
+// The elements of these names in a package: none when there is no such package.
+function meta::pure::bridge::loader::elementsIn(package: String[1], names: String[*]): platform::pure::metamodel::PackageableElement[*]
+{
+   platform::pure::functions::meta::lenientPathToElement($package)->match([
+      p: platform::pure::metamodel::Package[1] | $p.children->filter(c | $names->contains($c.name->toOne()) || $c->isFunctionNamed($names)),
+      a: Any[*] | []
+   ]);
+}
+
+function meta::pure::bridge::loader::isFunctionNamed(e: platform::pure::metamodel::PackageableElement[1], names: String[*]): Boolean[1]
+{
+   $e->match([
+      f: platform::pure::metamodel::function::PackageableFunction<Any>[1] | $names->contains($f.functionName->toOne()),
+      a: platform::pure::metamodel::PackageableElement[1] | false
+   ]);
+}
+
+function meta::pure::bridge::loader::classesOf(elements: platform::pure::metamodel::PackageableElement[*]): platform::pure::metamodel::type::Class<Any>[*]
+{
+   $elements->filter(e | $e->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::type::Class<Any>);
+}
+
+// What the properties of classes are read from: the classes they extend, and those their properties are typed by (whose type
+// parameters say how to write them).
+function meta::pure::bridge::loader::classesRead(classes: platform::pure::metamodel::type::Class<Any>[*]): platform::pure::metamodel::PackageableElement[*]
+{
+   let all = $classes->concatenate($classes->map(c | $c->extended()))->removeDuplicates();
+   $all->concatenate($all.properties.genericType->map(g | $g->rawTypeOf()))
+      ->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::PackageableElement)->removeDuplicates();
+}
+
+function meta::pure::bridge::loader::extended(class: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::type::Class<Any>[*]
+{
+   let general = $class.generalizations.general->map(g | $g->rawTypeOf())->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))
+      ->cast(@platform::pure::metamodel::type::Class<Any>);
+   $general->concatenate($general->map(g | $g->extended()));
+}
+
+function meta::pure::bridge::loader::rawTypeOf(g: platform::pure::metamodel::type::generics::GenericType[1]): platform::pure::metamodel::type::Type[0..1]
+{
+   $g->match([
+      v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.type,
+      o: platform::pure::metamodel::type::generics::GenericType[1] | []
+   ]);
+}
+
+// The properties a legacy class declared named like one of next's Any's: they are loaded under their new name.
+function meta::pure::bridge::loader::propertiesRenamed(class: platform::pure::metamodel::type::Class<Any>[1]): Pair<String, String>[*]
+{
+   platform::pure::metamodel::type::Any->cast(@platform::pure::metamodel::type::Class<Any>).properties.name->map(n | pair($n, $n->renamedProperty()))
+      ->filter(p | $class.properties.name->contains($p.second));
+}
+
+// A primitive type or a multiplicity of next as a plan's entry: next's parser has no declaration of it.
+function meta::pure::bridge::loader::bootstrapEntry(e: platform::pure::metamodel::PackageableElement[1]): String[0..1]
+{
+   let kind = $e->match([
+      p: platform::pure::metamodel::type::PrimitiveType[1] | 'PrimitiveType',
+      m: platform::pure::metamodel::multiplicity::PackageableMultiplicity[1] | 'PackageableMultiplicity',
+      a: platform::pure::metamodel::PackageableElement[1] | []
+   ]);
+   $kind->map(k | 'nextElement ' + $e->platform::pure::functions::meta::elementToPath() + ' ' + $k);
+}
+
+// The declarations of elements, as the loader reads them from a source.
+function meta::pure::bridge::loader::declarations(elements: platform::pure::metamodel::PackageableElement[*]): platform::pure::protocol::grammar::PackageableElement[*]
+{
+   platform::pure::functions::meta::parse('loaded', $elements->map(e | $e->declaration())->joinStrings('\n'))->declared();
+}
+
+function meta::pure::bridge::loader::declaration(e: platform::pure::metamodel::PackageableElement[1]): String[0..1]
+{
+   let path = $e->platform::pure::functions::meta::elementToPath();
+   let full = ^PrintContext(mode = PrintMode.FullFQN, imports = [], shortenable = []);
+   $e->match([
+      f: platform::pure::metamodel::function::PackageableFunction<Any>[1] |
+         'native function ' + $f.package->printPackagePrefix() + $f.functionName->toOne() + printCompiledTypeAndMulParams($f.typeParameters, $f.multiplicityParameters)
+            + $f.parameters->map(p | $p->printCompiledFunctionParameter($full))->joinStrings('(', ', ', ')')
+            + ': ' + $f.returnGenericType->toOne()->printGenericType($full) + $f.returnMultiplicity->toOne()->printMultiplicity() + ';\n',
+      c: platform::pure::metamodel::type::Class<Any>[1] |
+         'Class ' + $path + printCompiledTypeAndMulParams($c.typeParameters, $c.multiplicityParameters)
+            + if($c.generalizations->isEmpty(), | '', | ' extends ' + $c.generalizations.general->map(g | $g->printGenericType($full))->joinStrings(', '))
+            + $c.properties->map(p | $p.name->toOne() + ': ' + $p.genericType->toOne()->printGenericType($full) + $p.multiplicity->printMultiplicity() + ';')->joinStrings('\n{\n', '\n', '\n}\n'),
+      n: platform::pure::metamodel::type::Enumeration<Any>[1] | 'Enum ' + $path + '\n{\n  A\n}\n',
+      p: platform::pure::metamodel::extension::Profile[1] | 'Profile ' + $path + '\n{\n}\n',
+      a: platform::pure::metamodel::relationship::Association[1] | 'Association ' + $path + '\n{\n  a: Any[1];\n  b: Any[1];\n}\n',
+      o: platform::pure::metamodel::PackageableElement[1] | []
+   ]);
+}

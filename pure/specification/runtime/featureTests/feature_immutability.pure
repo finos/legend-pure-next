@@ -268,7 +268,7 @@ function <<test.Test>> platform::pure::functions::tests::immutability::testConca
 // back as its own.
 function <<test.Test>> platform::pure::functions::tests::immutability::testConcatenateADroppedLongRunOntoNothingIsItsOwn():Boolean[1]
 {
-    let source = range(300);
+    let source = integerRange(300);
     let rest = $source->drop(1);
     let none = [1, 2]->filter(x|$x > 5);
     let all = $none->concatenate($rest);

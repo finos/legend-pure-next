@@ -315,7 +315,7 @@ function platform::pure::compiler::referencesAddedSince(context:CompilerContext[
     let added = $context.referenceLogSize - $since;
     if($added <= 0,
         | []->cast(@Pair<String, List<String>>),
-        | range($added)->fold({i, walk | $walk->stepBack()}, ^ReferenceLogWalk(at = $context.referenceLog)).found
+        | integerRange($added)->fold({i, walk | $walk->stepBack()}, ^ReferenceLogWalk(at = $context.referenceLog)).found
     );
 }
 
@@ -426,6 +426,8 @@ Class platform::pure::compiler::CompilerListResult<T>
 
 native function platform::pure::compiler::findFunctionsByNameAndArity(name:String[1], arity:Integer[1]):PackageableFunction<Any>[*];
 
+native function platform::pure::compiler::findFunctionsByName(name:String[1]):PackageableFunction<Any>[*];
+
 // Enumerates every Type-typed PackageableElement across all loaded modules.
 // Backed by a native that walks {@code MetadataAccess.elementPaths()},
 // the union of every module's path index. Used by {@link buildLinearizationCache}
@@ -447,14 +449,14 @@ function platform::pure::compiler::isElementVisible(context:CompilerContext[1], 
 
 function platform::pure::compiler::findAllFunctionsByNameAndArity(context:CompilerContext[1], name:String[1], arity:Integer[1]):PackageableFunction<Any>[*]
 {
-    // Handle qualified names like 'test::if' — strip package for lookup, filter by prefix (like Java findCandidates)
+    // Handle qualified names like 'test::if' — found by their short name, then kept when in that package
     let isQualified = $name->contains('::');
     let lookupName = if($isQualified, | $name->split('::')->last()->toOne(), | $name);
     let all = findAllFunctionsByNameAndArityUnfiltered($context, $lookupName, $arity);
     if($isQualified,
         | let parts = $name->split('::');
-          let prefix = $parts->init()->joinStrings('::');
-          $all->filter(f | $f->elementToPath()->startsWith($prefix + '::'));,
+          let packagePath = $parts->init()->joinStrings('::');
+          $all->filter(f | $f->elementToPath()->split('::')->init()->joinStrings('::') == $packagePath);,
         | $all->filter(f | $context->isElementVisible($f->elementToPath()))
     );
 }
@@ -532,28 +534,28 @@ function platform::pure::compiler::buildLocalFunctionIndex(context:CompilerConte
 
 function platform::pure::compiler::findAllFunctionsByNameAndArityUnfiltered(context:CompilerContext[1], name:String[1], arity:Integer[1]):PackageableFunction<Any>[*]
 {
-    // Union: native index (base PDB functions, indexed by short name in
-    //   {@code ModuleRegistry.pathsByFunctionName}) + locally-defined
-    //   functions from {@code localFunctionIndex} (built between pass 1 and
-    //   pass 2 by {@link buildLocalFunctionIndex}). Both are O(1) lookups
-    //   keyed by short name; no scan of {@code elementMap} or
-    //   {@code elementPaths} happens on the hot path.
-    let nativeCandidates = findFunctionsByNameAndArity($name, $arity);
-    let indexedByName = $context.localFunctionIndex->get($name);
-    let localCandidates = if($indexedByName->isEmpty(),
-        | []->cast(@PackageableFunction<Any>),
-        | $indexedByName->toOne().values->filter(f | $f.parameters->size() == $arity)
-    );
-    // Self-hosting: when the same fully qualified path appears in both the
-    // base PDB and the current source, prefer the local definition. Without
-    // this, recompiling a module against a base PDB that already contains
-    // that module's functions yields AMBIGUOUS errors at every call site
-    // (two candidates with identical signatures).
-    let localPaths = $localCandidates->map(f | $f->elementToPath());
-    let nativeFiltered = $nativeCandidates->filter(f | !$localPaths->contains($f->elementToPath()));
-    // Belt-and-braces dedupe-by-path on the merged list — collapses any
-    // duplicates with identical paths from either side.
-    $nativeFiltered->concatenate($localCandidates)->removeDuplicatesBy(f | $f->elementToPath());
+    // Both sides are lookups by short name (the archives' function index, and `localFunctionIndex` built between
+    // pass 1 and pass 2): nothing is scanned on the hot path.
+    $context->withLocalFunctions(findFunctionsByNameAndArity($name, $arity), $context->localFunctions($name)->filter(f | $f.parameters->size() == $arity));
+}
+
+// The functions of that short name, whatever the number of their parameters: fewer parameters first.
+function platform::pure::compiler::findAllFunctionsByNameUnfiltered(context:CompilerContext[1], name:String[1]):PackageableFunction<Any>[*]
+{
+    $context->withLocalFunctions(findFunctionsByName($name), $context->localFunctions($name))->sort({a, b | $a.parameters->size()->compare($b.parameters->size())});
+}
+
+function platform::pure::compiler::localFunctions(context:CompilerContext[1], name:String[1]):PackageableFunction<Any>[*]
+{
+    $context.localFunctionIndex->get($name).values;
+}
+
+// A module compiled again while its archive is loaded has its functions on both sides: the ones being compiled are
+// kept, or each call would have two identical candidates.
+function platform::pure::compiler::withLocalFunctions(context:CompilerContext[1], loaded:PackageableFunction<Any>[*], local:PackageableFunction<Any>[*]):PackageableFunction<Any>[*]
+{
+    let localPaths = $local->map(f | $f->elementToPath());
+    $loaded->filter(f | !$localPaths->contains($f->elementToPath()))->concatenate($local)->removeDuplicatesBy(f | $f->elementToPath());
 }
 
 // Path → element using the freshest known version. The native

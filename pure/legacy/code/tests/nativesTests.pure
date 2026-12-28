@@ -200,3 +200,120 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testCompileValueSpeci
    assert($results->at(1).failure.message->toOne()->contains('nowhere::f'));
    assert($results->at(2).failure.message->toOne()->contains('Parse error'));
 }
+
+function <<platform::pure::profiles::test.Test>> meta::pure::bridge::tests::natives::testARelation(): Boolean[1]
+{
+   let relation = '''
+         a, b
+         1, x'''->platform::pure::functions::relation::csvToRelation(@(a:Integer, b:String));
+   assertEquals('''
+         #TDS
+            a,b
+            1,x
+         #''', $relation->meta::pure::functions::string::toString());
+   let columns = $relation->platform::pure::functions::relation::columns();
+   assertEquals(['a', 'b'], $columns->map(c | meta::pure::bridge::m3::nameOf($c)));
+   let legacy = $columns->map(c | meta::pure::bridge::m3::adapt($c))->cast(@meta::pure::metamodel::relation::Column<Any, Any|*>);
+   assertEquals(['a', 'b'], $legacy->map(c | $c.name));
+   assertEquals(['a', 'b'], $legacy.name);
+}
+
+// Legacy shows a date with a time to the millisecond, in UTC, in a relation.
+function <<test.Test>> meta::pure::bridge::tests::natives::testRelationToStringOfDates(): Boolean[1]
+{
+   assertEquals('''
+         #TDS
+            d,t
+            2024-01-29,2024-01-29T00:32:34.000+0000
+            null,2024-01-29T06:30:00.000+0000
+         #''',
+      '''
+         d, t
+         2024-01-29, 2024-01-29T00:32:34.000000000
+         , 2024-01-29T06:30:00'''->platform::pure::functions::relation::csvToRelation(@(d: StrictDate[0..1], t: DateTime))->meta::pure::functions::string::toString());
+}
+
+// Legacy has the quotes of the names that need them in the text of a TDS.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCsvOfATds(): Boolean[1]
+{
+   assertEquals('a, \'b c\', \'it\\\'s\'\n1, 2, 3\n', meta::pure::metamodel::relation::stringToTDS('\'a\', \'b c\', \'it\\\'s\'\n1, 2, 3\n')->meta::pure::bridge::functions::csv());
+   assertEquals('\'b c\'', meta::pure::metamodel::relation::stringToTDS('\'b c\'')->meta::pure::bridge::functions::csv());
+}
+
+// Legacy reads the Decimal cells of a TDS as Floats.
+function <<test.Test>> meta::pure::bridge::tests::natives::testRelationToStringShowsDecimalsAsFloats(): Boolean[1]
+{
+   assertEquals('#TDS\n   d,i\n   11.0,1\n   1.1,2\n#', '''
+         d, i
+         11d, 1
+         1.1d, 2'''->platform::pure::functions::relation::csvToRelation(@(d: platform::pure::metamodel::type::primitives::Decimal, i: Integer))->meta::pure::functions::string::toString());
+}
+
+// Legacy takes the days in a column without a type as texts.
+function <<test.Test>> meta::pure::bridge::tests::natives::testStringToTDSOfDays(): Boolean[1]
+{
+   let tds = meta::pure::metamodel::relation::stringToTDS('day, \'a, b\', due:StrictDate\n2020-01-01, 2020-01-01, 2020-01-01\n');
+   assertEquals(['String', 'String', 'StrictDate'], $tds.genericType->platform::pure::functions::relation::columns().genericType
+      ->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).type->cast(@platform::pure::metamodel::PackageableElement).name);
+}
+
+// An expression compiled at run time is read as legacy reads it: its operators grouped so, its #TDS written so.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCompileValueSpecificationInLegacySyntax(): Boolean[1]
+{
+   let results = meta::pure::functions::meta::compileValueSpecification(['10 < 1 + 2 * 4', '!\'a\' == \'b\'', '#TDS\n day, t\n 2020-01-01, \'a, b\'\n#']);
+   assertEquals([], $results.failure.message);
+   let calls = $results->take(2).result->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression);
+   assertEquals(['lessThan', 'not'], $calls.func.functionName);
+   assertEquals('times', $calls->at(0).parametersValues->at(1)->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression).func.functionName);
+}
+
+// Its names are legacy's: a function and a type legacy's imports find, a path that is next's elsewhere, a class given to a
+// legacy function as the legacy object it takes.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCompileValueSpecificationWithLegacyNames(): Boolean[1]
+{
+   let results = meta::pure::functions::meta::compileValueSpecification([
+      'elementToPath(meta::pure::bridge::tests::model::Person, \'::\', false)',
+      '[]->cast(@Class<Any>)',
+      '^meta::pure::functions::collection::Pair<String, Integer>(first = \'a\', second = 1)']);
+   assertEquals([], $results.failure.message);
+   let call = $results->at(0).result->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression);
+   assertEquals('meta::pure::functions::meta', $call.func->cast(@meta::pure::metamodel::PackageableElement).package->toOne()->meta::pure::functions::meta::elementToPath('::', false));
+   assertEquals('meta::pure::metamodel::type::Class', $results->at(1).result.genericType.rawType->toOne()->cast(@meta::pure::metamodel::PackageableElement)->meta::pure::functions::meta::elementToPath('::', false));
+}
+
+// The value given where a class of legacy holds a legacy object is adapted, as in a source.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCompileValueSpecificationAdaptsAssignments(): Boolean[1]
+{
+   let results = meta::pure::functions::meta::compileValueSpecification('^meta::pure::metamodel::type::generics::GenericType(rawType = meta::pure::bridge::tests::model::Person)');
+   assertEquals([], $results.failure.message);
+}
+
+// What legacy code writes in such a text: a query, a value of an enumeration, a reference to a function, a property the loader
+// renamed, a package.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCompileValueSpecificationOfLoadedElements(): Boolean[1]
+{
+   let results = meta::pure::functions::meta::compileValueSpecification([
+      'meta::pure::bridge::tests::model::Person.all()->filter(p | $p.name == \'a\')->map(p | $p.name)',
+      'meta::pure::bridge::tests::model::Kind.EMPLOYEE',
+      'meta::pure::bridge::tests::model::adults_Person_MANY__String_MANY_->eval([])',
+      '^meta::pure::functions::meta::CompilationFailure(message = \'a\', sourceInformation = [])',
+      'elementToPath(meta::pure::bridge::tests::model, \'::\', false)']);
+   assertEquals([], $results.failure.message);
+}
+
+// The next objects legacy ones stand for, as many as there are; what is not one is itself.
+function <<test.Test>> meta::pure::bridge::tests::natives::testNexts(): Boolean[1]
+{
+   let person = meta::pure::bridge::tests::model::Person;
+   assertIs($person, meta::pure::bridge::m3::nexts(meta::pure::bridge::m3::adapt($person)));
+   assertEquals([1, 'a'], meta::pure::bridge::m3::nexts([1, 'a']));
+   assertEmpty(meta::pure::bridge::m3::nexts([]));
+}
+
+// The root package has the packages of every module that is loaded: next's and legacy's.
+function <<test.Test>> meta::pure::bridge::tests::natives::testRootPackageOfAllModules(): Boolean[1]
+{
+   let children = platform::pure::functions::meta::pathToElement('::')->cast(@platform::pure::metamodel::Package).children;
+   assertEquals(['meta', 'platform'], $children.name->filter(n | ['meta', 'platform']->contains($n))->sort());
+   assertIs(platform::pure::functions::meta::pathToElement('meta'), $children->filter(c | $c.name == 'meta')->toOne());
+}

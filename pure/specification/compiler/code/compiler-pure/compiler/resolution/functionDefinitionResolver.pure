@@ -55,7 +55,7 @@ function platform::pure::compiler::resolution::functionDefinitionResolver::resol
         ]);
         let newScope = $resolved->match([
             fi:FunctionApplication[1] |
-                if($fi.functionName->toOne()->startsWith('letFunction') && $fi.parametersValues->size() >= 2,
+                if($fi.functionName == 'letFunction' && $fi.parametersValues->size() >= 2,
                     | let varName = $fi.parametersValues->at(0)->cast(@AtomicValue<String>).value->cast(@String);
                       // Take the GT from the resolved value VS itself (post-reconciliation) rather than
                       // the let's overall genericType, which is built from bindings that may still

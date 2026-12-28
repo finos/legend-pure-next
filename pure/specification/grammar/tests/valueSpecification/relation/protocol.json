@@ -293,7 +293,7 @@
         } ]
       }, {
         "_type" : "FunctionInvocation",
-        "functionName" : "funcColSpec",
+        "functionName" : "funcColSpec2",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
           "endColumn" : 21,
@@ -369,7 +369,7 @@
         } ]
       }, {
         "_type" : "FunctionInvocation",
-        "functionName" : "aggColSpec",
+        "functionName" : "aggColSpec2",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
           "endColumn" : 35,
@@ -947,7 +947,7 @@
         } ]
       }, {
         "_type" : "FunctionInvocation",
-        "functionName" : "funcColSpecArray",
+        "functionName" : "funcColSpecArray2",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
           "endColumn" : 46,
@@ -970,7 +970,7 @@
           },
           "values" : [ {
             "_type" : "FunctionInvocation",
-            "functionName" : "funcColSpec",
+            "functionName" : "funcColSpec2",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
               "endColumn" : 22,
@@ -1046,7 +1046,7 @@
             } ]
           }, {
             "_type" : "FunctionInvocation",
-            "functionName" : "funcColSpec",
+            "functionName" : "funcColSpec2",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
               "endColumn" : 45,
@@ -1126,7 +1126,7 @@
         } ]
       }, {
         "_type" : "FunctionInvocation",
-        "functionName" : "aggColSpecArray",
+        "functionName" : "aggColSpecArray2",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
           "endColumn" : 74,
@@ -1149,7 +1149,7 @@
           },
           "values" : [ {
             "_type" : "FunctionInvocation",
-            "functionName" : "aggColSpec",
+            "functionName" : "aggColSpec2",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
               "endColumn" : 36,
@@ -1269,7 +1269,7 @@
             } ]
           }, {
             "_type" : "FunctionInvocation",
-            "functionName" : "aggColSpec",
+            "functionName" : "aggColSpec2",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
               "endColumn" : 73,

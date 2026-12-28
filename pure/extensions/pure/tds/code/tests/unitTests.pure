@@ -41,7 +41,7 @@ function <<platform::pure::profiles::test.Test>> platform::extensions::pure::tds
 function <<platform::pure::profiles::test.Test>> platform::extensions::pure::tds::tests::testATdsCarriesItsColumnTypes(): Boolean[1]
 {
    let tds = platform::extensions::pure::tds::tests::evaluateTds('function cs::tds::types():Any[1] { #TDS{\n a:Integer[1], b, c\n 1, x, 2.5\n}# }');
-   let columns = platform::extensions::pure::tds::compiler::columnsOf($tds.genericType);
+   let columns = platform::pure::functions::relation::columns($tds.genericType);
    assertEquals(['a', 'b', 'c'], $columns.name);
    assertEquals(['Integer', 'String', 'Float'], $columns->map(c | platform::extensions::pure::tds::compiler::typeName(platform::extensions::pure::tds::compiler::typePath($c.genericType))));
 }
@@ -51,4 +51,20 @@ function <<platform::pure::profiles::test.Test>> platform::extensions::pure::tds
 {
    let tds = platform::extensions::pure::tds::tests::evaluateTds('function cs::tds::crlf():Any[1] { #TDS{\r\n a, b\r\n 1, x\r\n}# }');
    assertEquals('a, b\n 1, x\n', $tds.csv);
+}
+
+// The relation functions of core read a literal: its columns, and each cell as its column's type.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::tds::tests::testTheRelationFunctionsReadATds(): Boolean[1]
+{
+   let tds = platform::extensions::pure::tds::tests::evaluateTds('function cs::tds::read():Any[1] { #TDS{\n a:Integer[1], b, \'my col\'\n 1, x, 2.5\n 2, , 3\n}# }');
+   assertEquals(2, $tds->platform::pure::functions::relation::size());
+   assertEquals('#TDS\n   a:Integer[1],b:String[0..1],\'my col\':Float[0..1]\n   1,x,2.5\n   2,null,3.0\n#', $tds->platform::pure::functions::relation::toString(true));
+}
+
+// The names in `csv` are the names of the columns: without the quotes and the escapes they are written with.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::tds::tests::testCsvHasTheNamesOfTheColumns(): Boolean[1]
+{
+   let tds = platform::extensions::pure::tds::tests::evaluateTds('function cs::tds::names():Any[1] { #TDS{\n \'a\', \'b c\', \'it\\\'s\'\n 1, 2, 3\n}# }');
+   assertEquals(['a', 'b c', 'it\'s'], platform::pure::functions::relation::columns($tds.genericType).name);
+   assertEquals('a, b c, it\'s\n 1, 2, 3\n', $tds.csv);
 }

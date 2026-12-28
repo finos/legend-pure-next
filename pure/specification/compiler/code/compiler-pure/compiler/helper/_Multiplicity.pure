@@ -197,14 +197,18 @@ function platform::pure::compiler::helper::multiplicity::sumOfMultiplicities(mul
 
 
 // The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
-// accept, a function taking [*] taking [1] too. Empty when they share none ([0] and [1]). One that is not
-// concrete has no bounds to compare: the widest then, as before.
+// accept, a function taking [*] taking [1] too. Empty when they share none ([0] and [1]). One not known yet
+// leaves the answer not known; a parameter ([m]) has no bounds to compare: it is shared with itself only.
 
 function platform::pure::compiler::helper::multiplicity::findSharedMultiplicity(multiplicities:Multiplicity[*]):Multiplicity[0..1]
 {
     if([pair(| $multiplicities->isEmpty(), | []),
         pair(| $multiplicities->size() == 1, | $multiplicities->at(0)),
-        pair(| !$multiplicities->forAll(m | $m->isConcreteMultiplicity()), | $multiplicities->findCommonMultiplicity())],
+        pair(| $multiplicities->exists(m | $m->instanceOf(CompilerNotSetMultiplicity)), | $multiplicities->filter(m | $m->instanceOf(CompilerNotSetMultiplicity))->at(0)),
+        pair(| $multiplicities->exists(m | $m->instanceOf(MultiplicityParameter)),
+             | let names = $multiplicities->filter(m | $m->instanceOf(MultiplicityParameter))->cast(@MultiplicityParameter)->map(p | $p.name);
+               if($names->size() == $multiplicities->size() && $names->removeDuplicates()->size() == 1, | $multiplicities->at(0), | []);),
+        pair(| $multiplicities->exists(m | $m->instanceOf(UndefinedMultiplicity)), | [])],
        | let maxLower = $multiplicities->map(m | $m->multiplicityLowerBound())->sort()->reverse()->at(0);
          let uppers = $multiplicities->map(m | $m->multiplicityUpperBound())->filter(u | $u != -1);
          let minUpper = if($uppers->isEmpty(), | -1, | $uppers->sort()->at(0));
@@ -237,6 +241,12 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
     // PureZero + PureOne share none
     assert([PureZero, PureOne]->findSharedMultiplicity()->isEmpty());
     assert([]->cast(@Multiplicity)->findSharedMultiplicity()->isEmpty());
+    // a parameter is shared with itself only, what is undefined with nothing
+    let m = ^UserDefinedMultiplicityParameter(name = 'm');
+    assertEquals('[m]', [$m, $m]->findSharedMultiplicity()->toOne()->printMultiplicity());
+    assert([$m, ^UserDefinedMultiplicityParameter(name = 'n')]->findSharedMultiplicity()->isEmpty());
+    assert([$m, PureOne]->findSharedMultiplicity()->isEmpty());
+    assert([^UndefinedMultiplicity(), PureOne]->findSharedMultiplicity()->isEmpty());
 }
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testSumOfMultiplicities():Boolean[1]

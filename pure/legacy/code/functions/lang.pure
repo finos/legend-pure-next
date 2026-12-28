@@ -194,13 +194,7 @@ function meta::pure::bridge::functions::castFailure(size: Integer[1], multiplici
    'Cannot cast a collection of size ' + $size->toString() + ' to multiplicity ' + $multiplicity
 }
 
-// Legacy's toOne and toOneMany, with what they say when they fail.
-function meta::pure::bridge::functions::toOne<T>(values: T[*]): T[1]
-{
-   if($values->size() == 1, | $values->platform::pure::functions::lang::toOne(),
-      | $values->platform::pure::functions::lang::toOne(meta::pure::bridge::functions::castFailure($values->size(), '[1]')))
-}
-
+// Legacy's toOneMany, with what it says when it fails.
 function meta::pure::bridge::functions::toOneMany<T>(values: T[*]): T[1..*]
 {
    $values->platform::pure::functions::lang::toOneMany('Cannot cast a collection of size 0 to multiplicity [1..*]')

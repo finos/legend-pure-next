@@ -1,0 +1,45 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::csv::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::primitives::*;
+import platform::pure::metamodel::variant::*;
+import platform::pure::test::pct::*;
+import platform::pure::functions::variant::convert::*;
+
+// The value the text of a cell stands for in a column of a type. For a primitive extending another, a value of the one it extends.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::csv::cellValue(text:String[1], type:Type[1]):Any[1]
+{
+  if([pair(| $type == String,                                              | $text),
+      pair(| $type == Integer,                                             | $text->parseInteger()),
+      pair(| $type == Float,                                               | $text->parseFloat()),
+      pair(| $type == Decimal,                                             | $text->parseDecimal()),
+      pair(| $type == Number,                                              | $text->parseNumber()),
+      pair(| $type == Boolean,                                             | $text->toLower()->parseBoolean()),
+      pair(| ($type == Date) || ($type == StrictDate) || ($type == DateTime), | $text->parseDate()),
+      pair(| $type == Variant,                                             | $text->fromJson()),
+      pair(| $type->instanceOf(Enumeration),                               | $type->cast(@Enumeration<Any>)->enumValues()->filter(v | $v.name == $text)->toOne()),
+      pair(| $type->instanceOf(PrimitiveType),                             | $text->cellValue($type->cast(@PrimitiveType).generalizations->toOne().general->rawType()->toOne()))],
+     | fail('A cell cannot be read as \'' + $type->elementToPath() + '\''));
+}
+
+// A number as it is written: ending with d, a Decimal; with a decimal point or an exponent, a Float.
+function platform::pure::functions::relation::csv::parseNumber(text:String[1]):Number[1]
+{
+  if([pair(| $text->toLower()->endsWith('d'), | $text->parseDecimal()),
+      pair(| $text->contains('.') || $text->contains('e') || $text->contains('E'), | $text->parseFloat())],
+     | $text->parseInteger());
+}

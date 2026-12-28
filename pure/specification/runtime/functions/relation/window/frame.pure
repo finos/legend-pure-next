@@ -36,11 +36,12 @@ Class platform::pure::functions::relation::FrameNumericValue extends platform::p
     value : Number[1];
 }
 
-//Class platform::pure::functions::relation::FrameIntervalValue extends platform::pure::functions::relation::FrameValue
-//{
-//    value : Integer[1];
-//    durationUnit : DurationUnit[1];
-//}
+// A distance in time, for a frame over dates.
+Class platform::pure::functions::relation::FrameIntervalValue extends platform::pure::functions::relation::FrameValue
+{
+    value : Integer[1];
+    durationUnit : platform::pure::functions::date::DurationUnit[1];
+}
 
 Class platform::pure::functions::relation::UnboundedFrameValue extends platform::pure::functions::relation::FrameValue
 {

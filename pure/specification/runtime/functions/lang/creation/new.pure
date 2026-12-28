@@ -575,7 +575,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Accum
     values: String[*];
     with(value: String[1], times: Integer[1])
     {
-        let repeated = range(0, $times)->map(i | $value);
+        let repeated = integerRange(0, $times)->map(i | $value);
         let count = $this.values->size() + $repeated->size();
         ^$this(values += $repeated->concatenate($count->toString()));
     }: Accumulator[1];
@@ -914,4 +914,21 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesT
     // The car made for ann has bob for owner already
     assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Owner(name='Ann', cars=^platform::pure::functions::lang::tests::new::Car(name='Audi', owner=^platform::pure::functions::lang::tests::new::Owner(name='Bob')))),
         'Error instantiating the type \'Car\'. The property \'owner\' has a multiplicity range of [1] when the given list has a cardinality equal to 2');
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::AnyHolder
+{
+    one  : Any[0..1];
+    many : Any[*];
+}
+
+// A value keeps its type in a property which takes any: a date is one still, not its text.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheTypeOfADateHeldAsAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(2020, $f->eval(|^platform::pure::functions::lang::tests::new::AnyHolder(one = %2020-01-02).one->toOne()->cast(@Date)->platform::pure::functions::date::year()));
+    assertEquals([2020, 2021], $f->eval(|^platform::pure::functions::lang::tests::new::AnyHolder(many = [%2020-01-02, %2021-01-02]).many->map(d | $d->cast(@Date)->platform::pure::functions::date::year())));
+    assertEquals(2020, $f->eval(|let holder = ^platform::pure::functions::lang::tests::new::AnyHolder(one = %2020-01-02);
+                                 ^$holder(many = 1).one->toOne()->cast(@Date)->platform::pure::functions::date::year();));
+    assertEquals('text', $f->eval(|let holder = ^platform::pure::functions::lang::tests::new::AnyHolder(one = %2020-01-02);
+                                   ^$holder(one = 'text').one->toOne()->cast(@String);));
 }

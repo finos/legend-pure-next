@@ -144,12 +144,11 @@ function platform::pure::functions::printer::compiled::isDateLikeType(typeName: 
 
 function platform::pure::functions::printer::compiled::printCompiledFunctionInvocation(fi: FunctionInvocation[1], ctx: PrintContext[1]): String[1]
 {
-    let name = $fi.functionName;
+    let name = compiledSyntaxName($fi);
     let arity = $fi.parametersValues->size();
     // For non-sugar emission we use the resolved-function FQN (then ctx-shortened
     // in ManageImports mode) so re-parse can find the function without relying
-    // on the original imports. Sugar dispatch is keyed off the bare name
-    // (parser's canonical name).
+    // on the original imports.
     let emitName = printCompiledFunctionInvocationName($fi, $ctx);
     if([pair(| $name == 'letFunction' && $arity == 2,         | printCompiledLetSugar($fi, $ctx)),
         pair(| isCompiledInfixOperator($name) && $arity == 2, | printCompiledInfixOperand($fi.parametersValues->at(0), $name, true, $ctx) + ' ' + compiledOperatorSymbol($name) + ' ' + printCompiledInfixOperand($fi.parametersValues->at(1), $name, false, $ctx)),
@@ -164,6 +163,16 @@ function platform::pure::functions::printer::compiled::printCompiledFunctionInvo
         pair(| isCompiledAllSugar($name) && $arity >= 1,      | printCompiledAllSugar($name, $fi, $ctx)),
         pair(| isCompiledColSpecSugar($name),                 | printCompiledColSpecSugar($name, $fi, $ctx))],
        | $fi.parametersValues->map(p | printCompiledValueSpec($p, $ctx))->joinStrings($emitName + '(', ', ', ')'));
+}
+
+// The name of the function a syntax stands for (`^X(...)` is `new`, `a + b` is `plus`), when the call is of the one of the
+// platform: another function of the same name is printed as the call it is.
+function platform::pure::functions::printer::compiled::compiledSyntaxName(fi: FunctionInvocation[1]): String[1]
+{
+    if ($fi.func->isEmpty() || compiledFunctionPackagePath($fi.func->toOne())->startsWith('platform::pure::functions::'),
+        | $fi.functionName,
+        | ''
+    );
 }
 
 // The dotApplicationResolver rewrites `$receiver.prop` (when the receiver is
@@ -250,7 +259,7 @@ function platform::pure::functions::printer::compiled::isCompiledCopyAutomapLamb
         || $l.expressionSequence->size() != 1,
         | false,
         | $l.expressionSequence->at(0)->match([
-              copyFi: FunctionInvocation[1] | $copyFi.functionName == 'copy'
+              copyFi: FunctionInvocation[1] | compiledSyntaxName($copyFi) == 'copy'
                                               && $copyFi.parametersValues->size() == 2
                                               && $copyFi.parametersValues->at(0)->match([
                                                     v: VariableExpression[1] | $v.name->orElse('') == '_automap',
@@ -592,7 +601,7 @@ function platform::pure::functions::printer::compiled::printCompiledKeyExpressio
 // canonicalises the `k += v` add-to-collection operator.
 function platform::pure::functions::printer::compiled::printCompiledKeyExpressionInline(fi: FunctionInvocation[1], ctx: PrintContext[1]): String[1]
 {
-    if ($fi.functionName == 'keyExpression' && ($fi.parametersValues->size() == 2 || $fi.parametersValues->size() == 3),
+    if (compiledSyntaxName($fi) == 'keyExpression' && ($fi.parametersValues->size() == 2 || $fi.parametersValues->size() == 3),
         | let kAtom = $fi.parametersValues->at(0)->cast(@AtomicValue);
           let k = $kAtom.value->toOne()->cast(@String);
           let op = if ($fi.parametersValues->size() == 3, | ' += ', | ' = ');
@@ -667,7 +676,7 @@ function platform::pure::functions::printer::compiled::printCompiledReceiver(rec
 function platform::pure::functions::printer::compiled::isCompiledUnary(v: ValueSpecification[1]): Boolean[1]
 {
     $v->match([
-        fi:  FunctionInvocation[1] | ($fi.functionName == 'not' || $fi.functionName == 'minus') && $fi.parametersValues->size() == 1,
+        fi:  FunctionInvocation[1] | (compiledSyntaxName($fi) == 'not' || compiledSyntaxName($fi) == 'minus') && $fi.parametersValues->size() == 1,
         any: ValueSpecification[1] | false
     ]);
 }
@@ -677,9 +686,9 @@ function platform::pure::functions::printer::compiled::compiledInfixName(v: Valu
 {
     $v->match([
         fi:  FunctionInvocation[1] |
-            if([pair(| isCompiledInfixOperator($fi.functionName) && $fi.parametersValues->size() == 2,
+            if([pair(| isCompiledInfixOperator(compiledSyntaxName($fi)) && $fi.parametersValues->size() == 2,
                      | $fi.functionName),
-                pair(| $fi.functionName == 'not' && $fi.parametersValues->size() == 1 && isCompiledEqual($fi.parametersValues->at(0)),
+                pair(| compiledSyntaxName($fi) == 'not' && $fi.parametersValues->size() == 1 && isCompiledEqual($fi.parametersValues->at(0)),
                      | 'notEqual')],
                | []),
         any: ValueSpecification[1] | []
@@ -689,7 +698,7 @@ function platform::pure::functions::printer::compiled::compiledInfixName(v: Valu
 function platform::pure::functions::printer::compiled::isCompiledEqual(v: ValueSpecification[1]): Boolean[1]
 {
     $v->match([
-        fi:  FunctionInvocation[1] | $fi.functionName == 'equal' && $fi.parametersValues->size() == 2,
+        fi:  FunctionInvocation[1] | compiledSyntaxName($fi) == 'equal' && $fi.parametersValues->size() == 2,
         any: ValueSpecification[1] | false
     ]);
 }

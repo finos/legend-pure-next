@@ -33,28 +33,29 @@ import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::*;
 
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::relationColumnResolver::enrichRelationTypeHolderForMagicalFunctions(funcName:String[1], resolvedParams:ValueSpecification[*], ft:FunctionType[1], bindings:platform::pure::compiler::helper::parametersBinding::ParametersBinding[1], context:CompilerContext[1], exprSourceInformation:SourceInformation[0..1]):EnrichResult[1]
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::relationColumnResolver::enrichRelationTypeHolderForMagicalFunctions(function:PackageableFunction<Any>[1], resolvedParams:ValueSpecification[*], ft:FunctionType[1], bindings:platform::pure::compiler::helper::parametersBinding::ParametersBinding[1], context:CompilerContext[1], exprSourceInformation:SourceInformation[0..1]):EnrichResult[1]
 {
+    // the function of the relation package, not another of the same name
+    let funcName = if($function->elementToPath() == 'platform::pure::functions::relation::' + $function.name->toOne(), | $function.functionName->toOne(), | '');
     let bindingsDebug = $bindings.typeBindings->keys()->map(k | $k + '=' + printGenericType($bindings.typeBindings->get($k)->toOne().values->at(0)));
     debug($context, | 'enrichRelationTypeHolder: ' + $funcName + ' bindings={' + $bindingsDebug->joinStrings(',') + '}');
-    let paramCount = $resolvedParams->size();
-    if([pair(| ($funcName == 'funcColSpec' || $funcName == 'funcColSpec2') && $paramCount == 3,
+    if([pair(| $funcName == 'funcColSpec' || $funcName == 'funcColSpec2',
              | let enriched = enrichColumnTypeHolder($resolvedParams, 0, 1, 2);
                let updatedBindings = updateTypeHolderBinding($ft, $enriched, 2, $bindings);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
-        pair(| ($funcName == 'funcColSpecArray' || $funcName == 'funcColSpecArray2') && $paramCount == 2,
+        pair(| $funcName == 'funcColSpecArray' || $funcName == 'funcColSpecArray2',
              | let enriched = mergeColSpecArrayTypeHolder($resolvedParams);
                let updatedBindings = updateTypeHolderBinding($ft, $enriched, 1, $bindings);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
-        pair(| ($funcName == 'aggColSpec' || $funcName == 'aggColSpec2') && $paramCount == 4,
+        pair(| $funcName == 'aggColSpec' || $funcName == 'aggColSpec2',
              | let enriched = enrichColumnTypeHolder($resolvedParams, 1, 2, 3);
                let updatedBindings = updateTypeHolderBinding($ft, $enriched, 3, $bindings);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
-        pair(| ($funcName == 'aggColSpecArray' || $funcName == 'aggColSpecArray2') && $paramCount == 2,
+        pair(| $funcName == 'aggColSpecArray' || $funcName == 'aggColSpecArray2',
              | let enriched = mergeColSpecArrayTypeHolder($resolvedParams);
                let updatedBindings = updateTypeHolderBinding($ft, $enriched, 1, $bindings);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
-        pair(| ($funcName == 'colSpecArray' || $funcName == 'colSpec') && $paramCount >= 2,
+        pair(| $funcName == 'colSpecArray' || $funcName == 'colSpec',
              | let result = tryResolveSubsetForTypeHolder($resolvedParams, $ft, $bindings, $context, $exprSourceInformation);
                let updatedBindings = updateTypeHolderBinding($ft, $result.resolvedParams, 1, $result.bindings);
                ^$result(bindings = $updatedBindings);)],
@@ -75,7 +76,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let typeHolderGT0 = buildUserDefinedGenericType(CompilerGenericTypeAndMultiplicityHolder);
     let typeHolderGT = ^$typeHolderGT0(typeArguments = [$enrichedGT], multiplicityArguments = [PureOne]);
     let compilerCGT = buildUserDefinedGenericType(CompilerGenericTypeAndMultiplicityHolder);
-    range($paramValues->size())->map(i | if($i == $typeHolderIdx, | let val = $paramValues->at($i); ^$val(genericType = $typeHolderGT, classifierGenericType = $compilerCGT);, | $paramValues->at($i)));
+    integerRange($paramValues->size())->map(i | if($i == $typeHolderIdx, | let val = $paramValues->at($i); ^$val(genericType = $typeHolderGT, classifierGenericType = $compilerCGT);, | $paramValues->at($i)));
 }
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::relationColumnResolver::mergeColSpecArrayTypeHolder(paramValues:ValueSpecification[*]):ValueSpecification[*]
@@ -195,21 +196,6 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::relationColumnResolver::extractColumnNames(arg:ValueSpecification[1]):String[*]
 {
     $arg->match([
-        fe:FunctionInvocation[1] |
-          let fName = $fe.functionName;
-          if([pair(| $fName == 'colSpecArray', | let first = $fe.parametersValues->at(0);
-                $first->match([
-                    col:Collection[1] | $col.values->map(v | $v->match([av:AtomicValue[1] | $av.value->toOne()->cast(@String), a:Any[1] | []])),
-                    a:Any[1] | []->cast(@String)
-                ]);),
-              pair(| $fName == 'colSpec', | let first = $fe.parametersValues->at(0);
-                      $first->match([
-                          av:AtomicValue[1] | [$av.value->toOne()->cast(@String)],
-                          a:Any[1] | []->cast(@String)
-                      ]);)],
-             | []->cast(@String)
-          );,
-        // Direct Collection or AtomicValue (when called with resolved params instead of FunctionInvocation)
         col:Collection[1] |
           $col.values->map(v | $v->match([av:AtomicValue[1] | $av.value->toOne()->cast(@String), a:Any[1] | []])),
         av:AtomicValue[1] |

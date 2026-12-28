@@ -1,0 +1,46 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::test::pct::*;
+
+// The value of a row in a column, which is what `$row.name` runs, on every host. Nothing when the column has no value.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::columnValue(row:Any[1], name:String[1]):Any[0..1]
+{
+  $row->cast(@RelationRow<Any>).values->get($name);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------------------------------------------------
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('x', $f->eval(| {r:(a:Integer, b:String[0..1])[1] | $r.b}->cast(@Function<{RelationRow<Any>[1]->String[0..1]}>)->eval(^RelationRow<Any>(values = newMap([pair('a', 1), pair('b', 'x')])))));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumnWithoutAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([], $f->eval(| {r:(a:Integer, b:String[0..1])[1] | $r.b}->cast(@Function<{RelationRow<Any>[1]->String[0..1]}>)->eval(^RelationRow<Any>(values = newMap(pair('a', 1))))));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumnWithASpaceInItsName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(1, $f->eval(| {r:('my col':Integer[0..1])[1] | $r.'my col'}->cast(@Function<{RelationRow<Any>[1]->Integer[0..1]}>)->eval(^RelationRow<Any>(values = newMap(pair('my col', 1))))));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testComputeWithAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(3, $f->eval(| {r:(a:Integer, b:Integer)[1] | $r.a + $r.b}->cast(@Function<{RelationRow<Any>[1]->Integer[1]}>)->eval(^RelationRow<Any>(values = newMap([pair('a', 1), pair('b', 2)])))));
+}

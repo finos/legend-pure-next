@@ -1,0 +1,46 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::pct::*;
+
+// What a qualified property does with its parameters.
+
+Class <<test.TestDependency>> platform::pure::functions::tests::qualifiedPropertyParameters::Period
+{
+    start : Date[1];
+    startsIn(from:Date[1], to:Date[1])
+    {
+        platform::pure::functions::tests::qualifiedPropertyParameters::isBetween($this.start, $from, $to)
+    }:Boolean[1];
+    startsAfter(date:Date[0..1])
+    {
+        $date->isEmpty() || !platform::pure::functions::tests::qualifiedPropertyParameters::isBetween($this.start, $this.start, $date->toOne())
+    }:Boolean[1];
+}
+
+function <<test.TestDependency>> platform::pure::functions::tests::qualifiedPropertyParameters::isBetween(date:Date[1], from:Date[1], to:Date[1]):Boolean[1]
+{
+    ($date >= $from) && ($date <= $to)
+}
+
+// A date it is given, handed on to a function that takes one.
+function <<PCT.test>> platform::pure::functions::tests::qualifiedPropertyParameters::testDateHandedOnToAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let period = ^platform::pure::functions::tests::qualifiedPropertyParameters::Period(start = %2024-03-10);
+    assert($f->eval(|$period.startsIn(%2024-03-01, %2024-03-31)));
+    assertFalse($f->eval(|$period.startsIn(%2024-04-01, %2024-04-30)));
+    assert($f->eval(|$period.startsAfter([])));
+    assert($f->eval(|$period.startsAfter(%2024-03-01)));
+    assertFalse($f->eval(|$period.startsAfter(%2024-03-31)));
+}

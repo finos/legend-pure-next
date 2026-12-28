@@ -32,9 +32,9 @@ function meta::pure::bridge::functions::digest(bytes: Integer[*], highestFirst: 
    let zeros = (55 - $bytes->size())->mod(64);
    let bits = $bytes->size() * 8;
    let size = $bits->mod(4294967296)->meta::pure::bridge::functions::wordBytes(false)->concatenate(floor($bits / 4294967296)->meta::pure::bridge::functions::wordBytes(false));
-   let padded = $bytes->concatenate(128)->concatenate(range($zeros)->map(i | 0))->concatenate(if($highestFirst, | $size->reverse(), | $size));
-   let words = range(floor($padded->size() / 4))->map(i | $padded->slice($i * 4, $i * 4 + 4)->meta::pure::bridge::functions::wordOf($highestFirst));
-   range(floor($words->size() / 16))
+   let padded = $bytes->concatenate(128)->concatenate(integerRange($zeros)->map(i | 0))->concatenate(if($highestFirst, | $size->reverse(), | $size));
+   let words = integerRange(floor($padded->size() / 4))->map(i | $padded->slice($i * 4, $i * 4 + 4)->meta::pure::bridge::functions::wordOf($highestFirst));
+   integerRange(floor($words->size() / 16))
       ->fold({i: Integer[1], s: List<Integer>[1] | meta::pure::bridge::functions::addWords($s, $block->eval($s, list($words->slice($i * 16, $i * 16 + 16))))}, list($start))
       .values->map(v | $v->meta::pure::bridge::functions::wordBytes($highestFirst))->map(b | $b->meta::pure::bridge::functions::hex())->joinStrings('');
 }
@@ -62,7 +62,7 @@ function meta::pure::bridge::functions::word(value: Integer[1]): Integer[1]
 
 function meta::pure::bridge::functions::powerOfTwo(n: Integer[1]): Integer[1]
 {
-   range($n)->fold({i: Integer[1], p: Integer[1] | $p * 2}, 1);
+   integerRange($n)->fold({i: Integer[1], p: Integer[1] | $p * 2}, 1);
 }
 
 function meta::pure::bridge::functions::shiftRight(word: Integer[1], n: Integer[1]): Integer[1]
@@ -101,7 +101,7 @@ function meta::pure::bridge::functions::md5Block(state: List<Integer>[1], block:
 {
    let shifts = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
    let constants = meta::pure::bridge::functions::md5Constants();
-   range(64)->fold({i: Integer[1], s: List<Integer>[1] |
+   integerRange(64)->fold({i: Integer[1], s: List<Integer>[1] |
       let a = $s.values->at(0);
       let b = $s.values->at(1);
       let c = $s.values->at(2);
@@ -120,10 +120,10 @@ function meta::pure::bridge::functions::md5Block(state: List<Integer>[1], block:
 
 function meta::pure::bridge::functions::sha1Block(state: List<Integer>[1], block: List<Integer>[1]): List<Integer>[1]
 {
-   let words = range(64)->fold({i: Integer[1], w: List<Integer>[1] |
+   let words = integerRange(64)->fold({i: Integer[1], w: List<Integer>[1] |
       list($w.values->concatenate($w.values->at($i + 13)->meta::pure::bridge::functions::xor($w.values->at($i + 8))->meta::pure::bridge::functions::xor($w.values->at($i + 2))->meta::pure::bridge::functions::xor($w.values->at($i))->meta::pure::bridge::functions::rotateRight(31)))
    }, $block).values;
-   range(80)->fold({i: Integer[1], s: List<Integer>[1] |
+   integerRange(80)->fold({i: Integer[1], s: List<Integer>[1] |
       let a = $s.values->at(0);
       let b = $s.values->at(1);
       let c = $s.values->at(2);
@@ -140,14 +140,14 @@ function meta::pure::bridge::functions::sha1Block(state: List<Integer>[1], block
 function meta::pure::bridge::functions::sha256Block(state: List<Integer>[1], block: List<Integer>[1]): List<Integer>[1]
 {
    let constants = meta::pure::bridge::functions::sha256Constants();
-   let words = range(48)->fold({i: Integer[1], w: List<Integer>[1] |
+   let words = integerRange(48)->fold({i: Integer[1], w: List<Integer>[1] |
       let x = $w.values->at($i + 1);
       let y = $w.values->at($i + 14);
       let sx = $x->meta::pure::bridge::functions::rotateRight(7)->meta::pure::bridge::functions::xor($x->meta::pure::bridge::functions::rotateRight(18))->meta::pure::bridge::functions::xor($x->meta::pure::bridge::functions::shiftRight(3));
       let sy = $y->meta::pure::bridge::functions::rotateRight(17)->meta::pure::bridge::functions::xor($y->meta::pure::bridge::functions::rotateRight(19))->meta::pure::bridge::functions::xor($y->meta::pure::bridge::functions::shiftRight(10));
       list($w.values->concatenate(($w.values->at($i) + $sx + $w.values->at($i + 9) + $sy)->meta::pure::bridge::functions::word()));
    }, $block).values;
-   range(64)->fold({i: Integer[1], s: List<Integer>[1] |
+   integerRange(64)->fold({i: Integer[1], s: List<Integer>[1] |
       let a = $s.values->at(0);
       let e = $s.values->at(4);
       let se = $e->meta::pure::bridge::functions::rotateRight(6)->meta::pure::bridge::functions::xor($e->meta::pure::bridge::functions::rotateRight(11))->meta::pure::bridge::functions::xor($e->meta::pure::bridge::functions::rotateRight(25));

@@ -23,14 +23,14 @@ function meta::pure::bridge::functions::powersOfTwo(): Integer[*]
 function meta::pure::bridge::functions::bitsOf(value: Integer[1]): Integer[*]
 {
    let bytes = $value->platform::pure::functions::binary::intToLeBytes(8);
-   range(8)->map(i |
+   integerRange(8)->map(i |
       let byte = $bytes->platform::pure::functions::binary::binaryAt($i);
       meta::pure::bridge::functions::powersOfTwo()->map(p | floor($byte / $p)->mod(2)););
 }
 
 function meta::pure::bridge::functions::integerOf(bits: Integer[*]): Integer[1]
 {
-   range(8)->map(i | $bits->slice($i * 8, $i * 8 + 8)->zip(meta::pure::bridge::functions::powersOfTwo())
+   integerRange(8)->map(i | $bits->slice($i * 8, $i * 8 + 8)->zip(meta::pure::bridge::functions::powersOfTwo())
                         ->fold({b: Pair<Integer, Integer>[1], sum: Integer[1] | $sum + $b.first * $b.second}, 0)
                         ->platform::pure::functions::binary::intToLeBytes(1))
       ->platform::pure::functions::binary::binaryConcat()
@@ -66,7 +66,7 @@ function meta::pure::functions::math::bitNot(arg: Integer[1]): Integer[1]
 function meta::pure::functions::math::bitShiftLeft(arg: Integer[1], n: Integer[1]): Integer[1]
 {
    meta::pure::bridge::functions::checkShift($n);
-   range($n)->map(i | 0)->concatenate(meta::pure::bridge::functions::bitsOf($arg)->take(64 - $n))->meta::pure::bridge::functions::integerOf();
+   integerRange($n)->map(i | 0)->concatenate(meta::pure::bridge::functions::bitsOf($arg)->take(64 - $n))->meta::pure::bridge::functions::integerOf();
 }
 
 // The sign is kept.
@@ -74,7 +74,7 @@ function meta::pure::functions::math::bitShiftRight(arg: Integer[1], n: Integer[
 {
    meta::pure::bridge::functions::checkShift($n);
    let bits = meta::pure::bridge::functions::bitsOf($arg);
-   $bits->drop($n)->concatenate(range($n)->map(i | $bits->at(63)))->meta::pure::bridge::functions::integerOf();
+   $bits->drop($n)->concatenate(integerRange($n)->map(i | $bits->at(63)))->meta::pure::bridge::functions::integerOf();
 }
 
 function meta::pure::bridge::functions::checkShift(n: Integer[1]): Boolean[1]

@@ -102,3 +102,11 @@ function <<PCT.test, platform::pure::profiles::doc.deprecated>> platform::pure::
 {
     assert($f->eval(|true));
 }
+
+// The root package has each top-level package once, the one its path gives, with what every module has in it.
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testRootPackageChildren<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let children = $f->eval(|pathToElement('::')->cast(@Package).children);
+    assertEquals($children.name->removeDuplicates(), $children.name);
+    assertIs($f->eval(|pathToElement('platform')), $children->filter(c|$c.name == 'platform')->toOne());
+}

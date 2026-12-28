@@ -1,0 +1,70 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// The row before another in its partition.
+function <<PCT.function>> platform::pure::functions::relation::lag<T>(rel:Relation<T>[1], row:T[1]):T[0..1]
+{
+  $rel->offset($row, -1);
+}
+
+// The one a number of rows before.
+function <<PCT.function>> platform::pure::functions::relation::lag<T>(rel:Relation<T>[1], row:T[1], offset:Integer[1]):T[0..1]
+{
+  $rel->offset($row, -$offset);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::lag::testLag<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,null
+         1,3,30,10
+         1,3,5,30
+         2,1,7,null
+         2,2,20,7
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->lag($r).v})->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::lag::testLagSeveralRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,null
+         1,3,30,null
+         1,3,5,10
+         2,1,7,null
+         2,2,20,null
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->lag($r, 2).v})->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}

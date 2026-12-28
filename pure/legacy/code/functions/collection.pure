@@ -25,6 +25,13 @@ function meta::pure::bridge::functions::checkedSlice<T>(set: T[*], start: Intege
    platform::pure::functions::collection::slice($set, $start, $end);
 }
 
+// The same for the rows of a relation.
+function meta::pure::bridge::functions::checkedSlice<T>(rel: platform::pure::metamodel::relation::Relation<T>[1], start: Integer[1], end: Integer[1]): platform::pure::metamodel::relation::Relation<T>[1]
+{
+   assert($start <= $end, | 'The low bound (' + $start->toString() + ') can\'t be higher than the high bound (' + $end->toString() + ') in a slice operation');
+   platform::pure::functions::relation::slice($rel, $start, $end);
+}
+
 // The instances of a metamodel class, its elements in the model: next keeps no instance of another class.
 function meta::pure::bridge::functions::instancesOf(type: meta::pure::metamodel::type::Class<Any>[1]): Any[*]
 {
@@ -60,5 +67,5 @@ function meta::pure::functions::collection::fold<T,V>(value: T[*], func: Functio
 
 function meta::pure::functions::collection::repeat<T>(element: T[1], n: Integer[1]): T[*]
 {
-   range($n)->map(i | $element);
+   integerRange($n)->map(i | $element);
 }

@@ -22,16 +22,16 @@ import org.finos.legend.pure.truffle.execution.ast.PureNode;
 import org.finos.legend.pure.truffle.execution.natives.math.IntegerHelper;
 
 /**
- * {@code range(Integer[1], Integer[1], Integer[1]) : Integer[*]} —
+ * {@code integerRange(Integer[1], Integer[1], Integer[1]) : Integer[*]} —
  * arithmetic progression from {@code start} to {@code stop} (exclusive) by
  * {@code step}. Negative step counts down.
  *
  * <p>Returns a {@code LongSequence} containing the raw {@code long} values.</p>
  */
-@NodeInfo(shortName = "range")
+@NodeInfo(shortName = "integerRange")
 public final class RangeNode extends PureNode
 {
-    private static final String SIG = "range_Integer_1__Integer_1__Integer_1__Integer_MANY_";
+    private static final String SIG = "integerRange_Integer_1__Integer_1__Integer_1__Integer_MANY_";
 
     @Child
     private PureNode startNode;
@@ -67,7 +67,7 @@ public final class RangeNode extends PureNode
     {
         if (step == 0)
         {
-            // Contract message — pinned by tests::range::testRangeStepError.
+            // Contract message — pinned by tests::integerRange::testRangeStepError.
             throw new IllegalArgumentException("range step must not be 0");
         }
         int capacity = (int) Math.max(0, step > 0 ? (stop - start + step - 1) / step : (start - stop - step - 1) / (-step));

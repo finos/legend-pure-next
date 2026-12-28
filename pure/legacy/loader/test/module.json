@@ -1,0 +1,9 @@
+{
+  "name": "legacy_pure",
+  "packagePattern": "(usecases)(::.*)?",
+  "dependencies": ["core", "compiler", "tds", "legacy", "legacy_platform"],
+  "testDependencies": ["core-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "usecases"}
+  ]
+}

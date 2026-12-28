@@ -357,3 +357,8 @@ function <<test.Test>> platform::pure::functions::lang::tests::match::testMatchF
 {
     assertError(| 42->match([s: String[1] | 'string', b: Boolean[1] | 'boolean']), 'Match failure: 42 instanceOf Integer\nPure stack trace:\n    at lambda (lang/flow/match.pure:358c21)');
 }
+
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchAVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('variant [1,2]', $f->eval(|platform::pure::functions::variant::convert::fromJson('[1, 2]')->cast(@Any)->match([s:String[1] | 'string', v:platform::pure::metamodel::variant::Variant[1] | 'variant ' + $v->toString(), a:Any[1] | 'any'])));
+}

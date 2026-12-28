@@ -17,7 +17,7 @@
 function meta::pure::bridge::functions::bytesOf(text: String[1]): Integer[*]
 {
    let bytes = $text->platform::pure::functions::binary::stringToUtf8Bytes();
-   range($bytes->platform::pure::functions::binary::binarySize())->map(i | $bytes->platform::pure::functions::binary::binaryAt($i) + 0);
+   integerRange($bytes->platform::pure::functions::binary::binarySize())->map(i | $bytes->platform::pure::functions::binary::binaryAt($i) + 0);
 }
 
 function meta::pure::bridge::functions::textOf(bytes: Integer[*]): String[1]
@@ -58,15 +58,15 @@ function meta::pure::functions::string::encodeBase64(string: String[1]): String[
 {
    let bytes = $string->meta::pure::bridge::functions::bytesOf();
    let digits = meta::pure::bridge::functions::base64Alphabet()->chunk(1);
-   range(ceiling($bytes->size() / 3))->map(i | $bytes->slice($i * 3, $i * 3 + 3)->meta::pure::bridge::functions::base64Group($digits))->joinStrings('');
+   integerRange(ceiling($bytes->size() / 3))->map(i | $bytes->slice($i * 3, $i * 3 + 3)->meta::pure::bridge::functions::base64Group($digits))->joinStrings('');
 }
 
 // Three bytes as four digits; one or two bytes, as the digits they reach and '='.
 function meta::pure::bridge::functions::base64Group(bytes: Integer[*], digits: String[*]): String[1]
 {
    let missing = 3 - $bytes->size();
-   let value = $bytes->concatenate(range($missing)->map(i | 0))->fold({b: Integer[1], v: Integer[1] | $v * 256 + $b}, 0);
-   [262144, 4096, 64, 1]->take(4 - $missing)->map(p | $digits->at(floor($value / $p)->mod(64)))->concatenate(range($missing)->map(i | '='))->joinStrings('');
+   let value = $bytes->concatenate(integerRange($missing)->map(i | 0))->fold({b: Integer[1], v: Integer[1] | $v * 256 + $b}, 0);
+   [262144, 4096, 64, 1]->take(4 - $missing)->map(p | $digits->at(floor($value / $p)->mod(64)))->concatenate(integerRange($missing)->map(i | '='))->joinStrings('');
 }
 
 // With or without its padding.
@@ -75,10 +75,10 @@ function meta::pure::functions::string::decodeBase64(string: String[1]): String[
    let digits = meta::pure::bridge::functions::base64Alphabet()->chunk(1);
    let values = if($string == '', | [], | $string->chunk(1))->filter(c | $c != '=')->map(c | $digits->indexOf($c));
    assert(!$values->contains(-1), | 'Not a base64 text: ' + $string);
-   range(ceiling($values->size() / 4))->map(i |
+   integerRange(ceiling($values->size() / 4))->map(i |
       let group = $values->slice($i * 4, $i * 4 + 4);
       let missing = 4 - $group->size();
-      let value = $group->concatenate(range($missing)->map(m | 0))->fold({d: Integer[1], v: Integer[1] | $v * 64 + $d}, 0);
+      let value = $group->concatenate(integerRange($missing)->map(m | 0))->fold({d: Integer[1], v: Integer[1] | $v * 64 + $d}, 0);
       [65536, 256, 1]->take(3 - $missing)->map(p | floor($value / $p)->mod(256));)->meta::pure::bridge::functions::textOf();
 }
 
@@ -110,7 +110,7 @@ function meta::pure::functions::string::decodeUrl(string: String[1], charset: St
    let parts = $string->replace('+', ' ')->split('%');
    // what precedes the first '%' is text; each part after one starts with a byte
    let startsWithByte = $string->startsWith('%');
-   range($parts->size())->map(i |
+   integerRange($parts->size())->map(i |
       let part = $parts->at($i);
       if($i == 0 && !$startsWithByte,
          | $part->meta::pure::bridge::functions::bytesOf(),

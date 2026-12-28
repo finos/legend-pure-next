@@ -1,0 +1,39 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::valuespecification::*;
+
+// The order the rows of the second relation of an asOfJoin are looked at in: the closest to a row of the first come first. It is
+// known when the condition is one comparison of a column of the second relation with something which does not depend on it.
+function platform::pure::functions::relation::value::closestFirst(match:LambdaFunction<Any>[1]):SortInfo<Any>[1]
+{
+  let second   = $match.parameters->at(1)->cast(@VariableExpression).name;
+  let compared = if($match.expressionSequence->size() == 1, | $match.expressionSequence->toOne()->match([f:FunctionExpression[1] | $f, v:ValueSpecification[1] | []]), | []);
+  let greater  = $compared->exists(c | $c->calls('platform::pure::functions::boolean::greaterThan') || $c->calls('platform::pure::functions::boolean::greaterThanEqual'));
+  let less     = $compared->exists(c | $c->calls('platform::pure::functions::boolean::lessThan') || $c->calls('platform::pure::functions::boolean::lessThanEqual'));
+  let operands = if($greater || $less, | $compared.parametersValues, | []);
+  let before   = $operands->take(1)->map(o | $o->columnOf($second));
+  let after    = $operands->drop(1)->map(o | $o->columnOf($second));
+  assert($before->size() + $after->size() == 1 && $operands->filter(o | $o->variablesUsed()->contains($second))->size() == 1,
+         'The condition of an asOfJoin has to be one comparison (>, >=, < or <=) of a column of the second relation with a value of the first: other conditions are given in a second function');
+  ^SortInfo<Any>
+  (
+    column    = ^ColSpec<Any>(name = $before->concatenate($after)->toOne(), columns = []),
+    direction = if($greater == $before->isEmpty(), | SortType.DESC, | SortType.ASC)
+  );
+}

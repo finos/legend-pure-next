@@ -15,17 +15,17 @@
 function test::tds::mixedInference(): Any[*]
 {
   #TDS{
-    number, text, nothing, day
-    1, 1, , 2020-01-01
-    2.5, true, null, 2020-01-02
+    number, text, nothing, day, moment, noDay
+    1, 1, , 2020-01-01, 2020-01-01, 2020-02-30
+    2.5, true, null, 2020-01-02, 2020-01-02T10:00:00Z, 2020-02-01
   }#;
 }
 
 ###CompiledGraph
 function test::tds::mixedInference__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
-TDS :platform::extensions::pure::tds::metamodel::TDS<(number:Float[0..1], text:@String@[0..1], nothing:@String@[0..1], day:@String@[0..1])>[1]  ~platform::extensions::pure::tds::metamodel::TDS<@Any@>  @17:3-21:4
-| 1, 1, , 2020-01-01
-| 2.5, true, null, 2020-01-02
+TDS :platform::extensions::pure::tds::metamodel::TDS<(number:Float[0..1], text:@String@[0..1], nothing:@String@[0..1], day:StrictDate[0..1], moment:@Date@[0..1], noDay:@String@[0..1])>[1]  ~platform::extensions::pure::tds::metamodel::TDS<@Any@>  @17:3-21:4
+| 1, 1, , 2020-01-01, 2020-01-01, 2020-02-30
+| 2.5, true, null, 2020-01-02, 2020-01-02T10:00:00Z, 2020-02-01
 
 ###ReverseIndex
 platform::extensions::pure::tds::metamodel::TDS:

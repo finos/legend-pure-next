@@ -1,0 +1,90 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// The strings of a column joined with a separator, rows without one skipped. The rows can be put in an order first.
+function <<PCT.function>> platform::pure::functions::relation::joinStrings<T>(rel:Relation<T>[1], col:ColSpec<(?:String)⊆T>[1], separator:String[1]):String[1]
+{
+  $rel->toRelationValue().rows->map(r | $r->columnValue($col.name)->cast(@String|0..1))->joinStrings($separator);
+}
+
+function <<PCT.function>> platform::pure::functions::relation::joinStrings<T,X>(rel:Relation<T>[1], col:ColSpec<(?:String)⊆T>[1], separator:String[1], sortInfo:SortInfo<X⊆T>[*]):String[1]
+{
+  $rel->sort($sortInfo)->joinStrings($col, $separator);
+}
+
+// The same with the string a function gives for each row.
+function <<PCT.function>> platform::pure::functions::relation::joinStrings<T>(rel:Relation<T>[1], f:Function<{T[1]->String[1]}>[1], separator:String[1]):String[1]
+{
+  $rel->toRelationValue().rows->map(r | $f->eval($r))->joinStrings($separator);
+}
+
+function <<PCT.function>> platform::pure::functions::relation::joinStrings<T,X>(rel:Relation<T>[1], f:Function<{T[1]->String[1]}>[1], separator:String[1], sortInfo:SortInfo<X⊆T>[*]):String[1]
+{
+  $rel->sort($sortInfo)->joinStrings($f, $separator);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStrings<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('x, y, z',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(~name, ', ')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsSkipsEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('x-z',
+               $f->eval(| '''
+                   a, b
+                   1, x
+                   2,
+                   3, z'''->csvToRelation(@(a:Integer, b:String[0..1]))->joinStrings(~b, '-')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsInAnOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('z,y,x',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(~name, ',', ~id->descending())));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsOfAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('x1,y2,z3',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(r | $r.name + $r.id->toString(), ',')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsOfAFunctionInAnOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('x1,z3,y2',
+               $f->eval(| '''
+                   grp, id, name
+                   1, 1, x
+                   2, 2, y
+                   1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(r | $r.name + $r.id->toString(), ',', [~grp->ascending(), ~id->ascending()])));
+}

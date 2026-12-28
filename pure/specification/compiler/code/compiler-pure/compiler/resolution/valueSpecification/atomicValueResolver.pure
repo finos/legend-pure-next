@@ -266,7 +266,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
     );
 }
 
-function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::meta::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables(specs:ValueSpecification[*], paramNames:String[*]):VariableExpression[*]
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables(specs:ValueSpecification[*], paramNames:String[*]):VariableExpression[*]
 {
     let result = $specs->fold({vs, acc |
         $vs->match([

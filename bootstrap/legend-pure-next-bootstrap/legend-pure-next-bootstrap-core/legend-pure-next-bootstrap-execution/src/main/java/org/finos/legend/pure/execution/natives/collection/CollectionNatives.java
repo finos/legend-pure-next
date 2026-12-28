@@ -297,7 +297,7 @@ public class CollectionNatives
         });
 
         // range(Integer[1], Integer[1], Integer[1]) : Integer[*]
-        natives.put("platform::pure::functions::collection::range_Integer_1__Integer_1__Integer_1__Integer_MANY_", (args, eval, genericType, multiplicity) ->
+        natives.put("platform::pure::functions::collection::integerRange_Integer_1__Integer_1__Integer_1__Integer_MANY_", (args, eval, genericType, multiplicity) ->
         {
             long start = (Long) _E_ValueSpecification.unwrap(args.get(0));
             long stop = (Long) _E_ValueSpecification.unwrap(args.get(1));
@@ -529,8 +529,8 @@ public class CollectionNatives
             for (ValueSpecification pairVS : _E_ValueSpecification.toCollection(args.get(0), resolver)._values())
             {
                 DynamicInstance pair = (DynamicInstance) _E_ValueSpecification.unwrap(pairVS);
-                ValueSpecification kVS = _E_ValueSpecification.wrap(pair.get("first"), org.finos.legend.pure.execution.PureTypeResolver.getClassifierGenericType(pair.get("first"), resolver), null, resolver);
-                ValueSpecification vVS = _E_ValueSpecification.wrap(pair.get("second"), org.finos.legend.pure.execution.PureTypeResolver.getClassifierGenericType(pair.get("second"), resolver), null, resolver);
+                ValueSpecification kVS = _E_ValueSpecification.wrap(pair.get("first"), null, null, resolver);
+                ValueSpecification vVS = _E_ValueSpecification.wrap(pair.get("second"), null, null, resolver);
                 putKeepingPosition(map, kVS, vVS, resolver);
             }
             return _E_ValueSpecification.wrap(new PureMap(map), genericType, multiplicity, resolver);
@@ -634,8 +634,8 @@ public class CollectionNatives
             for (ValueSpecification pairVS : _E_ValueSpecification.toCollection(args.get(1), resolver)._values())
             {
                 DynamicInstance pair = (DynamicInstance) _E_ValueSpecification.unwrap(pairVS);
-                ValueSpecification kVS = _E_ValueSpecification.wrap(pair.get("first"), org.finos.legend.pure.execution.PureTypeResolver.getClassifierGenericType(pair.get("first"), resolver), null, resolver);
-                ValueSpecification vVS = _E_ValueSpecification.wrap(pair.get("second"), org.finos.legend.pure.execution.PureTypeResolver.getClassifierGenericType(pair.get("second"), resolver), null, resolver);
+                ValueSpecification kVS = _E_ValueSpecification.wrap(pair.get("first"), null, null, resolver);
+                ValueSpecification vVS = _E_ValueSpecification.wrap(pair.get("second"), null, null, resolver);
                 putKeepingPosition(m, kVS, vVS, resolver);
             }
             return _E_ValueSpecification.wrap(new PureMap(m), genericType, multiplicity, resolver);

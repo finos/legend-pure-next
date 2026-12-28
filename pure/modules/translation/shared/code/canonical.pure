@@ -529,7 +529,10 @@ function platform::extensions::pure::translation::canonical::localizeOpenVariabl
       sourceId = '__canonical__.pure',
       sections = [^platform::pure::protocol::Section(
          parserName = 'Pure',
-         imports    = $lambda.expressionSequence->referencedFnPackages(),
+         // A captured lambda is written in the body too, with the functions it calls.
+         imports    = $lambda.expressionSequence
+                         ->concatenate($captures->values()->map(l | $l.values->filter(v | $v->instanceOf(LambdaFunction))->cast(@LambdaFunction<Any>).expressionSequence))
+                         ->referencedFnPackages(),
          elements   = [$withLets]
       )]
    );
@@ -1012,21 +1015,9 @@ function platform::extensions::pure::translation::canonical::rewriteIfsToMultiIf
       col: platform::pure::protocol::grammar::valuespecification::Collection[1] |
          ^$col(values = $col.values->map(v | $v->rewriteIfsToMultiIfProtocol())),
       av: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] |
-         // Decompiled then/else lambdas land here: AtomicValue.value is a
-         // compiled LambdaFunction PDO (decompile passes them through).
-         // Walk INTO that compiled lambda's body, decompile each expression
-         // and recurse — then rebuild AtomicValue(value=newProtoLambda).
-         if ($av.value->instanceOf(platform::pure::metamodel::function::LambdaFunction),
-            | let innerCompiled = $av.value->cast(@platform::pure::metamodel::function::LambdaFunction<Any>);
-              let innerProto = $innerCompiled.expressionSequence
-                                 ->map(e | $e->toProtocolValueSpec(newMap([]->cast(@Pair<String, List<Any>>))))
-                                 ->map(e | $e->rewriteIfsToMultiIfProtocol());
-              let newLam = ^platform::pure::protocol::grammar::function::LambdaFunction(
-                 parameters         = $innerCompiled.parameters
-                                         ->map(p | $p->toProtocolParameter()),
-                 expressionSequence = $innerProto
-              );
-              ^$av(value = $newLam);,
+         if ($av.value->instanceOf(platform::pure::protocol::grammar::function::LambdaFunction),
+            | let lambda = $av.value->cast(@platform::pure::protocol::grammar::function::LambdaFunction);
+              ^$av(value = ^$lambda(expressionSequence = $lambda.expressionSequence->map(e | $e->rewriteIfsToMultiIfProtocol())));,
             | $av
          ),
       other: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $other
@@ -1040,9 +1031,7 @@ function platform::extensions::pure::translation::canonical::rewriteIfsToMultiIf
 // already processed the inner if, so it's already in its most-flat form
 // when we look at it here: peel-one-level + merge handles unbounded depth.
 //
-// Protocol shape: the else-branch is `AtomicValue(value=LambdaFunction)`
-// (either the decompile's pass-through of a compiled lambda, or our own
-// re-wrap from recursing into one). Peek through both layers.
+// Protocol shape: the else-branch is `AtomicValue(value=LambdaFunction)`. Peek through both layers.
 function platform::extensions::pure::translation::canonical::tryFlattenIfChainProtocol(
    fi: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1],
    recursed: platform::pure::protocol::grammar::valuespecification::ValueSpecification[*]
@@ -1060,9 +1049,7 @@ function platform::extensions::pure::translation::canonical::tryFlattenIfChainPr
 
 // If `vs` is `AtomicValue(value=LambdaFunction)` wrapping a 0-arg lambda
 // whose single body expression is an `if` FunctionInvocation, return that
-// inner if. Otherwise empty. Handles both shapes the value may take: a
-// compiled LambdaFunction PDO (decompile pass-through) or a protocol
-// LambdaFunction (after recursion through this pass).
+// inner if. Otherwise empty.
 function platform::extensions::pure::translation::canonical::protocolLambdaIfBody(
    vs: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 ): platform::pure::protocol::grammar::valuespecification::FunctionInvocation[0..1]
@@ -1079,30 +1066,18 @@ function platform::extensions::pure::translation::canonical::protocolLambdaIfBod
    );
 }
 
-// Pull the single-expression body out of a 0-arg lambda value. The lambda
-// may be a compiled `platform::pure::metamodel::function::LambdaFunction` (PDO,
-// decompile pass-through) or a protocol
-// `platform::pure::protocol::grammar::function::LambdaFunction` (rebuilt by
-// this pass). Returns empty if shape doesn't match.
+// Pull the single-expression body out of a 0-arg lambda value. Returns empty if shape doesn't match.
 function platform::extensions::pure::translation::canonical::protocolLambdaBody(
    v: Any[1]
 ): platform::pure::protocol::grammar::valuespecification::ValueSpecification[0..1]
 {
-   if ($v->instanceOf(platform::pure::metamodel::function::LambdaFunction),
-      | let cl = $v->cast(@platform::pure::metamodel::function::LambdaFunction<Any>);
-        if (!($cl.parameters->isEmpty() && $cl.expressionSequence->size() == 1),
-           | []->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification),
-           | $cl.expressionSequence->at(0)
-                  ->toProtocolValueSpec(newMap([]->cast(@Pair<String, List<Any>>)))
-        );,
-      | if ($v->instanceOf(platform::pure::protocol::grammar::function::LambdaFunction),
-           | let pl = $v->cast(@platform::pure::protocol::grammar::function::LambdaFunction);
-             if (!($pl.parameters->isEmpty() && $pl.expressionSequence->size() == 1),
-                | []->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification),
-                | $pl.expressionSequence->at(0)
-             );,
+   if (!$v->instanceOf(platform::pure::protocol::grammar::function::LambdaFunction),
+      | []->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification),
+      | let lambda = $v->cast(@platform::pure::protocol::grammar::function::LambdaFunction);
+        if ($lambda.parameters->isEmpty() && $lambda.expressionSequence->size() == 1,
+           | $lambda.expressionSequence->at(0),
            | []->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
-        )
+        );
    );
 }
 
@@ -1430,7 +1405,7 @@ function platform::extensions::pure::translation::canonical::deadLetElim(f: Func
 function platform::extensions::pure::translation::canonical::dropUnreferencedLets(exprs: ValueSpecification[*]): ValueSpecification[*]
 {
    let n = $exprs->size();
-   range(0, $n)
+   integerRange(0, $n)
       ->map(i | $n - 1 - $i)
       ->fold({i, kept |
          let curr = $exprs->at($i);
@@ -1882,34 +1857,10 @@ function platform::extensions::pure::translation::canonical::fuseFiltersProtocol
       col: platform::pure::protocol::grammar::valuespecification::Collection[1] |
          ^$col(values = $col.values->map(v | $v->fuseFiltersProtocol())),
       av: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] |
-         // Lambdas land here via either decompile pass-through (compiled
-         // LambdaFunction PDO) or after a prior recursion (protocol
-         // LambdaFunction). Walk into the body and rebuild the AV cleanly
-         // (matching the grammar — see `mapping_value_spec.pure`: the parser
-         // emits the AV with `value` only and leaves
-         // `genericType`/`multiplicity` empty so the compiler infers them at
-         // resolution). Reusing the upstream AV via `^$av(value = ...)`
-         // would carry forward the decompiler's `CompilerNotSetMultiplicity`
-         // sentinel, which then survives compile and trips
-         // `printMultiplicity`.
-         if ($av.value->instanceOf(platform::pure::metamodel::function::LambdaFunction),
-            | let innerCompiled = $av.value->cast(@platform::pure::metamodel::function::LambdaFunction<Any>);
-              let innerProto = $innerCompiled.expressionSequence
-                                 ->map(e | $e->toProtocolValueSpec(newMap([]->cast(@Pair<String, List<Any>>))))
-                                 ->map(e | $e->fuseFiltersProtocol());
-              let newLam = ^platform::pure::protocol::grammar::function::LambdaFunction(
-                 parameters         = $innerCompiled.parameters
-                                         ->map(p | $p->toProtocolParameter()),
-                 expressionSequence = $innerProto
-              );
-              ^platform::pure::protocol::grammar::valuespecification::AtomicValue(value = $newLam);,
-            | if ($av.value->instanceOf(platform::pure::protocol::grammar::function::LambdaFunction),
-                 | let pl = $av.value->cast(@platform::pure::protocol::grammar::function::LambdaFunction);
-                   ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
-                      value = ^$pl(expressionSequence = $pl.expressionSequence->map(e | $e->fuseFiltersProtocol()))
-                   );,
-                 | $av
-              )
+         if ($av.value->instanceOf(platform::pure::protocol::grammar::function::LambdaFunction),
+            | let lambda = $av.value->cast(@platform::pure::protocol::grammar::function::LambdaFunction);
+              ^$av(value = ^$lambda(expressionSequence = $lambda.expressionSequence->map(e | $e->fuseFiltersProtocol())));,
+            | $av
          ),
       other: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $other
    ]);

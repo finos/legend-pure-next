@@ -1,0 +1,384 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// A window: the rows are put together by some columns (all together when there is none), sorted, and each looks at the rows of its
+// frame. When none is given: from the first of its partition to itself, or the whole partition when it is not sorted.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:String[*], sortInfo:SortInfo<(?:?)⊆T>[*], frame:Frame[0..1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols, sortInfo = $sortInfo, frame = $frame);
+}
+
+// By one column.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpec<(?:?)⊆T>[1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.name);
+}
+
+// By one column, with a frame.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpec<(?:?)⊆T>[1], frame:Frame[1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.name, frame = $frame);
+}
+
+// By one column, sorted.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpec<(?:?)⊆T>[1], sortInfo:SortInfo<(?:?)⊆T>[*]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.name, sortInfo = $sortInfo);
+}
+
+// By one column, sorted, with a frame.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpec<(?:?)⊆T>[1], sortInfo:SortInfo<(?:?)⊆T>[*], frame:Frame[1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.name, sortInfo = $sortInfo, frame = $frame);
+}
+
+// By several columns.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpecArray<(?:?)⊆T>[1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.names);
+}
+
+// By several columns, with a frame.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpecArray<(?:?)⊆T>[1], frame:Frame[1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.names, frame = $frame);
+}
+
+// By several columns, sorted.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpecArray<(?:?)⊆T>[1], sortInfo:SortInfo<(?:?)⊆T>[*]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.names, sortInfo = $sortInfo);
+}
+
+// By several columns, sorted, with a frame.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(cols:ColSpecArray<(?:?)⊆T>[1], sortInfo:SortInfo<(?:?)⊆T>[*], frame:Frame[1]):Window<T>[1]
+{
+  ^Window<T>(partition = $cols.names, sortInfo = $sortInfo, frame = $frame);
+}
+
+// All rows together, sorted.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(sortInfo:SortInfo<(?:?)⊆T>[*]):Window<T>[1]
+{
+  ^Window<T>(sortInfo = $sortInfo);
+}
+
+// All rows together, sorted, with a frame.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::over<T>(sortInfo:SortInfo<(?:?)⊆T>[*], frame:Frame[1]):Window<T>[1]
+{
+  ^Window<T>(sortInfo = $sortInfo, frame = $frame);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverNamesSortAndFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,45
+         1,3,5,45
+         2,1,7,27
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over('grp', ~id->ascending(), rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverNamesWithoutAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,40
+         1,3,5,45
+         2,1,7,7
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over('grp', ~id->ascending(), []), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,45
+         1,3,5,45
+         2,2,20,27
+         2,1,7,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~grp->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,45
+         1,3,5,45
+         2,2,20,27
+         2,1,7,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~grp->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnSorted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,40
+         1,3,5,45
+         2,1,7,7
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnSortedWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,40
+         1,3,5,35
+         2,1,7,7
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,35
+         1,3,5,35
+         2,1,7,7
+         2,2,20,20
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id]), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,35
+         1,3,5,35
+         2,1,7,7
+         2,2,20,20
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id], rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsSorted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,5,5
+         1,3,30,35
+         2,1,7,7
+         2,2,20,20
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id], ~v->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending(), ~v->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsSortedWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,5,35
+         1,3,30,30
+         2,1,7,7
+         2,2,20,20
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id], ~v->ascending(), rows(0, 1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending(), ~v->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSorted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         2,1,7,17
+         2,2,20,37
+         1,3,30,67
+         1,3,5,72
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~id->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~id->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSortedByColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,40
+         1,3,5,45
+         2,1,7,52
+         2,2,20,72
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over([~grp->ascending(), ~id->ascending()]), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSortedWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         2,1,7,17
+         2,2,20,27
+         1,3,30,50
+         1,3,5,35
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~id->ascending(), rows(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~id->ascending())->toString()));
+}
+
+// The first row of each partition looks at none: its sum is not 0.
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAFrameWithoutRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,null
+         1,3,30,10
+         1,3,5,30
+         2,1,7,null
+         2,2,20,7
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(-1, -1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverRowsWithoutValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,v,x
+         1,1,3
+         1,2,3
+         2,null,null
+         2,null,null
+      #''',
+               $f->eval(| '''
+                   grp, v
+                   1, 1
+                   1, 2
+                   2,
+                   2,'''->csvToRelation(@(grp:Integer, v:Integer[0..1]))->extend(over(~grp), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~grp->ascending())->toString()));
+}

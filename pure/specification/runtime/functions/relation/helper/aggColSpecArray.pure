@@ -28,6 +28,7 @@ function
 {
   ^AggColSpecArray<{U[1]->Any[0..1]},{Nil[*]->Any[0..1]},P>
   (
+    columns = $cl.genericType->columns(),
     aggSpecs = $map
   )
 }

@@ -14,12 +14,13 @@
 // limitations under the License.
 
 // Stages legacy Pure sources (legend-pure's platform, then legend-engine's modules) for the loader
-// (loader/code/loader.pure), which parses them with next's parser and places them on top of the bridge.
+// (loader/code/loader.pure), which gives them in next's syntax, parses them with next's parser and places them on top
+// of the bridge.
 //
 //   node tools/load.mjs <legend-pure platform/pure dir> <legend-engine dir> <out dir> <module>...
 //
 // For each module wanted, after those it depends on (as legend-engine's definition files say):
-//   - its sources, through the preprocessor (a documentation literal is its doc tag), in <out>/staged/<module>/;
+//   - its sources, in <out>/staged/<module>/;
 //   - its module.json in <out>/<module>/, where the loader writes its placed sources (code/); its tests
 //     depend on next's and on its dependencies' tests;
 // and in <out>:
@@ -33,7 +34,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { preprocess } from './preprocess.mjs';
+import { planConstants } from './planConstants.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -97,20 +98,6 @@ const visible = (name) => [...new Set([name, ...modules.get(name).dependencies.f
 const compiler = read(path.join(repo, 'bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-compiler/src/main/java/org/finos/legend/pure/m3/module/sourceModule/topLevel/TopLevelCompiler.java'));
 const nextImports = [...compiler.match(/DEFAULT_IMPORTS = Lists\.mutable\.with\(([^)]*)\)/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 
-// Legacy's default imports: the coreImport group of its m3.pure.
-const m3 = read(path.join(legacyDir, 'grammar', 'm3.pure'));
-const coreImport = m3.slice(m3.indexOf('children[ImportGroup] coreImport'));
-const legacyImports = [...coreImport.slice(0, coreImport.indexOf('\n}')).matchAll(/properties\[path\]:'([^']+)'/g)].map((m) => m[1]);
-
-// The legacy metamodel classes the bridge lays over next's, and the next class each wraps (the first of
-// tools/m3-mapping.json's 'wraps', the one it holds).
-function wraps()
-{
-   const mapping = JSON.parse(read(path.join(here, 'm3-mapping.json')));
-   return Object.entries(mapping.classes).filter(([, m]) => m.wraps)
-      .map(([legacy, m]) => `wraps ${m.path ?? legacy} platform::pure::metamodel::${m.wraps[0]}`);
-}
-
 // Next's bootstrap elements, which its compiler reads from m3.ttl and no Pure source declares: its primitive
 // types and packageable multiplicities, which legacy code names as values.
 function bootstrapElements()
@@ -122,12 +109,11 @@ function bootstrapElements()
 }
 
 const plan = [
-   ...legacyImports.map((p) => `import ${p}`),
    ...nextImports.map((p) => `nextImport ${p}`),
    `next ${path.join(repo, 'pure/specification/runtime')}`,
    `next ${process.env.GENERATED_SPECIFICATION ?? path.join(repo, 'shared/specification')}`,
    `bridge ${path.join(root, 'code')}`,
-   ...wraps(),
+   ...planConstants(read(path.join(legacyDir, 'grammar', 'm3.pure'))),
    ...bootstrapElements(),
 ];
 for (const m of order)
@@ -140,7 +126,7 @@ for (const m of order)
    {
       const target = path.join(staged, path.relative(m.base, file));
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, preprocess(read(file)));
+      fs.copyFileSync(file, target);
    }
    fs.mkdirSync(dir, { recursive: true });
    fs.writeFileSync(path.join(dir, 'module.json'),

@@ -15,9 +15,9 @@
 ###Pure
 import x::*;
 
-native function project<Z,T>(cl: Z[*], x: FuncColSpec<{Z[1]->Any[*]}, T>[1]): Relation<T>[1];
+native function myProject<Z,T>(cl: Z[*], x: FuncColSpec<{Z[1]->Any[*]}, T>[1]): Relation<T>[1];
 
-native function project<Z,T>(cl: Z[*], x: FuncColSpecArray<{Z[1]->Any[*]}, T>[1]): Relation<T>[1];
+native function myProject<Z,T>(cl: Z[*], x: FuncColSpecArray<{Z[1]->Any[*]}, T>[1]): Relation<T>[1];
 
 Primitive x::Numeric(x: Integer[1], y: Integer[1]) extends Integer
 
@@ -29,14 +29,14 @@ Class Firm
 
 function f(): Relation<(legal:String)>[1]
 {
-  Firm.all()->project(~legal : x|$x.legalName);
-  Firm.all()->project(~[legal : x|$x.legalName, numeric : x|$x.numeric]);
+  Firm.all()->myProject(~legal : x|$x.legalName);
+  Firm.all()->myProject(~[legal : x|$x.legalName, numeric : x|$x.numeric]);
 }
 
 ###CompiledGraph
-native function project_Z_MANY__FuncColSpec_1__Relation_1_(cl:Z~project_Z_MANY__FuncColSpec_1__Relation_1_[*], x:FuncColSpec<{Z~project_Z_MANY__FuncColSpec_1__Relation_1_[1]->@Any@[*]}, T~project_Z_MANY__FuncColSpec_1__Relation_1_>[1]):Relation<T~project_Z_MANY__FuncColSpec_1__Relation_1_>[1]  ~NativeFunction<{Z~project_Z_MANY__FuncColSpec_1__Relation_1_[*], FuncColSpec<{Z~project_Z_MANY__FuncColSpec_1__Relation_1_[1]->@Any@[*]}, T~project_Z_MANY__FuncColSpec_1__Relation_1_>[1]->Relation<T~project_Z_MANY__FuncColSpec_1__Relation_1_>[1]}>
+native function myProject_Z_MANY__FuncColSpec_1__Relation_1_(cl:Z~myProject_Z_MANY__FuncColSpec_1__Relation_1_[*], x:FuncColSpec<{Z~myProject_Z_MANY__FuncColSpec_1__Relation_1_[1]->@Any@[*]}, T~myProject_Z_MANY__FuncColSpec_1__Relation_1_>[1]):Relation<T~myProject_Z_MANY__FuncColSpec_1__Relation_1_>[1]  ~NativeFunction<{Z~myProject_Z_MANY__FuncColSpec_1__Relation_1_[*], FuncColSpec<{Z~myProject_Z_MANY__FuncColSpec_1__Relation_1_[1]->@Any@[*]}, T~myProject_Z_MANY__FuncColSpec_1__Relation_1_>[1]->Relation<T~myProject_Z_MANY__FuncColSpec_1__Relation_1_>[1]}>
 
-native function project_Z_MANY__FuncColSpecArray_1__Relation_1_(cl:Z~project_Z_MANY__FuncColSpecArray_1__Relation_1_[*], x:FuncColSpecArray<{Z~project_Z_MANY__FuncColSpecArray_1__Relation_1_[1]->@Any@[*]}, T~project_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]):Relation<T~project_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]  ~NativeFunction<{Z~project_Z_MANY__FuncColSpecArray_1__Relation_1_[*], FuncColSpecArray<{Z~project_Z_MANY__FuncColSpecArray_1__Relation_1_[1]->@Any@[*]}, T~project_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]->Relation<T~project_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]}>
+native function myProject_Z_MANY__FuncColSpecArray_1__Relation_1_(cl:Z~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_[*], x:FuncColSpecArray<{Z~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_[1]->@Any@[*]}, T~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]):Relation<T~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]  ~NativeFunction<{Z~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_[*], FuncColSpecArray<{Z~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_[1]->@Any@[*]}, T~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]->Relation<T~myProject_Z_MANY__FuncColSpecArray_1__Relation_1_>[1]}>
 
 primitive x::Numeric  ~@PrimitiveType@  @22:1-22:66
   typeVariable x :@Integer@[1]
@@ -47,46 +47,49 @@ class Firm extends Any  ~Class<Firm>  @24:1-28:1
   property numeric :x::Numeric(1, 2)[1]  ~Property<Firm, x::Numeric(1, 2)|1>
 
 function f__Relation_1_():Relation<(legal:@String@[1])>[1]  ~UserDefinedFunction<{->Relation<(legal:@String@[1])>[1]}>
-  ArrowInvocation project_Z_MANY__FuncColSpec_1__Relation_1_ :#Relation<#(legal:#String##[1]#)#>##[1]#  ~@ArrowInvocation@  @32:13-32:46
+  ArrowInvocation myProject_Z_MANY__FuncColSpec_1__Relation_1_ :#Relation<#(legal:#String##[1]#)#>##[1]#  ~@ArrowInvocation@  @32:13-32:48
     typeParam T -> #(legal:#String##[1]#)#
     typeParam Z -> #Firm#
     FunctionInvocation getAll_Class_1__T_MANY_ :#Firm##[*]#  ~@FunctionInvocation@  @32:3-32:12
       typeParam T -> Firm
       AtomicValue  Firm :#Class<Firm>#[1]  ~@AtomicValue@  @32:3-32:12
-    FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Firm#[1]->@Any@[1]}#, #(legal:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @32:24-32:45
+    FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Firm#[1]->@Any@#[*]#}#, #(legal:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @32:26-32:47
       typeParam T -> #(legal:#String##[1]#)#
       typeParam U -> #Firm#
-      Lambda(x:#Firm##[1]#) :#LambdaFunction<#{#Firm##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @32:32-32:45
-        DotApplication Firm.legalName :#String##[1]#  ~@DotApplication@  @32:36-32:45
-          Variable x :#Firm##[1]#  ~@VariableExpression@  @32:34-32:35
-      AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @32:24-32:28
+      mulParam m -> #[*]#
+      Lambda(x:#Firm##[1]#) :#LambdaFunction<#{#Firm##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @32:34-32:47
+        DotApplication Firm.legalName :#String##[1]#  ~@DotApplication@  @32:38-32:47
+          Variable x :#Firm##[1]#  ~@VariableExpression@  @32:36-32:37
+      AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @32:26-32:30
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(legal:#String##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-  ArrowInvocation project_Z_MANY__FuncColSpecArray_1__Relation_1_ :#Relation<#(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#>##[1]#  ~@ArrowInvocation@  @33:13-33:72
+  ArrowInvocation myProject_Z_MANY__FuncColSpecArray_1__Relation_1_ :#Relation<#(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#>##[1]#  ~@ArrowInvocation@  @33:13-33:74
     typeParam T -> #(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#
     typeParam Z -> #Firm#
     FunctionInvocation getAll_Class_1__T_MANY_ :#Firm##[*]#  ~@FunctionInvocation@  @33:3-33:12
       typeParam T -> Firm
       AtomicValue  Firm :#Class<Firm>#[1]  ~@AtomicValue@  @33:3-33:12
-    FunctionInvocation funcColSpecArray_FuncColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpecArray_1_ :#FuncColSpecArray<#{#Firm#[1]->@Any@[*]}#, #(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#>##[1]#  ~@FunctionInvocation@  @33:23-33:71
+    FunctionInvocation funcColSpecArray_FuncColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpecArray_1_ :#FuncColSpecArray<#{#Firm#[1]->@Any@[*]}#, #(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#>##[1]#  ~@FunctionInvocation@  @33:25-33:73
       typeParam P -> #(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#
       typeParam T -> #Any#
       typeParam U -> #Firm#
-      Collection :#FuncColSpec<#{#Firm##[1]#->#Any##[1]#}#, #Any#>#[2]  ~@Collection@
-        FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Firm#[1]->@Any@[1]}#, #(legal:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @33:25-33:46
+      Collection :#FuncColSpec<#{#Firm##[1]#->#Any##[*]#}#, #Any#>#[2]  ~@Collection@
+        FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Firm#[1]->@Any@#[*]#}#, #(legal:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @33:27-33:48
           typeParam T -> #(legal:#String##[1]#)#
           typeParam U -> #Firm#
-          Lambda(x:#Firm##[1]#) :#LambdaFunction<#{#Firm##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @33:33-33:46
-            DotApplication Firm.legalName :#String##[1]#  ~@DotApplication@  @33:37-33:46
-              Variable x :#Firm##[1]#  ~@VariableExpression@  @33:35-33:36
-          AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @33:25-33:29
+          mulParam m -> #[*]#
+          Lambda(x:#Firm##[1]#) :#LambdaFunction<#{#Firm##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @33:35-33:48
+            DotApplication Firm.legalName :#String##[1]#  ~@DotApplication@  @33:39-33:48
+              Variable x :#Firm##[1]#  ~@VariableExpression@  @33:37-33:38
+          AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @33:27-33:31
           TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(legal:#String##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-        FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Firm#[1]->@Any@[1]}#, #(numeric:#x::Numeric##[1]#)#>##[1]#  ~@FunctionInvocation@  @33:49-33:70
+        FunctionInvocation funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Firm#[1]->@Any@#[*]#}#, #(numeric:#x::Numeric##[1]#)#>##[1]#  ~@FunctionInvocation@  @33:51-33:72
           typeParam T -> #(numeric:#x::Numeric##[1]#)#
           typeParam U -> #Firm#
-          Lambda(x:#Firm##[1]#) :#LambdaFunction<#{#Firm##[1]#->#x::Numeric##[1]#}#>#[1]  ~@AtomicValue@  @33:59-33:70
-            DotApplication Firm.numeric :#x::Numeric##[1]#  ~@DotApplication@  @33:63-33:70
-              Variable x :#Firm##[1]#  ~@VariableExpression@  @33:61-33:62
-          AtomicValue  'numeric' :@String@[1]  ~@AtomicValue@  @33:49-33:55
+          mulParam m -> #[*]#
+          Lambda(x:#Firm##[1]#) :#LambdaFunction<#{#Firm##[1]#->#x::Numeric##[1]#}#>#[1]  ~@AtomicValue@  @33:61-33:72
+            DotApplication Firm.numeric :#x::Numeric##[1]#  ~@DotApplication@  @33:65-33:72
+              Variable x :#Firm##[1]#  ~@VariableExpression@  @33:63-33:64
+          AtomicValue  'numeric' :@String@[1]  ~@AtomicValue@  @33:51-33:57
           TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(numeric:#x::Numeric##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(legal:#String##[1]#, numeric:#x::Numeric##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
 
@@ -97,15 +100,15 @@ Firm.legalName:
   f__Relation_1_
 Firm.numeric:
   f__Relation_1_
+myProject_Z_MANY__FuncColSpecArray_1__Relation_1_:
+  f__Relation_1_
+myProject_Z_MANY__FuncColSpec_1__Relation_1_:
+  f__Relation_1_
 platform::pure::functions::collection::getAll_Class_1__T_MANY_:
   f__Relation_1_
 platform::pure::functions::relation::funcColSpecArray_FuncColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpecArray_1_:
   f__Relation_1_
 platform::pure::functions::relation::funcColSpec_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_:
-  f__Relation_1_
-project_Z_MANY__FuncColSpecArray_1__Relation_1_:
-  f__Relation_1_
-project_Z_MANY__FuncColSpec_1__Relation_1_:
   f__Relation_1_
 x::Numeric:
   Firm.numeric

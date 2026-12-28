@@ -92,7 +92,7 @@ function platform::extensions::pure::relational::mapping::checkOperation(o: Oper
 
 function platform::extensions::pure::relational::mapping::checkProperties(acc: Checked[1], properties: RelationalPropertyMapping[*], owner: Owner[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]
 {
-   range($properties->size())->fold({i, r | checkPropertyMapping($r, $properties->at($i), $properties->take($i), $owner, $scope, $find)}, $acc);
+   integerRange($properties->size())->fold({i, r | checkPropertyMapping($r, $properties->at($i), $properties->take($i), $owner, $scope, $find)}, $acc);
 }
 
 function platform::extensions::pure::relational::mapping::checkPropertyMapping(acc: Checked[1], p: RelationalPropertyMapping[1], before: RelationalPropertyMapping[*], owner: Owner[1], scope: MappingScope[1], find: Function<{Database[1]->Database[0..1]}>[1]): Checked[1]

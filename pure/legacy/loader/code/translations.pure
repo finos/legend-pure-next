@@ -30,6 +30,34 @@ function meta::pure::bridge::loader::routes(): Pair<String, String>[*]
       pair('meta::pure::functions::relation::_Window', 'platform::pure::functions::relation::Window'),
       // identity: next's takes collections too (Any[*]); on single values it is the same
       pair('meta::pure::functions::boolean::is', 'platform::pure::functions::boolean::is'),
+      // the same; its columns, next's, are adapted to legacy's where it is called
+      pair('meta::pure::functions::relation::columns', 'platform::pure::functions::relation::columns'),
+      // the frames of a window: next has one for values and dates; legacy's range, of integers, is another function
+      pair('meta::pure::functions::relation::Rows', 'platform::pure::functions::relation::Rows'),
+      pair('meta::pure::functions::relation::_Range', 'platform::pure::functions::relation::Range'),
+      pair('meta::pure::functions::relation::_RangeInterval', 'platform::pure::functions::relation::Range'),
+      pair('meta::pure::functions::multiplicity::toOne', 'platform::pure::functions::lang::toOne'),
+      pair('meta::pure::functions::collection::range', 'platform::pure::functions::collection::integerRange'),
+      pair('meta::pure::functions::relation::_range', 'platform::pure::functions::relation::range'),
+      pair('meta::pure::functions::relation::JoinKind', 'platform::pure::functions::relation::JoinKind'),
+      pair('meta::pure::functions::relation::variant::flatten', 'platform::pure::functions::relation::flatten'),
+      // legacy's read the column off the type of the relation, which a relation made by next's functions does not carry
+      pair('meta::pure::functions::relation::equalTo', 'platform::pure::functions::relation::equalTo'),
+      pair('meta::pure::functions::relation::greaterThan', 'platform::pure::functions::relation::greaterThan'),
+      pair('meta::pure::functions::relation::greaterThanEqual', 'platform::pure::functions::relation::greaterThanEqual'),
+      pair('meta::pure::functions::relation::lessThan', 'platform::pure::functions::relation::lessThan'),
+      pair('meta::pure::functions::relation::lessThanEqual', 'platform::pure::functions::relation::lessThanEqual'),
+      pair('meta::pure::functions::relation::equalAny', 'platform::pure::functions::relation::equalAny'),
+      pair('meta::pure::functions::relation::equalAll', 'platform::pure::functions::relation::equalAll'),
+      pair('meta::pure::functions::relation::greaterThanAny', 'platform::pure::functions::relation::greaterThanAny'),
+      pair('meta::pure::functions::relation::greaterThanAll', 'platform::pure::functions::relation::greaterThanAll'),
+      pair('meta::pure::functions::relation::greaterThanEqualAny', 'platform::pure::functions::relation::greaterThanEqualAny'),
+      pair('meta::pure::functions::relation::greaterThanEqualAll', 'platform::pure::functions::relation::greaterThanEqualAll'),
+      pair('meta::pure::functions::relation::lessThanAny', 'platform::pure::functions::relation::lessThanAny'),
+      pair('meta::pure::functions::relation::lessThanAll', 'platform::pure::functions::relation::lessThanAll'),
+      pair('meta::pure::functions::relation::lessThanEqualAny', 'platform::pure::functions::relation::lessThanEqualAny'),
+      pair('meta::pure::functions::relation::lessThanEqualAll', 'platform::pure::functions::relation::lessThanEqualAll'),
+      pair('meta::pure::functions::relation::in', 'platform::pure::functions::relation::in'),
       // what a #TDS literal builds, next's TDS extension's (pure/extensions/pure/tds)
       pair('meta::pure::metamodel::relation::TDS', 'platform::extensions::pure::tds::metamodel::TDS')
    ];
@@ -45,7 +73,6 @@ function meta::pure::bridge::loader::redirected(): Pair<String, String>[*]
       // split on no token: next gives the characters
       pair('meta::pure::functions::string::split#2', 'meta::pure::bridge::functions::split'),
       // what they say when they fail
-      pair('meta::pure::functions::multiplicity::toOne#1', 'meta::pure::bridge::functions::toOne'),
       pair('meta::pure::functions::multiplicity::toOneMany#1', 'meta::pure::bridge::functions::toOneMany'),
       pair('meta::pure::functions::asserts::fail#0', 'meta::pure::bridge::functions::fail'),
       // where it fails: a function of the bridge standing for a native has no position

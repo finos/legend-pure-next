@@ -130,7 +130,7 @@ function <<test.TestDependency>> platform::pure::test::runTestsWithReport(rootPa
     // withSilencedPrint suppresses the stdout side effect of `print`/`println`
     // calls inside test bodies; tickProgress prints stay visible because
     // they run outside the closure.
-    let results = range(0, $total)->map(i |
+    let results = integerRange(0, $total)->map(i |
         let fn = $tests->at($i);
         let name = $fn->elementToPath();
         tickProgress($i + 1, $total, $name);

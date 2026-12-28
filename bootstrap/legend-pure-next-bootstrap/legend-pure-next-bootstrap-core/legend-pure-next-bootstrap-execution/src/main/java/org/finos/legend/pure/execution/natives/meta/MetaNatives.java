@@ -38,6 +38,9 @@ import java.util.Map;
 
 public class MetaNatives
 {
+    private static final String RELATION = "platform::pure::metamodel::relation::Relation";
+    private static final String COLUMN_CELLS = "platform::pure::functions::relation::value::columnCells_Relation_MANY__String_1__Any_MANY_";
+
     public static void register(Map<String, NativeImpl> natives,
                                 Map<String, LazyNativeImpl> lazyNatives,
                                 MetadataAccess resolver)
@@ -848,6 +851,7 @@ public class MetaNatives
             if (value != null && targetType instanceof platform.pure.metamodel.extension.ElementWithConstraints)
             {
                 validateConstraints(targetType, targetGT, value, eval, resolver);
+                validateColumns(targetType, targetGT, inputVs, eval, resolver);
             }
 
             // Restamp the wrapper's genericType to the target type
@@ -862,11 +866,6 @@ public class MetaNatives
                 // A cast keeps the collection (is.pure): the copy only restamps its type.
                 _E_ValueSpecification.recordOrigin(result, col);
                 return result;
-            }
-            // A date is held as a String: only its type says it is one, so a cast to a type above it (Any) keeps it
-            if (value instanceof String && isDate(inputVs, resolver) && !isDateType(targetType, resolver))
-            {
-                return inputVs;
             }
             return _E_ValueSpecification.wrap(value, targetGT, inputVs._multiplicity(), resolver);
         });
@@ -927,16 +926,6 @@ public class MetaNatives
     // =========================================================================
     // Helper methods
     // =========================================================================
-
-    private static boolean isDate(ValueSpecification value, MetadataAccess resolver)
-    {
-        return value._genericType() != null && isDateType(_GenericType.type(value._genericType()), resolver);
-    }
-
-    private static boolean isDateType(platform.pure.metamodel.type.Type type, MetadataAccess resolver)
-    {
-        return type != null && _Type.subtypeOf(type, (platform.pure.metamodel.type.Type) resolver.getElement("platform::pure::metamodel::type::primitives::Date"), resolver);
-    }
 
     /**
      * After copying a SimplePropertyOwner, update property owners and nested
@@ -1133,6 +1122,46 @@ public class MetaNatives
         {
             throw new RuntimeException("Cast exception: " + source._name() + " cannot be cast to " + ((PackageableElement) targetType)._name());
         }
+    }
+
+    /** Checks the cells of a relation cast to columns of a constrained type, as {@code cast} checks a value of that type. */
+    private static void validateColumns(platform.pure.metamodel.type.Type targetType, GenericType targetGT, ValueSpecification input,
+                                        ValueSpecificationEvaluator eval, MetadataAccess resolver)
+    {
+        if (!RELATION.equals(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path((PackageableElement) targetType))
+                || !(targetGT instanceof GenericTypeValue target) || target._typeArguments() == null || target._typeArguments().isEmpty()
+                || !(_GenericType.type(target._typeArguments().getFirst()) instanceof platform.pure.metamodel.relation.RelationType relationType))
+        {
+            return;
+        }
+        relationType._columns().forEach(column ->
+        {
+            platform.pure.metamodel.type.Type columnType = _GenericType.type(column._genericType());
+            if (hasConstraints(columnType))
+            {
+                eval.pushScope();
+                try
+                {
+                    ValueSpecification cells = eval.evaluateFunctionDefinition(
+                            (platform.pure.metamodel.function.FunctionDefinition) resolver.getElement(COLUMN_CELLS),
+                            List.of(input, _E_ValueSpecification.wrap(column._name(), null, null, resolver)));
+                    List<ValueSpecification> values = cells instanceof platform.pure.metamodel.valuespecification.Collection all ? all._values() : List.of(cells);
+                    values.forEach(cell -> validateConstraints(columnType, column._genericType(), _E_ValueSpecification.unwrap(cell), eval, resolver));
+                }
+                finally
+                {
+                    eval.popScope();
+                }
+            }
+        });
+    }
+
+    /** Whether a type, or one it extends, has constraints. */
+    private static boolean hasConstraints(platform.pure.metamodel.type.Type type)
+    {
+        return type != null && !(type instanceof platform.pure.metamodel.pointer.TempCompilerPointer)
+                && (type instanceof platform.pure.metamodel.extension.ElementWithConstraints constrained && constrained._constraints() != null && constrained._constraints().notEmpty()
+                    || type._generalizations() != null && type._generalizations().anySatisfy(g -> g._general() != null && hasConstraints(_GenericType.type(g._general()))));
     }
 
     public static void validateConstraints(platform.pure.metamodel.type.Type type,

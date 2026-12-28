@@ -109,3 +109,10 @@ function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSo
 {
     assertEquals(['CLUBS', 'HEARTS', 'SPADES'], $f->eval(|[platform::pure::functions::collection::tests::sort::Suit.SPADES, platform::pure::functions::collection::tests::sort::Suit.CLUBS, platform::pure::functions::collection::tests::sort::Suit.HEARTS]->sort()->map(s|$s.name)));
 }
+
+// Numbers of every kind, by what they are worth.
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortDecimalsAmongNumbers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([1.0, 3, 4.23, 7.345d, 10.5d], $f->eval(|[4.23, 10.5d, 7.345d, 1.0, 3]->sort()));
+    assertEquals([-2.5d, 9.0d, 10.0d], $f->eval(|[10.0d, 9.0d, -2.5d]->sort()));
+}

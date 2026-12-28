@@ -127,7 +127,7 @@ public final class Execute
     }
 
     /** Where the translator says a function is (`translation::javaTargetOf`, `javaTarget`): found by name, once. */
-    private static final String TARGETS_CLASS = "org.finos.legend.pure.m3.platform.extensions.language.java.translation._translatePackageToJava";
+    private static final String TARGETS_CLASS = "org.finos.legend.pure.m3.platform.extensions.language.java.translation._java_translation_translatePackageToJava";
 
     /**
      * The class and the method a function is generated as. A function written in a file is a method of the class

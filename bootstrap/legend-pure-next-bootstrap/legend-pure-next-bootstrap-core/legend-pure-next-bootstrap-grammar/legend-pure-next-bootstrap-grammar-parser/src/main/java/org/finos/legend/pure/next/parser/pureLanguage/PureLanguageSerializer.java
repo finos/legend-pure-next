@@ -1244,7 +1244,7 @@ public class PureLanguageSerializer
         // Handle range sugar: [expr:expr] or [:expr] or [expr:expr:expr] — the
         // sliceExpression grammar rule's sugar (the rule name follows the
         // Python-slice-looking syntax; the semantics are range).
-        if ("range".equals(funcName) && params != null
+        if ("integerRange".equals(funcName) && params != null
                 && !params.isEmpty() && params.size() <= 3
                 && params.allSatisfy(p -> p instanceof AtomicValue || p instanceof VariableExpression))
         {

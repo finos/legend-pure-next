@@ -168,17 +168,14 @@ public class _GenericType
             return buildInferredGenericType((Type) model.getElement("platform::pure::metamodel::type::Nil"), model);
         }
 
-        // If all elements are the same type parameter reference, return it directly.
+        // Types not known yet (T, T+V), or any (?), are in common when they are the same.
         MutableList<GenericType> nonNull = genericTypes.select(gt -> gt != null);
         MutableList<GenericTypeValue> nonNullValues = nonNull.selectInstancesOf(GenericTypeValue.class);
-        if (nonNullValues.notEmpty())
+        if (nonNull.notEmpty()
+                && (nonNull.getFirst() instanceof GenericTypeOperation || nonNull.getFirst() instanceof UndefinedGenericType || nonNull.getFirst() instanceof GenericTypeValue first && first._type() instanceof TypeParameter)
+                && nonNull.allSatisfy(gt -> isSame(nonNull.getFirst(), gt)))
         {
-            String firstName = nonNullValues.getFirst()._type() instanceof TypeParameter tp ? tp._name() : null;
-            if (firstName != null && nonNullValues.allSatisfy(gt -> gt._type() instanceof TypeParameter tp2
-                    && firstName.equals(tp2._name())))
-            {
-                return nonNullValues.getFirst();
-            }
+            return nonNull.getFirst();
         }
 
         // Collect raw types, skipping nulls and TypeParameter references
@@ -260,15 +257,10 @@ public class _GenericType
                             && Boolean.TRUE.equals(typeParams.get(idx)._contravariant());
 
                     GenericType commonArg = findCommonGenericType(argsAtPosition, argContravariant, model);
-                    if (commonArg != null)
-                    {
-                        commonArgs.add(commonArg);
-                    }
+                    // One not known yet stays so: without it, the type would pass for a complete one.
+                    commonArgs.add(commonArg != null ? commonArg : new platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl());
                 }
-                if (commonArgs.size() == argCount)
-                {
-                    result._typeArguments(commonArgs);
-                }
+                result._typeArguments(commonArgs);
             }
         }
 
@@ -565,6 +557,42 @@ public class _GenericType
     public static MutableSet<String> collectReferencedTypeParameterNames(GenericType genericType)
     {
         return collectReferencedTypeParameters(genericType).collect(TypeParameter::_name).toSet();
+    }
+
+    /**
+     * Whether two types are the same one, known or not: a type parameter is by its owner and its name (the {@code T} of a
+     * function is not the {@code T} of another), an operation by its sides, a relation type by its columns.
+     */
+    public static boolean isSame(GenericType left, GenericType right)
+    {
+        if (left instanceof GenericTypeOperation l && right instanceof GenericTypeOperation r)
+        {
+            return l._operationType()._name().equals(r._operationType()._name()) && isSame(l._left(), r._left()) && isSame(l._right(), r._right());
+        }
+        if (left instanceof GenericTypeValue l && right instanceof GenericTypeValue r)
+        {
+            return isSameType(l._type(), r._type())
+                    && l._typeArguments().size() == r._typeArguments().size()
+                    && l._typeArguments().zip(r._typeArguments()).allSatisfy(p -> isSame(p.getOne(), p.getTwo()));
+        }
+        return left instanceof UndefinedGenericType && right instanceof UndefinedGenericType;
+    }
+
+    private static boolean isSameType(Type left, Type right)
+    {
+        if (left instanceof TypeParameter l && right instanceof TypeParameter r)
+        {
+            return scopeKey(l._owner(), l._name()).equals(scopeKey(r._owner(), r._name()));
+        }
+        if (left instanceof platform.pure.metamodel.relation.RelationType l && right instanceof platform.pure.metamodel.relation.RelationType r)
+        {
+            return l._columns().size() == r._columns().size()
+                    && l._columns().zip(r._columns()).allSatisfy(p -> p.getOne()._name().equals(p.getTwo()._name())
+                            && isSame(p.getOne()._genericType(), p.getTwo()._genericType())
+                            && _Multiplicity.subsumes(p.getOne()._multiplicity(), p.getTwo()._multiplicity())
+                            && _Multiplicity.subsumes(p.getTwo()._multiplicity(), p.getOne()._multiplicity()));
+        }
+        return left != null && right != null && ownerKey(left).equals(ownerKey(right));
     }
 
     /** The scope keys ({@link #scopeKey}) of the type parameters referenced within a GenericType. */

@@ -2,6 +2,6 @@
 function protocol::rangeOfExpressions(n: Integer[1]): Any[*]
 {
   [:$n];
-  range($n - 1);
-  range(1, $n + 1);
+  integerRange($n - 1);
+  integerRange(1, $n + 1);
 }

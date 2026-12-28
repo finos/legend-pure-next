@@ -135,7 +135,7 @@ function meta::pure::bridge::loader::milestoned(e: platform::pure::protocol::gra
       a: platform::pure::protocol::grammar::relationship::Association[1] |
          // the owner of an end is the type of the other
          let ends = $a.properties;
-         let properties = range(0, $ends->size())->map(i | $ends->at($i)->milestoned($ends->at($i)->datesOf($dates, $imports), $ends->at($ends->size() - 1 - $i)->datesOf($dates, $imports)));
+         let properties = integerRange(0, $ends->size())->map(i | $ends->at($i)->milestoned($ends->at($i)->datesOf($dates, $imports), $ends->at($ends->size() - 1 - $i)->datesOf($dates, $imports)));
          if($properties.qualifiedProperties->isEmpty(), | $a,
             | ^$a(properties = $properties.properties, qualifiedProperties = $a.qualifiedProperties->concatenate(if($a->hasEndsOfOneName(), | [], | $properties->at(0).qualifiedProperties))));,
       o: platform::pure::protocol::grammar::PackageableElement[1] | $o

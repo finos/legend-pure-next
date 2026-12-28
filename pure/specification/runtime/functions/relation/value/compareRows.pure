@@ -1,0 +1,35 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+
+// Which of two rows comes first: by the first column that tells them apart, 0 when none does.
+function platform::pure::functions::relation::value::compareRows(a:Any[1], b:Any[1], order:SortInfo<Any>[*]):Integer[1]
+{
+  $order->fold({o, found | if($found != 0, | $found, | $a->columnValue($o.column.name)->compareCells($b->columnValue($o.column.name), $o))}, 0);
+}
+
+// Which of two cells comes first. An empty cell is above every value, unless its place is given.
+function platform::pure::functions::relation::value::compareCells(a:Any[0..1], b:Any[0..1], order:SortInfo<Any>[1]):Integer[1]
+{
+  let ascending = $order.direction == SortType.ASC;
+  let emptyFirst = if($order.emptyOrder->isEmpty(), | !$ascending, | $order.emptyOrder == EmptyOrder.FIRST);
+  if([pair(| $a->isEmpty() && $b->isEmpty(), | 0),
+      pair(| $a->isEmpty(),                  | if($emptyFirst, | -1, | 1)),
+      pair(| $b->isEmpty(),                  | if($emptyFirst, | 1, | -1)),
+      pair(| $ascending,                     | $a->toOne()->compare($b->toOne()))],
+     | $b->toOne()->compare($a->toOne()));
+}
