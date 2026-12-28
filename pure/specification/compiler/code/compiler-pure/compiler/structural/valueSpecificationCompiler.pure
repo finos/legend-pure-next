@@ -44,14 +44,12 @@ Class platform::pure::compiler::structural::valueSpecificationCompiler::Sequence
 {
     specs: ValueSpecification[*];
     scope: VariableExpression[*];
-    openVariables: VariableExpression[*];
     context: CompilerContext[0..1];
 }
 
 Class platform::pure::compiler::structural::valueSpecificationCompiler::ValueCompileResult
 {
     values: ValueSpecification[*];
-    openVariables: VariableExpression[*];
     context: CompilerContext[0..1];
 }
 
@@ -70,11 +68,9 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
             | ^SequenceCompileResult(
                   specs = $acc.specs,
                   scope = $acc.scope,
-                  openVariables = $acc.openVariables,
                   context = $updatedCtx
               ),
             | let m3Expr = $m3ExprResult.values->at(0);
-              let exprOpenVars = $m3ExprResult.openVariables;
               // Expand scope for let bindings
               let newScope = match($expr, [
                   fi:platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] |
@@ -95,11 +91,10 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               ^SequenceCompileResult(
                   specs = $acc.specs->concatenate($m3Expr),
                   scope = $newScope,
-                  openVariables = $acc.openVariables->concatenate($exprOpenVars)->removeDuplicatesBy({v | $v.name->toOne()}),
                   context = $updatedCtx
               );
         );
-    }, ^SequenceCompileResult(specs=[], scope=$scope, openVariables=[]));
+    }, ^SequenceCompileResult(specs=[], scope=$scope));
     $result;
 }
 
@@ -146,7 +141,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
             platform::pure::compiler::extension::compileIsland($i, $ctxGT, $scope),
 
         any:Any[1] |
-            ^ValueCompileResult(values = [], openVariables = [])
+            ^ValueCompileResult(values = [])
     ]);
 }
 
@@ -171,7 +166,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                           multiplicity = if($mMult->isEmpty(), | PureOne, | $mMult->toOne()),
                           sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
                       )],
-                      openVariables = $lambdaResult.openVariables,
                       context = $lambdaResult.context
                   );
             );,
@@ -190,7 +184,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                     multiplicity = PureOne,
                     sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
                 )],
-                openVariables = [],
                 context = $ctx
             );,
         any:Any[1] |
@@ -242,7 +235,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                     multiplicity = if($mMult->isEmpty(), | PureOne, | $mMult->toOne()),
                     sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
                 )],
-                openVariables = [],
                 context = $ctxAfterGT
             );
     ]);
@@ -262,8 +254,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   genericType = ^CompilerNotSetGenericType(),
                   multiplicity = PureOne,
                   sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
-              )],
-              openVariables = []
+              )]
           ),
         | let varGT = $inScope->at(0).genericType->toOne();
           let varMul = $inScope->at(0).multiplicity->toOne();
@@ -273,8 +264,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   genericType = asInferredGenericType($varGT),
                   multiplicity = asInferredMultiplicity($varMul),
                   sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
-              )],
-              openVariables = []
+              )]
           );
     );
 }
@@ -295,15 +285,13 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
         let nextCtx = if($r.context->isNotEmpty(), | $r.context->toOne(), | $acc.context->toOne());
         ^$acc(
             values += $r.values,
-            openVariables += $r.openVariables,
             context = $nextCtx
         );
-    }, ^ValueCompileResult(values = [], openVariables = [], context = $ctx));
+    }, ^ValueCompileResult(values = [], context = $ctx));
     let ctxAfterParams = $paramsAcc.context->toOne();
     if($ctxAfterParams.errors->size() > $ctx.errors->size(),
-        | ^ValueCompileResult(values = [], openVariables = [], context = $ctxAfterParams),
+        | ^ValueCompileResult(values = [], context = $ctxAfterParams),
         | let paramValues = $paramsAcc.values;
-          let openVars = $paramsAcc.openVariables->removeDuplicatesBy({ov| $ov.name->toOne()});
           // Constant-fold unary minus on a numeric literal:
           //   minus(AtomicValue(N)) → AtomicValue(-N), preserving generic type/multiplicity.
           // Mirrors the symmetric fold in the Java ValueSpecificationCompiler. The
@@ -313,7 +301,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
           if($folded->isNotEmpty(),
               | ^ValueCompileResult(
                     values = $folded->cast(@ValueSpecification),
-                    openVariables = $openVars,
                     context = $ctxAfterParams
                 ),
               | ^ValueCompileResult(
@@ -324,7 +311,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                         multiplicity = PureOne,
                         sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
                     )],
-                    openVariables = $openVars,
                     context = $ctxAfterParams
                 )
           );
@@ -379,15 +365,13 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
         let nextCtx = if($r.context->isNotEmpty(), | $r.context->toOne(), | $acc.context->toOne());
         ^$acc(
             values += $r.values,
-            openVariables += $r.openVariables,
             context = $nextCtx
         );
-    }, ^ValueCompileResult(values = [], openVariables = [], context = $ctx));
+    }, ^ValueCompileResult(values = [], context = $ctx));
     let ctxAfterParams = $paramsAcc.context->toOne();
     if($ctxAfterParams.errors->size() > $ctx.errors->size(),
-        | ^ValueCompileResult(values = [], openVariables = [], context = $ctxAfterParams),
-        | let openVars = $paramsAcc.openVariables->removeDuplicatesBy({ov| $ov.name->toOne()});
-          ^ValueCompileResult(
+        | ^ValueCompileResult(values = [], context = $ctxAfterParams),
+        | ^ValueCompileResult(
               values = [^ArrowInvocation(
                   functionName = $arrow.functionName,
                   parametersValues = $paramsAcc.values->cast(@ValueSpecification),
@@ -395,7 +379,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   multiplicity = PureOne,
                   sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
               )],
-              openVariables = $openVars,
               context = $ctxAfterParams
           );
     );
@@ -415,10 +398,9 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
         let nextCtx = if($r.context->isNotEmpty(), | $r.context->toOne(), | $acc.context->toOne());
         ^$acc(
             values += $r.values,
-            openVariables += $r.openVariables,
             context = $nextCtx
         );
-    }, ^ValueCompileResult(values = [], openVariables = [], context = $ctx));
+    }, ^ValueCompileResult(values = [], context = $ctx));
 
     ^ValueCompileResult(
         values = [^DotApplication(
@@ -429,7 +411,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
             multiplicity = PureOne,
             sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
         )],
-        openVariables = $paramsAcc.openVariables,
         context = $paramsAcc.context
     );
 }
@@ -448,13 +429,12 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
         let nextCtx = if($r.context->isNotEmpty(), | $r.context->toOne(), | $acc.context->toOne());
         ^$acc(
             values += $r.values,
-            openVariables += $r.openVariables,
             context = $nextCtx
         );
-    }, ^ValueCompileResult(values = [], openVariables = [], context = $ctx));
+    }, ^ValueCompileResult(values = [], context = $ctx));
     let ctxAfterElems = $elemAcc.context->toOne();
     if($ctxAfterElems.errors->size() > $ctx.errors->size(),
-        | ^ValueCompileResult(values = [], openVariables = [], context = $ctxAfterElems),
+        | ^ValueCompileResult(values = [], context = $ctxAfterElems),
         | // Collection.multiplicity is `[0..1]` (ProtocolInfo_optionalInProtocol)
           // — the parser leaves it empty for un-annotated `[a, b, c]` literals.
           // Default to CompilerNotSetMultiplicity when absent; downstream
@@ -480,7 +460,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   multiplicity = $collMult,
                   sourceInformation = compileSourceInformation($c.p_sourceInformation, $ctx)
               )],
-              openVariables = [],
               context = $ctxFinal
           );
     );
@@ -505,7 +484,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               multiplicity = PureOne,
               sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
           );
-          ^ValueCompileResult(values = [$holderWithProps], openVariables = []);,
+          ^ValueCompileResult(values = [$holderWithProps]);,
         | // User-defined TypeHolder — compile held type (matches Java lines 120-140).
           // Thread recording-aware context from compileGenericType so type
           // references inside the GMH (e.g. {@code @Pair<String, Foo>}) propagate
@@ -535,7 +514,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               multiplicity = PureOne,
               sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
           );
-          ^ValueCompileResult(values = [$holderWithProps], openVariables = [], context = $ctxAfterGT);
+          ^ValueCompileResult(values = [$holderWithProps], context = $ctxAfterGT);
     );
 }
 

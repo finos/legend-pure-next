@@ -65,7 +65,7 @@ function platform::pure::compiler::structural::lambdaCompiler::compileLambda(l:p
     let ctx3 = $ctx1;
 
     if($ctx3.errors->size() > $ctx.errors->size(),
-        | ^ValueCompileResult(values = [], openVariables = [], context = $ctx3),
+        | ^ValueCompileResult(values = [], context = $ctx3),
         | // Compile params — match Java LambdaCompiler.compileParameter: only set genericType if present.
           // Thread the recording-aware context across param compilations so
           // match-pattern types (e.g. {@code m:Foo[1] | ...}) record their
@@ -100,10 +100,6 @@ function platform::pure::compiler::structural::lambdaCompiler::compileLambda(l:p
           let compiledSequence = compileExpressionSequence($l.expressionSequence, $ctxAfterParams, $innerScope);
           let ctx4 = if($compiledSequence.context->isNotEmpty(), | $compiledSequence.context->toOne(), | $ctxAfterParams);
 
-          let openVariables = $compiledSequence.openVariables->filter(var |
-              $innerScope->filter(s | $s.name == $var.name)->isEmpty()
-          );
-
           let bodyReturnGT = if($compiledSequence.specs->isEmpty(),
               | ^CompilerNotSetGenericType(),
               | let lastExpr = $compiledSequence.specs->at($compiledSequence.specs->size() - 1);
@@ -134,7 +130,6 @@ function platform::pure::compiler::structural::lambdaCompiler::compileLambda(l:p
           let m3Lambda = ^$emptyLambda(
               parameters = $compiledParams,
               expressionSequence = $compiledSequence.specs,
-              openVariables = $openVariables,
               classifierGenericType = $lambdaCGT,
               sourceInformation = compileSourceInformation($l.p_sourceInformation, $ctx)
           );
@@ -146,7 +141,6 @@ function platform::pure::compiler::structural::lambdaCompiler::compileLambda(l:p
           );
           ^ValueCompileResult(
               values = [$wrappedLambda],
-              openVariables = $openVariables,
               context = $ctx4
           );
     );

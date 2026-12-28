@@ -368,21 +368,6 @@ function platform::pure::compiler::helper::genericType::isConcreteGenericTypeVal
 
 
 
-// GenericType concreteness in context
-
-function platform::pure::compiler::helper::genericType::isConcreteGenericTypeInContext(genericType:GenericType[1], scopeTypeParams:String[*]):Boolean[1]
-{
-    if($genericType->isConcreteGenericType(),
-        | true,
-        | let referencedParams = $genericType->collectReferencedTypeParameterNames();
-          if($referencedParams->isEmpty(),
-              | false,
-              | $referencedParams->filter(n | $scopeTypeParams->filter(s | $s == $n)->isEmpty())->isEmpty()
-          );
-    )
-}
-
-
 // The key a type or multiplicity parameter is known by in a scope (isConcreteInContext): its owner's path and
 // its name, so that a callee's T is not taken for its caller's; its name alone when it has no owner. A scope
 // holds both forms of each parameter in it, so that an ownerless reference is in scope by its name — mirrors
@@ -645,22 +630,6 @@ function <<test.Test>> platform::pure::compiler::helper::genericType::tests::tes
 
     let ugt = ^UndefinedGenericType();
     assertEquals(0, $ugt->collectReferencedMultiplicityParameterNames()->size());
-}
-
-function <<test.Test>> platform::pure::compiler::helper::genericType::tests::testIsConcreteGenericTypeInContext():Boolean[1]
-{
-    let intGT = platform::pure::compiler::helper::genericType::tests::getPropGT('intProp');
-    assert($intGT->isConcreteGenericTypeInContext([]));
-
-    let tpGT = platform::pure::compiler::helper::genericType::tests::getMyClassTpGT();
-    assert($tpGT->isConcreteGenericTypeInContext(['T']));
-    assertFalse($tpGT->isConcreteGenericTypeInContext([]));
-    assertFalse($tpGT->isConcreteGenericTypeInContext(['V']));
-
-    let mc = platform::pure::compiler::helper::genericType::tests::MyClass;
-    let nestedTpProp = $mc.properties->filter(p | $p.name == 'nestedTpProp')->toOne().genericType;
-    assert($nestedTpProp->isConcreteGenericTypeInContext(['T']));
-    assertFalse($nestedTpProp->isConcreteGenericTypeInContext([]));
 }
 
 // ============================================================================
@@ -1210,7 +1179,7 @@ function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:G
               | // by scope key (scopeKey): a callee's T is not taken for the enclosing owner's
                 let referencedTypeParams = collectReferencedTypeParameters($gt->toOne())->map(tp | scopeKey($tp.owner, $tp.name));
                 let referencedMulParams = $mul->toOne()->match([mp:MultiplicityParameter[1] | [scopeKey($mp.owner, $mp.name)], a:Any[1] | []]);
-                // Use ownerTypeParams (enclosing function/class being compiled), not scopeTypeParams (accumulated)
+                // Use ownerTypeParams: the enclosing function/class being compiled
                 let ownerTypeParamKeys = $context.ownerTypeParams->map(tp | [$tp.name, scopeKey($tp.owner, $tp.name)]);
                 let ownerMulParamKeys = $context.ownerMulParams->map(mp | [$mp.name, scopeKey($mp.owner, $mp.name)]);
                 let allTypeParamsInScope = $referencedTypeParams->forAll(n | $ownerTypeParamKeys->contains($n));
@@ -1218,16 +1187,6 @@ function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:G
                 ($referencedTypeParams->isNotEmpty() || $referencedMulParams->isNotEmpty())
                     && $allTypeParamsInScope && $allMulParamsInScope;
           );
-    );
-}
-
-function platform::pure::compiler::helper::genericType::inferLiteralType(value:Any[1], ctx:CompilerContext[1]):GenericType[1]
-{
-    let pureName = $value->genericType().type->cast(@NamedType).name;
-    if($pureName->isNotEmpty(),
-        | let resolved = $ctx->resolveElement($pureName->toOne())->toOne()->cast(@Type);
-          buildInferredGenericType($resolved);,
-        | ^UndefinedGenericType()
     );
 }
 

@@ -147,19 +147,6 @@ function platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicit
 }
 
 
-// Multiplicity concreteness in context
-
-function platform::pure::compiler::helper::multiplicity::isConcreteMultiplicityInContext(m:Multiplicity[1], scopeMulParams:String[*]):Boolean[1]
-{
-    $m->match(
-        [
-            mp : MultiplicityParameter[1] | $scopeMulParams->filter(n | $n == $mp.name)->isNotEmpty(),
-            a  : Any[1]                   | true
-        ]
-    )
-}
-
-
 // Find common (widest) multiplicity. The same multiplicity parameter given several times is what they have in common.
 
 function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(multiplicities:Multiplicity[*]):Multiplicity[0..1]
@@ -329,13 +316,6 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
     // Contravariant: actual subsumes declared
     assert(PureOne->isCompatibleMultiplicity(ZeroMany, true));
     assertFalse(ZeroMany->isCompatibleMultiplicity(PureOne, true));
-}
-
-function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testIsConcreteMultiplicityInContext():Boolean[1]
-{
-    // Concrete multiplicities are always concrete in any context
-    assert(PureOne->isConcreteMultiplicityInContext([]));
-    assert(ZeroMany->isConcreteMultiplicityInContext([]));
 }
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testFindCommonMultiplicity():Boolean[1]

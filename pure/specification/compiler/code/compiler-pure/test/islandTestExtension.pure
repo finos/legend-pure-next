@@ -77,7 +77,6 @@ function <<test.TestDependency>> platform::pure::compiler::test::compileEcho(
                               genericType       = $typed.value->toOne(),
                               multiplicity      = platform::pure::metamodel::multiplicity::PureOne,
                               sourceInformation = platform::pure::compiler::structural::sourceInformationCompiler::compileSourceInformation($island.p_sourceInformation, $typed.context)),
-           openVariables = [],
            context       = $typed.context););
 }
 
@@ -108,7 +107,6 @@ function <<test.TestDependency>> platform::pure::compiler::test::compileRef(
                               genericType       = $typed.value->toOne(),
                               multiplicity      = platform::pure::metamodel::multiplicity::PureOne,
                               sourceInformation = platform::pure::compiler::structural::sourceInformationCompiler::compileSourceInformation($island.p_sourceInformation, $typed.context)),
-           openVariables = [],
            context       = $typed.context->recordReference($path)););
 }
 

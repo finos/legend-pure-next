@@ -151,7 +151,6 @@ function platform::pure::compiler::extension::islandErrorAt(
    let compiled = platform::pure::compiler::structural::sourceInformationCompiler::compileSourceInformation($at, $ctx);
    ^platform::pure::compiler::structural::valueSpecificationCompiler::ValueCompileResult(
       values        = [],
-      openVariables = [],
       context       = ^$ctx(errors += $message + platform::pure::compiler::structural::sourceInformationCompiler::formatMetamodelSourceInfo($compiled, $ctx)));
 }
 

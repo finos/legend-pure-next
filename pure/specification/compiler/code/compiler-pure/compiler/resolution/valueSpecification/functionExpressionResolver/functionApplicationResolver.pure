@@ -33,21 +33,6 @@ import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::*;
 
-// ============================================================================
-// Function resolution result
-// ============================================================================
-
-Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::FunctionResolutionResult
-{
-    resolvedFunction: PackageableFunction<Any>[0..1];
-    resolvedName: String[1];
-    returnGenericType: GenericType[1];
-    returnMultiplicity: Multiplicity[1];
-    bindings: ParametersBinding[1];
-    resolvedTypeParameters: ResolvedTypeParameter[*];
-    resolvedMultiplicityParameters: ResolvedMultiplicityParameter[*];
-}
-
 Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::EnrichResult
 {
     resolvedParams : ValueSpecification[*];
@@ -402,16 +387,10 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
     debug($context, | 'resolveFunctionApplicationUsingTemplateFunction: ' + $entryPath + ' (' + $fi.parametersValues->size()->toString() + ' args)');
 
-    // Push entry's type/multiplicity param names into scope (like Java FunctionIndexEntry constructor lines 95-102)
     // Extract referenced type param names from the FunctionType of the resolved function
     let entryTypeParams = $ft->collectFunctionTypeReferencedTypeParameterNames();
     let entryMulParams = $ft->collectFunctionTypeReferencedMultiplicityParameterNames();
-    debug($context, | 'scope: pushing typeParams=[' + $entryTypeParams->joinStrings(',') + '] mulParams=[' + $entryMulParams->joinStrings(',') + ']');
-    let scopedCtx = ^$context(
-        scopeTypeParams = $context.scopeTypeParams->concatenate($entryTypeParams),
-        scopeMulParams = $context.scopeMulParams->concatenate($entryMulParams)
-    );
-    let deepCtx = $scopedCtx->debugSpaceInc();
+    let deepCtx = $context->debugSpaceInc();
 
     // Clear stale resolved params — they've been seeded into the node (mirrors Java cleanExpr lines 152-154)
     // Clear stale resolved params — they've been seeded into the node (mirrors Java cleanExpr lines 152-154).
@@ -1016,105 +995,6 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 }
 
 // ============================================================================
-// Candidate matching (multiple candidates)
-// ============================================================================
-
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::isCandidateCompatible(
-    candidate:PackageableFunction<Any>[1],
-    argTypes:GenericType[*],
-    argMuls:Multiplicity[*],
-    context:CompilerContext[1]
-):Boolean[1]
-{
-    let ft = $candidate->getFunctionType($context);
-    let params = $ft.parameters->cast(@VariableExpression);
-
-    // Collect bindings from arg types against param types
-    let bindings = integerRange($argTypes->size())->fold({i, b |
-        let paramGT = $params->at($i).genericType->toOne();
-        let argGT = $argTypes->at($i);
-        let b2 = collectTypeParameterBindings($paramGT, $argGT, $b);
-        let paramMul = $params->at($i).multiplicity->toOne();
-        let argMul = $argMuls->at($i);
-        collectMultiplicityParameterBindings($paramMul, $argMul, $b2);
-    }, newPlainParametersBinding()->cast(@ParametersBinding));
-
-    // Check arg type and multiplicity compatibility
-    $argTypes->zip($params)->forAll({pair |
-        let argGT = $pair.first;
-        let paramGT = $pair.second.genericType->toOne();
-        let resolvedParamGT = makeAsConcreteAsPossible($paramGT, $bindings, $context);
-        let isUndefined = $resolvedParamGT->instanceOf(UndefinedGenericType) || $argGT->instanceOf(UndefinedGenericType) || $resolvedParamGT->instanceOf(CompilerNotSetGenericType) || $argGT->instanceOf(CompilerNotSetGenericType);
-        let isTypeParam = $resolvedParamGT->instanceOf(GenericTypeValue) && $resolvedParamGT->cast(@GenericTypeValue).type->isNotEmpty() && $resolvedParamGT->cast(@GenericTypeValue).type->toOne()->instanceOf(TypeParameter);
-        if($isUndefined || $isTypeParam,
-            | true,
-            | let paramStr = printGenericType($resolvedParamGT);
-              let argStr = printGenericType($argGT);
-              isCompatibleGenericType($resolvedParamGT, $argGT, $context) || isCompatibleGenericType($argGT, $resolvedParamGT, $context) || ($paramStr == $argStr);
-        );
-    }) && $argMuls->zip($params)->forAll({pair |
-        let argMul = $pair.first;
-        let paramMul = $pair.second.multiplicity->toOne();
-        let resolvedParamMul = makeAsConcreteAsPossible($paramMul, $bindings);
-        multiplicitySubsumes($resolvedParamMul, $argMul);
-    });
-}
-
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::buildResolutionResult(
-    candidate:PackageableFunction<Any>[1],
-    argTypes:GenericType[*],
-    argMuls:Multiplicity[*],
-    context:CompilerContext[1]
-):FunctionResolutionResult[1]
-{
-    let ft = $candidate->getFunctionType($context);
-    let params = $ft.parameters->cast(@VariableExpression);
-    let bindings = integerRange($argTypes->size())->fold({i, b |
-        let paramGT = $params->at($i).genericType->toOne();
-        let argGT = $argTypes->at($i);
-        let b2 = collectTypeParameterBindings($paramGT, $argGT, $b);
-        let paramMul = $params->at($i).multiplicity->toOne();
-        let argMul = $argMuls->at($i);
-        collectMultiplicityParameterBindings($paramMul, $argMul, $b2);
-    }, newPlainParametersBinding()->cast(@ParametersBinding));
-
-    let returnGT = makeAsConcreteAsPossible($ft.returnType->toOne(), $bindings, $context);
-    let returnMul = makeAsConcreteAsPossible($ft.returnMultiplicity->toOne(), $bindings);
-
-    let resolvedTypeParams = $bindings.typeBindings->keys()->map(k |
-        let vals = $bindings.typeBindings->get($k)->toOne().values;
-        buildResolvedTypeParameter($k, asInferredGenericType($vals->at(0)), $context);
-    );
-    let resolvedMulParams = $bindings.multiplicityBindings->keys()->map(k |
-        let vals = $bindings.multiplicityBindings->get($k)->toOne().values;
-        buildResolvedMultiplicityParameter($k, asInferredMultiplicity($vals->at(0)));
-    );
-
-    ^FunctionResolutionResult(
-        resolvedFunction = $candidate,
-        resolvedName = $candidate.name->toOne(),
-        returnGenericType = asInferredGenericType($returnGT),
-        returnMultiplicity = asInferredMultiplicity($returnMul),
-        bindings = $bindings,
-        resolvedTypeParameters = $resolvedTypeParams,
-        resolvedMultiplicityParameters = $resolvedMulParams
-    );
-}
-
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::findAllMatchingCandidates(
-    candidates:PackageableFunction<Any>[*],
-    functionName:String[1],
-    argTypes:GenericType[*],
-    argMuls:Multiplicity[*],
-    context:CompilerContext[1]
-):FunctionResolutionResult[*]
-{
-    $candidates
-        ->filter(c | isCandidateCompatible($c, $argTypes, $argMuls, $context))
-        ->map(c | buildResolutionResult($c, $argTypes, $argMuls, $context));
-}
-
-// ============================================================================
 // Error suggestions
 // ============================================================================
 
@@ -1157,50 +1037,3 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         ->concatenate(if($diffArity->isNotEmpty(), | '. Possible matches with different number of parameters:\n    ' + $diffArity->map(f | functionSignature($f, $context))->joinStrings('\n    '), | []));
     $parts->joinStrings('');
 }
-
-// Matches Java FunctionIndexEntry.compareFunctionTypes + mostSpecificFirst comparator
-// Returns: -1 if f1 more specific, 1 if f2 more specific, 0 if equally specific
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::compareFunctionTypeSpecificity(f1:FunctionType[1], f2:FunctionType[1], context:CompilerContext[1]):Integer[1]
-{
-    let params1 = $f1.parameters->cast(@VariableExpression);
-    let params2 = $f2.parameters->cast(@VariableExpression);
-    let count = if($params1->size() < $params2->size(), | $params1->size(), | $params2->size());
-    // Compare parameter types pairwise
-    let paramCmp = integerRange($count)->fold({i, acc |
-        if($acc != 0,
-            | $acc,
-            | let gt1 = $params1->at($i).genericType->toOne();
-              let gt2 = $params2->at($i).genericType->toOne();
-              // Extract raw type — null (empty) for non-GenericTypeValue or empty type field
-              let t1 = $gt1->match([gtv1 : GenericTypeValue[1] | if($gtv1.type->isNotEmpty(), | $gtv1.type, | []), other : Any[1] | []]);
-              let t2 = $gt2->match([gtv2 : GenericTypeValue[1] | if($gtv2.type->isNotEmpty(), | $gtv2.type, | []), other : Any[1] | []]);
-              let t1IsTp = $t1->isNotEmpty() && $t1->toOne()->instanceOf(TypeParameter);
-              let t2IsTp = $t2->isNotEmpty() && $t2->toOne()->instanceOf(TypeParameter);
-              if([pair(| $t1->isNotEmpty() && $t2->isEmpty(), | if(isTopType($t1->toOne()), | 1, | -1)),
-                  pair(| $t1->isEmpty() && $t2->isNotEmpty(), | if(isTopType($t2->toOne()), | -1, | 1)),
-                  pair(| $t1IsTp && !$t2IsTp, | if(isTopType($t2->toOne()), | -1, | 1)),
-                  pair(| !$t1IsTp && $t2IsTp, | if(isTopType($t1->toOne()), | 1, | -1)),
-                  pair(| $t1->isNotEmpty() && $t2->isNotEmpty() && !$t1IsTp && !$t2IsTp && !typeEquals($t1->toOne(), $t2->toOne()),
-                       | if(subtypeOf($t1->toOne(), $t2->toOne(), $context),
-                             | -1,
-                             | if(subtypeOf($t2->toOne(), $t1->toOne(), $context), | 1, | 0)
-                         );)],
-                 | 0
-              );
-        );
-    }, 0);
-    if($paramCmp != 0,
-        | $paramCmp,
-        | // Tiebreaker: fewer type parameters = more constrained = more specific
-          let tp1 = collectFunctionTypeReferencedTypeParameterNames($f1)->size();
-          let tp2 = collectFunctionTypeReferencedTypeParameterNames($f2)->size();
-          if($tp1 != $tp2,
-              | if($tp1 < $tp2, | -1, | 1),
-              | // Tiebreaker: fewer multiplicity parameters
-                let mp1 = collectFunctionTypeReferencedMultiplicityParameterNames($f1)->size();
-                let mp2 = collectFunctionTypeReferencedMultiplicityParameterNames($f2)->size();
-                if($mp1 != $mp2, | if($mp1 < $mp2, | -1, | 1), | 0);
-          );
-    );
-}
-

@@ -840,20 +840,6 @@ function __floorI(x) {
 function __ceilI(x) {
   return typeof x === "bigint" ? x : __toInteger(Math.ceil(__num(x)));
 }
-function __min2(a, b) {
-  return a <= b ? a : b;
-}
-function __max2(a, b) {
-  return a >= b ? a : b;
-}
-function __minColl(c) {
-  const a = __asArr(c);
-  return a.length ? [a.reduce((x, y) => x <= y ? x : y)] : []; // [0..1]
-}
-function __maxColl(c) {
-  const a = __asArr(c);
-  return a.length ? [a.reduce((x, y) => x >= y ? x : y)] : []; // [0..1]
-}
 function __sumColl(c) {
   const a = __asArr(c);
   return a.reduce((x, y) => __add(x, y), a.some((v) => typeof v === "bigint") ? 0n : 0);
