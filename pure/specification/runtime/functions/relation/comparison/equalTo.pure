@@ -1,0 +1,51 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// Whether a value is equal to the one of a relation of one column and one row at most. It is not when either is empty.
+function <<PCT.function>> platform::pure::functions::relation::equalTo<U,Z>(value:U[0..1], rel:Relation<Z=(?:U)>[1]):Boolean[1]
+{
+  assert($rel->size() <= 1, 'a scalar subquery returned more than one row');
+  $value->isNotEmpty() && $rel->columnValues()->platform::pure::functions::collection::exists(c | $value == $c);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testEqualTo<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([true, false],
+               $f->eval(| [2->equalTo('''
+                   a
+                   2'''->csvToRelation(@(a:Integer[0..1]))), 2->equalTo('''
+                   a
+                   3'''->csvToRelation(@(a:Integer[0..1])))]));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testEqualToNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([false, false],
+               $f->eval(| [[1]->filter(x | $x > 5)->head()->equalTo('''
+                   a
+                   1'''->csvToRelation(@(a:Integer[0..1]))), 1->equalTo('a'->csvToRelation(@(a:Integer[0..1])))]));
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::equalTo::testEqualToSeveralRows():Boolean[1]
+{
+  assertError(| 1->equalTo('''
+      a
+      1
+      2'''->csvToRelation(@(a:Integer[0..1]))), 'a scalar subquery returned more than one row');
+}

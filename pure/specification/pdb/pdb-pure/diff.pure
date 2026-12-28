@@ -137,7 +137,7 @@ function platform::pure::pdb::diff::compareVector(schema:platform::pure::pdb::sc
     let right = if($isSet, | platform::pure::pdb::diff::sortedForSet($schema, $b), | $b);
     if($left->size() != $right->size(),
         | [$path + '.length: ' + $left->size()->toString() + ' in the Pure archive, ' + $right->size()->toString() + ' in the golden'],
-        | range(0, $left->size())->map(i | platform::pure::pdb::diff::compareValue($schema,
+        | integerRange(0, $left->size())->map(i | platform::pure::pdb::diff::compareValue($schema,
               $left->at($i), $right->at($i), $path + '[' + $i->toString() + ']')));
 }
 

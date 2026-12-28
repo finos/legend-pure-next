@@ -218,7 +218,8 @@ public final class RawLambdaCallNode extends Node
             return getContext().executeFunction(lambdaOrClosure, rawArgs, this);
         }
         if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(lambdaOrClosure,
-                "platform::pure::metamodel::function::NativeFunction"))
+                "platform::pure::metamodel::function::NativeFunction")
+                || org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(lambdaOrClosure, "platform::pure::metamodel::relation::Column"))
         {
             Object[] rawArgs = extractArgs(args);
             return org.finos.legend.pure.truffle.execution.natives.lang.EvalNode.dispatch(getContext(), lambdaOrClosure, rawArgs, propertyReader);

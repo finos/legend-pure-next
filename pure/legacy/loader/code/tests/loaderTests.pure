@@ -56,6 +56,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
          pair('check_Boolean_1__Function_1__Boolean_1_', 'platform::pure::functions::asserts::check_Boolean_1__Function_1__Boolean_1_')]),
       elementTypes = newMap([pair('a::Person', 'meta::pure::metamodel::type::Class<a::Person>'), pair('a::Kind', 'meta::pure::metamodel::type::Enumeration<a::Kind>'),
          pair('platform::pure::metamodel::multiplicity::PureOne', 'meta::pure::metamodel::multiplicity::PackageableMultiplicity')]),
+      legacyTypes = newMap([pair('meta::pure::metamodel::type::Class', 'meta::pure::metamodel::type::Class<Any>'), pair('meta::pure::metamodel::Package', 'meta::pure::metamodel::Package')]),
       nextReturns = newMap([pair('genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'), pair('platform::pure::functions::meta::genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'),
          pair('generalizationsOf#1', 'meta::pure::metamodel::type::Class<Any>[*]')]),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
@@ -71,7 +72,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
 
 function <<test.TestDependency>> meta::pure::bridge::loader::tests::placed(source: String[1]): String[1]
 {
-   placed(platform::pure::functions::meta::parse('test', $source), context())
+   placed(platform::pure::functions::meta::parse('test', $source->asNextSyntax()), context())
       ->platform::pure::functions::printer::protocol::printProtocolFile();
 }
 
@@ -219,7 +220,23 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testATdsHeadersTypesAr
 {
    let printed = placed('function a::f(): Any[1]\n{\n  #TDS\n    id, \'a b\':String, payload:meta::pure::metamodel::type::Any[0..1]\n    1, x, \'y,z\'\n  #\n}\n');
    assert($printed->contains('id, \'a b\':String, payload:platform::pure::metamodel::type::Any[0..1]\n'), | $printed);
-   assert($printed->contains('1, x, \'y,z\''), | $printed);
+   assert($printed->contains('1, x, "y,z"'), | $printed);
+}
+
+// Legacy writes #TDS without braces, next with them.
+function <<test.Test>> meta::pure::bridge::loader::tests::testATdsIsWrittenWithBraces(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[*]\n{\n  #TDS\n    id, b\n    1, {"a": 1}\n  #;\n  #TDS c\n    1#;\n}\n');
+   assert($printed->contains('#TDS{\n    id, b\n    1, {"a": 1}\n  }#'), | $printed);
+   assert($printed->contains('#TDS{ c\n    1}#'), | $printed);
+}
+
+// Legacy takes the days in a column without a type as texts, next as days: the type is written.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAColumnOfDaysWithoutATypeIsOfStrings(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[1]\n{\n  #TDS\n    id, \'a day\', due:StrictDate[1], at, other\n    1, 2020-01-01, 2020-01-01, 2021-11-07T09:00:00Z, 2020-01-01\n    2, null, 2020-01-02, 2021-11-07T09:00:00Z, x\n  #\n}\n');
+   assert($printed->contains('id, \'a day\':String, due:'), | $printed);
+   assert($printed->contains('StrictDate[1], at, other:String\n'), | $printed);
 }
 
 // A function the grammar calls (`~col : map : reduce` is aggColSpec(...)) that next defines too is next's,
@@ -597,10 +614,35 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAnExpectedPosition
          ->replace('[], 23)', '[], ' + (23 + 'meta::pure::bridge::functions::'->length())->toString() + ')'))
       ->repositioned()->platform::pure::functions::printer::protocol::printProtocolFile();
    let lines = $printed->split('\n');
-   let first = range(0, $lines->size())->filter(i | $lines->at($i)->contains('->at(3)'))->at(0);
+   let first = integerRange(0, $lines->size())->filter(i | $lines->at($i)->contains('->at(3)'))->at(0);
    assert($lines->at($first)->endsWith('\'m\', ' + ($first + 1)->toString() + ', ' + ($lines->at($first)->indexOf('->at(3)') + 1)->toString() + ');'), | $printed);
    assert($lines->at($first + 1)->endsWith('\'m\', ' + ($first + 2)->toString() + ', []);'), | $printed);
    assert($lines->at($first + 2)->endsWith('\'m\', [], ' + ($lines->at($first + 2)->indexOf('g(1)') + 1)->toString() + ');'), | $printed);
    // one no call is at is left as it is
    assert($lines->at($first + 3)->contains('\'m\', 99, 99)'), | $printed);
+}
+
+// Legacy writes the quotes of a pivoted column in its name ('\'2011__|__sum\''), next only prints them.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAQuotedColumnIsNamedWithoutItsQuotes(): Boolean[1]
+{
+   let printed = placed('function a::f(r: a::Rel<(\'\\\'1__|__n\\\'\':Integer, c:Integer)>[1]): Any[*]\n{\n  $r->a::g(~[\'\\\'2__|__n\\\'\', c]);\n  $r->a::g(~\'\\\'3__|__n\\\'\');\n  $r->a::h(~x : r | $r.\'\\\'4__|__n\\\'\');\n  \'\\\'kept\\\'\';\n}\n');
+   assert([1, 2, 3, 4]->forAll(i | $printed->contains('\'' + $i->toString() + '__|__n\'')), | $printed);
+   assert(!$printed->contains('__n\\\''), | $printed);
+   assert($printed->contains('\'\\\'kept\\\'\''), | $printed);
+}
+
+// Legacy's csv of a TDS has the quotes of its column names, next's has not: the bridge writes them.
+function <<test.Test>> meta::pure::bridge::loader::tests::testTheCsvOfATdsIsTheBridges(): Boolean[1]
+{
+   let printed = placed('function a::f(t: a::T[1]): Any[*]\n{\n  $t.csv;\n  $t.other;\n}\n');
+   assert($printed->contains('$t->meta::pure::bridge::functions::csv()') || $printed->contains('meta::pure::bridge::functions::csv($t)'), | $printed);
+   assert($printed->contains('$t.other'), | $printed);
+}
+
+// The instances of a legacy metamodel class are cast to it: with Any for its type arguments, which next requires.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAllOfALegacyMetamodelClassSaysItsTypeArguments(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[*]\n{\n  [meta::pure::metamodel::type::Class.all(), meta::pure::metamodel::Package.all()]\n}\n');
+   assert($printed->contains('->cast(@meta::pure::metamodel::type::Class<Any>), '), | $printed);
+   assert($printed->contains('->cast(@meta::pure::metamodel::Package)]'), | $printed);
 }

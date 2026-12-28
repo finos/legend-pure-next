@@ -39,7 +39,7 @@ function platform::pure::compiler::elements::compileNativeFunctionPass1(fn:platf
     let pkgRes = getOrCreatePackagePath($ctx, $packagePath);
     // Pass-1 skeleton — see comment in userDefinedFunctionHandler for why we
     // still use `new(...)` here (mul-1 fields filled in pass-2).
-    let emptyFunc = new(^UserDefinedGenericType(type = NativeFunction))->cast(@NativeFunction<Any>);
+    let emptyFunc = new(^UserDefinedGenericType(type = NativeFunction, typeArguments = ^UndefinedGenericType()))->cast(@NativeFunction<Any>);
     let skeleton = ^$emptyFunc(
         name = $mangledName,
         functionName = if($fn.functionName->isEmpty(), | $fn.name, | $fn.functionName->toOne()),

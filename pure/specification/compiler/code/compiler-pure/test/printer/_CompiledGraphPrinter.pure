@@ -371,7 +371,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printV
         a:AtomicValue[1] | $a->printAtomicValue($indent, $context),
         col:Collection[1] | $col->printCollection($indent, $context),
         v:VariableExpression[1] | $v->printVariable($indent),
-        gmh:GenericTypeAndMultiplicityHolder[1] | $gmh->printHolder($indent),
+        gmh:GenericTypeAndMultiplicityHolder<Any|?>[1] | $gmh->printHolder($indent),
         // A language extension's value (an island compiled to its own class): its handler prints it.
         ext:ValueSpecification[1] |
             let h = platform::pure::compiler::extension::islandHandlerOwning($context, $ext);
@@ -509,7 +509,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::updata
     $updatableInPlace->concatenate($ifParameter)->concatenate($elements)->concatenate($contracts);
 }
 
-function <<test.TestDependency>> platform::pure::compiler::test::printer::printHolder(gmh:GenericTypeAndMultiplicityHolder[1], indent:String[1]):String[1]
+function <<test.TestDependency>> platform::pure::compiler::test::printer::printHolder(gmh:GenericTypeAndMultiplicityHolder<Any|?>[1], indent:String[1]):String[1]
 {
     // TypeHolder's genericType may be empty or CompilerNotSetGenericType (matches Java where it's null).
     // Read type info from classifierGenericType instead.

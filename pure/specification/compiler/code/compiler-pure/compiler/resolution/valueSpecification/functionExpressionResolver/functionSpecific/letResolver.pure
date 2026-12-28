@@ -19,9 +19,9 @@ import platform::pure::compiler::*;
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::letResolver::checkLetDuplicate(fi:FunctionApplication[1], scope:VariableExpression[*], context:platform::pure::compiler::CompilerContext[1]):platform::pure::compiler::CompilerContext[1]
 {
-    if(!$fi.functionName->toOne()->startsWith('letFunction'),
+    if($fi.functionName != 'letFunction',
         | $context,
-        | let varName = $fi.parametersValues->at(0)->cast(@AtomicValue<String>).value->cast(@String);
+        | let varName = $fi.parametersValues->at(0)->cast(@AtomicValue).value->cast(@String);
           if($scope->filter(s | $s.name == $varName)->isEmpty(),
               | $context,
               | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);

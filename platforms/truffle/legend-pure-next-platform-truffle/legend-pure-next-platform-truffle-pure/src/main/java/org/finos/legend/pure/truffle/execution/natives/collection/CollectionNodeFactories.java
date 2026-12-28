@@ -75,7 +75,7 @@ public final class CollectionNodeFactories
                 (args, gt, mul, fe) -> new SliceNode(args[0], args[1], args[2]));
         registry.register("platform::pure::functions::collection::reverse_T_m__T_m_",
                 (args, gt, mul, fe) -> new ReverseNode(args[0]));
-        registry.register("platform::pure::functions::collection::range_Integer_1__Integer_1__Integer_1__Integer_MANY_",
+        registry.register("platform::pure::functions::collection::integerRange_Integer_1__Integer_1__Integer_1__Integer_MANY_",
                 (args, gt, mul, fe) -> new RangeNode(args[0], args[1], args[2], gt));
 
         // add — append and insert-at-index

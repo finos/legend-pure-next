@@ -63,7 +63,7 @@ function platform::extensions::pure::mapping::compiler::kindOf(mapping: Any[1], 
 function platform::extensions::pure::mapping::compiler::checksOfIncludes(mapping: Mapping[1], find: Function<{Mapping[1]->Mapping[1]}>[1]): Step[*]
 {
    let includes = $mapping.includes;
-   range($includes->size())->map(i |
+   integerRange($includes->size())->map(i |
       let include = $includes->at($i);
       let before = mappingsOf($includes->take($i), $mapping, $find);
       let new = mappingsOf($include, $mapping, $find)->filter(m | !$before->exists(b | $b->elementToPath() == $m->elementToPath()));
@@ -89,7 +89,7 @@ function platform::extensions::pure::mapping::compiler::checkInclude(include: Ma
    let messages = if($twice, | 'The mapping \'' + $include.mapping->elementToPath() + '\' is included twice', | $duplicates);
    let reported = $messages->fold({m, c | $c->compiledError($m, $at)}, $ctx);
    let originals = $include.substitutions.original->map(o | $o->elementToPath());
-   range($originals->size())
+   integerRange($originals->size())
       ->filter(i | $originals->take($i)->contains($originals->at($i)))
       ->fold({i, c | $c->compiledError('The store \'' + $originals->at($i) + '\' is substituted twice', $include.substitutions->at($i).sourceInformation)}, $reported);
 }
@@ -121,7 +121,7 @@ function platform::extensions::pure::mapping::compiler::checkUnique(ctx: Compile
 // The first of the items the function accepts; their number when there is none.
 function platform::extensions::pure::mapping::compiler::indexWhere<T>(items: T[*], accepts: Function<{T[1]->Boolean[1]}>[1]): Integer[1]
 {
-   range($items->size())->filter(i | $accepts->eval($items->at($i)))->head()->orElse($items->size());
+   integerRange($items->size())->filter(i | $accepts->eval($items->at($i)))->head()->orElse($items->size());
 }
 
 // ---- extends ----
@@ -178,7 +178,7 @@ function platform::extensions::pure::mapping::compiler::checkEnumerationMapping(
 {
    let before = $mapping.enumerationMappings->take($mapping.enumerationMappings->indexWhere(x | $x->is($m)));
    let unique = $ctx->checkUnique('enumeration mapping', $m.name, $before.name->concatenate($included.enumerationMappings.name), $m.sourceInformation);
-   range($m.values->size())->fold({i, c | checkValue($m, $i, $c)}, $unique);
+   integerRange($m.values->size())->fold({i, c | checkValue($m, $i, $c)}, $unique);
 }
 
 function platform::extensions::pure::mapping::compiler::checkValue(m: EnumerationMapping[1], index: Integer[1], ctx: CompilerContext[1]): CompilerContext[1]

@@ -441,6 +441,13 @@
                 "_type" : "UserDefinedGenericType",
                 "type" : {
                   "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 19,
+                    "endLine" : 8,
+                    "startColumn" : 13,
+                    "startLine" : 8
+                  },
                   "value" : "MyClass"
                 }
               },
@@ -620,6 +627,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 10,
+                "endLine" : 13,
+                "startColumn" : 4,
+                "startLine" : 13
+              },
               "value" : "MyClass"
             }
           },

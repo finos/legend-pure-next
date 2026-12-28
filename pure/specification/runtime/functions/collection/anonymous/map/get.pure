@@ -31,3 +31,8 @@ function <<PCT.test>> platform::pure::functions::collection::tests::get::testGet
     assertEquals([], $f->eval(|newMap([]->cast(@Pair<String, Integer>))->get('key1')));
     assertEquals(1, $f->eval(|newMap(pair('key1', 1))->get('key1')));
 }
+
+function <<PCT.test>> platform::pure::functions::collection::tests::get::testGetADateHeldAsAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(2020, $f->eval(|newMap(pair('d', %2020-01-02->cast(@Any)))->get('d')->toOne()->cast(@Date)->platform::pure::functions::date::year()));
+}

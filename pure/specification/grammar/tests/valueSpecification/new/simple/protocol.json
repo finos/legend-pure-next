@@ -20,6 +20,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 10,
+                "endLine" : 5,
+                "startColumn" : 4,
+                "startLine" : 5
+              },
               "value" : "MyClass"
             }
           },
@@ -124,6 +131,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 10,
+                "endLine" : 6,
+                "startColumn" : 4,
+                "startLine" : 6
+              },
               "value" : "MyClass"
             }
           },
@@ -293,6 +307,13 @@
               "_type" : "UserDefinedGenericType",
               "type" : {
                 "_type" : "Type_Pointer",
+                "p_sourceInformation" : {
+                  "_type" : "SourceInformation",
+                  "endColumn" : 11,
+                  "endLine" : 7,
+                  "startColumn" : 5,
+                  "startLine" : 7
+                },
                 "value" : "MyClass"
               }
             },
@@ -397,6 +418,13 @@
               "_type" : "UserDefinedGenericType",
               "type" : {
                 "_type" : "Type_Pointer",
+                "p_sourceInformation" : {
+                  "_type" : "SourceInformation",
+                  "endColumn" : 31,
+                  "endLine" : 7,
+                  "startColumn" : 25,
+                  "startLine" : 7
+                },
                 "value" : "MyClass"
               }
             },
@@ -502,6 +530,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 10,
+                "endLine" : 8,
+                "startColumn" : 4,
+                "startLine" : 8
+              },
               "value" : "MyClass"
             },
             "typeArguments" : [ {
@@ -631,6 +666,13 @@
             } ],
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 10,
+                "endLine" : 9,
+                "startColumn" : 4,
+                "startLine" : 9
+              },
               "value" : "MyClass"
             },
             "typeArguments" : [ {

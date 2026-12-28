@@ -69,7 +69,7 @@ Class platform::pure::pdb::writerHelper::UnionRes
 // where the reference inlines the copy.
 function platform::pure::pdb::writerHelper::ancestorDepth(stack:Any[*], obj:Any[1]):Integer[1]
 {
-   let idx = range(0, $stack->size())->filter(i | is($stack->at($i), $obj))->last()->toOne();
+   let idx = integerRange(0, $stack->size())->filter(i | is($stack->at($i), $obj))->last()->toOne();
    $stack->size() - $idx - 1;
 }
 

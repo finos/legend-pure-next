@@ -1,0 +1,38 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A text as the TDS it is when written as a literal: its columns are typed by its header, or by their cells.
+function meta::pure::metamodel::relation::stringToTDS(s: String[1]): platform::extensions::pure::tds::metamodel::TDS<Any>[1]
+{
+   let compiled = ('#' + ('\n' + $s)->meta::pure::bridge::loader::tdsBetweenBraces() + '#')->meta::pure::bridge::functions::compiledByNext();
+   assert($compiled.first.values->isEmpty(), | $compiled.first.values->joinStrings('\n'));
+   $compiled.second.values->toOne()->cast(@platform::extensions::pure::tds::metamodel::TDS<Any>);
+}
+
+// A value as the only cell of a TDS, in the column value. Of several values, legacy keeps the first.
+function meta::pure::functions::relation::wrapPrimitiveInTDS<T>(value: T[*], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[1]): platform::extensions::pure::tds::metamodel::TDS<(value: T[0..1])>[1]
+{
+   let column = 'value:' + $type.genericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).typeArguments->at(0)->platform::pure::compiler::helper::genericType::printGenericType(true);
+   let cell = $value->head()->map(v | '"' + $v->platform::pure::functions::string::toString()->replace('"', '""') + '"');
+   $column->concatenate($cell)->joinStrings('\n')->meta::pure::metamodel::relation::stringToTDS()->cast(@platform::extensions::pure::tds::metamodel::TDS<(value: T[0..1])>);
+}
+
+// The text of a TDS as legacy has it: a column name that is not a plain one is in quotes, as it is written.
+function meta::pure::bridge::functions::csv(tds: platform::extensions::pure::tds::metamodel::TDS<Any>[1]): String[1]
+{
+   let names = $tds.genericType->platform::pure::functions::relation::columns().name->map(n |
+      if($n->platform::pure::functions::string::matches('[A-Za-z_][A-Za-z0-9_]*'), | $n, | '\'' + $n->platform::pure::functions::printer::compiled::escapeStringLiteral() + '\''));
+   let at = $tds.csv->platform::pure::functions::string::indexOf('\n');
+   $names->joinStrings(', ') + if($at < 0, | '', | $tds.csv->substring($at, $tds.csv->length()));
+}

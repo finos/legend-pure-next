@@ -139,3 +139,21 @@ function meta::pure::functions::math::tanh(number: Number[1]): Float[1]
        pair(| $number < -20, | -1.0)],
       | meta::pure::functions::math::sinh($number) / meta::pure::functions::math::cosh($number));
 }
+
+// Of the rows a row of a window looks at. Legacy says there is always one, where next's reduce gives nothing for no rows.
+function meta::pure::functions::math::average<T>(partition: platform::pure::metamodel::relation::Relation<T>[1], window: platform::pure::functions::relation::Window<T>[1], row: T[1], colToAgg: platform::pure::metamodel::relation::ColSpec<(?:Number)⊆T>[1]): Float[1]
+{
+   $partition->platform::pure::functions::relation::reduce($window, $row, x | $colToAgg->platform::pure::functions::relation::eval($x), y | $y->meta::pure::bridge::functions::meanOf())->toOne();
+}
+
+function meta::pure::functions::math::stdDevPopulation<T>(partition: platform::pure::metamodel::relation::Relation<T>[1], window: platform::pure::functions::relation::Window<T>[1], row: T[1], colToAgg: platform::pure::metamodel::relation::ColSpec<(?:Number)⊆T>[1]): Number[1]
+{
+   $partition->platform::pure::functions::relation::reduce($window, $row, x | $colToAgg->platform::pure::functions::relation::eval($x),
+      {y | let mean = $y->meta::pure::bridge::functions::meanOf();
+           sqrt($y->map(v | ($v - $mean) * ($v - $mean))->meta::pure::bridge::functions::meanOf());})->toOne();
+}
+
+function meta::pure::bridge::functions::meanOf(values: Number[*]): Float[1]
+{
+   $values->fold({v, sum | $sum + $v}, 0->cast(@Number)) / $values->size();
+}

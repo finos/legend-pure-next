@@ -20,7 +20,7 @@
 #   legacy.sh <command> <tool>=<path below the runfiles>...
 #
 # code/m3/m3.pure is GENERATED (bridge_generate) from legend-pure's m3.pure (fetched from the pinned legend-pure-m3-core jar),
-# next's shared/specification/m3.pure and tools/m3-mapping.json. It is committed, so building needs neither the jar nor
+# next's m3.pure (which the build generates) and tools/m3-mapping.json. It is committed, so building needs neither the jar nor
 # this script. Hand-written legacy property bodies live in code/m3/overrides.pure.
 
 set -euo pipefail
@@ -56,9 +56,7 @@ legend_engine_modules="legend-engine-pure-functions-json-pure legend-engine-pure
 # (with what they depend on).
 load_modules="legacy_platform core_functions_unclassified core_functions_variant core_functions_relation core_functions_standard platform_dsl_store platform_dsl_mapping platform_dsl_path platform_dsl_graph platform_dsl_diagram platform_store_relational core"
 loaded_out="$legacy_out/loaded"
-legacy_pure_modules="legacy_pure_reflection legacy_pure_functionValues"
-legacy_pure_out="$legacy_out/legacy_pure"
-legacy_pure_expected="$legacy_root/tests/legacy_pure/expected"
+legacy_pure_sources="$legacy_root/loader/test/legacy_pure"
 
 cd "$legacy_root"
 
@@ -133,28 +131,17 @@ fetch() {
 base_pdbs() {
     printf -- '--base-pdb\n%s\n' "$shared/core.pdb"
     if [[ "${1:-}" == "with-tests" ]]; then printf -- '--base-pdb\n%s\n' "$shared/core-tests.pdb"; fi
-    printf -- '--base-pdb\n%s\n' "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$legacy_pdb"
+    printf -- '--base-pdb\n%s\n' "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$loader_pdb" "$legacy_pdb"
 }
 
 run_pdbs() {
-    printf -- '--pdb\n%s\n' "$shared/core.pdb" "$shared/core-tests.pdb" "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$legacy_pdb"
+    printf -- '--pdb\n%s\n' "$shared/core.pdb" "$shared/core-tests.pdb" "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$loader_pdb" "$legacy_pdb"
 }
 
 read_lines() {
     local line
     eval "$1=()"
     while IFS= read -r line; do eval "$1+=(\"\$line\")"; done
-}
-
-# Tests written in legacy Pure (tests/legacy_pure/): legacy Pure navigating the metamodel while it executes, staged after legacy_platform
-# as legend-engine's modules are, and placed by the loader.
-load_legacy_pure() {
-    fetch
-    node "$legacy_root/tools/load.mjs" "$legend_pure_dir/platform/pure" "$legacy_root/tests" "$legacy_pure_out" legacy_platform $legacy_pure_modules
-    quiet "$loader" execute --root "$java_root" \
-        --pdb "$loader_pdb" \
-        --function "meta::pure::bridge::loader::load_String_1__String_1_" \
-        --args "$legacy_pure_out/plan.txt" > "$legacy_pure_out/loader.log"
 }
 
 case "$command" in
@@ -212,62 +199,15 @@ case "$command" in
         exit $failed
         ;;
 
-    # Rewrite tests/legacy_pure/expected/ from what the loader makes of the use cases now.
-    legacy_pure_expected_update)
-        load_legacy_pure
-        header legacy-pure-expected-update
-        for module in $legacy_pure_modules; do
-            mkdir -p "$legacy_pure_expected/$module"
-            rsync -a --delete "$legacy_pure_out/$module/code/" "$legacy_pure_expected/$module/"
-            echo "  $module: $(ls "$legacy_pure_expected/$module" | wc -l | tr -d ' ') file(s)"
-        done
-        ;;
-
-    # What the loader makes of each module is checked against tests/legacy_pure/expected/<module>/ (legacy_pure_expected_update
-    # rewrites it); then each is compiled with its tests and run -> test-results/spec/legacy/legacy_pure/<module>.json. A
-    # module that does not compile is reported and the next run.
-    test_legacy_pure_on_next)
-        load_legacy_pure
-        set +e
-        header test-legacy-pure-on-next
-        failed=0
-        for module in $legacy_pure_modules; do
-            if diff -ru "$legacy_pure_expected/$module" "$legacy_pure_out/$module/code"; then
-                echo "  $module: placed as expected"
-            else
-                echo "  $module: placed differently from tests/legacy_pure/expected/$module (bazel run //pure/legacy:legacy_pure_expected_update)"; failed=1
-            fi
-        done
-        mkdir -p "$test_results/spec/legacy/legacy_pure"
-        read_lines bases < <(base_pdbs)
-        read_lines pdbs < <(run_pdbs)
-        while read -r module _; do
-            echo "  compiling $module"
-            if [[ " $legacy_pure_modules " == *" $module "* ]]; then
-                if ! quiet "$truffle" compile "${bases[@]}" --source "$legacy_pure_out/$module" --output-dir "$legacy_pure_out" --tests with; then
-                    failed=1; continue
-                fi
-                pdb="$legacy_pure_out/$module-with-tests.pdb"
-                quiet "$truffle" execute "${pdbs[@]}" --pdb "$pdb" \
-                    --function "platform::pure::test::runTests_String_1__String_1__String_1_" \
-                    --args "usecases" "$test_results/spec/legacy/legacy_pure/$module.json" || failed=1
-                pdbs+=(--pdb "$pdb"); bases+=(--base-pdb "$pdb")
-            else
-                quiet "$truffle" compile "${bases[@]}" --source "$legacy_pure_out/$module" --output-dir "$legacy_pure_out" || exit 1
-                pdbs+=(--pdb "$legacy_pure_out/$module.pdb"); bases+=(--base-pdb "$legacy_pure_out/$module.pdb")
-            fi
-        done < "$legacy_pure_out/modules.txt"
-        exit $failed
-        ;;
-
-    # The same tests on legend-pure itself (tools/legacy-pure-runner, over the interpreter of legend-pure, pinned): their
-    # expected values are the answers of legacy, so they must pass there as they are.
+    # Our tests in legacy Pure (loader/test, which the build runs on next) on legend-pure itself
+    # (tools/legacy-pure-runner, over the interpreter of legend-pure, pinned): their expected values are the
+    # answers of legacy, so they must pass there as they are.
     test_legacy_pure_on_legend_pure)
         check_versions
         header test-legacy-pure-on-legend-pure
         out="$legacy_out/legacy-pure-runner"
         rm -rf "$out/source" && mkdir -p "$out/source"
-        find "$legacy_root/tests/legacy_pure" -path '*/expected' -prune -o -name '*.pure' -print | xargs -I{} cp {} "$out/source/"
+        cp "$legacy_pure_sources"/*.pure "$out/source/"
         ids=$(grep -ohE '^function <<test.Test>> [a-zA-Z_:]+' "$out"/source/*.pure | sed 's/.* //; s/$/__Boolean_1_/' | tr '\n' ' ')
         "$runner" "$out/source" usecases $ids | tee "$out/results.txt"
         ! grep -q ' !! \| => false' "$out/results.txt"

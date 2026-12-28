@@ -131,6 +131,33 @@ public class _GenericType
     }
 
     /**
+     * What is wrong with the number of arguments given to a type: a class takes one for each of its parameters.
+     *
+     * @param path the path of the type, which it does not know itself before its package is set
+     * @return the message, or {@code null} when each parameter has its argument
+     */
+    public static String argumentsMismatch(Type rawType, String path, int typeArguments, int multiplicityArguments)
+    {
+        if (!(rawType instanceof Class cls))
+        {
+            return null;
+        }
+        MutableList<String> types = cls._typeParameters() == null ? Lists.mutable.empty() : cls._typeParameters().collect(TypeParameter::_name);
+        if (types.size() != typeArguments)
+        {
+            return argumentsMismatch(path, "type", types, typeArguments);
+        }
+        MutableList<String> multiplicities = cls._multiplicityParameters() == null ? Lists.mutable.empty() : cls._multiplicityParameters().collect(platform.pure.metamodel.multiplicity.MultiplicityParameter::_name);
+        return multiplicities.size() == multiplicityArguments ? null : argumentsMismatch(path, "multiplicity", multiplicities, multiplicityArguments);
+    }
+
+    private static String argumentsMismatch(String path, String kind, MutableList<String> parameters, int given)
+    {
+        return "The class '" + path + "' expects " + parameters.size() + " " + kind + " argument" + (parameters.size() == 1 ? "" : "s")
+                + (parameters.isEmpty() ? "" : " (" + parameters.makeString(", ") + ")") + ", got " + given;
+    }
+
+    /**
      * Find the closest common GenericType (Lowest Common Ancestor) for a list
      * of GenericTypes. Uses C3 linearization to walk each type's hierarchy and
      * finds the first type that appears in all linearizations.
@@ -168,17 +195,14 @@ public class _GenericType
             return buildInferredGenericType((Type) model.getElement("platform::pure::metamodel::type::Nil"), model);
         }
 
-        // If all elements are the same type parameter reference, return it directly.
+        // Types not known yet (T, T+V), or any (?), are in common when they are the same.
         MutableList<GenericType> nonNull = genericTypes.select(gt -> gt != null);
         MutableList<GenericTypeValue> nonNullValues = nonNull.selectInstancesOf(GenericTypeValue.class);
-        if (nonNullValues.notEmpty())
+        if (nonNull.notEmpty()
+                && (nonNull.getFirst() instanceof GenericTypeOperation || nonNull.getFirst() instanceof UndefinedGenericType || nonNull.getFirst() instanceof GenericTypeValue first && first._type() instanceof TypeParameter)
+                && nonNull.allSatisfy(gt -> isSame(nonNull.getFirst(), gt)))
         {
-            String firstName = nonNullValues.getFirst()._type() instanceof TypeParameter tp ? tp._name() : null;
-            if (firstName != null && nonNullValues.allSatisfy(gt -> gt._type() instanceof TypeParameter tp2
-                    && firstName.equals(tp2._name())))
-            {
-                return nonNullValues.getFirst();
-            }
+            return nonNull.getFirst();
         }
 
         // Collect raw types, skipping nulls and TypeParameter references
@@ -260,15 +284,10 @@ public class _GenericType
                             && Boolean.TRUE.equals(typeParams.get(idx)._contravariant());
 
                     GenericType commonArg = findCommonGenericType(argsAtPosition, argContravariant, model);
-                    if (commonArg != null)
-                    {
-                        commonArgs.add(commonArg);
-                    }
+                    // One not known yet stays so: without it, the type would pass for a complete one.
+                    commonArgs.add(commonArg != null ? commonArg : new platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl());
                 }
-                if (commonArgs.size() == argCount)
-                {
-                    result._typeArguments(commonArgs);
-                }
+                result._typeArguments(commonArgs);
             }
         }
 
@@ -485,12 +504,13 @@ public class _GenericType
     }
 
     /**
-     * Replace all TypeParameter references in a GenericType tree with UndefinedGenericType.
+     * Replace all TypeParameter references in a GenericType tree with UndefinedGenericType, and all
+     * MultiplicityParameter references with UndefinedMultiplicity.
      * Used when a PackageableElement is referenced as a value (e.g., {@code instanceOf(List)}) —
      * the element's classifierGenericType has intrinsic type params (e.g., {@code Class<List<T>>})
      * that are not bound by the call site and should be treated as wildcards.
      */
-    public static GenericType withUndefinedTypeParams(GenericType genericType, MetadataAccess model)
+    public static GenericType withUndefinedParameters(GenericType genericType, MetadataAccess model)
     {
         if (genericType == null)
         {
@@ -502,15 +522,30 @@ public class _GenericType
             {
                 return new UndefinedGenericTypeImpl(model);
             }
-            if (gtv._typeArguments() != null && gtv._typeArguments().anySatisfy(arg -> !isConcrete(arg)))
+            if (namesParameters(gtv))
             {
-                MutableList<GenericType> newArgs = gtv._typeArguments().collect(arg -> withUndefinedTypeParams(arg, model));
-                return ((InferredGenericTypeImpl) asInferred(genericType, model))._typeArguments(newArgs);
+                InferredGenericTypeImpl inferred = (InferredGenericTypeImpl) asInferred(genericType, model);
+                if (gtv._typeArguments() != null)
+                {
+                    inferred._typeArguments(gtv._typeArguments().collect(arg -> withUndefinedParameters(arg, model)));
+                }
+                if (gtv._multiplicityArguments() != null)
+                {
+                    inferred._multiplicityArguments(gtv._multiplicityArguments().collect(m -> m instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter ? new platform.pure.metamodel.multiplicity.UndefinedMultiplicityImpl(model) : m));
+                }
+                return inferred;
             }
         }
         return genericType;
     }
 
+
+    /** Whether a type parameter or a multiplicity parameter is among the arguments of the type, at any depth. */
+    private static boolean namesParameters(GenericTypeValue gtv)
+    {
+        return (gtv._typeArguments() != null && gtv._typeArguments().anySatisfy(arg -> !isConcrete(arg) || (arg instanceof GenericTypeValue v && namesParameters(v))))
+                || (gtv._multiplicityArguments() != null && gtv._multiplicityArguments().anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter));
+    }
 
     /**
      * Returns true if the GenericType is concrete in the given context —
@@ -565,6 +600,42 @@ public class _GenericType
     public static MutableSet<String> collectReferencedTypeParameterNames(GenericType genericType)
     {
         return collectReferencedTypeParameters(genericType).collect(TypeParameter::_name).toSet();
+    }
+
+    /**
+     * Whether two types are the same one, known or not: a type parameter is by its owner and its name (the {@code T} of a
+     * function is not the {@code T} of another), an operation by its sides, a relation type by its columns.
+     */
+    public static boolean isSame(GenericType left, GenericType right)
+    {
+        if (left instanceof GenericTypeOperation l && right instanceof GenericTypeOperation r)
+        {
+            return l._operationType()._name().equals(r._operationType()._name()) && isSame(l._left(), r._left()) && isSame(l._right(), r._right());
+        }
+        if (left instanceof GenericTypeValue l && right instanceof GenericTypeValue r)
+        {
+            return isSameType(l._type(), r._type())
+                    && l._typeArguments().size() == r._typeArguments().size()
+                    && l._typeArguments().zip(r._typeArguments()).allSatisfy(p -> isSame(p.getOne(), p.getTwo()));
+        }
+        return left instanceof UndefinedGenericType && right instanceof UndefinedGenericType;
+    }
+
+    private static boolean isSameType(Type left, Type right)
+    {
+        if (left instanceof TypeParameter l && right instanceof TypeParameter r)
+        {
+            return scopeKey(l._owner(), l._name()).equals(scopeKey(r._owner(), r._name()));
+        }
+        if (left instanceof platform.pure.metamodel.relation.RelationType l && right instanceof platform.pure.metamodel.relation.RelationType r)
+        {
+            return l._columns().size() == r._columns().size()
+                    && l._columns().zip(r._columns()).allSatisfy(p -> p.getOne()._name().equals(p.getTwo()._name())
+                            && isSame(p.getOne()._genericType(), p.getTwo()._genericType())
+                            && _Multiplicity.subsumes(p.getOne()._multiplicity(), p.getTwo()._multiplicity())
+                            && _Multiplicity.subsumes(p.getTwo()._multiplicity(), p.getOne()._multiplicity()));
+        }
+        return left != null && right != null && ownerKey(left).equals(ownerKey(right));
     }
 
     /** The scope keys ({@link #scopeKey}) of the type parameters referenced within a GenericType. */

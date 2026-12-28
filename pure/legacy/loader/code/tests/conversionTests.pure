@@ -1,0 +1,73 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What the loader makes of whole pieces of legacy Pure: the code given, and all of what is made of it but its imports. That what is made
+// returns what legacy returns is what the module legacy_pure tests (//pure/legacy/loader/test).
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::tests::*;
+
+// context(), where a::Person is a class, a::Level an enumeration and a::json a profile.
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::converted(source: String[1]): String[1]
+{
+   let base = context();
+   let context = ^$base(
+      next = set($base.next->keyValues().first->concatenate('platform::pure::metamodel::function::FunctionDefinition')),
+      legacy = set($base.legacy->keyValues().first->concatenate('meta::pure::metamodel::function::FunctionDefinition')),
+      wraps = newMap($base.wraps->keyValues()->concatenate(pair('meta::pure::metamodel::function::FunctionDefinition', 'platform::pure::metamodel::function::FunctionDefinition'))),
+      elementTypes = newMap($base.elementTypes->keyValues()->concatenate([pair('a::Level', 'meta::pure::metamodel::type::Enumeration<a::Level>'),
+         pair('a::json', 'meta::pure::metamodel::extension::Profile'), pair('meta::pure::metamodel::type::Class', 'meta::pure::metamodel::type::Class<Any>')])));
+   let printed = placed(platform::pure::functions::meta::parse('test', $source->asNextSyntax()), $context)->platform::pure::functions::printer::protocol::printProtocolFile();
+   $printed->split('\n')->filter(l | $l != '' && $l != '###Pure' && !$l->startsWith('import '))->joinStrings('', '\n', '\n');
+}
+
+// A metamodel object is legacy's wherever legacy code names one: compared, given, or navigated.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAClassComparedOrGivenIsAdapted(): Boolean[1]
+{
+   assertEquals('function a::f(c: meta::pure::metamodel::type::Class<Any>[1]): Boolean[1]\n{\n  $c == meta::pure::bridge::m3::adapt(a::Person)->cast(@meta::pure::metamodel::type::Class<a::Person>) && $c->instanceOf(meta::pure::bridge::m3::adapt(meta::pure::metamodel::type::Class)->cast(@meta::pure::metamodel::type::Class<Any>)) && $c != meta::pure::bridge::m3::adapt(a::Level)->cast(@meta::pure::metamodel::type::Enumeration<a::Level>)\n}\n',
+      'function a::f(c: Class<Any>[1]): Boolean[1]\n{\n  $c == a::Person && $c->instanceOf(Class) && $c != a::Level\n}\n'->converted());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAProfileNavigatedIsAdapted(): Boolean[1]
+{
+   assertEquals('function a::isIgnored(c: meta::pure::metamodel::type::Class<Any>[1]): Boolean[1]\n{\n  $c.stereotypes->exists(s|$s == meta::pure::bridge::m3::adapt(a::json)->cast(@meta::pure::metamodel::extension::Profile)->stereotype(\'ignore\'))\n}\n',
+      'function a::isIgnored(c: Class<Any>[1]): Boolean[1]\n{\n  $c.stereotypes->exists(s | $s == a::json->stereotype(\'ignore\'))\n}\n'->converted());
+}
+
+// The parameter is typed as next's, as it is run; its expressions are read on legacy's view of it.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionIsNextsWhenCalledAndLegacysWhenNavigated(): Boolean[1]
+{
+   assertEquals('function a::both(f: platform::pure::metamodel::function::FunctionDefinition<{a::Person[1]->Boolean[1]}>[1], p: a::Person[1]): Any[*]\n{\n  [$f->eval($p), meta::pure::bridge::m3::adapt($f)->cast(@meta::pure::metamodel::function::FunctionDefinition<Any>).expressionSequence]\n}\n',
+      'function a::both(f: FunctionDefinition<{a::Person[1]->Boolean[1]}>[1], p: a::Person[1]): Any[*]\n{\n  [$f->eval($p), $f.expressionSequence]\n}\n'->converted());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testFunctionReferencesReturnedAreAdapted(): Boolean[1]
+{
+   assertEquals('function a::writers(): meta::pure::metamodel::function::Function<Any>[*]\n{\n  [a::one__Integer_1_, a::two__Integer_1_]->map(x: Any[1]|meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::Function<Any>)\n}\n',
+      'function a::writers(): Function<Any>[*]\n{\n  [a::one__Integer_1_, a::two__Integer_1_]\n}\n'->converted());
+}
+
+// What is cast may be legacy's view of a function: the function is run, not the view.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACastToAFunctionTypeIsToNexts(): Boolean[1]
+{
+   assertEquals('function a::run(f: meta::pure::metamodel::function::Function<Any>[1]): String[1]\n{\n  meta::pure::bridge::m3::nexts($f)->cast(@platform::pure::metamodel::function::Function<{Any[1]->String[1]}>)->eval(\'x\')\n}\n',
+      'function a::run(f: Function<Any>[1]): String[1]\n{\n  $f->cast(@Function<{Any[1]->String[1]}>)->eval(\'x\')\n}\n'->converted());
+}
+
+// Values, strings, enumeration values and calls of the module are left.
+function <<test.Test>> meta::pure::bridge::loader::tests::testOnlyWhatLegacyReadsAnotherWayIsRewritten(): Boolean[1]
+{
+   assertEquals('function a::ada(): a::Person[1]\n{\n  ^a::Person(name=\'Ada\', level=a::Level.SENIOR, address=^a::Address(city=\'London\'))\n}\nfunction a::select(people: a::Person[*]): String[*]\n{\n  let q = {p: a::Person[1]|$p.level == a::Level.SENIOR};\n  $people->filter(p|$q->eval($p) && $p.name != \'x\')->map(p|$p.name);\n}\n',
+      'function a::ada(): a::Person[1]\n{\n  ^a::Person(name = \'Ada\', level = a::Level.SENIOR, address = ^a::Address(city = \'London\'))\n}\nfunction a::select(people: a::Person[*]): String[*]\n{\n  let q = {p: a::Person[1] | $p.level == a::Level.SENIOR};\n  $people->filter(p | $q->eval($p) && !$p.name == \'x\')->map(p | $p.name);\n}\n'->converted());
+}

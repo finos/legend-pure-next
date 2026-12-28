@@ -1,0 +1,58 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::multiplicity::*;
+
+// A row for each group of rows with the same values in the columns that are neither pivoted nor read by an aggregate. It has these
+// columns, and one for each pivoted value and aggregate.
+function platform::pure::functions::relation::value::pivotOn<T,K,V>(rel:RelationValue<T>[1], pivoted:String[*], values:List<List<Any>>[*], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, Any>[1]):Relation<Any>[1]
+{
+  let read  = $agg.aggSpecs->map(a | $a.map->cast(@LambdaFunction<Any>)->columnsRead());
+  let names = $rel.columns->map(c | $c.name->toOne())->filter(n | !$pivoted->contains($n) && !$read->contains($n));
+  ^RelationValue<Any>
+  (
+    columns = $rel.columns->columnsNamed($names)->concatenate($values->map(v | $agg.columns->map(c | $c->pivotedColumn($v)))),
+    rows    = $rel->groups($names)->map(g | ^RelationRow<Any>(values = newMap($g->groupCells($names)->concatenate($g->pivotedCells($pivoted, $values, $agg)))))
+  );
+}
+
+// The values the pivoted columns have together, in order.
+function platform::pure::functions::relation::value::pivotedValues<T>(rel:RelationValue<T>[1], pivoted:String[*]):List<List<Any>>[*]
+{
+  let order = $pivoted->map(n | ^SortInfo<Any>(column = ^ColSpec<Any>(name = $n, columns = []), direction = SortType.ASC));
+  $rel->groups($pivoted)->map(g | $g.rows->at(0))->sort({a, b | $a->compareRows($b, $order)})->map(row | $row->rowKey($pivoted));
+}
+
+// The cells of a group, for each value it has rows of.
+function platform::pure::functions::relation::value::pivotedCells<T,K,V>(group:RelationValue<T>[1], pivoted:String[*], values:List<List<Any>>[*], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, Any>[1]):Pair<String, Any>[*]
+{
+  let rows = $group.rows->platform::pure::functions::collection::groupBy(r | $r->rowKey($pivoted));
+  $values->filter(v | $rows->get($v)->isNotEmpty())
+         ->map(v | $agg.aggSpecs->map(a | $rows->get($v)->toOne().values->groupAggregateOf($a)->map(c | pair($c.first->pivotedName($v), $c.second))));
+}
+
+function platform::pure::functions::relation::value::pivotedColumn(column:Column<Nil, Any|*>[1], value:List<List<Any>>[1]):Column<Nil, Any|*>[1]
+{
+  ^$column(name = $column.name->toOne()->pivotedName($value), multiplicity = ZeroOne);
+}
+
+// The name of the column of an aggregate for a pivoted value. An empty cell is written null.
+function platform::pure::functions::relation::value::pivotedName(aggregate:String[1], value:List<List<Any>>[1]):String[1]
+{
+  $value.values->map(v | if($v.values->isEmpty(), | 'null', | $v.values->at(0)->toString()))->concatenate($aggregate)->joinStrings('__|__');
+}

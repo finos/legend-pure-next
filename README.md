@@ -200,7 +200,7 @@ as a PDB comparison, is a check of one case; a module with no suite is 0/0). CI 
 
 What the legacy layer needs the upstream legend-pure and legend-engine sources for is not part of `//...`: run
 `bazel run //pure/legacy:<command>`, the commands being `legend_sources_fetch`, `bridge_generate`, `legend_modules_load`,
-`test_legend_modules`, `test_legacy_pure_on_next`, `legacy_pure_expected_update` and `test_legacy_pure_on_legend_pure`
+`test_legend_modules` and `test_legacy_pure_on_legend_pure`
 ([tools/legacy.sh](pure/legacy/tools/legacy.sh)). The loader has `bazel run //pure/legacy/loader:rewrite_generate`.
 
 ## Usage example

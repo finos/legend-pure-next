@@ -39,7 +39,7 @@ Class platform::extensions::language::java::serialization::Stringifier
    pending          : String[1];
    completeLines    : String[*];
 
-   tabString()  { range(0, $this.tabDepth)->map(x| $this.tab)->joinStrings('') }: String[1];
+   tabString()  { integerRange(0, $this.tabDepth)->map(x| $this.tab)->joinStrings('') }: String[1];
 
    inParameters() { $this.scope == Scope.IN_PARAMETERS }: Boolean[1];
    inForHead()    { $this.scope == Scope.IN_FOR_HEAD   }: Boolean[1];

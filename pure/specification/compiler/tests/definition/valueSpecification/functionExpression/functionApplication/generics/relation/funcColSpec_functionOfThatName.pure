@@ -1,0 +1,45 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import x::*;
+
+function x::funcColSpec(a: String[1], b: Integer[1], c: Integer[1]): String[1]
+{
+  $a
+}
+
+function x::usesIt(): String[1]
+{
+  funcColSpec('a', 1, 2)
+}
+
+###CompiledGraph
+function x::funcColSpec_String_1__Integer_1__Integer_1__String_1_(a:@String@[1], b:@Integer@[1], c:@Integer@[1]):@String@[1]  ~UserDefinedFunction<{@String@[1], @Integer@[1], @Integer@[1]->@String@[1]}>
+  Variable a :#String##[1]#  ~@VariableExpression@  @19:3-19:4
+
+function x::usesIt__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
+  FunctionInvocation x::funcColSpec_String_1__Integer_1__Integer_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @24:3-24:24
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @24:15-24:17
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:20-24:20
+    AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @24:23-24:23
+
+###ReverseIndex
+x::funcColSpec_String_1__Integer_1__Integer_1__String_1_:
+  x::usesIt__String_1_
+
+###CompilerStats
+inferenceRollbacks: 1
+candidateEvaluations: 1
+rollbackSites:
+MULTI_CANDIDATE_PRE_RESOLVE = 1

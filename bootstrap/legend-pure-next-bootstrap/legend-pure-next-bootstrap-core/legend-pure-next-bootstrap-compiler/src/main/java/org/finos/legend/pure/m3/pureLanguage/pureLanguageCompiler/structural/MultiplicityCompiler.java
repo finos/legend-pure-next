@@ -81,7 +81,7 @@ public final class MultiplicityCompiler
         {
             return (Multiplicity) model.getElement(ptr._value());
         }
-        return (Multiplicity) model.getElement(MULTIPLICITY_PACKAGE + "PureOne");
+        throw new IllegalStateException("Unknown multiplicity: " + grammarMultiplicity.getClass().getName());
     }
 
     /**
@@ -132,8 +132,7 @@ public final class MultiplicityCompiler
             return result;
         }
 
-        // Fallback: PureOne
-        return (Multiplicity) model.getElement(MULTIPLICITY_PACKAGE + "PureOne");
+        throw new IllegalStateException("Unknown multiplicity: " + (grammarMultiplicity == null ? null : grammarMultiplicity.getClass().getName()));
     }
 
     /**

@@ -571,7 +571,6 @@ jobs:
         # Java ones a Java compiler) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
-          - module: functions-relation
           - module: language-java
           - module: language-javascript
           - module: protocol
@@ -618,7 +617,6 @@ jobs:
         # JavaScript) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
-          - module: functions-relation
           - module: language-java
           - module: language-javascript
           - module: protocol
@@ -665,7 +663,6 @@ jobs:
         # Java ones a Java compiler) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
-          - module: functions-relation
           - module: language-java
           - module: language-javascript
           - module: protocol
@@ -712,7 +709,6 @@ jobs:
         # Java ones a Java compiler) is still compiled again by it, against the reference.
         include:
           - module: analysis-diagram
-          - module: functions-relation
           - module: language-java
           - module: language-javascript
           - module: protocol

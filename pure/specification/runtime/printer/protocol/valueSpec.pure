@@ -353,15 +353,15 @@ function platform::pure::functions::printer::protocol::printAllSugar(name: Strin
     $target + '.' + $methodName + $fi.parametersValues->drop(1)->map(p | printValueSpec($p))->joinStrings('(', ', ', ')');
 }
 
-// `range(stop)`, `range(start, stop)`, `range(start, stop, step)` →
+// `integerRange(stop)`, `integerRange(start, stop)`, `integerRange(start, stop, step)` →
 // `[:stop]`, `[start:stop]`, `[start:stop:step]` — the sliceExpression
 // grammar rule's sugar (the rule name follows the Python-slice-looking
 // syntax; the semantics are range).
 // `[a:b:c]` reads its bounds as the grammar's `expression`, which has no infix operators: a range of
-// anything but literals and variables is printed as the `range(...)` call it is.
+// anything but literals and variables is printed as the `integerRange(...)` call it is.
 function platform::pure::functions::printer::protocol::isRangeSugar(name: String[1], params: platform::pure::protocol::grammar::valuespecification::ValueSpecification[*]): Boolean[1]
 {
-    $name == 'range' && $params->size() <= 3 && $params->forAll(p |
+    $name == 'integerRange' && $params->size() <= 3 && $params->forAll(p |
         $p->instanceOf(platform::pure::protocol::grammar::valuespecification::AtomicValue)
         || $p->instanceOf(platform::pure::protocol::grammar::valuespecification::VariableExpression));
 }

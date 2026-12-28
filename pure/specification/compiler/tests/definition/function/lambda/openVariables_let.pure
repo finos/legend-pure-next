@@ -1,0 +1,55 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+function test::t(): Any[*]
+{
+  let x = 1;
+  {z:Integer[1]|let y = $x + $z; {w:Integer[1]|let v = $y + $w; $v + $x;};};
+}
+
+###CompiledGraph
+function test::t__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @17:3-17:11
+    typeParam T -> @Integer@
+    mulParam m -> [1]
+    AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @17:7-17:7
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @17:11-17:11
+  Lambda(z:@Integer@[1]) :#LambdaFunction<#{@Integer@[1]->#LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>#[1]}#>#[1]  ~@AtomicValue@  @18:3-18:75
+    openVar x :#Integer##[1]#
+    FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @18:17-18:31
+      typeParam T -> #Integer#
+      mulParam m -> #[1]#
+      AtomicValue  'y' :@String@[1]  ~@AtomicValue@  @18:21-18:21
+      FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @18:25-18:31
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @18:25-18:26
+        Variable z :#Integer##[1]#  ~@VariableExpression@  @18:30-18:31
+    Lambda(w:@Integer@[1]) :#LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @18:34-18:73
+      openVar y :#Integer##[1]#
+      openVar x :#Integer##[1]#
+      FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @18:48-18:62
+        typeParam T -> #Integer#
+        mulParam m -> #[1]#
+        AtomicValue  'v' :@String@[1]  ~@AtomicValue@  @18:52-18:52
+        FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @18:56-18:62
+          Variable y :#Integer##[1]#  ~@VariableExpression@  @18:56-18:57
+          Variable w :#Integer##[1]#  ~@VariableExpression@  @18:61-18:62
+      FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @18:65-18:71
+        Variable v :#Integer##[1]#  ~@VariableExpression@  @18:65-18:66
+        Variable x :#Integer##[1]#  ~@VariableExpression@  @18:70-18:71
+
+###ReverseIndex
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::t__Any_MANY_
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  test::t__Any_MANY_

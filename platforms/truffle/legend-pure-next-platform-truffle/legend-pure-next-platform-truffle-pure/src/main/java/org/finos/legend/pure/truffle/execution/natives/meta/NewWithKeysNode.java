@@ -234,6 +234,7 @@ public final class NewWithKeysNode extends PureNode
                 hoistedTypeArgs = _GenericType.typeArguments(hoistedGt);
                 if (hoistedTypeArgs != null && hoistedTypeArgs.size() > 0)
                 {
+                    _GenericType.requireArguments(hoistedTypeArgs.getBoxed(0), eval.resolver());
                     classPath = resolveClassPathFromTypeArg(hoistedTypeArgs.getBoxed(0), eval.resolver());
                 }
                 if ("Unknown".equals(classPath))

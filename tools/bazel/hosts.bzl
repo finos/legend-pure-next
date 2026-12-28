@@ -20,6 +20,7 @@ dependencies and testDependencies of the manifests; what runs it is the host des
 """
 
 load("@pure_suites//:suites.bzl", "MODULES")
+load("//tools/bazel:modules_ahead.bzl", "on_the_legacy_layer", "on_truffle_only")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(":pure.bzl", "pure_compile")
 
@@ -200,13 +201,9 @@ _TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pur
 # capability: what it cannot run is derived here, never listed per test), the reason it cannot run those of an owner
 # ('cannot': None when it can; the dashboard shows it), and what its test names add ('suffix'), beside the others of its
 # chain.
-def _on_legacy_platform(module):
-    """Whether it is a legacy module built on the legacy platform (//pure/legacy/modules)."""
-    return "legacy_platform" in MODULES[module]["dependencies"]
-
 def _truffle_first(owner):
     """Why a host other than Truffle does not run a legacy module built on the legacy platform."""
-    return "the legacy modules built on the legacy platform run on Truffle only for now" if _on_legacy_platform(owner) else None
+    return "the legacy modules built on the legacy platform run on Truffle only for now" if on_truffle_only(owner) else None
 
 def _needs_javascript(owner):
     """Why a host that does not run JavaScript (its javascript::execute native is NOT_ON_THIS_PLATFORM) cannot run the
@@ -310,7 +307,7 @@ HOSTS = {
                 "runners": {
                     "pct": ("platform::extensions::language::javascript::translation::runPCTTestsViaTranslator_String_1__String_1__String_1_", ["{target}", "{report}"]),
                 },
-                "runs": lambda owner, test: test["runner"] == "pct" and not _on_legacy_platform(owner),
+                "runs": lambda owner, test: test["runner"] == "pct" and not on_the_legacy_layer(owner),
             },
         },
     },
@@ -349,6 +346,8 @@ EXPECTED_FAILURES = {
     "core_functions_relation": "//pure/legacy/modules/core_functions_relation:expected-failures.json",
     "core_functions_standard": "//pure/legacy/modules/core_functions_standard:expected-failures.json",
     "core_functions_unclassified": "//pure/legacy/modules/core_functions_unclassified:expected-failures.json",
+    "core_functions_variant": "//pure/legacy/modules/core_functions_variant:expected-failures.json",
+    "legacy_pure": "//pure/legacy/loader/test:expected-failures.json",
     "platform_dsl_tds": "//pure/legacy/modules/platform_dsl_tds:expected-failures.json",
     "platform_store_relational": "//pure/legacy/modules/platform_store_relational:expected-failures.json",
 }
@@ -657,14 +656,8 @@ _BOOTSTRAP_BUILT = [
     "java-translation",
 ]
 
-# What the Java compiler cannot compile, so is compared with the PDB the build made, by Truffle: {module: why}. The hosts
-# then agree with each other; that the output is right rests on the goldens of the extension.
-_NOT_JAVA_COMPILED = {
-    "relation": "its tests hold #TDS islands, and the Java compiler has no handler for an island",
-}
-
-# Not the legacy modules built on the legacy platform: they run on Truffle only for now.
-_CHECKED = [module for module in sorted(MODULES.keys()) if module != "core" and not _on_legacy_platform(module)]
+# Not the legacy modules built on the legacy platform: Truffle compiles them, and no other host does for now.
+_CHECKED = [module for module in sorted(MODULES.keys()) if module != "core" and not on_the_legacy_layer(module)]
 
 _TRUFFLE_BUILT = [module for module in _CHECKED if module not in _BOOTSTRAP_BUILT]
 
@@ -724,7 +717,7 @@ def _pdb_checks(prefix, chain, module):
     """Step 2: every PDB of the module against its reference, element for element: 'test_pdb_check'."""
     pairs = []
     for pdb, built in _pdb_files(module).items():
-        reference = built if module in _BOOTSTRAP_BUILT or module in _NOT_JAVA_COMPILED else "%s:%s" % (_package(_REFERENCE, module), pdb)
+        reference = built if module in _BOOTSTRAP_BUILT else "%s:%s" % (_package(_REFERENCE, module), pdb)
         # What this compiler made: its own recompile, or the build's PDB where the build used this compiler.
         platform = "%s:%s" % (_package(prefix, module), pdb) if module in chain.get("compiles", []) else built
         pairs += [reference, platform]
@@ -751,7 +744,7 @@ _CHAINS = {
         "host": "bootstrap",
         "variants": ["cli"],
         "compiler": {"tool": "bootstrap", "prelude": False},
-        "compiles": [module for module in _TRUFFLE_BUILT if module not in _NOT_JAVA_COMPILED],
+        "compiles": _TRUFFLE_BUILT,
     },
     # The bootstrap does not compile a module again with the compiler written in Pure ('pure-interpreted compile'): every
     # platform does, by the same compiler, and the interpreter takes half an hour over the compiler alone.
@@ -760,7 +753,7 @@ _CHAINS = {
         "variants": ["jit", "in_memory"],
         "compiler": {"tool": "truffle"},
         # The build compiles every other with the JIT. What is compared with that build is compiled again: the JIT against itself.
-        "compiles": _BOOTSTRAP_BUILT + sorted(_NOT_JAVA_COMPILED.keys()),
+        "compiles": _BOOTSTRAP_BUILT,
         "checks": _CHECKED,
     },
     "platforms/truffle/test/native": {

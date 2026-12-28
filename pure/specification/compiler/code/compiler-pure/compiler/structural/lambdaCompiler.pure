@@ -130,7 +130,7 @@ function platform::pure::compiler::structural::lambdaCompiler::compileLambda(l:p
 
           let lambdaCGT = ^InferredGenericType(type = LambdaFunction, typeArguments = [buildInferredGenericType($ft)]);
 
-          let emptyLambda = new(^UserDefinedGenericType(type = LambdaFunction))->cast(@LambdaFunction<Any>);
+          let emptyLambda = new($lambdaCGT)->cast(@LambdaFunction<Any>);
           let m3Lambda = ^$emptyLambda(
               parameters = $compiledParams,
               expressionSequence = $compiledSequence.specs,

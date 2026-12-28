@@ -20,6 +20,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 12,
+                "endLine" : 6,
+                "startColumn" : 4,
+                "startLine" : 6
+              },
               "value" : "Container"
             }
           },
@@ -203,6 +210,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 12,
+                "endLine" : 11,
+                "startColumn" : 4,
+                "startLine" : 11
+              },
               "value" : "Container"
             }
           },
@@ -332,6 +346,13 @@
                   "_type" : "UserDefinedGenericType",
                   "type" : {
                     "_type" : "Type_Pointer",
+                    "p_sourceInformation" : {
+                      "_type" : "SourceInformation",
+                      "endColumn" : 42,
+                      "endLine" : 11,
+                      "startColumn" : 34,
+                      "startLine" : 11
+                    },
                     "value" : "Container"
                   }
                 },
@@ -529,6 +550,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 12,
+                "endLine" : 16,
+                "startColumn" : 4,
+                "startLine" : 16
+              },
               "value" : "Container"
             }
           },
@@ -806,6 +834,13 @@
             "_type" : "UserDefinedGenericType",
             "type" : {
               "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 12,
+                "endLine" : 21,
+                "startColumn" : 4,
+                "startLine" : 21
+              },
               "value" : "Container"
             }
           },

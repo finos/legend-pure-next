@@ -18,10 +18,12 @@ import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::type::generics::*;
 import platform::pure::metamodel::function::property::*;
 import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::relation::*;
 import platform::pure::metamodel::*;
 import platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::*;
 import platform::pure::compiler::structural::sourceInformationCompiler::*;
 import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::relationType::*;
 import platform::pure::compiler::helper::multiplicity::*;
 import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::helper::class::*;
@@ -79,7 +81,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 {
     // The GTMH's genericType has typeArguments where the first one is the target class's GenericType
     $vs->match([
-        gtmh:GenericTypeAndMultiplicityHolder[1] |
+        gtmh:GenericTypeAndMultiplicityHolder<Any|?>[1] |
           let gtmhGT = if($gtmh.genericType->isNotEmpty() && !$gtmh.genericType->toOne()->instanceOf(CompilerNotSetGenericType), | $gtmh.genericType, | $gtmh->cast(@Any).classifierGenericType);
           if($gtmhGT->isNotEmpty(),
               | $gtmhGT->toOne()->match([
@@ -192,7 +194,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     if([pair(| $isAbstract,
              | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);
                ^$context(errors += 'Cannot instantiate abstract class \'' + $cls->fullPath() + '\'' + $siCtx);),
-        pair(| $cls->fullPath() == 'platform::pure::metamodel::type::Nil',
+        pair(| platform::pure::compiler::helper::type::isBottomType($cls),
              | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);
                ^$context(errors += 'Cannot instantiate \'' + $cls->fullPath() + '\', which has no values' + $siCtx);)],
        | $context
@@ -274,27 +276,10 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                               // Type check — resolve property type through class bindings (e.g., Z → String)
                                               if($p.genericType->isNotEmpty() && $keyValueVS.genericType->isNotEmpty(),
                                                   | let resolvedPropGT = makeAsConcreteAsPossible($p.genericType->toOne(), $classBindings, $context);
-                                                    // Pull the raw type, then deref ONCE if it's a pointer —
-                                                    // `.name` (read below) lives on the live target, not on
-                                                    // the Class_Pointer / PrimitiveTypePointer / etc.
-                                                    let propType = $resolvedPropGT->rawType()->derefTypeIfPointer($context);
-                                                    let valType = $keyValueVS.genericType->toOne()->rawType()->derefTypeIfPointer($context);
-                                                    if($propType->isNotEmpty() && $valType->isNotEmpty(),
-                                                        | // A property's type can be the enclosing function's type
-                                                          // PARAMETER, which is not a PackageableElement: read the
-                                                          // name off whichever shape the type has.
-                                                          let pName = $propType->toOne()->platform::pure::compiler::helper::type::typeName()->toOne();
-                                                          let vName = $valType->toOne()->platform::pure::compiler::helper::type::typeName()->toOne();
-                                                          let skip = $pName == 'Any' || $vName == 'Any' || $vName == 'Nil'
-                                                              || $pName == 'Unknown' || $vName == 'Unknown'
-                                                              || $pName == $vName
-                                                              || $propType->toOne()->instanceOf(TypeParameter)
-                                                              || $valType->toOne()->instanceOf(TypeParameter);
-                                                          if(!$skip && !isCompatibleType($resolvedPropGT, $keyValueVS.genericType->toOne(), $ctx2),
-                                                              | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx2);
-                                                                ^$ctx2(errors += 'Type mismatch for property \'' + $propName + '\': expected ' + $pName + ', got ' + $vName + $siCtx);,
-                                                              | $ctx2
-                                                          );,
+                                                    let valueGT = $keyValueVS.genericType->toOne();
+                                                    if(!fits($resolvedPropGT, $valueGT, $ctx2),
+                                                        | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx2);
+                                                          ^$ctx2(errors += 'Type mismatch for property \'' + $propName + '\': expected ' + $resolvedPropGT->printGenericType() + ', got ' + $valueGT->printGenericType() + $siCtx);,
                                                         | $ctx2
                                                     );,
                                                   | $ctx2
@@ -356,29 +341,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     );
 }
 
-// Simple type compatibility check: is actual a subtype of declared?
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::isCompatibleType(declared:GenericType[1], actual:GenericType[1], context:CompilerContext[1]):Boolean[1]
+// Whether a value of a type can be held by a property of another. A type parameter of the enclosing function may be any
+// type: a value of it fits a property of that parameter, or of Any.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::fits(property:GenericType[1], value:GenericType[1], context:CompilerContext[1]):Boolean[1]
 {
-    let declaredType = $declared->rawType();
-    let actualType = $actual->rawType();
-    if($declaredType->isEmpty() || $actualType->isEmpty(),
-        | true,
-        | let declaredCanonical = resolveCanonicalType($declaredType->toOne(), $context);
-          let actualCanonical = resolveCanonicalType($actualType->toOne(), $context);
-          let declaredPath = $declaredCanonical->cast(@PackageableElement)->fullPath();
-          $actualCanonical->linearize($context)->contains($declaredPath);
-    );
-}
-
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::resolveCanonicalType(t:Type[1], context:CompilerContext[1]):Type[1]
-{
-    if($t->instanceOf(PackageableElement),
-        | let path = $t->cast(@PackageableElement)->fullPath();
-          let canonical = $context.elementMap->get($path);
-          if($canonical->isNotEmpty() && $canonical->toOne()->instanceOf(Type),
-              | $canonical->toOne()->cast(@Type),
-              | $t
-          );,
-        | $t
+    let propertyType = $property->rawType()->derefTypeIfPointer($context);
+    if($value->rawType()->exists(t | $t->instanceOf(TypeParameter)) && $propertyType->exists(t | !$t->instanceOf(TypeParameter)),
+        | $propertyType->toOne()->isTopType(),
+        | isCompatibleGenericType($property, $value, $context)
     );
 }

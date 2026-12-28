@@ -86,7 +86,7 @@ function platform::extensions::language::javascript::imports::relativeModuleSpec
 
    let minLen = if($fromDirs->size() < $toDirs->size(), | $fromDirs->size(), | $toDirs->size());
 
-   let commonLen = range(0, $minLen)->fold(
+   let commonLen = integerRange(0, $minLen)->fold(
       {i, acc |
          if($acc == $i && $fromDirs->at($i) == $toDirs->at($i),
             | $acc + 1,
@@ -95,7 +95,7 @@ function platform::extensions::language::javascript::imports::relativeModuleSpec
       0);
 
    let upCount = $fromDirs->size() - $commonLen;
-   let ups     = range(0, $upCount)->map(i | '..');
+   let ups     = integerRange(0, $upCount)->map(i | '..');
    let downs   = $toDirs->slice($commonLen, $toDirs->size());
 
    let parts = $ups->concatenate($downs)->concatenate([$toFileJs]);

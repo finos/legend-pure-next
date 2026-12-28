@@ -31,7 +31,7 @@ def java_translation_srcjar(name, steps, without = []):
 
     Args:
       name: the rule.
-      steps: [(pdbs, function, args, keep)]: the PDBs loaded, in order; the translator function, by full id; its
+      steps: [(pdbs, function, args, keep)], or with the labels of the files 'args' names as '$(execpath …)' after: the PDBs loaded, in order; the translator function, by full id; its
         arguments; and only the files below the 'keep' path prefix ('' for every file).
       without: the rules of this kind whose files are left out of this one: what a step prints that another
         library holds already. The translator writes whole classes, the same in every step reaching them.
@@ -41,12 +41,14 @@ def java_translation_srcjar(name, steps, without = []):
     # What each step prints is an output of its own: a step runs again only when one of the PDBs it loads changes, and the
     # steps run at the same time. The files are written from them after, in order.
     printed = []
-    for index, (step_pdbs, function, args, _) in enumerate(steps):
-        step = "%s_%d_%s" % (name, index, args[0].split(",")[0].replace("::", "_"))
+    for index, parts in enumerate(steps):
+        step_pdbs, function, args = parts[:3]
+        files = parts[4] if len(parts) > 4 else []
+        step = "%s_%d_%s" % (name, index, "elements" if files else args[0].split(",")[0].replace("::", "_"))
         printed.append(step + ".txt")
         target_genrule(
             name = step,
-            srcs = step_pdbs,
+            srcs = step_pdbs + files,
             outs = [step + ".txt"],
             cmd = """
                 set -eo pipefail

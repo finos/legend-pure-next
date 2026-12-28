@@ -19,18 +19,21 @@ import java.util.regex.Pattern;
 
 /**
  * {@code inferType(String[*]) : Type[1]} on this platform: the path of the type a CSV column's cells have, by
- * Legend Engine's rules (see inferType.pure) — the same as bootstrap's StringNatives and Truffle's
+ * the rules of inferType.pure — the same as bootstrap's StringNatives and Truffle's
  * InferTypeNode. Generated code calls {@link #path} and looks the type up by that path.
  *
- * <p>An empty or {@code null} cell tells nothing; another is Boolean, Integer (within 64 bits), Float, Date (a
- * date-time with a time and a zone), else String; the column is its cells' kind, Float for Integer and Float,
+ * <p>An empty or {@code null} cell tells nothing; another is Boolean, Integer (within 64 bits), Float, StrictDate (a
+ * day), Date (a date-time with a time and a zone), Decimal (a number ending with d), else String; the column is its cells' kind,
+ * Decimal for numbers with a Decimal, Float for Integer and Float, Date for StrictDate and Date,
  * String for any other mix or when no cell tells anything.</p>
  */
 public final class InferType
 {
     private static final Pattern INTEGER = Pattern.compile("[+-]?\\d+");
     private static final Pattern FLOAT = Pattern.compile("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?");
+    private static final Pattern DECIMAL = Pattern.compile("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?[dD]");
     private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})");
+    private static final Pattern STRICT_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     private InferType()
     {
@@ -47,16 +50,40 @@ public final class InferType
             {
                 String cellKind = kind(cell);
                 kind = kind == null || kind.equals(cellKind) ? cellKind
-                        : (isNumber(kind) && isNumber(cellKind)) ? "Float"
+                        : (isNumber(kind) && isNumber(cellKind)) ? ("Decimal".equals(kind) || "Decimal".equals(cellKind) ? "Decimal" : "Float")
+                        : (isDate(kind) && isDate(cellKind)) ? "Date"
                         : "String";
             }
         }
         return "platform::pure::metamodel::type::primitives::" + (kind == null ? "String" : kind);
     }
 
+    private static boolean isDate(String kind)
+    {
+        return "Date".equals(kind) || "StrictDate".equals(kind);
+    }
+
+    /** Whether a text is a day of the calendar: 2020-02-30 is none. */
+    private static boolean isDay(String cell)
+    {
+        if (!STRICT_DATE.matcher(cell).matches())
+        {
+            return false;
+        }
+        try
+        {
+            java.time.LocalDate.parse(cell);
+            return true;
+        }
+        catch (java.time.format.DateTimeParseException e)
+        {
+            return false;
+        }
+    }
+
     private static boolean isNumber(String kind)
     {
-        return "Integer".equals(kind) || "Float".equals(kind);
+        return "Integer".equals(kind) || "Float".equals(kind) || "Decimal".equals(kind);
     }
 
     private static String kind(String cell)
@@ -80,6 +107,14 @@ public final class InferType
         if (FLOAT.matcher(cell).matches())
         {
             return "Float";
+        }
+        if (DECIMAL.matcher(cell).matches())
+        {
+            return "Decimal";
+        }
+        if (isDay(cell))
+        {
+            return "StrictDate";
         }
         return DATE.matcher(cell).matches() ? "Date" : "String";
     }

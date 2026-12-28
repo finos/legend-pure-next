@@ -40,6 +40,12 @@ public interface MetadataAccess
         return null;
     }
 
+    /** The name of the module holding the element at {@code path}, the first of several; null when none does. */
+    default String moduleName(String path)
+    {
+        return null;
+    }
+
     /**
      * Per-resolver memoisation of type-shape derivations (linearization,
      * equality keys). Lives on the resolver so its lifetime tracks the

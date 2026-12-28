@@ -39,7 +39,7 @@ function platform::pure::compiler::resolution::valueSpecification::valueSpecific
             resolveVariableExpression($ve, $scope, $deepCtx),
         av:AtomicValue[1] |
             resolveAtomicValue($av, $scope, $deepCtx),
-        gm:GenericTypeAndMultiplicityHolder[1] |
+        gm:GenericTypeAndMultiplicityHolder<Any|?>[1] |
             resolveGenericTypeAndMultiplicityHolder($gm, $deepCtx),
         // A language extension's value (an island compiled to its own class): its handler resolves it, or
         // it is kept as it is — never dropped (a caller that gets no value loses the expression).

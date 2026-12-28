@@ -81,6 +81,7 @@ public final class NewSimpleNode extends PureNode
         if (typeArgs != null && typeArgs.size() > 0)
         {
             Object heldGTObj = typeArgs.getBoxed(0);
+            org.finos.legend.pure.truffle.compiler.helper._GenericType.requireArguments(heldGTObj, resolver);
             Object heldType = org.finos.legend.pure.truffle.compiler.helper._GenericType.type(heldGTObj);
             if (heldType != null)
             {

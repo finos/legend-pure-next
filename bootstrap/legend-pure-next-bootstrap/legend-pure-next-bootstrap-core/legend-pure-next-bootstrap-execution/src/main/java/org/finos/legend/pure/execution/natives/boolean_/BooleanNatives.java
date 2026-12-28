@@ -97,14 +97,15 @@ public class BooleanNatives
             Object b = _E_ValueSpecification.unwrap(args.get(1));
             int cmp;
 
-            platform.pure.metamodel.type.Type typeA = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType.type(args.get(0)._genericType());
-            platform.pure.metamodel.type.Type typeB = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType.type(args.get(1)._genericType());
+            platform.pure.metamodel.type.Type typeA = _E_ValueSpecification.getValueOriginalType(args.get(0), resolver);
+            platform.pure.metamodel.type.Type typeB = _E_ValueSpecification.getValueOriginalType(args.get(1), resolver);
 
-            platform.pure.metamodel.type.Type pureNumber = (platform.pure.metamodel.type.Type) resolver.getElement("platform::pure::metamodel::type::primitives::Number");
             platform.pure.metamodel.type.Type pureDate = (platform.pure.metamodel.type.Type) resolver.getElement("platform::pure::metamodel::type::primitives::Date");
 
-            boolean isNumA = typeA != null && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.subtypeOf(typeA, pureNumber, resolver);
-            boolean isNumB = typeB != null && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.subtypeOf(typeB, pureNumber, resolver);
+            // A value cast to a type above its own (Any) carries that type: what it is tells how it compares.
+            boolean isNumA = a instanceof Number;
+            boolean isNumB = b instanceof Number;
+            boolean sameKind = (a instanceof String && b instanceof String) || (a instanceof Boolean && b instanceof Boolean);
 
             if (a instanceof platform.pure.metamodel.type.Enum enumA && b instanceof platform.pure.metamodel.type.Enum enumB)
             {
@@ -126,7 +127,7 @@ public class BooleanNatives
                 {
                     cmp = comparePureDates(String.valueOf(a), String.valueOf(b));
                 }
-                else if (typeA != typeB && !java.util.Objects.equals(typeA, typeB))
+                else if (!sameKind && !java.util.Objects.equals(typeA, typeB))
                 {
                     String pathA = (typeA instanceof platform.pure.metamodel.PackageableElement peA) ? org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(peA) : "Unknown";
                     String pathB = (typeB instanceof platform.pure.metamodel.PackageableElement peB) ? org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(peB) : "Unknown";

@@ -89,6 +89,8 @@ Class platform::extensions::language::java::metamodel::Class extends platform::e
    methods : platform::extensions::language::java::metamodel::Method[*];
 
    additionalImports : String[*];
+   // The classes of its package named as one of java.lang is: there, `Object` alone would be the package's.
+   hidingJavaLang : String[*];
    projectionParentName : String[0..1]; // Java doesn't really have an equivalent AFAIK but we need this
 }
 

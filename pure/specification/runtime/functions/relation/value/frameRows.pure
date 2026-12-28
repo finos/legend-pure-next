@@ -1,0 +1,65 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+
+// The rows of a partition a row looks at, in the frame of a window. When the window has none: from the first to itself, or all of
+// them when they are in no order.
+function platform::pure::functions::relation::value::frameRows<T>(partition:Relation<T>[1], window:Window<T>[1], row:T[1]):T[*]
+{
+  let rows  = $partition->toRelationValue().rows;
+  let index = $row->rowIndex();
+  if([pair(| $window.frame->isEmpty() && $window.sortInfo->isEmpty(), | $rows),
+      pair(| $window.frame->isEmpty(), | $rows->platform::pure::functions::collection::slice(0, $index + 1))],
+     | $window.frame->toOne()->match([
+         f:Rows[1]       | $rows->platform::pure::functions::collection::slice($f.offsetFrom->placeAfter($index, 0), $f.offsetTo->placeAfter($index + 1, $rows->size())),
+         f:Range[1] | assert($window.sortInfo->size() == 1, 'A frame of values needs the window to be sorted by one column');
+                           let order = $window.sortInfo->at(0);
+                           $rows->filter(r | $r->isWithin($row, $order, $f.offsetFrom, true) && $r->isWithin($row, $order, $f.offsetTo, false));
+       ]));
+}
+
+// The place a bound is at, a number of rows after another. None is before 0.
+function platform::pure::functions::relation::value::placeAfter(bound:FrameValue[1], index:Integer[1], unbounded:Integer[1]):Integer[1]
+{
+  $bound->match([
+    n:FrameIntValue[1] | if($index + $n.value < 0, | 0, | $index + $n.value),
+    u:UnboundedFrameValue[1] | $unbounded
+  ]);
+}
+
+// Whether a row is after the first bound of the frame of another, or before the second. An empty value is before or after the others
+// as the rows are sorted.
+function platform::pure::functions::relation::value::isWithin(candidate:Any[1], row:Any[1], order:SortInfo<Any>[1], bound:FrameValue[1], first:Boolean[1]):Boolean[1]
+{
+  let value     = $candidate->columnValue($order.column.name);
+  let from      = $row->columnValue($order.column.name);
+  let ascending = $order.direction == SortType.ASC;
+  if([pair(| $bound->instanceOf(UnboundedFrameValue), | true),
+      pair(| $value->isEmpty() && $from->isEmpty(),   | true),
+      pair(| $value->isEmpty() || $from->isEmpty(),   | $first == ($candidate->rowIndex() > $row->rowIndex()))],
+     | let away = $value->toOne()->compare($from->toOne()->movedBy($bound, if($ascending, | 1, | -1)));
+       if($first == $ascending, | $away >= 0, | $away <= 0););
+}
+
+// A value at the distance a bound has, forward (1) or backward (-1).
+function platform::pure::functions::relation::value::movedBy(value:Any[1], bound:FrameValue[1], direction:Integer[1]):Any[1]
+{
+  $bound->match([
+    n:FrameNumericValue[1]  | $value->cast(@Number) + ($direction * $n.value),
+    d:FrameIntervalValue[1] | $value->cast(@Date)->platform::pure::functions::date::adjust($direction * $d.value, $d.durationUnit)
+  ]);
+}

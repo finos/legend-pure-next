@@ -1,0 +1,279 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::test::pct::*;
+
+// A frame counted in what the rows are sorted by.
+Class platform::pure::functions::relation::Range extends platform::pure::functions::relation::Frame
+{
+}
+
+// The rows whose value, in the column sorted by, is near that of each one: range(-1, 1) are those at most 1 before or after. Rows with
+// the same value have the same frame. An empty value is near the empty ones only. Its name is not range, which gives integers.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:Number[1], offsetTo:Number[1]):Range[1]
+{
+  assert($offsetFrom <= $offsetTo, 'Invalid window frame boundary - lower bound of window frame cannot be greater than the upper bound!');
+  ^Range(offsetFrom = ^FrameNumericValue(value = $offsetFrom), offsetTo = ^FrameNumericValue(value = $offsetTo));
+}
+
+// From the first row of the partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:UnboundedFrameValue[1], offsetTo:Number[1]):Range[1]
+{
+  ^Range(offsetFrom = $offsetFrom, offsetTo = ^FrameNumericValue(value = $offsetTo));
+}
+
+// To the last row of the partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:Number[1], offsetTo:UnboundedFrameValue[1]):Range[1]
+{
+  ^Range(offsetFrom = ^FrameNumericValue(value = $offsetFrom), offsetTo = $offsetTo);
+}
+
+// The whole partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:UnboundedFrameValue[1], offsetTo:UnboundedFrameValue[1]):Range[1]
+{
+  ^Range(offsetFrom = $offsetFrom, offsetTo = $offsetTo);
+}
+
+// The rows whose date is near that of each one.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:Integer[1], offsetFromUnit:platform::pure::functions::date::DurationUnit[1], offsetTo:Integer[1], offsetToUnit:platform::pure::functions::date::DurationUnit[1]):Range[1]
+{
+  ^Range(offsetFrom = ^FrameIntervalValue(value = $offsetFrom, durationUnit = $offsetFromUnit), offsetTo = ^FrameIntervalValue(value = $offsetTo, durationUnit = $offsetToUnit));
+}
+
+// From the first row of the partition, to a date.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:UnboundedFrameValue[1], offsetTo:Integer[1], offsetToUnit:platform::pure::functions::date::DurationUnit[1]):Range[1]
+{
+  ^Range(offsetFrom = $offsetFrom, offsetTo = ^FrameIntervalValue(value = $offsetTo, durationUnit = $offsetToUnit));
+}
+
+// From a date, to the last row of the partition.
+function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure::functions::relation::range(offsetFrom:Integer[1], offsetFromUnit:platform::pure::functions::date::DurationUnit[1], offsetTo:UnboundedFrameValue[1]):Range[1]
+{
+  ^Range(offsetFrom = ^FrameIntervalValue(value = $offsetFrom, durationUnit = $offsetFromUnit), offsetTo = $offsetTo);
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRange<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,35
+         1,3,5,35
+         2,1,7,7
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeDescending<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,3,30,35
+         1,3,5,35
+         1,1,10,10
+         2,2,20,20
+         2,1,7,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->descending(), range(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->descending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,10
+         1,3,30,45
+         1,3,5,45
+         2,1,7,7
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(unbounded(), 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeToTheLast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,35
+         1,3,5,35
+         2,1,7,27
+         2,2,20,20
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(0, unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfTheWholePartition<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         grp,id,v,x
+         1,1,10,45
+         1,3,30,45
+         1,3,5,45
+         2,1,7,27
+         2,2,20,27
+      #''',
+               $f->eval(| '''
+                   grp, id, v
+                   1, 1, 10
+                   2, 2, 20
+                   1, 3, 30
+                   1, 3, 5
+                   2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfFloats<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         k,v,x
+         1.0,1,3
+         1.5,2,3
+         2.1,4,4
+      #''',
+               $f->eval(| '''
+                   k, v
+                   1.0, 1
+                   1.5, 2
+                   2.1, 4'''->csvToRelation(@(k:Float, v:Integer))->extend(over(~k->ascending(), range(-0.5, 0.5)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~k->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeWithEmptyValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         k,v,x
+         1,1,5
+         2,4,5
+         null,2,2
+      #''',
+               $f->eval(| '''
+                   k, v
+                   1, 1
+                   , 2
+                   2, 4'''->csvToRelation(@(k:Integer[0..1], v:Integer))->extend(over(~k->ascending(), range(-1, 1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~k->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeWithEmptyValuesFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         k,v,x
+         null,2,2
+         2,4,6
+         1,1,7
+      #''',
+               $f->eval(| '''
+                   k, v
+                   1, 1
+                   , 2
+                   2, 4'''->csvToRelation(@(k:Integer[0..1], v:Integer))->extend(over(~k->descending(), range(unbounded(), 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~k->descending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         d,v,x
+         2024-01-29,1,1
+         2024-01-30,2,3
+         2024-02-02,4,4
+      #''',
+               $f->eval(| '''
+                   d, v
+                   2024-01-29, 1
+                   2024-01-30, 2
+                   2024-02-02, 4'''->csvToRelation(@(d:StrictDate, v:Integer))->extend(over(~d->ascending(), range(-1, platform::pure::functions::date::DurationUnit.DAYS, 0, platform::pure::functions::date::DurationUnit.DAYS)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~d->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDatesFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         d,v,x
+         2024-01-29,1,3
+         2024-01-30,2,3
+         2024-02-02,4,7
+      #''',
+               $f->eval(| '''
+                   d, v
+                   2024-01-29, 1
+                   2024-01-30, 2
+                   2024-02-02, 4'''->csvToRelation(@(d:StrictDate, v:Integer))->extend(over(~d->ascending(), range(unbounded(), 1, platform::pure::functions::date::DurationUnit.DAYS)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~d->ascending())->toString()));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDatesToTheLast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('''
+      #TDS
+         d,v,x
+         2024-01-30,0,6
+         2024-01-30,2,6
+         2024-02-02,4,4
+      #''',
+               $f->eval(| '''
+                   d, v
+                   2024-01-30, 0
+                   2024-01-30, 2
+                   2024-02-02, 4'''->csvToRelation(@(d:StrictDate, v:Integer))->extend(over(~d->ascending(), range(0, platform::pure::functions::date::DurationUnit.DAYS, unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~d->ascending())->toString()));
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::range::testValueRangeTheWrongWayRound():Boolean[1]
+{
+  assertError(| range(1, 0), 'Invalid window frame boundary - lower bound of window frame cannot be greater than the upper bound!');
+}
+
+function <<test.Test>> platform::pure::functions::relation::tests::range::testValueRangeOverSeveralColumns():Boolean[1]
+{
+  assertError(| '''
+      grp, id, v
+      1, 1, 10
+      2, 2, 20
+      1, 3, 30
+      1, 3, 5
+      2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over([~grp->ascending(), ~id->ascending()], range(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->map(r | $r.x), 'A frame of values needs the window to be sorted by one column');
+}

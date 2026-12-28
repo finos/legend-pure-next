@@ -476,7 +476,7 @@ function platform::extensions::language::java::factory::j_cast(expression:Code[1
 
          let exp = $expression->cast(@Lambda);
          ^Lambda(
-            parameters = range($exp.parameters->size())->map(n|j_parameter($ct.parameterTypes->at($n), $exp.parameters->at($n).name))->cast(@CodeParameter),
+            parameters = integerRange($exp.parameters->size())->map(n|j_parameter($ct.parameterTypes->at($n), $exp.parameters->at($n).name))->cast(@CodeParameter),
             expression = $exp.expression->j_cast($ct.returnType),
             type       = $castTo
          );

@@ -88,7 +88,7 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
     // A qualified property declared again with the same parameters has the id of the first: nothing could
     // tell one from the other.
     let declared = $protocolClass.qualifiedProperties;
-    let ctx6 = range(0, $declared->size())
+    let ctx6 = integerRange(0, $declared->size())
         ->filter(i | $declared->take($i)->exists(earlier | $earlier.id == $declared->at($i).id))
         ->fold({i, c | ^$c(errors += 'Qualified property \'' + $declared->at($i).name + '\' is declared more than once with the same parameters in class \'' + $className + '\'' + platform::pure::compiler::structural::sourceInformationCompiler::formatSourceInfo($declared->at($i).p_sourceInformation, $c))}, $qpAccum.context);
 

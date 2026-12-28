@@ -1,0 +1,259 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's syntax as next's: what next's parser reads of a legacy text, a source or an expression compiled at run time. The
+// syntax next's grammar has not, or reads another way, is rewritten in the ###Pure sections, read as tokens: a rewrite applies
+// only where the legacy syntax means what it is rewritten for:
+//   - a documentation literal, '''…''' at top level before an element, is the element's doc tag, its text dedented;
+//     a '''…''' in code is a string;
+//   - a Measure, which next has no units for, is set aside, a comment in its place, and so is a ###Mapping section;
+//   - an expression whose operators legacy groups another way than next is given the parentheses legacy means (precedence.pure);
+//   - a #TDS … # literal is between braces, its quoted cells, '…' in legacy, next's "…", and its columns of days, which legacy
+//     takes as texts, typed so.
+// What spans several lines leaves as many, so that everything after it stays on its line: legacy's tests expect errors at the
+// lines of the source.
+
+import meta::pure::bridge::loader::*;
+import platform::pure::functions::string::*;
+import platform::pure::functions::collection::*;
+import platform::pure::functions::relation::csv::*;
+
+// What is changed of a token: what is put before and after it, and its new text.
+Class meta::pure::bridge::loader::Edit
+{
+   index: Integer[1];
+   before: String[0..1];
+   text: String[0..1];
+   after: String[0..1];
+}
+
+function meta::pure::bridge::loader::asNextSyntax(text: String[1]): String[1]
+{
+   $text->sections()->map(s | if([
+      pair(| $s->matches('###Mapping\\b[\\s\\S]*'), | $s->mappingSetAside()),
+      pair(| $s->startsWith('###') && !$s->matches('###Pure\\b[\\s\\S]*'), | $s)
+   ], | $s->sectionAsNextSyntax()))->joinStrings('');
+}
+
+// A text cut before each line which is the header of a section.
+function meta::pure::bridge::loader::sections(text: String[1]): String[*]
+{
+   $text->split('\n###')->fold({part: String[1], done: String[*] | if([
+      pair(| $done->isEmpty(), | [$part]),
+      pair(| $part->matches('\\w[\\s\\S]*'), | $done->init()->concatenate($done->last()->toOne() + '\n')->concatenate('###' + $part))
+   ], | $done->init()->concatenate($done->last()->toOne() + '\n###' + $part))}, []->cast(@String));
+}
+
+function meta::pure::bridge::loader::mappingSetAside(section: String[1]): String[1]
+{
+   let note = '###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n';
+   $note + lineBreaks($section->newLines() - 2);
+}
+
+function meta::pure::bridge::loader::sectionAsNextSyntax(text: String[1]): String[1]
+{
+   let tokens = $text->tokens();
+   let scan = $tokens->scanned();
+   let documented = $scan.docs->filter(d | $tokens->isElementAt($tokens->nextWritten($d + 1)));
+   let measures = $tokens->measures();
+   let edits = $scan.rows->map(r | $r.values->legacyGroups()->parentheses())
+      ->concatenate($documented->map(d | $tokens->documentationEdits($d)))
+      ->concatenate(integerRange($tokens->size())->filter(i | $tokens->at($i)->startsWith('#TDS'))->map(i | ^Edit(index = $i, text = $tokens->at($i)->tdsAsNextSyntax())))
+      ->filter(e | !$measures->exists(m | $m.first <= $e.index && $e.index <= $m.second))
+      ->concatenate($measures->map(m | $tokens->measureEdits($m.first, $m.second)));
+   if($edits->isEmpty(), | $text, | $tokens->edited($edits));
+}
+
+function meta::pure::bridge::loader::edited(tokens: String[*], edits: Edit[*]): String[1]
+{
+   let byIndex = newMap($edits->groupBy(e | $e.index)->keyValues());
+   integerRange($tokens->size())->map(i |
+      let own = $byIndex->get($i).values;
+      if($own->isEmpty(), | $tokens->at($i), | $own.before->joinStrings('') + $own.text->concatenate($tokens->at($i))->at(0) + $own.after->joinStrings(''));
+   )->joinStrings('');
+}
+
+// ---- Tokens: every character of the text is in one ----
+
+function meta::pure::bridge::loader::tokens(text: String[1]): String[*]
+{
+   let string = '\'[^\'\\\\]*(?:\\\\[\\s\\S][^\'\\\\]*)*\'';
+   $text->regexpExtract([
+      '\\s+',
+      '\'\'\'[\\s\\S]*?\'\'\'',
+      $string,
+      '"[^"\\n]*"',
+      '//[^\\n]*',
+      '/\\*[\\s\\S]*?\\*/',
+      '###\\w+',
+      '#[^#]*#',
+      '%(?:latest|-?\\d+(?:-\\d+)*(?:T\\d+)?(?::\\d+)*(?:\\.\\d+)?(?:[+-]\\d{4})?)',
+      '\\d+\\.\\d+(?:[eE][+-]?\\d+)?[dDfF]?',
+      '\\d+[eE][+-]?\\d+',
+      '[\\w$]+(?:\\s*::\\s*[\\w$]+)*',
+      '->|==|!=|&&|\\|\\||<=|>=',
+      '[\\s\\S]'
+   ]->joinStrings('|'), true);
+}
+
+function meta::pure::bridge::loader::isSpace(token: String[1]): Boolean[1]
+{
+   $token->trim() == ''
+}
+
+// The index of the first token from an index which is no space; the number of tokens when there is none.
+function meta::pure::bridge::loader::nextWritten(tokens: String[*], from: Integer[1]): Integer[1]
+{
+   if($from >= $tokens->size() || !$tokens->at($from)->isSpace(), | $from, | $tokens->nextWritten($from + 1));
+}
+
+function meta::pure::bridge::loader::tokenAt(tokens: String[*], index: Integer[1]): String[1]
+{
+   if($index < $tokens->size(), | $tokens->at($index), | '');
+}
+
+function meta::pure::bridge::loader::nextToken(tokens: String[*], from: Integer[1], token: String[1]): Integer[1]
+{
+   if($from >= $tokens->size() || $tokens->at($from) == $token, | $from, | $tokens->nextToken($from + 1, $token));
+}
+
+function meta::pure::bridge::loader::newLines(text: String[1]): Integer[1]
+{
+   $text->split('\n')->size() - 1
+}
+
+function meta::pure::bridge::loader::lineBreaks(count: Integer[1]): String[1]
+{
+   integerRange($count)->map(i | '\n')->joinStrings('')
+}
+
+// ---- Documentation literals ----
+
+function meta::pure::bridge::loader::isElementAt(tokens: String[*], index: Integer[1]): Boolean[1]
+{
+   let token = $tokens->tokenAt($index);
+   ['function', 'Class', 'Enum', 'Profile', 'Association', 'Measure', 'Primitive']->contains($token)
+      || $token == 'native' && $tokens->tokenAt($index + 2) == 'function';
+}
+
+// The documentation literal at an index as the doc tag of the element after it: in the tagged values the element has, after its
+// stereotypes, or in a block of its own there.
+function meta::pure::bridge::loader::documentationEdits(tokens: String[*], doc: Integer[1]): Edit[*]
+{
+   let element = $tokens->nextWritten($doc + 1);
+   let keyword = if($tokens->at($element) == 'native', | $element + 2, | $element);
+   let afterKeyword = $tokens->nextWritten($keyword + 1);
+   let head = if($tokens->tokenAt($afterKeyword) == '<', | $tokens->nextToken($afterKeyword, '>') + 1, | $keyword);
+   let next = $tokens->nextWritten($head + 1);
+   let literal = $tokens->at($doc);
+   let tag = 'meta::pure::profiles::doc.doc = \'' + $literal->substring(3, $literal->length() - 3)->dedented()->platform::pure::functions::printer::compiled::escapeStringLiteral() + '\'';
+   let lines = $tokens->slice($doc, $element)->joinStrings('')->newLines();
+   ^Edit(index = $doc, text = lineBreaks($lines))
+      ->concatenate(integerRange($doc + 1, $element)->map(i | ^Edit(index = $i, text = '')))
+      ->concatenate(if($tokens->tokenAt($next) == '{',
+         | ^Edit(index = $tokens->nextToken($next, '}'), before = ', ' + $tag),
+         | ^Edit(index = $head, after = ' {' + $tag + '}' + if($next == $head + 1, | ' ', | ''))));
+}
+
+// A documentation literal's text as legacy reads it: line breaks as \n whatever the file's, without its first and last ones, the
+// indentation its lines share removed; blank lines kept.
+function meta::pure::bridge::loader::dedented(raw: String[1]): String[1]
+{
+   let all = $raw->replace('\r\n', '\n')->replace('\r', '\n')->split('\n');
+   let opened = if($all->size() > 1 && $all->at(0)->isSpace(), | $all->tail(), | $all);
+   let lines = if($opened->size() > 1 && $opened->last()->toOne()->isSpace(), | $opened->init(), | $opened);
+   let indents = $lines->filter(l | !$l->isSpace())->map(l | $l->length() - $l->ltrim()->length());
+   let indent = if($indents->isEmpty(), | 0, | $indents->sort()->at(0));
+   $lines->map(l | if($l->isSpace(), | '', | $l->substring($indent, $l->length())))->joinStrings('\n');
+}
+
+// ---- Measures ----
+
+// The first and last tokens of each Measure at the start of a line.
+function meta::pure::bridge::loader::measures(tokens: String[*]): Pair<Integer, Integer>[*]
+{
+   integerRange($tokens->size())
+      ->filter(i | $tokens->at($i) == 'Measure' && ($i == 0 || $tokens->at($i - 1)->endsWith('\n')) && $tokens->tokenAt($tokens->nextWritten($i + 3)) == '{')
+      ->map(i | pair($i, $tokens->closing($tokens->nextWritten($i + 3), 0)));
+}
+
+// The index of the brace closing the one the count of open braces starts at.
+function meta::pure::bridge::loader::closing(tokens: String[*], from: Integer[1], open: Integer[1]): Integer[1]
+{
+   let token = $tokens->tokenAt($from);
+   if([
+      pair(| $from >= $tokens->size() || $token == '}' && $open == 1, | $from),
+      pair(| $token == '{', | $tokens->closing($from + 1, $open + 1)),
+      pair(| $token == '}', | $tokens->closing($from + 1, $open - 1))
+   ], | $tokens->closing($from + 1, $open));
+}
+
+function meta::pure::bridge::loader::measureEdits(tokens: String[*], first: Integer[1], last: Integer[1]): Edit[*]
+{
+   let lines = $tokens->slice($first, $last + 1)->joinStrings('')->newLines();
+   ^Edit(index = $first, text = '// legacy Measure ' + $tokens->at($first + 2) + ' set aside: next has no units' + lineBreaks($lines))
+      ->concatenate(integerRange($first + 1, $last + 1)->map(i | ^Edit(index = $i, text = '')));
+}
+
+// ---- #TDS literals ----
+
+function meta::pure::bridge::loader::tdsAsNextSyntax(literal: String[1]): String[1]
+{
+   if($literal->startsWith('#TDS{'), | $literal, | '#' + $literal->substring(4, $literal->length() - 1)->tdsBetweenBraces() + '#');
+}
+
+// What is between #TDS and # in legacy as what is between the #s in next: TDS{…}. The header is the first line holding something.
+function meta::pure::bridge::loader::tdsBetweenBraces(table: String[1]): String[1]
+{
+   let firstEnd = $table->indexOf('\n');
+   let start = if($firstEnd >= 0 && $table->substring(0, $firstEnd)->isSpace(), | $firstEnd + 1, | 0);
+   let lineEnd = $table->indexOf('\n', $start);
+   let end = if($lineEnd < 0, | $table->length(), | $lineEnd);
+   let body = $table->substring($end, $table->length())->withNextQuotes();
+   let columns = $table->substring($start, $end)->tdsColumns();
+   let rows = $body->csvLines(1, 1)->csvRows();
+   let header = integerRange($columns->size())->map(n | $columns->at($n)->withTypeOfDays(
+      $rows->forAll(r | $r.cells->size() == $columns->size()) && $rows->exists(r | $r.cells->at($n).value->exists(v | $v->isDay()))));
+   'TDS{' + $table->substring(0, $start) + $header->joinStrings(',') + $body + '}';
+}
+
+// The rows of a legacy TDS with their quoted cells next's: legacy reads them as Pure strings ('…', \ escaping), next as CSV
+// does ("…", "" escaping).
+function meta::pure::bridge::loader::withNextQuotes(rows: String[1]): String[1]
+{
+   $rows->regexpExtract('[,\\n][ \\t\\r]*\'[^\'\\\\]*(?:\\\\[\\s\\S][^\'\\\\]*)*\'|[,\\n]|[^,\\n]+', true)->map(part |
+      let quote = $part->indexOf('\'');
+      if(!$part->endsWith('\'') || !($part->startsWith(',') || $part->startsWith('\n')), | $part, |
+         $part->substring(0, $quote) + '"' + $part->substring($quote + 1, $part->length() - 1)->withoutEscapes()->replace('"', '""') + '"';
+      );
+   )->joinStrings('');
+}
+
+function meta::pure::bridge::loader::withoutEscapes(text: String[1]): String[1]
+{
+   $text->regexpExtract('\\\\[\\s\\S]|[^\\\\]+', true)->map(part | if($part->startsWith('\\'), | $part->substring(1, 2), | $part))->joinStrings('');
+}
+
+// A TDS header column holding days: legacy takes them as texts when it has no type, next as days.
+function meta::pure::bridge::loader::withTypeOfDays(column: String[1], hasDays: Boolean[1]): String[1]
+{
+   let name = $column->rtrim();
+   let untyped = $name->endsWith('\'') || !$name->contains(':');
+   if($hasDays && $untyped, | $name + ':String', | $column);
+}
+
+function meta::pure::bridge::loader::isDay(cell: String[1]): Boolean[1]
+{
+   $cell->trim()->matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+}

@@ -19,6 +19,7 @@
 import platform::pure::compiler::*;
 import platform::pure::compiler::extension::*;
 import platform::pure::metamodel::valuespecification::*;
+import platform::pure::functions::relation::csv::*;
 import platform::extensions::pure::tds::compiler::*;
 import platform::extensions::pure::tds::metamodel::*;
 
@@ -33,7 +34,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 // `TDS` and the value's type, then each row as written, one per line.
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::tds::tests::printTdsGraph(tds: TDS<Any>[1], indent: String[1], ctx: CompilerContext[1]): String[1]
 {
-   let rows = lines($tds.csv)->tail()->map(l | $l->trim())->filter(l | $l != '');
+   let rows = splitLines($tds.csv)->tail()->map(l | $l->trim())->filter(l | $l != '');
    $indent + 'TDS' + platform::pure::compiler::test::islandGraphSuffix($tds, $ctx) + $rows->map(r | '\n' + $indent + '  | ' + $r)->joinStrings('');
 }
 
@@ -70,7 +71,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::tds::tests::readBack(fixtureFile: String[1], functionPath: String[1]): String[1]
 {
    let graph = readFile($fixtureFile)->split('###CompiledGraph')->at(1)->split('###')->at(0);
-   let lines = platform::extensions::pure::tds::compiler::lines($graph)->map(l | $l->trim());
+   let lines = platform::pure::functions::relation::csv::splitLines($graph)->map(l | $l->trim());
    let line = $lines->filter(l | $l->startsWith('TDS :'))->toOne();
    let expectedType = $line->substring('TDS :'->length(), $line->indexOf('[1]  ~'));
    let expectedRows = $lines->filter(l | $l->startsWith('| '))->map(l | $l->substring(2, $l->length()));
@@ -78,6 +79,6 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
                 ->cast(@platform::pure::metamodel::function::UserDefinedFunction<Any>).expressionSequence->at(0)
                 ->cast(@TDS<Any>);
    assertEquals($expectedType, platform::pure::compiler::test::printer::printType($tds.genericType));
-   assertEquals($expectedRows, platform::extensions::pure::tds::compiler::lines($tds.csv)->tail()->map(l | $l->trim())->filter(l | $l != ''));
+   assertEquals($expectedRows, platform::pure::functions::relation::csv::splitLines($tds.csv)->tail()->map(l | $l->trim())->filter(l | $l != ''));
    'READ BACK ' + $functionPath + ': identical to its ###CompiledGraph';
 }

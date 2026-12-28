@@ -28,6 +28,7 @@ function
 {
     ^ColSpecArray<T>
     (
+        columns = $cl.genericType->columns(),
         names = $s
     );
 }

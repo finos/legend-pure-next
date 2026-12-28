@@ -56,12 +56,10 @@ public final class ClassHandler
 
     public static platform.pure.metamodel.type.Class firstPass(platform.pure.protocol.grammar.type.Class grammar, MetadataAccess model, org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext context)
     {
-        return new ClassImpl() // the classifierGenericType is set in the secondPass
+        ClassImpl result = new ClassImpl() // the classifierGenericType is set in the secondPass
                    ._name(grammar._name());
-    }
 
-    public static platform.pure.metamodel.type.Class secondPass(ClassImpl result, platform.pure.protocol.grammar.type.Class grammar, MutableList<String> imports, MetadataAccess model, CompilationContext context)
-    {
+        // Known before any type is compiled: a type which names this class is checked against them.
         // Compile and set type parameters (e.g., T, U for Class<T, U>)
         MutableList<TypeParameter> typeParameters = grammar._typeParameters()
                 .collect(tp -> GenericTypeCompiler.compileTypeParameter(tp, result, model))
@@ -79,6 +77,13 @@ public final class ClassHandler
         {
             result._multiplicityParameters(multiplicityParameters);
         }
+        return result;
+    }
+
+    public static platform.pure.metamodel.type.Class secondPass(ClassImpl result, platform.pure.protocol.grammar.type.Class grammar, MutableList<String> imports, MetadataAccess model, CompilationContext context)
+    {
+        MutableList<TypeParameter> typeParameters = result._typeParameters();
+        MutableList<platform.pure.metamodel.multiplicity.MultiplicityParameter> multiplicityParameters = result._multiplicityParameters();
 
         // Register declared type/multiplicity params in scope so property GenericType references reuse the same objects
         PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
@@ -202,38 +207,24 @@ public final class ClassHandler
 
                                 for (platform.pure.metamodel.function.property.QualifiedProperty superProp : superProps)
                                 {
-                                    if (qp._parameters().size() == superProp._parameters().size())
+                                    if (qp._id().equals(superProp._id()))
                                     {
-                                        boolean match = true;
-                                        for (int i = 1; i < qp._parameters().size(); i++)
-                                        {
-                                            GenericType subclassParamGT = qp._parameters().get(i)._genericType();
-                                            GenericType superParamGT = _GenericType.makeAsConcreteAsPossible(superProp._parameters().get(i)._genericType(), bindings, model);
-                                            if (subclassParamGT == null || superParamGT == null || !_GenericType.print(subclassParamGT).equals(_GenericType.print(superParamGT)))
-                                            {
-                                                match = false;
-                                                break;
-                                            }
-                                        }
-                                        if (match)
-                                        {
-                                            GenericType msReturnGT = qp._genericType();
-                                            GenericType otherReturnGT = _GenericType.makeAsConcreteAsPossible(superProp._genericType(), bindings, model);
-                                            platform.pure.metamodel.multiplicity.Multiplicity msReturnMul = qp._multiplicity();
-                                            platform.pure.metamodel.multiplicity.Multiplicity otherReturnMul = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.makeAsConcreteAsPossible(superProp._multiplicity(), bindings);
+                                        GenericType msReturnGT = qp._genericType();
+                                        GenericType otherReturnGT = _GenericType.makeAsConcreteAsPossible(superProp._genericType(), bindings, model);
+                                        platform.pure.metamodel.multiplicity.Multiplicity msReturnMul = qp._multiplicity();
+                                        platform.pure.metamodel.multiplicity.Multiplicity otherReturnMul = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.makeAsConcreteAsPossible(superProp._multiplicity(), bindings);
 
-                                            if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, model))
-                                            {
-                                                String clsName = cls._name();
-                                                context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return type is not covariant. Overridden property has return type '" + _GenericType.print(otherReturnGT) + "', but overriding property has return type '" + _GenericType.print(msReturnGT) + "'.", qp._sourceInformation()));
-                                            }
-                                            if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul))
-                                            {
-                                                String clsName = cls._name();
-                                                context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return multiplicity is not subsumed. Overridden property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(otherReturnMul) + "', but overriding property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(msReturnMul) + "'.", qp._sourceInformation()));
-                                            }
-                                            break;
+                                        if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, model))
+                                        {
+                                            String clsName = cls._name();
+                                            context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return type is not covariant. Overridden property has return type '" + _GenericType.print(otherReturnGT) + "', but overriding property has return type '" + _GenericType.print(msReturnGT) + "'.", qp._sourceInformation()));
                                         }
+                                        if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul))
+                                        {
+                                            String clsName = cls._name();
+                                            context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return multiplicity is not subsumed. Overridden property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(otherReturnMul) + "', but overriding property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(msReturnMul) + "'.", qp._sourceInformation()));
+                                        }
+                                        break;
                                     }
                                 }
                             }

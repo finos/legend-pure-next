@@ -49,7 +49,7 @@ function platform::pure::compiler::structural::constraintCompiler::compileConstr
     }, ^CompilerListResult<Constraint>(context = $context));
 }
 
-function platform::pure::compiler::structural::constraintCompiler::compileConstraint(pc:platform::pure::protocol::grammar::constraint::Constraint[1], thisScope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<Any>[1]
+function platform::pure::compiler::structural::constraintCompiler::compileConstraint(pc:platform::pure::protocol::grammar::constraint::Constraint[1], thisScope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<Constraint>[1]
 {
     // Skeleton constraint — functionDefinition is populated below; new() allows
     // the mul-1 field to start null. Classifier is a literal so no deref needed.
@@ -62,7 +62,7 @@ function platform::pure::compiler::structural::constraintCompiler::compileConstr
     let ctx1 = if($lambdaResult.context->isNotEmpty(), | $lambdaResult.context->toOne(), | $context);
 
     if($lambdaResult.values->isEmpty(),
-        | ^CompilerResult<Any>(value = $emptyConstraint, context = $ctx1),
+        | ^CompilerResult<Constraint>(value = $emptyConstraint, context = $ctx1),
         | let lambda = $lambdaResult.values->at(0)->cast(@AtomicValue).value->toOne()->cast(@LambdaFunction<Any>);
           let compiledLambda = ^$lambda(parameters = $thisScope->concatenate($lambda.parameters));
 
@@ -79,7 +79,7 @@ function platform::pure::compiler::structural::constraintCompiler::compileConstr
           );
           let ctx2 = $msgResult.context;
 
-          ^CompilerResult<Any>(
+          ^CompilerResult<Constraint>(
               value = ^$emptyConstraint(
                   name = $pc.name,
                   owner = $pc.owner,

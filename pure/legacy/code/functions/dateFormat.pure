@@ -80,7 +80,7 @@ function meta::pure::bridge::functions::dateformat::writeSubsecond(d: Date[1], f
    assert(!$d->tooLong($f), | $has + 'at most ' + $f.max->toOne()->toString() + ' may be written: ' + $shown->eval());
    assert(!$d->tooShort($f), | $has + $f.min->toString() + ' are required: ' + $shown->eval());
    let kept = if($f.max->isEmpty() || $f.max->toOne() >= $digits->length(), | $digits, | $digits->substring(0, $f.max->toOne()));
-   $kept + range(0, $f.min - $kept->length())->map(i | $f.fill)->joinStrings('');
+   $kept + integerRange(0, $f.min - $kept->length())->map(i | $f.fill)->joinStrings('');
 }
 
 function meta::pure::bridge::functions::dateformat::tooLong(d: Date[1], f: SubsecondField[1]): Boolean[1]
@@ -161,7 +161,7 @@ function meta::pure::bridge::functions::dateformat::isField(piece: String[1]): B
 // Where the characters of `among` stop, from an index on.
 function meta::pure::bridge::functions::dateformat::runEnd(text: String[1], from: Integer[1], among: String[1]): Integer[1]
 {
-   range($from, $text->length())->filter(i | !$among->contains($text->substring($i, $i + 1)))->concatenate($text->length())->at(0)
+   integerRange($from, $text->length())->filter(i | !$among->contains($text->substring($i, $i + 1)))->concatenate($text->length())->at(0)
 }
 
 // Just after the character closing what is open at an index: quoted texts, and the sections inside a section, are

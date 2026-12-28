@@ -1,0 +1,78 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::test::pct::*;
+
+// The columns of a relation, in order: their names, their types, their multiplicities.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::columns<T>(rel:Relation<T>[1]):Column<Nil, Any|*>[*]
+{
+  $rel->toRelationValue().columns;
+}
+
+// The same for the type of something typed by a row, `C<(a:Integer, b:String)>`: a relation written as text, or a column specification
+// (`~a`, `~[a, b]`, `~a : x | ...`), which keeps them since the relation functions do not know their own T when they run. None when
+// the type is not known, as in a generic function.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::columns(type:GenericType[1]):Column<Nil, Any|*>[*]
+{
+  $type->filter(g | $g->instanceOf(GenericTypeValue))->cast(@GenericTypeValue).typeArguments
+    ->filter(g | $g->instanceOf(GenericTypeValue))->cast(@GenericTypeValue).type
+    ->filter(t | $t->instanceOf(RelationType))->cast(@RelationType<Any>).columns;
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(['val', 'other', 'txt'], $f->eval(| '''
+      val, other, txt
+      1, 2, aa'''->csvToRelation(@(val:Integer, other:Integer, txt:String))->columns()->map(c | $c.name->toOne())));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumnsOfARelationWithoutRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(['val', 'txt'], $f->eval(| 'val, txt'->csvToRelation(@(val:Integer, txt:String))->columns()->map(c | $c.name->toOne())));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumnsOfAColumnSpecification<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('a:Integer', $f->eval(| ~a:Integer.columns->map(c | $c.name->toOne() + ':' + $c.genericType->cast(@GenericTypeValue).type->cast(@platform::pure::metamodel::PackageableElement).name->toOne())->joinStrings(', ')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumnsOfAColumnSpecificationArray<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('a:Integer, b:String', $f->eval(| ~[a:Integer, b:String].columns->map(c | $c.name->toOne() + ':' + $c.genericType->cast(@GenericTypeValue).type->cast(@platform::pure::metamodel::PackageableElement).name->toOne())->joinStrings(', ')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumnsOfAComputedColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('a:String', $f->eval(| ~a : {x:Integer[1] | $x->toString()}.columns->map(c | $c.name->toOne() + ':' + $c.genericType->cast(@GenericTypeValue).type->cast(@platform::pure::metamodel::PackageableElement).name->toOne())->joinStrings(', ')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumnsOfAnAggregatedColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('a:Integer', $f->eval(| ~a : {x:Integer[1] | $x} : {y:Integer[*] | $y->size()}.columns->map(c | $c.name->toOne() + ':' + $c.genericType->cast(@GenericTypeValue).type->cast(@platform::pure::metamodel::PackageableElement).name->toOne())->joinStrings(', ')));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testNamesOfTheColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(['val', 'txt'], $f->eval(| 'val, txt'->csvToRelation(@(val:Integer, txt:String))->columns().name));
+}
+
+// A column is typed by what it holds: Column<Nil, Integer|1>.
+function <<PCT.test>> platform::pure::functions::relation::tests::columns::testColumnsHaveTheTypeOfTheirCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(['Integer', 'String'], $f->eval(| 'val, txt'->csvToRelation(@(val:Integer, txt:String))->columns()
+      ->map(c | $c.classifierGenericType->toOne()->cast(@GenericTypeValue).typeArguments->at(1)->cast(@GenericTypeValue).type->toOne()->cast(@platform::pure::metamodel::PackageableElement).name->toOne())));
+}

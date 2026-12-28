@@ -180,27 +180,7 @@ public class SourceModule implements Module
     public Set<String> sourceFiles()
     {
         Set<String> files = new java.util.LinkedHashSet<>();
-        try
-        {
-            for (PureContent c : collectSources())
-            {
-                files.add(c.sourceId());
-            }
-        }
-        catch (Exception e)
-        {
-            // fallback if IO fails
-            if (state != null)
-            {
-                state.elementIndex().forEachValue(entry ->
-                {
-                    if (entry.sourceId() != null)
-                    {
-                        files.add(entry.sourceId());
-                    }
-                });
-            }
-        }
+        collectSources().forEach(c -> files.add(c.sourceId()));
         return files;
     }
 

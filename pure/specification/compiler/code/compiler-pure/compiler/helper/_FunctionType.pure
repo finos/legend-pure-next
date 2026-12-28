@@ -182,7 +182,7 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType(
 function platform::pure::compiler::helper::functionType::findCommonFunctionType_build(functionTypes:FunctionType[*], paramCount:Integer[1], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
 {
     let commonParams = if($paramCount > 0,
-        | range($paramCount)->map({i |
+        | integerRange($paramCount)->map({i |
               let paramTypesAtPos = $functionTypes
                   ->filter(ft | $ft.parameters->at($i).genericType->isNotEmpty())
                   ->map(ft | $ft.parameters->at($i).genericType->toOne());
@@ -194,10 +194,8 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
                   ->filter(ft | $ft.parameters->at($i).multiplicity->isNotEmpty())
                   ->map(ft | $ft.parameters->at($i).multiplicity);
               // What all of them accept: a function standing for each of them is called with nothing else. When
-              // they accept nothing in common ([0] and [1], the arms of a match), no multiplicity says so: the
-              // widest then, the functions keeping a common type (their return is what a match is typed with).
+              // they accept nothing in common ([0] and [1], the arms of a match): undefined, as their type is.
               let sharedParamMul = findSharedMultiplicity($paramMulsAtPos);
-              let commonParamMul = if($sharedParamMul->isEmpty(), | findCommonMultiplicity($paramMulsAtPos), | $sharedParamMul);
               let pName = $functionTypes->at(0).parameters->at($i).name;
               ^VariableExpression(
                   // Unnamed source params stay unnamed — signature-level
@@ -207,7 +205,7 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
                   // No type the parameters at this position share (String and Integer have no common
                   // subtype): undefined, as the return type below is when the functions share none.
                   genericType = if($commonParamType->isEmpty(), | ^UndefinedGenericType(), | $commonParamType->toOne()),
-                  multiplicity = if($commonParamMul->isEmpty(), | PureOne, | $commonParamMul->toOne())
+                  multiplicity = if($sharedParamMul->isEmpty(), | buildUndefinedMultiplicity(), | $sharedParamMul->toOne())
               );
           }),
         | []
@@ -238,14 +236,16 @@ function platform::pure::compiler::helper::functionType::isCompatibleFunctionTyp
     if($declaredParamCount != $actualParamCount,
         | false,
         | let paramsOk = if($declaredParamCount > 0,
-              | range($declaredParamCount)->forAll({i |
+              | integerRange($declaredParamCount)->forAll({i |
                     let dp = $declared.parameters->at($i);
                     let ap = $actual.parameters->at($i);
                     let typeOk = if($dp.genericType->isNotEmpty() && $ap.genericType->isNotEmpty(),
                         | isCompatibleGenericType($dp.genericType->toOne(), $ap.genericType->toOne(), !$contravariant, $context),
                         | true
                     );
-                    let mulOk = isCompatibleMultiplicity($dp.multiplicity, $ap.multiplicity, !$contravariant);
+                    // A multiplicity parameter stands for what the function given takes, functions sharing no multiplicity
+                    // included: a match takes arms of [0] and of [1].
+                    let mulOk = $dp.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter) || isCompatibleMultiplicity($dp.multiplicity, $ap.multiplicity, !$contravariant);
                     $typeOk && $mulOk;
                 }),
               | true
@@ -327,7 +327,7 @@ function platform::pure::compiler::helper::functionType::compareFunctionTypes(f1
     let params1 = $f1.parameters->cast(@VariableExpression);
     let params2 = $f2.parameters->cast(@VariableExpression);
     let count = if($params1->size() < $params2->size(), | $params1->size(), | $params2->size());
-    range(0, $count)->fold({i, cmp |
+    integerRange(0, $count)->fold({i, cmp |
         if($cmp != 0, | $cmp,
             | // Deref the raw type ONCE if it's a Class_Pointer etc. so the
               // `.name` read below sees a concrete Class rather than a pointer
@@ -399,5 +399,5 @@ function platform::pure::compiler::helper::functionType::multiplicityRank(parame
 
 function platform::pure::compiler::helper::functionType::compareRanks(r1:Integer[3], r2:Integer[3]):Integer[1]
 {
-    range(0, 3)->fold({i, cmp | if($cmp != 0, | $cmp, | $r1->at($i)->compare($r2->at($i)))}, 0);
+    integerRange(0, 3)->fold({i, cmp | if($cmp != 0, | $cmp, | $r1->at($i)->compare($r2->at($i)))}, 0);
 }

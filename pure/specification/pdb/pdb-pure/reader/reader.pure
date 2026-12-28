@@ -33,7 +33,7 @@ import platform::pure::pdb::schema::*;
 
 // --- little-endian integer decoding ------------------------------------------
 //
-// NATIVE. Assembled in Pure these were `range(0, $width)->reverse()->fold(...)`,
+// NATIVE. Assembled in Pure these were `integerRange(0, $width)->reverse()->fold(...)`,
 // which allocates a list per scalar read — and every vtable slot, offset and
 // scalar in a .pdb goes through them. On a backend that interprets the reader
 // rather than compiling it ahead of time that dominated decoding.
@@ -153,7 +153,7 @@ function platform::pure::pdb::reader::vectorPositions(node:platform::pure::pdb::
       | [],
       | let vecPos = $fp + platform::pure::pdb::reader::leUInt($node.bytes, $fp, 4);
         let count  = platform::pure::pdb::reader::leUInt($node.bytes, $vecPos, 4);
-        range(0, $count)->map(i | $vecPos + 4 + ($i * $elemSize)););
+        integerRange(0, $count)->map(i | $vecPos + 4 + ($i * $elemSize)););
 }
 
 function platform::pure::pdb::reader::readStringVector(node:platform::pure::pdb::reader::FbsNode[1], id:Integer[1]):String[*]
@@ -205,7 +205,7 @@ function platform::pure::pdb::reader::readUnionVector(s:platform::pure::pdb::sch
    let types   = platform::pure::pdb::reader::readByteVector($node, $id - 1);
    let members = platform::pure::pdb::schema::unionMembers($s, $unionName);
    let values  = platform::pure::pdb::reader::vectorPositions($node, $id, 4);
-   range(0, $values->size())->map(i |
+   integerRange(0, $values->size())->map(i |
       ^platform::pure::pdb::reader::FbsNode(
          bytes = $node.bytes,
          pos   = $values->at($i) + platform::pure::pdb::reader::leUInt($node.bytes, $values->at($i), 4),

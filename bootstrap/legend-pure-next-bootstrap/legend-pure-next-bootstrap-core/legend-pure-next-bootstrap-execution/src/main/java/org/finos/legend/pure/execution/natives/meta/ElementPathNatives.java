@@ -89,6 +89,10 @@ public class ElementPathNatives
             return _E_ValueSpecification.wrap(resolver.getElement(path), genericType, multiplicity, resolver);
         });
 
+        // moduleNameOfPath(String[1]) : String[0..1]
+        natives.put("platform::pure::functions::meta::moduleNameOfPath_String_1__String_$0_1$_", (args, eval, genericType, multiplicity) ->
+                _E_ValueSpecification.wrap(resolver == null ? null : resolver.moduleName((String) _E_ValueSpecification.unwrap(args.get(0))), genericType, multiplicity, resolver));
+
         // elementToPath(PackageableElement[1], String[1], Boolean[1]) : String[1]
         natives.put("platform::pure::functions::meta::elementToPath_PackageableElement_1__String_1__String_1_", (args, eval, genericType, multiplicity) ->
         {

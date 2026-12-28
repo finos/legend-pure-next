@@ -135,7 +135,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::relational::tests::positionLength(text: String[1]): Integer[1]
 {
-   range(0, $text->length())->filter(i | !'0123456789:-'->contains($text->substring($i, $i + 1)))->head()->orElse($text->length());
+   integerRange(0, $text->length())->filter(i | !'0123456789:-'->contains($text->substring($i, $i + 1)))->head()->orElse($text->length());
 }
 
 // The archive a compiler fixture writes, as hex: how a golden is generated. `name` is its path under testDir, without `.pure`.

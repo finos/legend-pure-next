@@ -1,0 +1,25 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+
+// The values of the only column of a relation, empty cells left out.
+function platform::pure::functions::relation::value::columnValues<T>(rel:Relation<T>[1]):Any[*]
+{
+  let value = $rel->toRelationValue();
+  let name  = $value.columns->toOne().name->toOne();
+  $value.rows->map(r | $r->columnValue($name));
+}

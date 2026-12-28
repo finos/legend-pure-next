@@ -112,7 +112,7 @@ function <<test.TestDependency>> platform::pure::test::runPCTTestsWithReport(roo
     // typed `eval(...)` because `$adapter` is `Function<Any>` (the runner
     // doesn't know its specific signature) — `evaluate` accepts any
     // function + a heterogeneous parameter list and dispatches at runtime.
-    let results = range(0, $total)->map(i:Integer[1] |
+    let results = integerRange(0, $total)->map(i:Integer[1] |
         let fn = $tests->at($i);
         let name = $fn->elementToPath();
         tickProgress($i + 1, $total, $name);

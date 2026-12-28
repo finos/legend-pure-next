@@ -108,6 +108,10 @@ public final class MetaHelper
         {
             return resolver.getElement("platform::pure::metamodel::type::primitives::Decimal");
         }
+        if (value instanceof org.finos.legend.pure.truffle.execution.types.PureVariant)
+        {
+            return resolver.getElement(org.finos.legend.pure.truffle.execution.types.PureVariant.TYPE_PATH);
+        }
         if (value instanceof PureSequence seq)
         {
             return getCollectionType(seq.size(), i -> seq.getBoxed(i), resolver);

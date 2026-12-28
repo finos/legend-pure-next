@@ -61,6 +61,12 @@ public interface MetadataAccess
         return java.util.Collections.emptySet();
     }
 
+    /** The name of the module holding the element at {@code path}, the first of several; null when none does. */
+    default String moduleName(String path)
+    {
+        return null;
+    }
+
     /**
      * @return the top type (Any)
      */

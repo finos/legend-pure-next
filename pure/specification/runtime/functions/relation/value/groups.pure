@@ -1,0 +1,25 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::functions::relation::value::*;
+import platform::pure::metamodel::relation::*;
+
+// The rows of a relation with the same values in some columns, together: a relation for each group, in the order its first row has.
+function platform::pure::functions::relation::value::groups<T>(rel:RelationValue<T>[1], names:String[*]):RelationValue<T>[*]
+{
+  let rows = $rel.rows->platform::pure::functions::collection::groupBy(r | $r->rowKey($names));
+  $rel.rows->removeDuplicatesBy(r | $r->rowKey($names))
+           ->map(r | ^RelationValue<T>(columns = $rel.columns, rows = $rows->get($r->rowKey($names))->toOne().values));
+}

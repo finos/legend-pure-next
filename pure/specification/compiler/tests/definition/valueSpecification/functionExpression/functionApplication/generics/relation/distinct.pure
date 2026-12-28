@@ -13,29 +13,29 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Pure
-native function distinct<X,T>(rel: Relation<T>[1], columns: ColSpecArray<X⊆T>[1]): Relation<X>[1];
+native function myDistinct<X,T>(rel: Relation<T>[1], columns: ColSpecArray<X⊆T>[1]): Relation<X>[1];
 
 function f(x: Relation<(legal:String, other:Integer[0..1], yeah:Float)>[1]): Any[*]
 {
-  $x->distinct(~[legal])
+  $x->myDistinct(~[legal])
 }
 
 ###CompiledGraph
-native function distinct_Relation_1__ColSpecArray_1__Relation_1_(rel:Relation<T~distinct_Relation_1__ColSpecArray_1__Relation_1_>[1], columns:ColSpecArray<X~distinct_Relation_1__ColSpecArray_1__Relation_1_⊆T~distinct_Relation_1__ColSpecArray_1__Relation_1_>[1]):Relation<X~distinct_Relation_1__ColSpecArray_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~distinct_Relation_1__ColSpecArray_1__Relation_1_>[1], ColSpecArray<X~distinct_Relation_1__ColSpecArray_1__Relation_1_⊆T~distinct_Relation_1__ColSpecArray_1__Relation_1_>[1]->Relation<X~distinct_Relation_1__ColSpecArray_1__Relation_1_>[1]}>
+native function myDistinct_Relation_1__ColSpecArray_1__Relation_1_(rel:Relation<T~myDistinct_Relation_1__ColSpecArray_1__Relation_1_>[1], columns:ColSpecArray<X~myDistinct_Relation_1__ColSpecArray_1__Relation_1_⊆T~myDistinct_Relation_1__ColSpecArray_1__Relation_1_>[1]):Relation<X~myDistinct_Relation_1__ColSpecArray_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myDistinct_Relation_1__ColSpecArray_1__Relation_1_>[1], ColSpecArray<X~myDistinct_Relation_1__ColSpecArray_1__Relation_1_⊆T~myDistinct_Relation_1__ColSpecArray_1__Relation_1_>[1]->Relation<X~myDistinct_Relation_1__ColSpecArray_1__Relation_1_>[1]}>
 
 function f_Relation_1__Any_MANY_(x:Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>[1]):@Any@[*]  ~UserDefinedFunction<{Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>[1]->@Any@[*]}>
-  ArrowInvocation distinct_Relation_1__ColSpecArray_1__Relation_1_ :#Relation<#(legal:@String@[1])#>##[1]#  ~@ArrowInvocation@  @20:5-20:24
+  ArrowInvocation myDistinct_Relation_1__ColSpecArray_1__Relation_1_ :#Relation<#(legal:@String@[1])#>##[1]#  ~@ArrowInvocation@  @20:5-20:26
     typeParam T -> (legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])
     typeParam X -> #(legal:@String@[1])#
     Variable x :#Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>##[1]#  ~@VariableExpression@  @20:3-20:4  updatableInPlaceIf x
-    FunctionInvocation colSpecArray_String_MANY__GenericTypeAndMultiplicityHolder_1__ColSpecArray_1_ :#ColSpecArray<#(legal:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:16-20:23
+    FunctionInvocation colSpecArray_String_MANY__GenericTypeAndMultiplicityHolder_1__ColSpecArray_1_ :#ColSpecArray<#(legal:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:18-20:25
       typeParam T -> #(legal:@String@[1])#
       Collection :#String#[1]  ~@Collection@
-        AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @20:18-20:22
+        AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @20:20-20:24
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(legal:@String@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
 
 ###ReverseIndex
-distinct_Relation_1__ColSpecArray_1__Relation_1_:
+myDistinct_Relation_1__ColSpecArray_1__Relation_1_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::relation::colSpecArray_String_MANY__GenericTypeAndMultiplicityHolder_1__ColSpecArray_1_:
   f_Relation_1__Any_MANY_

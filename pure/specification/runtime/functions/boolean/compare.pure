@@ -142,3 +142,33 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCo
     assertEquals(0, $f->eval(|compare(%9:05:30, %09:05:30)));
     assertEquals(1, $f->eval(|compare(%12:30:45, %12:30:44)));
 }
+
+// Values compare by what they are, whatever the type they are known by.
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesKnownAsAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|compare(10->cast(@Any), 9->cast(@Any))));
+    assertEquals(1, $f->eval(|compare(10->cast(@Any), 9)));
+    assertEquals(-1, $f->eval(|compare(9, 10->cast(@Any))));
+    assertEquals(0, $f->eval(|compare(9.0->cast(@Any), 9)));
+    assertEquals(1, $f->eval(|compare('b', 'a'->cast(@Any))));
+    assertEquals(-1, $f->eval(|compare(%2020-01-02->cast(@Any), %2020-01-10)));
+}
+
+function <<test.TestDependency>> platform::pure::functions::boolean::tests::compare::compareWithFirst<T>(value:T[0..1], others:T[*]):Integer[1]
+{
+    $value->toOne()->compare($others->at(0));
+}
+
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesOfTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|platform::pure::functions::boolean::tests::compare::compareWithFirst(10, [9, 11])));
+    assertEquals(0, $f->eval(|platform::pure::functions::boolean::tests::compare::compareWithFirst(9, [9, 'a'])));
+    assertEquals(-1, $f->eval(|platform::pure::functions::boolean::tests::compare::compareWithFirst(%2020-01-02, [%2020-01-10])));
+}
+
+// A value read from a map is compared as any other.
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesOfAMap<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|let map = newMap([pair('a', 10->cast(@Any)), pair('b', %2020-01-10->cast(@Any))]); $map->get('a')->toOne()->compare(9);));
+    assertEquals(-1, $f->eval(|let map = newMap([pair('a', 10->cast(@Any)), pair('b', %2020-01-10->cast(@Any))]); compare(%2020-01-09, $map->get('b')->toOne());));
+}

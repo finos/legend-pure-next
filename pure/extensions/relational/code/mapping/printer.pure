@@ -50,7 +50,7 @@ function platform::extensions::pure::relational::mapping::printOperations(comman
 // The lines of the properties, a comma after each but the last.
 function platform::extensions::pure::relational::mapping::printProperties(properties: RelationalPropertyMapping[*], ctx: PrintContext[1]): String[*]
 {
-   range($properties->size())->map(i |
+   integerRange($properties->size())->map(i |
       let lines = printProperty($properties->at($i), $ctx);
       if($i == $properties->size() - 1, | $lines, | $lines->init()->concatenate($lines->last()->toOne() + ','));
    );

@@ -400,11 +400,11 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     {
         if (ctx.BRACKET_OPEN() != null && ListAdapter.adapt(ctx.oneColSpec()).anySatisfy(__c -> __c.extraFunction() != null))
         {
-            return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("aggColSpecArray")._parametersValues(Lists.mutable.with(new CollectionImpl()._values(ListAdapter.adapt(ctx.oneColSpec()).collect(this::buildOneColSpec))._multiplicity(new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))._upperBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))), new CompilerGenericTypeAndMultiplicityHolderImpl()));
+            return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName(columnFunction("aggColSpecArray", ctx.oneColSpec().get(0)))._parametersValues(Lists.mutable.with(new CollectionImpl()._values(ListAdapter.adapt(ctx.oneColSpec()).collect(this::buildOneColSpec))._multiplicity(new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))._upperBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))), new CompilerGenericTypeAndMultiplicityHolderImpl()));
         }
         if (ctx.BRACKET_OPEN() != null && ListAdapter.adapt(ctx.oneColSpec()).anySatisfy(__c -> __c.anyLambda() != null))
         {
-            return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("funcColSpecArray")._parametersValues(Lists.mutable.with(new CollectionImpl()._values(ListAdapter.adapt(ctx.oneColSpec()).collect(this::buildOneColSpec))._multiplicity(new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))._upperBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))), new CompilerGenericTypeAndMultiplicityHolderImpl()));
+            return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName(columnFunction("funcColSpecArray", ctx.oneColSpec().get(0)))._parametersValues(Lists.mutable.with(new CollectionImpl()._values(ListAdapter.adapt(ctx.oneColSpec()).collect(this::buildOneColSpec))._multiplicity(new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))._upperBound(new MultiplicityValueImpl()._value((long) (ctx.oneColSpec().size())))), new CompilerGenericTypeAndMultiplicityHolderImpl()));
         }
         if (ctx.BRACKET_OPEN() != null)
         {
@@ -417,7 +417,15 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     {
         ValueSpecification nameAtomic = new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx.columnName()))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "String")))._value(columnName(ctx.columnName()));
         ValueSpecification typeHolder = ((ctx.type() != null || ctx.multiplicity() != null) ? new UserDefinedGenericTypeAndMultiplicityHolderImpl()._genericType(new UserDefinedGenericTypeImpl()._type(new RelationTypeImpl()._columns(Lists.mutable.with(buildOneColSpecColumn(ctx))))) : new CompilerGenericTypeAndMultiplicityHolderImpl());
-        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName((ctx.anyLambda() != null ? (ctx.extraFunction() != null ? "aggColSpec" : "funcColSpec") : "colSpec"))._parametersValues((ctx.anyLambda() != null ? (ctx.extraFunction() != null ? Lists.mutable.with(buildAnyLambda(ctx.anyLambda()), buildAnyLambda(ctx.extraFunction().anyLambda()), nameAtomic, typeHolder) : Lists.mutable.with(buildAnyLambda(ctx.anyLambda()), nameAtomic, typeHolder)) : Lists.mutable.with(nameAtomic, typeHolder)));
+        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName(columnFunction(ctx.anyLambda() != null ? (ctx.extraFunction() != null ? "aggColSpec" : "funcColSpec") : "colSpec", ctx))._parametersValues((ctx.anyLambda() != null ? (ctx.extraFunction() != null ? Lists.mutable.with(buildAnyLambda(ctx.anyLambda()), buildAnyLambda(ctx.extraFunction().anyLambda()), nameAtomic, typeHolder) : Lists.mutable.with(buildAnyLambda(ctx.anyLambda()), nameAtomic, typeHolder)) : Lists.mutable.with(nameAtomic, typeHolder)));
+    }
+
+    // The function making a column whose lambda is over a window ({p, w, r | ...}) is the one of that name ending with 2.
+    // An array of columns is told by its first one.
+    private static String columnFunction(final String name, final M3Parser.OneColSpecContext ctx)
+    {
+        boolean overWindow = ctx.anyLambda() != null && ctx.anyLambda().lambdaFunction() != null && ctx.anyLambda().lambdaFunction().lambdaParam().size() == 3;
+        return overWindow ? name + "2" : name;
     }
 
     protected ColumnImpl buildOneColSpecColumn(final M3Parser.OneColSpecContext ctx)
@@ -547,7 +555,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected UserDefinedGenericTypeImpl buildExpressionInstanceGenericType(final M3Parser.ExpressionInstanceContext ctx)
     {
-        UserDefinedGenericTypeImpl __result = new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value((ctx.qualifiedName() != null ? ctx.qualifiedName().getText() : "Unknown")));
+        UserDefinedGenericTypeImpl __result = new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._p_sourceInformation(ctx.qualifiedName() != null ? buildSourceInfo(ctx.qualifiedName()) : null)._value((ctx.qualifiedName() != null ? ctx.qualifiedName().getText() : "Unknown")));
         if (ctx.typeArguments() != null) __result._typeArguments(ListAdapter.adapt(ctx.typeArguments().typeOrUndefined()).collect(this::buildTypeOrUndefined));
         if (ctx.multiplicityArguments() != null) __result._multiplicityArguments(ListAdapter.adapt(ctx.multiplicityArguments().multiplicityArgument()).collect(this::parseMultiplicityArgument));
         if (ctx.typeVariableValues() != null) __result._typeVariableValues(ListAdapter.adapt(ctx.typeVariableValues().instanceLiteral()).collect(this::buildInstanceLiteral));
@@ -669,7 +677,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     // GENERATOR — mirroring the reference AntlrContextToM3CoreInstance.
     protected ValueSpecification buildSliceExpression(final M3Parser.SliceExpressionContext ctx)
     {
-        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("range")._parametersValues(ListAdapter.adapt(ctx.expression()).collect(this::buildExpression));
+        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("integerRange")._parametersValues(ListAdapter.adapt(ctx.expression()).collect(this::buildExpression));
     }
 
     protected ValueSpecification buildLetExpression(final M3Parser.LetExpressionContext ctx)

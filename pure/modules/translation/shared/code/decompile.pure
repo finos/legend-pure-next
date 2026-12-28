@@ -78,21 +78,70 @@ function platform::extensions::pure::translation::decompile::toProtocolGenericTy
    // `List<String>` survive the round-trip (only GenericTypeValue carries
    // typeArguments; other shapes have none). Without this the `<String>` is
    // dropped and reflection on `genericType().typeArguments` sees nothing.
-   // Only packageable-rawType args round-trip as `Type_Pointer`; non-packageable
-   // args (e.g. a lambda classifier's FunctionType) are dropped, as before —
-   // they have no path-pointer form.
+   // A packageable rawType round-trips as a `Type_Pointer`, a relation type as its columns, a function type as its
+   // parameters and what it returns; other args (a type parameter) have no form of their own and are written `?`: a class
+   // takes as many arguments as it has parameters.
    let typeArgs = $gt->match([
       gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.typeArguments,
       e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::type::generics::GenericType)
    ]);
-   let pTypeArgs = $typeArgs
-      ->filter(ta | $ta->rawType()->isNotEmpty() && $ta->rawType()->toOne()->instanceOf(platform::pure::metamodel::PackageableElement))
-      ->map(ta | $ta->toProtocolGenericType()->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol));
+   // `Varchar(8)`: the values of the type's variables, which capture nothing.
+   let typeVariableValues = $gt->match([
+      gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.typeVariableValues,
+      e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)
+   ])->map(v | $v->toProtocolValueSpec(newMap([]->cast(@Pair<String, List<Any>>))));
+   let pTypeArgs = $typeArgs->map(ta |
+      if ($ta->rawType()->exists(t | $t->instanceOf(platform::pure::metamodel::PackageableElement) || $t->instanceOf(platform::pure::metamodel::relation::RelationType) || $t->instanceOf(platform::pure::metamodel::type::FunctionType)),
+         | $ta->toProtocolGenericType()->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
+         | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType()));
+   // A multiplicity parameter is of a scope that is not there any more: `?` too.
+   let pMultiplicityArgs = $gt->match([
+      gtv: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $gtv.multiplicityArguments,
+      e:   platform::pure::metamodel::type::generics::GenericType[*]      | []->cast(@platform::pure::metamodel::multiplicity::Multiplicity)
+   ])->map(m | if ($m->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter),
+                  | ^platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity(),
+                  | $m->toProtocolMultiplicity()));
    ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
-      type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $rawPath),
+      type = if ([pair(| $raw->exists(t | $t->instanceOf(platform::pure::metamodel::relation::RelationType)),
+                       | $raw->toOne()->cast(@platform::pure::metamodel::relation::RelationType<Any>)->toProtocolRelationType()->cast(@platform::pure::protocol::grammar::type::Type_Protocol)),
+                  pair(| $raw->exists(t | $t->instanceOf(platform::pure::metamodel::type::FunctionType)),
+                       | $raw->toOne()->cast(@platform::pure::metamodel::type::FunctionType)->toProtocolFunctionType()->cast(@platform::pure::protocol::grammar::type::Type_Protocol))],
+                 | ^platform::pure::protocol::grammar::type::Type_Pointer(value = $rawPath)),
       typeArguments = $pTypeArgs,
-      multiplicityArguments = [],
-      typeVariableValues = []
+      multiplicityArguments = $pMultiplicityArgs,
+      typeVariableValues = $typeVariableValues
+   );
+}
+
+// A relation type has no path: it is written back with its columns.
+function platform::extensions::pure::translation::decompile::toProtocolRelationType(
+   relationType: platform::pure::metamodel::relation::RelationType<Any>[1]
+): platform::pure::protocol::grammar::relation::RelationType[1]
+{
+   ^platform::pure::protocol::grammar::relation::RelationType(
+      columns = $relationType.columns->cast(@platform::pure::metamodel::relation::Column<Nil, Any|*>)->map(c |
+         ^platform::pure::protocol::grammar::relation::Column(
+            name         = $c.name,
+            nameWildCard = $c.nameWildCard,
+            genericType  = $c.genericType->toProtocolGenericType(),
+            multiplicity = $c.multiplicity->toProtocolMultiplicity()))
+   );
+}
+
+// A function type has no path either: it is written back with its parameters, not named (as in `{String[1]->Integer[1]}`),
+// and what it returns.
+function platform::extensions::pure::translation::decompile::toProtocolFunctionType(
+   functionType: platform::pure::metamodel::type::FunctionType[1]
+): platform::pure::protocol::grammar::type::FunctionType[1]
+{
+   ^platform::pure::protocol::grammar::type::FunctionType(
+      parameters = $functionType.parameters->map(p |
+         ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
+            name         = '',
+            genericType  = $p.genericType->toOne()->toProtocolGenericType(),
+            multiplicity = $p.multiplicity->toOne()->toProtocolMultiplicity())),
+      returnType         = $functionType.returnType->toProtocolGenericType(),
+      returnMultiplicity = $functionType.returnMultiplicity->toProtocolMultiplicity()
    );
 }
 
@@ -139,24 +188,19 @@ function platform::extensions::pure::translation::decompile::toProtocolMultiplic
 }
 
 // ----------------------------------------------------------------------------
-// Parameter — compiled VariableExpression to protocol VariableExpression.
-// Both sides share the same shape; we just drop the resolved type/multiplicity
-// (the recompile will infer them).
+// Parameter — compiled VariableExpression to protocol VariableExpression, with the type and multiplicity it was
+// declared with. One that was inferred is left out (the recompile infers it).
 // ----------------------------------------------------------------------------
 
 function platform::extensions::pure::translation::decompile::toProtocolParameter(
    p: platform::pure::metamodel::valuespecification::VariableExpression[1]
 ): platform::pure::protocol::grammar::valuespecification::VariableExpression[1]
 {
-   // Protocol VariableExpression slots `genericType` / `multiplicity` are
-   // `[0..1]` — leave them empty rather than emitting CompilerNotSetGenericType.
-   // compileLambda casts the genericType to GenericTypeValue inside an
-   // `isNotEmpty()` guard, which trips on CompilerNotSetGenericType (it's
-   // non-empty but not castable). Empty avoids the guard entirely.
+   let declared = $p.genericType->exists(g | $g->instanceOf(platform::pure::metamodel::type::generics::GenericTypeValue) && !$g->instanceOf(platform::pure::metamodel::Inferred));
    ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
       name = $p.name,
-      genericType = []->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
-      multiplicity = []->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol)
+      genericType = if ($declared, | $p.genericType->toOne()->toProtocolGenericType(), | []->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)),
+      multiplicity = if ($declared, | $p.multiplicity->toOne()->toProtocolMultiplicity(), | []->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol))
    );
 }
 
@@ -191,22 +235,10 @@ function platform::extensions::pure::translation::decompile::toProtocolValueSpec
          );
       },
       {av: platform::pure::metamodel::valuespecification::AtomicValue[1] |
-         // A nested thunk (`| expr`) is an AtomicValue wrapping a compiled
-         // LambdaFunction. Only when the thunk actually closes over a captured
-         // open variable (e.g. `$empty` inside `firstNonEmpty([| $empty, ...])`)
-         // do we recurse into its body through the SAME substitution path
-         // (toProtocolValueSpec + captureMap) to inline it, emitting a protocol
-         // LambdaFunction so the substituted body recompiles. Capture-free
-         // thunks are passed through unchanged (no recompile) — recompiling
-         // them needlessly perturbs their inferred classifier and regresses
-         // reflection-sensitive tests (lang::new / lang::copy).
-         let isCapturingThunk = $av.value->isNotEmpty()
-            && $av.value->toOne()->instanceOf(platform::pure::metamodel::function::LambdaFunction)
-            && $av.value->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
-                  .openVariables->exists(ov | $captureMap->get($ov.name->toOne())->isNotEmpty());
-         if ($isCapturingThunk,
+         // A lambda is written back as one, and typed again: what it captured is replaced in its body.
+         if ($av.value->isNotEmpty() && $av.value->toOne()->instanceOf(platform::pure::metamodel::function::LambdaFunction),
             | $av.value->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
-                 ->platform::extensions::pure::translation::decompile::lambdaToProtocol($av.genericType->toProtocolGenericType(), $captureMap),
+                 ->platform::extensions::pure::translation::decompile::lambdaToProtocol($captureMap),
             | // Non-lambda literal: AtomicValue.genericType is cast to
               // GenericTypeValue inside the valueSpecificationCompiler's `any`
               // branch, so emit a GenericTypeValue (e.g. UserDefinedGenericType
@@ -251,7 +283,7 @@ function platform::extensions::pure::translation::decompile::toProtocolValueSpec
             )
          );
       },
-      {gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder[1] |
+      {gmh: platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder<Any|?>[1] |
          // GenericTypeAndMultiplicityHolder shows up as a value-spec
          // argument to runtime constructors (`new(holder, name, keys)` and
          // friends) where the holder carries the target type + multiplicity
@@ -352,25 +384,22 @@ function platform::extensions::pure::translation::decompile::captureToProtocol(
    );
 }
 
-// A lambda with what it captured in place of its open variables, as the protocol AtomicValue the compiler re-resolves.
+// A lambda with what it captured in place of its open variables, as the protocol AtomicValue the compiler re-resolves. Its
+// type is left for the compiler to infer, as for a lambda just parsed. Only its open variables are replaced: a parameter
+// of the same name as something captured outside hides it.
 function platform::extensions::pure::translation::decompile::lambdaToProtocol(
    lambda: platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1],
-   genericType: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1],
    captureMap: Map<String, List<Any>>[1]
 ): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
+   let captured = $lambda.openVariables.name->removeDuplicates()->filter(n | $captureMap->get($n)->isNotEmpty())
+      ->fold({n, acc | $acc->put($n, $captureMap->get($n)->toOne())}, newMap([]->cast(@Pair<String, List<Any>>)));
    let protoLambda = ^platform::pure::protocol::grammar::function::LambdaFunction(
       parameters         = $lambda.parameters->cast(@platform::pure::metamodel::valuespecification::VariableExpression)->map(p | $p->toProtocolParameter()),
-      expressionSequence = $lambda.expressionSequence->map(e | $e->toProtocolValueSpec($captureMap))
+      expressionSequence = $lambda.expressionSequence->map(e | $e->toProtocolValueSpec($captured))
    );
-   // Wrap the protocol lambda in an AtomicValue (its `value` slot is
-   // `Any`); compileAtomicValue's lambda arm re-runs compileLambda,
-   // which re-infers the (now-substituted) lambda's FunctionType.
-   ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
-      value = $protoLambda,
-      genericType = $genericType,
-      multiplicity = ^platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity()
-   );
+   // As the parser builds it: `value` alone.
+   ^platform::pure::protocol::grammar::valuespecification::AtomicValue(value = $protoLambda);
 }
 
 // Single captured value → protocol expression. Scalars wrap in AtomicValue;
@@ -399,12 +428,11 @@ function platform::extensions::pure::translation::decompile::singleValueToProtoc
    |if ($v->instanceOf(platform::pure::metamodel::type::Enum)
         && !$v->instanceOf(platform::pure::metamodel::type::Enumeration),
       | $v->enumValueToProtocol(),
-   // A captured lambda with captures of its own brings them: as an instance it would name variables of a scope that
-   // is not there any more. Its type is left for the compiler to infer, as for a lambda just parsed.
-   |if ($v->instanceOf(platform::pure::metamodel::function::LambdaFunction)
-        && $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>).openVariables->isNotEmpty(),
+   // A captured lambda brings what it captured itself: as an instance it would name variables of a scope that is not
+   // there any more.
+   |if ($v->instanceOf(platform::pure::metamodel::function::LambdaFunction),
       | let lambda = $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>);
-        $lambda->platform::extensions::pure::translation::decompile::lambdaToProtocol(^platform::pure::protocol::grammar::type::generics::CompilerNotSetGenericType(), $lambda->platform::extensions::pure::translation::canonical::realOpenVariableCaptures());,
+        $lambda->platform::extensions::pure::translation::decompile::lambdaToProtocol($lambda->platform::pure::functions::meta::openVariableValues());,
       | $v->classInstanceToProtocol()
    )));
 }
@@ -475,24 +503,16 @@ function platform::extensions::pure::translation::decompile::primitiveTypePath(v
 // Class-instance PDO → protocol AtomicValue holding the PDO directly. The
 // compiled AtomicValue.value slot accepts Any[1], including class instances;
 // the compiler's resolver treats the embedded PDO as a literal of its
-// classifier's type. We tag the protocol AtomicValue's genericType with a
-// Type_Pointer at the instance's class path so the compiler doesn't have to
+// classifier's type. We tag the protocol AtomicValue's genericType with the
+// instance's own, its arguments included, so the compiler doesn't have to
 // re-derive it during pass-2 resolution.
 function platform::extensions::pure::translation::decompile::classInstanceToProtocol(
    v: Any[1]
 ): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
-   let classPath = $v->genericType()->rawType()
-                     ->toOne('classInstanceToProtocol: captured value has no rawType')
-                     ->elementToPath();
    ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
       value = $v,
-      genericType = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
-         type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $classPath),
-         typeArguments = [],
-         multiplicityArguments = [],
-         typeVariableValues = []
-      ),
+      genericType = $v->genericType()->toProtocolGenericType(),
       multiplicity = ^platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity()
    );
 }

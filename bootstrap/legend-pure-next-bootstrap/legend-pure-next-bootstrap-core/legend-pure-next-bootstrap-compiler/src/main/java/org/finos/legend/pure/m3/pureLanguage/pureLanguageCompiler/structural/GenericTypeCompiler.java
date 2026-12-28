@@ -110,6 +110,15 @@ public final class GenericTypeCompiler
                     yield null;
                 }
 
+                String mismatch = _GenericType.argumentsMismatch(rawType, context.getResolvedPath(rawType instanceof PackageableElement element ? element : null), gtv._typeArguments().size(), gtv._multiplicityArguments().size());
+                if (mismatch != null)
+                {
+                    context.addError(new CompilationError(mismatch, SourceInformationCompiler.compile(((Type_Pointer) gtv._type())._p_sourceInformation(), context.getSourceId(), model)));
+                    // What the arguments themselves have wrong is reported too
+                    gtv._typeArguments().forEach(arg -> compile(arg, imports, model, context));
+                    yield null;
+                }
+
                 platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl built = _GenericType.buildUserDefinedGenericType(rawType, model)
                         ._typeArguments(gtv._typeArguments().collect(arg -> compile(arg, imports, model, context)))
                         ._multiplicityArguments(gtv._multiplicityArguments().collect(m -> MultiplicityCompiler.compile(m, model, context)))

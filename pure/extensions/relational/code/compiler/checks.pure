@@ -75,7 +75,7 @@ function platform::extensions::pure::relational::compiler::duplicates(db: Databa
 // Of `described`, each (where, 'kind name') of the thing named in `names`, those whose name an earlier one has.
 function platform::extensions::pure::relational::compiler::duplicatesOf(described: DatabaseError[*], names: String[*]): DatabaseError[*]
 {
-   range($names->size())
+   integerRange($names->size())
       ->filter(i | $names->take($i)->contains($names->at($i)))
       ->map(i | errorAt($described->at($i).at, 'Duplicate ' + $described->at($i).message));
 }

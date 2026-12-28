@@ -1,7 +1,7 @@
 {
   "name": "legacy",
   "packagePattern": "(meta)(::.*)?",
-  "dependencies": ["core", "compiler"],
+  "dependencies": ["core", "compiler", "tds", "legacy_loader"],
   "testDependencies": ["core-tests"],
   "tests": [
     {"suite": "unit", "runner": "tests", "target": "meta::pure::bridge::tests"}

@@ -1,0 +1,13 @@
+{
+  "pct": [
+    {
+      "kind": "known",
+      "reason": "Next says what cannot be converted (Variant of type 'STRING' cannot be converted to List<Variant>), the engine that it is not managed yet",
+      "tests": [
+        "meta::pure::functions::variant::convert::tests::to::testToIntegerFromFloat_Function_1__Boolean_1_",
+        "meta::pure::functions::variant::convert::tests::to::testToListFromNonArrayVariant_Function_1__Boolean_1_",
+        "meta::pure::functions::variant::convert::tests::to::testToMapFromNonObjectVariant_Function_1__Boolean_1_"
+      ]
+    }
+  ]
+}

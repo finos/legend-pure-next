@@ -770,6 +770,13 @@
                 "_type" : "UserDefinedGenericType",
                 "type" : {
                   "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 34,
+                    "endLine" : 39,
+                    "startColumn" : 29,
+                    "startLine" : 39
+                  },
                   "value" : "LightP"
                 }
               },

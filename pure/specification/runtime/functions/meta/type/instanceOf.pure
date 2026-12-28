@@ -201,3 +201,9 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(false, $f->eval(|%12:30:45->instanceOf(String)));
     assertEquals(false, $f->eval(|%2015-03-14->instanceOf(StrictTime)));
 }
+
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([true, false], $f->eval(|let v = platform::pure::functions::variant::convert::fromJson('1')->cast(@Any);
+                                          [$v->instanceOf(platform::pure::metamodel::variant::Variant), $v->instanceOf(Integer)];));
+}

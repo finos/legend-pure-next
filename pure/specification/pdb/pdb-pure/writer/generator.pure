@@ -62,7 +62,7 @@ function platform::pure::pdb::generator::hierarchyProperties(cls:Class<Any>[1]):
 function platform::pure::pdb::generator::toFbsFieldName(name:String[1]):String[1]
 {
    let chars = $name->chunk(1);
-   let snake = range(0, $chars->size())->map(i |
+   let snake = integerRange(0, $chars->size())->map(i |
       let c = $chars->at($i);
       if(($c != $c->toLower()) && ($i > 0),
          | '_' + $c->toLower(),
@@ -224,13 +224,13 @@ function platform::pure::pdb::generator::defSupertypeCount(defMembers:String[*],
 // stay tied to DECLARATION order — dispatch order never touches the wire.
 function platform::pure::pdb::generator::dispatchOrder(members:String[*], classes:Class<Any>[*]):String[*]
 {
-   let defIdx = range(0, $members->size())->filter(i | !['PointerRef','AncestorRef']->contains($members->at($i)));
+   let defIdx = integerRange(0, $members->size())->filter(i | !['PointerRef','AncestorRef']->contains($members->at($i)));
    let defMembers = $defIdx->map(i | $members->at($i));
-   let sorted = range(0, $defMembers->size())
+   let sorted = integerRange(0, $defMembers->size())
       ->map(i | ^DefMemberInfo(name = $defMembers->at($i), slot = $i,
                   count = defSupertypeCount($defMembers, $defMembers->at($i), $classes)))
       ->sort({a, b | if($a.count != $b.count, | $b.count - $a.count, | $a.slot - $b.slot)});
-   range(0, $members->size())->map(i |
+   integerRange(0, $members->size())->map(i |
       if(!['PointerRef','AncestorRef']->contains($members->at($i)),
          | $sorted->at($defIdx->indexOf($i)).name,
          | $members->at($i)));
@@ -458,7 +458,7 @@ function platform::pure::pdb::generator::emitClass(target:WriterTarget[1], cls:C
    let tbl = $tblOpt->toOne();
    let props = allWriterProperties($cls);
    // in field-id order (see the emitter's header): ids are pinned, the metamodel's property order is not
-   let plans = range(0, $props->size())->map(i | buildPlan($target, $clsName, $props->at($i), $tbl, $i, $classes))
+   let plans = integerRange(0, $props->size())->map(i | buildPlan($target, $clsName, $props->at($i), $tbl, $i, $classes))
       ->sort({a, b | $a.id - $b.id});
    let objType = $cls->elementToPath() + typeArgsSuffix($cls);
    let fieldCount = $tbl.fields.id->fold({v, m | if($v > $m, |$v, |$m)}, -1) + 1;

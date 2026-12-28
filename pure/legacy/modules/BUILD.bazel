@@ -13,8 +13,8 @@
 # limitations under the License.
 
 # The legacy modules below legend-engine's core, as legacy code finds them, on next's and the bridge: legend-pure's
-# platform (//pure/legacy/platform) and other modules, and legend-engine's functions (a package each, below). Nothing of
-# them is in the source tree: their sources are what the loader (//pure/legacy/loader) makes of the pinned jars
+# platform (//pure/legacy/platform) and other modules, and legend-engine's functions (a package each, below); and the tests of the loader written in legacy Pure (legacy_pure,
+# //pure/legacy/loader/test). Nothing of the others is in the source tree: their sources are what the loader (//pure/legacy/loader) makes of the pinned jars
 # (MODULE.bazel), on each build that changes one of the two. The loader places them together, as each sees those it depends on.
 
 load("//tools/bazel:target_genrule.bzl", "target_genrule")
@@ -59,7 +59,11 @@ _MODULES = [
     "platform_dsl_graph",
     "platform_dsl_diagram",
     "platform_store_relational",
+    "legacy_pure",
 ]
+
+# The tests of the loader in legacy Pure, a module as one of legend-engine's jars.
+_LEGACY_PURE = "//pure/legacy/loader/test:legacy_sources"
 
 _JARS = ["@%s//file" % artifact.replace("-", "_").lower() for artifact in _LEGEND_PURE_MODULES + _LEGEND_ENGINE_MODULES]
 
@@ -84,11 +88,11 @@ _STAGE_REPOSITORY = """
 
 _REPOSITORY_SRCS = _REPOSITORY.values() + ["//pure/specification:core_sources", "//pure/legacy:loader_inputs"]
 
-# Step 1: the sources of the modules staged for the loader (through the preprocessor) with the plan the loader follows,
+# Step 1: the sources of the modules staged for the loader with the plan the loader follows,
 # the paths of the plan below @ROOT@.
 genrule(
     name = "staged",
-    srcs = _REPOSITORY_SRCS + [_LEGEND_PURE] + _JARS,
+    srcs = _REPOSITORY_SRCS + [_LEGEND_PURE, _LEGACY_PURE] + _JARS,
     outs = ["staged.zip"],
     cmd = """
         set -e
@@ -100,6 +104,7 @@ genrule(
         unpack() { unzip -q "$$1" '*.pure' '*.definition.json' -d "$$2" || test $$? -eq 11; }
         mkdir -p $$T/engine $$T/legend-pure/modules
         %s
+        for f in $(locations %s); do t=$$T/engine/legacy_pure/$${f#pure/legacy/loader/test/}; mkdir -p $$(dirname $$t) && cp $$f $$t; done
         (cd $$T/repo && $$OLDPWD/$(NODE_PATH) --preserve-symlinks --preserve-symlinks-main pure/legacy/tools/load.mjs $$T/legend-pure/platform/pure $$T/engine $$T/out %s > /dev/null)
         sed "s|$$T|@ROOT@|g" $$T/out/plan.txt > $$T/out/plan.relative && mv $$T/out/plan.relative $$T/out/plan.txt
         OUT=$$PWD/$@
@@ -111,6 +116,7 @@ genrule(
             "unpack $(location %s) $$T/%s/%s" % (jar, "legend-pure/modules" if artifact in _LEGEND_PURE_MODULES else "engine", artifact)
             for jar, artifact in zip(_JARS, _LEGEND_PURE_MODULES + _LEGEND_ENGINE_MODULES)
         ]),
+        _LEGACY_PURE,
         " ".join(_MODULES),
         " ".join(_MODULES),
     ),

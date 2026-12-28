@@ -40,7 +40,7 @@ public final class PureNew
     private static final List<PureObject> MADE = Lists.mutable.empty();
     // Everything made or copied within the outermost construction, however deep: a scope forgets what is made within
     // the constructions it holds.
-    private static final IdentityHashMap<Object, Boolean> WITHIN = new IdentityHashMap<>();
+    private static IdentityHashMap<Object, Boolean> WITHIN = new IdentityHashMap<>();
 
     private PureNew()
     {
@@ -72,7 +72,11 @@ public final class PureNew
             {
                 List<PureObject> made = List.copyOf(MADE);
                 MADE.clear();
-                WITHIN.clear();
+                // A new table, not clear(), which goes through the whole capacity: a large expression leaves it large.
+                if (!WITHIN.isEmpty())
+                {
+                    WITHIN = new IdentityHashMap<>();
+                }
                 if (result != null)
                 {
                     made.forEach(PureObject::__checkAssociations);

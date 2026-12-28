@@ -209,7 +209,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::dumpAllCompiler
         ->filter(f | $f->endsWith('.pure'));
     let total = $files->size();
     let prefixLen = $testDir->length() + 1;
-    range(0, $total)->map(i |
+    integerRange(0, $total)->map(i |
         let f = $files->at($i);
         let name = $f->substring($prefixLen, $f->length() - 5);
         let raw = platform::pure::functions::io::readFile($f);

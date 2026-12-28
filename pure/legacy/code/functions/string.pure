@@ -12,15 +12,36 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Legacy shows an element by its name, a date with a time in UTC (+0000), and an instance of a class as the
+// Legacy shows an element by its name, a relation as a #TDS literal, a date with a time in UTC (+0000), and an instance of a class as the
 // toString() the class declares, or as anonymous; any other value as next shows it.
 function meta::pure::functions::string::toString(any: Any[1]): String[1]
 {
    $any->match([
       e: meta::pure::metamodel::PackageableElement[1] | $e.name->toOne(),
       d: Date[1] | $d->platform::pure::functions::string::toString() + if(meta::pure::functions::date::hasHour($d), | '+0000', | ''),
+      r: platform::pure::metamodel::relation::Relation<Any>[1] | $r->meta::pure::bridge::functions::withPrintedCells()->platform::pure::functions::relation::toString(),
       a: Any[1] | $a->meta::pure::bridge::functions::instanceToString()
    ])
+}
+
+// A relation with its cells as legacy shows them: a date to the millisecond, in UTC, when it has a time; a Decimal as the
+// Float legacy reads it as, `11.0` for `11d`.
+function meta::pure::bridge::functions::withPrintedCells(rel: platform::pure::metamodel::relation::Relation<Any>[1]): platform::pure::metamodel::relation::Relation<Any>[1]
+{
+   let value = $rel->platform::pure::functions::relation::toRelationValue();
+   ^$value(rows = $value.rows->map(r | ^platform::pure::functions::relation::RelationRow<Any>(values = newMap(
+      $r->platform::pure::functions::relation::value::cells()->map(c | pair($c.first, $c.second->meta::pure::bridge::functions::printedCell()))))));
+}
+
+function meta::pure::bridge::functions::printedCell(cell: Any[1]): Any[1]
+{
+   $cell->match([
+      d: Date[1] | if(!$d->meta::pure::functions::date::hasSecond(), | $d->meta::pure::functions::string::toString(),
+         | $d->meta::pure::bridge::functions::dateformat::formatDate('yyyy-MM-dd"T"HH:mm:ss') + '.'
+           + ($d->meta::pure::bridge::functions::dateformat::fraction() + '000')->substring(0, 3) + '+0000'),
+      d: platform::pure::metamodel::type::primitives::Decimal[1] | $d->meta::pure::functions::math::toFloat(),
+      o: Any[1] | $o
+   ]);
 }
 
 function meta::pure::bridge::functions::instanceToString(any: Any[1]): String[1]
@@ -60,7 +81,7 @@ function meta::pure::functions::string::format(format: String[1], args: Any[*]):
    let expected = $pieces->filter($takesArgument)->size();
    assert($args->size() >= $expected, | 'Too few arguments passed to format function. Format expression "' + $format + '", number of arguments [' + $args->size()->toString() + ']');
    assert($args->size() <= $expected, | 'Unused format args. [' + $args->size()->toString() + '] arguments provided to expression "' + $format + '"');
-   range(0, $pieces->size())->map(i |
+   integerRange(0, $pieces->size())->map(i |
       let piece = $pieces->at($i);
       if([pair(| $piece == '%%', | '%'),
           pair(| $takesArgument->eval($piece), | $piece->meta::pure::bridge::functions::formatArgument($args->at($pieces->take($i)->filter($takesArgument)->size())))],
@@ -75,7 +96,7 @@ function meta::pure::bridge::functions::formatPieces(format: String[1]): String[
    if([pair(| $format == '', | []),
        pair(| $at < 0, | $format),
        pair(| $at > 0, | $format->substring(0, $at)->concatenate($format->substring($at)->meta::pure::bridge::functions::formatPieces()))],
-      | let type = range(1, $format->length())->filter(i | !'0123456789.,+-# '->contains($format->substring($i, $i + 1)))->concatenate($format->length() - 1)->at(0);
+      | let type = integerRange(1, $format->length())->filter(i | !'0123456789.,+-# '->contains($format->substring($i, $i + 1)))->concatenate($format->length() - 1)->at(0);
         let end = if($format->substring($type)->startsWith('t{'), | $format->meta::pure::bridge::functions::dateformat::closing($type + 2, '}'), | $type + 1);
         $format->substring(0, $end)->concatenate($format->substring($end)->meta::pure::bridge::functions::formatPieces()););
 }
@@ -112,7 +133,7 @@ function meta::pure::bridge::functions::toRepresentation(any: Any[1]): String[1]
 function meta::pure::functions::string::generation::generateGuid(): String[1]
 {
    let digits = meta::pure::bridge::functions::hexDigits();
-   let random = range(32)->map(i | $digits->at(floor(random() * 16)));
+   let random = integerRange(32)->map(i | $digits->at(floor(random() * 16)));
    let variant = ['8', '9', 'a', 'b']->at(floor(random() * 4));
    $random->slice(0, 8)->joinStrings('') + '-' + $random->slice(8, 12)->joinStrings('') + '-4' + $random->slice(13, 16)->joinStrings('')
       + '-' + $variant + $random->slice(17, 20)->joinStrings('') + '-' + $random->slice(20, 32)->joinStrings('');

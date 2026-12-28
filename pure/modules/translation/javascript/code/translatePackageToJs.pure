@@ -155,7 +155,7 @@ function platform::extensions::language::javascript::translation::pdb::emitEleme
                                $imported->filter(i | $i.module == $from)->map(i | jsImported(jsUdfName($i.function), $i.function->nameIn($names)))
                                   ->concatenate($tested->filter(t | $t.module == $from)->map(t | jsImported($t.class->jsClassName(), $t.class->jsClassName())))));
    let parts     = $ordered->map(e | $e->translateElement($names) + $e->givenByTheModule($module->isNotEmpty()));
-   let published = range($ordered->size())
+   let published = integerRange($ordered->size())
                       ->filter(i | $ordered->at($i)->instanceOf(platform::pure::metamodel::function::PackageableFunction) && $parts->at($i)->isWritten())
                       ->map(i | $ordered->at($i)->cast(@platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>))
                       ->map(f | jsExported($f->nameIn($names), jsUdfName($f)))
@@ -180,8 +180,9 @@ function platform::extensions::language::javascript::translation::pdb::emitEleme
 Class platform::extensions::language::javascript::translation::pdb::JsModule
 {
    file    : String[1];   // below generated/, e.g. pure/compiler/compiler.js
-   package : String[1];   // the root of the package tree it holds
+   package : String[0..1]; // the root of the package tree it holds, when it holds one
    half    : String[1];   // 'code', 'tests' or 'all'
+   elements : String[*];  // the paths of what it holds, when that is no package tree
 }
 
 Class platform::extensions::language::javascript::translation::pdb::JsImported
@@ -199,11 +200,32 @@ Class platform::extensions::language::javascript::translation::pdb::JsImportedCl
 // One module of a layout, written `<file>|<package>|<half>` and the layout as those joined by `;`.
 function platform::extensions::language::javascript::translation::pdb::translateModuleToJs(file: String[1], layout: String[1]): String[1]
 {
-   let modules  = $layout->split(';')->map(m | ^JsModule(file = $m->split('|')->at(0), package = $m->split('|')->at(1), half = $m->split('|')->at(2)));
+   let modules  = $layout->layoutModules();
    let module   = $modules->filter(m | $m.file == $file)->toOne('the layout has no module ' + $file);
-   let root     = pathToElement($module.package)->cast(@platform::pure::metamodel::Package);
-   let elements = $root->collectAllElements()->filter(e | ($module.half == 'all') || ($e->isTestElement() == ($module.half == 'tests')));
-   $module.package->emitElements($elements,
+   let root     = pathToElement($module.package->toOne())->cast(@platform::pure::metamodel::Package);
+   $module->translateModuleToJs($modules, $root->collectAllElements()->filter(e | ($module.half == 'all') || ($e->isTestElement() == ($module.half == 'tests'))));
+}
+
+// The same with modules sharing their packages with others, each holding the elements a file lists, a path a line: `listed`
+// is `<file>|<half>|<the file listing them>`, those joined by `;`.
+function platform::extensions::language::javascript::translation::pdb::translateModuleToJs(file: String[1], layout: String[1], listed: String[1]): String[1]
+{
+   let modules  = $listed->split(';')->map(m | ^JsModule(file = $m->split('|')->at(0), half = $m->split('|')->at(1),
+                                                         elements = $m->split('|')->at(2)->platform::pure::functions::io::readFile()->split('\n')->filter(p | $p != '')))
+                     ->concatenate($layout->layoutModules());
+   let module   = $modules->filter(m | $m.file == $file)->toOne('the layout has no module ' + $file);
+   $module->translateModuleToJs($modules, $module.elements->map(p | $p->pathToElement())->filter(e | $e->isTranslatableElement()));
+}
+
+function platform::extensions::language::javascript::translation::pdb::layoutModules(layout: String[1]): JsModule[*]
+{
+   $layout->split(';')->map(m | ^JsModule(file = $m->split('|')->at(0), package = $m->split('|')->at(1), half = $m->split('|')->at(2)));
+}
+
+function platform::extensions::language::javascript::translation::pdb::translateModuleToJs(module: JsModule[1], modules: JsModule[*], elements: platform::pure::metamodel::PackageableElement[*]): String[1]
+{
+   let root = $module.package->orElse($module.file);
+   $root->emitElements($elements,
       if ([pair(| $module.half == 'tests', | ' (TEST elements only)'), pair(| $module.half == 'code', | ' (library elements; tests are in the -tests companion)')], | ''),
       $module, $modules);
 }
@@ -219,14 +241,16 @@ function platform::extensions::language::javascript::translation::pdb::importedB
       ->map(f | $f->moduleOf($modules)->filter(m | $m != $module)->map(m | ^JsImported(function = $f, module = $m)));
 }
 
-// The module giving a function or a class: the one holding the deepest package tree it is in, and its half of it.
+// The module giving a function or a class: the one listing it, or the one holding the deepest package tree it is in, and its
+// half of it.
 function platform::extensions::language::javascript::translation::pdb::moduleOf(f: platform::pure::metamodel::PackageableElement[1], modules: JsModule[*]): JsModule[0..1]
 {
    let path    = $f->elementToPath();
-   let holding = $modules->filter(m | $path->startsWith($m.package + '::'));
-   let deepest = $holding->map(m | $m.package->length())->sort()->last();
+   let listing = $modules->filter(m | $m.elements->contains($path));
+   let holding = $modules->filter(m | $m.package->exists(p | $path->startsWith($p + '::')));
+   let deepest = $holding.package->map(p | $p->length())->sort()->last();
    let half    = if ($f->isTestElement(), | 'tests', | 'code');
-   $holding->filter(m | ($m.package->length() == $deepest->toOne()) && (($m.half == 'all') || ($m.half == $half)))->head();
+   $listing->concatenate($holding->filter(m | ($m.package->toOne()->length() == $deepest->toOne()) && (($m.half == 'all') || ($m.half == $half))))->head();
 }
 
 // The functions written in Pure that a body calls, anywhere in it.
@@ -308,8 +332,8 @@ function platform::extensions::language::javascript::translation::pdb::specifier
 {
    let here   = $from->split('/')->init();
    let there  = $to->split('/');
-   let shared = range($here->size())->filter(i | ($i < ($there->size() - 1)) && ($here->take($i + 1)->joinStrings('/') == $there->take($i + 1)->joinStrings('/')))->size();
-   let up     = range($here->size() - $shared)->map(i | '..');
+   let shared = integerRange($here->size())->filter(i | ($i < ($there->size() - 1)) && ($here->take($i + 1)->joinStrings('/') == $there->take($i + 1)->joinStrings('/')))->size();
+   let up     = integerRange($here->size() - $shared)->map(i | '..');
    if ($up->isEmpty(), | ['.'], | $up)->concatenate($there->drop($shared))->joinStrings('/');
 }
 

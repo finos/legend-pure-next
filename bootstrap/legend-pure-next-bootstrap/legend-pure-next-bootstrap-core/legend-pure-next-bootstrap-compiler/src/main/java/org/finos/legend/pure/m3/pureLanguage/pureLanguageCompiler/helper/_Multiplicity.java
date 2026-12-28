@@ -453,8 +453,8 @@ public final class _Multiplicity
 
     /**
      * The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
-     * accept, a function taking [*] taking [1] too. Null when they share none ([0] and [1]). One that is not
-     * concrete has no bounds to compare: the widest then.
+     * accept, a function taking [*] taking [1] too. Null when they share none ([0] and [1]). One not known yet
+     * leaves the answer not known; a parameter ([m]) has no bounds to compare: it is shared with itself only.
      */
     public static Multiplicity findSharedMultiplicity(MutableList<Multiplicity> multiplicities, MetadataAccess model)
     {
@@ -466,9 +466,19 @@ public final class _Multiplicity
         {
             return multiplicities.getFirst();
         }
-        if (!multiplicities.allSatisfy(_Multiplicity::isConcrete))
+        Multiplicity notSet = multiplicities.detect(m -> m instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity);
+        if (notSet != null)
         {
-            return findCommonMultiplicity(multiplicities, model);
+            return notSet;
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof MultiplicityParameter))
+        {
+            String name = multiplicities.getFirst() instanceof MultiplicityParameter first ? first._name() : null;
+            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && parameter._name().equals(name)) ? multiplicities.getFirst() : null;
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity))
+        {
+            return null;
         }
         long maxLower = multiplicities.collectLong(_Multiplicity::lowerBound).max();
         MutableList<Long> uppers = multiplicities.collect(_Multiplicity::upperBound).select(java.util.Objects::nonNull);

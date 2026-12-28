@@ -45,6 +45,7 @@ import org.finos.legend.pure.m3.module.sourceModule.topLevel.RollbackSite;
 import org.finos.legend.pure.m3.pureLanguage.metadata.CompositePureLanguageMetadata;
 import org.finos.legend.pure.m3.pureLanguage.metadata.PureLanguageMetadata;
 import org.finos.legend.pure.m3.pureLanguage.metadata.lazyFunctions.FunctionIndexEntry;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.EnclosingOwnerParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.FunctionCallParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PlainParametersBinding;
@@ -165,6 +166,8 @@ public class FunctionApplicationResolver
             candidates = fittingKinds(candidates, preResolvedParams, model);
             candidates.sortThis(FunctionIndexEntry.mostSpecificFirst(model, preResolvedParams.collect(ValueSpecification::_multiplicity)));
             MutableList<CompilationError> bestCandidateErrors = null;
+            EnclosingOwnerParametersBinding enclosing = context.compilerContextExtensions(PureLanguageCompilerContext.class).enclosingBindings();
+            EnclosingOwnerParametersBinding enclosingBefore = enclosing == null ? null : enclosing.copy();
             for (FunctionIndexEntry candidateEntry : candidates)
             {
                 int errorCheckpoint = context.currentErrorCount();
@@ -200,6 +203,10 @@ public class FunctionApplicationResolver
                 // trial did — a tiny residual that's within parity tolerance.
                 MutableList<CompilationError> candidateErrors = context.snapshotErrorsFrom(errorCheckpoint);
                 context.rollbackErrorsTo(errorCheckpoint, RollbackSite.CANDIDATE_FAILED);
+                if (enclosing != null)
+                {
+                    enclosing.restore(enclosingBefore);
+                }
                 if (bestCandidateErrors == null)
                 {
                     bestCandidateErrors = candidateErrors;
@@ -230,11 +237,18 @@ public class FunctionApplicationResolver
         return fitting.isEmpty() ? candidates : fitting;
     }
 
-    /** A lambda given to a parameter which takes no function. A lambda is one, also while what it gives is not known. */
-    private static boolean isMisplacedLambda(GenericType paramGT, ValueSpecification arg, MetadataAccess model)
+    /**
+     * Whether an argument is of a kind its parameter does not take, which is known also while its type is not: a lambda
+     * is a function, a call is of what its function returns ({@code ~a} is a ColSpec, whatever its columns).
+     */
+    private static boolean isMisplaced(GenericType paramGT, ValueSpecification arg, MetadataAccess model)
     {
-        return arg instanceof AtomicValue av && av._value() instanceof LambdaFunction
-                && !kindFits(paramGT, _GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::function::LambdaFunction"), model), model);
+        GenericType kind = arg instanceof AtomicValue av && av._value() instanceof LambdaFunction
+                ? _GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::function::LambdaFunction"), model)
+                : arg instanceof FunctionExpression fe && fe._func() != null
+                        ? org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Function.getFunctionType(fe._func(), model)._returnType()
+                        : null;
+        return kind != null && !(_GenericType.type(kind) instanceof TypeParameter) && !kindFits(paramGT, kind, model);
     }
 
     private static boolean kindFits(GenericType paramGT, GenericType argGT, MetadataAccess model)
@@ -299,7 +313,7 @@ public class FunctionApplicationResolver
             }
             // An argument nothing is wrong with, not resolved for being given where it cannot be, is an error too.
             if (unresolvedInfos.allSatisfy(info -> info.savedErrors == null || info.savedErrors.isEmpty())
-                    && resolved.zip(funcParams).anySatisfy(pair -> !pair.getOne().resolved && isMisplacedLambda(pair.getTwo()._genericType(), pair.getOne().newParam, model)))
+                    && resolved.zip(funcParams).anySatisfy(pair -> !pair.getOne().resolved && isMisplaced(pair.getTwo()._genericType(), pair.getOne().newParam, model)))
             {
                 context.addError(noMatchingFunction(result));
             }
@@ -409,7 +423,7 @@ public class FunctionApplicationResolver
         // Compiler-tracked enrichment: for relation column functions, the
         // TypeHolder's RelationType can't be inferred from bindings alone -
         // the column types come from the lambda return types.
-        FunctionExpression newExpression = RelationColumnResolver.enrichRelationTypeHolderForMagicalFunctions(expr, functionType, functionCallParametersBinding, model, context);
+        FunctionExpression newExpression = RelationColumnResolver.enrichRelationTypeHolderForMagicalFunctions(expr, entry, functionCallParametersBinding, model, context);
 
         // Cross-match, transitive resolution, and common-type reduction.
         // Owner-aware routing is handled inside FunctionCallNode.unify().
@@ -743,8 +757,8 @@ public class FunctionApplicationResolver
         MutableList<FunctionIndexEntry> candidates = new CompositePureLanguageMetadata(model.getMetadataAccessExtension(PureLanguageMetadata.class), model).findFunctionHeadersByNameAndArity(lookupName, paramCount);
         if (lastSep > 0)
         {
-            String prefix = functionName.substring(0, lastSep);
-            return candidates.select(e -> e.fullPath().startsWith(prefix + "::"));
+            String packagePath = functionName.substring(0, lastSep);
+            return candidates.select(e -> e.fullPath().lastIndexOf("::") == lastSep && e.fullPath().startsWith(packagePath));
         }
         return candidates.select(e -> context.isElementVisible(e.fullPath()));
     }

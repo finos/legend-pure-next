@@ -368,7 +368,7 @@ function platform::pure::compiler::updatableInPlace::annotateDefault(p:Property<
     if($p.defaultValue->isEmpty(),
         | $p,
         | let dv = $p.defaultValue->toOne();
-          let annotated = $dv->analyzeRoot($context, [])->cast(@LambdaFunction<Any>);
+          let annotated = $dv->analyzeRoot($context, [])->cast(@LambdaFunction<{Nil[1]->Any[1]}>);
           if($annotated->is($dv), | $p, | ^$p(defaultValue = $annotated));
     );
 }
@@ -449,7 +449,7 @@ function platform::pure::compiler::updatableInPlace::functionParameters(f:Functi
 function platform::pure::compiler::updatableInPlace::prefixes(path:String[1]):String[*]
 {
     let parts = $path->split('/');
-    range(1, $parts->size() + 1)->map(n | $parts->take($n)->joinStrings('/'));
+    integerRange(1, $parts->size() + 1)->map(n | $parts->take($n)->joinStrings('/'));
 }
 
 // ----------------------------------------------------------------------------
@@ -472,7 +472,7 @@ function platform::pure::compiler::updatableInPlace::bindParameter(w:Walk[1], p:
 function platform::pure::compiler::updatableInPlace::walkSequence(sequence:ValueSpecification[*], prefix:String[1], w:Walk[1], lambdaId:Integer[1], resultPosition:String[1]):Walk[1]
 {
     let n = $sequence->size();
-    range(0, $n)->fold({i, acc |
+    integerRange(0, $n)->fold({i, acc |
         $sequence->at($i)->walk($prefix + '/' + $i->toString(), $acc, $lambdaId, if($i == $n - 1, | $resultPosition, | 'OTHER'), false);
     }, $w);
 }
@@ -492,7 +492,7 @@ function platform::pure::compiler::updatableInPlace::walk(vs:ValueSpecification[
             );,
         col:Collection[1] |
             let vals = $col.values->cast(@ValueSpecification);
-            let r = range(0, $vals->size())->fold({k, acc | $vals->at($k)->walk($path + '/' + $k->toString(), $acc, $lambdaId, 'OTHER', false)}, $w);
+            let r = integerRange(0, $vals->size())->fold({k, acc | $vals->at($k)->walk($path + '/' + $k->toString(), $acc, $lambdaId, 'OTHER', false)}, $w);
             ^$w(state = $r.state);,
         a:ValueSpecification[1] | $w
     ]);
@@ -569,7 +569,7 @@ function platform::pure::compiler::updatableInPlace::walkCall(fe:FunctionExpress
     let callee = $looked.callee;
     let args = $fe.parametersValues->cast(@ValueSpecification);
     let branchResult = if($position == 'MOVE' || $position == 'RETURN', | $position, | 'OTHER');
-    let r = range(0, $args->size())->fold({i, acc |
+    let r = integerRange(0, $args->size())->fold({i, acc |
         let arg = $args->at($i);
         let argPath = $path + '/' + $i->toString();
         let parameter = if($i < $callee.parameters->size(), | $callee.parameters->at($i), | []);
@@ -586,7 +586,7 @@ function platform::pure::compiler::updatableInPlace::walkCall(fe:FunctionExpress
             | if($arg->instanceOf(Collection) && $arg->cast(@Collection).values->exists(v | $lambdaOf->eval($v->cast(@ValueSpecification))->isNotEmpty()),
                   | // match's arms: a literal collection of lambdas handed to the native as one parameter.
                     let vals = $arg->cast(@Collection).values->cast(@ValueSpecification);
-                    range(0, $vals->size())->fold({k, acc2 |
+                    integerRange(0, $vals->size())->fold({k, acc2 |
                         let v = $vals->at($k);
                         let vPath = $argPath + '/' + $k->toString();
                         let l = $lambdaOf->eval($v);
@@ -676,7 +676,7 @@ function platform::pure::compiler::updatableInPlace::plainKeys(st:State[1], path
 {
     let each = if($keys->instanceOf(Collection),
         | let vals = $keys->cast(@Collection).values->cast(@ValueSpecification);
-          range(0, $vals->size())->map(k | pair($path + '/' + $k->toString(), $vals->at($k)));,
+          integerRange(0, $vals->size())->map(k | pair($path + '/' + $k->toString(), $vals->at($k)));,
         | pair($path, $keys));
     $each->filter(k | $k.second->instanceOf(FunctionExpression))->map(k |
         let kfe = $k.second->cast(@FunctionExpression);
@@ -717,7 +717,7 @@ function platform::pure::compiler::updatableInPlace::walkLambda(lambda:LambdaFun
 function platform::pure::compiler::updatableInPlace::liveSequence(sequence:ValueSpecification[*], prefix:String[1], live:Live[1], st:State[1]):Live[1]
 {
     let n = $sequence->size();
-    range(0, $n)->reverse()->fold({i, acc | $sequence->at($i)->liveBefore($prefix + '/' + $i->toString(), $acc, $st)}, $live);
+    integerRange(0, $n)->reverse()->fold({i, acc | $sequence->at($i)->liveBefore($prefix + '/' + $i->toString(), $acc, $st)}, $live);
 }
 
 function platform::pure::compiler::updatableInPlace::liveBefore(vs:ValueSpecification[1], path:String[1], live:Live[1], st:State[1]):Live[1]
@@ -772,7 +772,7 @@ function platform::pure::compiler::updatableInPlace::liveBefore(vs:ValueSpecific
             );,
         col:Collection[1] |
             let vals = $col.values->cast(@ValueSpecification);
-            range(0, $vals->size())->reverse()->fold({k, acc | $vals->at($k)->liveBefore($path + '/' + $k->toString(), $acc, $st)}, $live);,
+            integerRange(0, $vals->size())->reverse()->fold({k, acc | $vals->at($k)->liveBefore($path + '/' + $k->toString(), $acc, $st)}, $live);,
         a:ValueSpecification[1] | $live
     ]);
 }
@@ -1002,7 +1002,7 @@ function platform::pure::compiler::updatableInPlace::passedAs(u:Use[1], st:State
     let callPath = $u.path->split('/')->init()->joinStrings('/');
     let callee = $st.calleeAt->get($callPath);
     let values = $st.calls->get($callPath)->map(args | $args.values);
-    let index = range(0, $values->size())->filter(i | $values->at($i).path == $u.path)->head();
+    let index = integerRange(0, $values->size())->filter(i | $values->at($i).path == $u.path)->head();
     let parameter = $callee->map(c | $index->map(i | $c->calleeParameterAt($i)))->head();
     if(($u.position != 'ARGUMENT') || $parameter->isEmpty(), | [], | ^PassedAs(callee = $callee->toOne(), args = $values, name = $parameter->toOne().name->toOne()));
 }
@@ -1060,7 +1060,7 @@ function platform::pure::compiler::updatableInPlace::contentsOut(at:PassedAs[1],
 // The lambda the call is given is that parameter, by its variable.
 function platform::pure::compiler::updatableInPlace::givenAsLambda(at:PassedAs[1], parameter:Binding[1], st:State[1]):Boolean[1]
 {
-    let index = range(0, $at.args->size())->filter(i | $at.callee->lambdaKind($at.callee->calleeParameterAt($i)) != 'ESCAPING')->head();
+    let index = integerRange(0, $at.args->size())->filter(i | $at.callee->lambdaKind($at.callee->calleeParameterAt($i)) != 'ESCAPING')->head();
     let u = $index->map(i | $st.uses->get($at.args->at($i).path));
     $u->isNotEmpty() && ($u->toOne().binding == $parameter.id);
 }
@@ -1113,7 +1113,7 @@ function platform::pure::compiler::updatableInPlace::elementMarks(e:Elements[1])
         let callee = $e.st.calleeAt->get($kv.first);
         if($callee->isEmpty() || !$args->exists(a | $a.lambda->isNotEmpty()),
             | []->cast(@String),
-            | range(0, $args->size())->filter(i |
+            | integerRange(0, $args->size())->filter(i |
                   let a = $args->at($i);
                   ($a.value->instanceOf(VariableExpression) || $a.value->instanceOf(FunctionExpression))
                       && $callee->toOne()->givesUpElements($callee->toOne()->calleeParameterAt($i))
@@ -1158,7 +1158,7 @@ function platform::pure::compiler::updatableInPlace::letsElementOut(u:Use[1], e:
                 if($callee->isEmpty() || $args->isEmpty(),
                     | true,
                     | let values = $args->toOne().values;
-                      let index = range(0, $values->size())->filter(i | $values->at($i).path == $u.path)->head();
+                      let index = integerRange(0, $values->size())->filter(i | $values->at($i).path == $u.path)->head();
                       let parameter = if($index->isEmpty(), | [], | $callee->toOne()->calleeParameterAt($index->toOne()));
                       if($parameter->isEmpty(),
                           | true,
@@ -1189,7 +1189,7 @@ function platform::pure::compiler::updatableInPlace::elementsUpdatableInPlace(vs
             $u->isNotEmpty() && $e.live->isLast($path) && ($e.updatableInPlace->get($u->toOne().binding) == true);,
         col:Collection[1] |
             let values = $col.values->cast(@ValueSpecification);
-            $values->isEmpty() || ($col.multiplicity->isNotEmpty() && toMany($col.multiplicity->toOne()) && range(0, $values->size())->forAll(i |
+            $values->isEmpty() || ($col.multiplicity->isNotEmpty() && toMany($col.multiplicity->toOne()) && integerRange(0, $values->size())->forAll(i |
                 let o = $values->at($i)->updatability($path + '/' + $i->toString(), $e.st, $e.live, $e.decision);
                 $o->isNotEmpty() && $o.parameter->isEmpty();));,
         fe:FunctionExpression[1] |
@@ -1220,7 +1220,7 @@ function platform::pure::compiler::updatableInPlace::branchElementsUpdatableInPl
 function platform::pure::compiler::updatableInPlace::nativeElementsUpdatableInPlace(args:Arg[*], callee:Callee[1], e:Elements[1]):Boolean[1]
 {
     let lambda = $args->inlineLambdaArg();
-    let verdicts = range(0, $args->size())->filter(i | $args->at($i).lambda->isEmpty())->map(i |
+    let verdicts = integerRange(0, $args->size())->filter(i | $args->at($i).lambda->isEmpty())->map(i |
         let a = $args->at($i);
         let parameter = $callee->calleeParameterAt($i);
         if($parameter->isNotEmpty() && $callee.resultMayHoldElementsOf->contains($parameter->toOne().name->toOne()),
@@ -1251,7 +1251,7 @@ function platform::pure::compiler::updatableInPlace::lambdaResultQualifies(a:Arg
 function platform::pure::compiler::updatableInPlace::rebuildFunction(f:FunctionDefinition<Any>[1], prefix:String[1], a:Analysis[1]):FunctionDefinition<Any>[1]
 {
     let seq = $f.expressionSequence->cast(@ValueSpecification);
-    let newSeq = range(0, $seq->size())->map(i | $seq->at($i)->rebuild($prefix + '/' + $i->toString(), $a));
+    let newSeq = integerRange(0, $seq->size())->map(i | $seq->at($i)->rebuild($prefix + '/' + $i->toString(), $a));
     let summary = $a.summaries->get($prefix);
     let withSeq = $f->match([
         udf:UserDefinedFunction<Any>[1] | ^$udf(expressionSequence = $newSeq),
@@ -1321,7 +1321,7 @@ function platform::pure::compiler::updatableInPlace::rebuild(vs:ValueSpecificati
                   if($a.elementsUpdatableInPlace->get($path) == true, | ^$marked(elementsUpdatableInPlace = true), | $marked);,
               fe:FunctionExpression[1] |
                   let args = $fe.parametersValues->cast(@ValueSpecification);
-                  let rebuilt = ^$fe(parametersValues = range(0, $args->size())->map(i | $args->at($i)->rebuild($path + '/' + $i->toString(), $a)));
+                  let rebuilt = ^$fe(parametersValues = integerRange(0, $args->size())->map(i | $args->at($i)->rebuild($path + '/' + $i->toString(), $a)));
                   let marked = if($a.updatableInPlace->get($path) == true,
                       | ^$rebuilt(updatableInPlace = true),
                       | if($a.updatableInPlaceIf->get($path)->isNotEmpty(), | ^$rebuilt(updatableInPlaceIfParameter = $a.updatableInPlaceIf->get($path)), | $rebuilt));
@@ -1333,7 +1333,7 @@ function platform::pure::compiler::updatableInPlace::rebuild(vs:ValueSpecificati
                   );,
               col:Collection[1] |
                   let vals = $col.values->cast(@ValueSpecification);
-                  ^$col(values = range(0, $vals->size())->map(k | $vals->at($k)->rebuild($path + '/' + $k->toString(), $a)));,
+                  ^$col(values = integerRange(0, $vals->size())->map(k | $vals->at($k)->rebuild($path + '/' + $k->toString(), $a)));,
               other:ValueSpecification[1] | $other
           ])
     );
@@ -1431,7 +1431,7 @@ function platform::pure::compiler::updatableInPlace::userCallee(st:State[1], pat
         | let fn = $element->toOne()->cast(@UserDefinedFunction<Any>);
           let parameters = $fn->functionParameters();
           let p = $fn.resultUpdatableInPlaceIfParameter;
-          let index = if($p->isEmpty(), | [], | range($parameters->size())->filter(i | $parameters->at($i).name == $p->toOne())->head());
+          let index = if($p->isEmpty(), | [], | integerRange($parameters->size())->filter(i | $parameters->at($i).name == $p->toOne())->head());
           let read = $fn->contracts($parameters, false, false);
           ^$read(
                   userResultUpdatableInPlace = $fn.resultUpdatableInPlace == true, userResultParameter = $index, userResultElementsUpdatableInPlace = $fn.resultElementsUpdatableInPlace == true,

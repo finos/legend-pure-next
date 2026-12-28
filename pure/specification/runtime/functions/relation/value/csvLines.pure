@@ -1,0 +1,43 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A line of the island text: its number (1-based) and the column its first character is at (the first
+// line starts after `TDS{`).
+Class platform::pure::functions::relation::csv::CsvLine
+{
+   line        : Integer[1];
+   firstColumn : Integer[1];
+   text        : String[1];
+}
+
+// The lines of `text`, numbered from `firstLine`; the first starts at `firstColumn`, the others at 1.
+function platform::pure::functions::relation::csv::csvLines(text: String[1], firstLine: Integer[1], firstColumn: Integer[1]): platform::pure::functions::relation::csv::CsvLine[*]
+{
+   let texts = platform::pure::functions::relation::csv::splitLines($text);
+   integerRange($texts->size())->map(i |
+      ^platform::pure::functions::relation::csv::CsvLine(
+         line        = $firstLine + $i,
+         firstColumn = if($i == 0, | $firstColumn, | 1),
+         text        = $texts->at($i)));
+}
+
+
+// The lines of `text`, empty ones included (`split` drops them, and a line number must not move).
+function platform::pure::functions::relation::csv::splitLines(text: String[1]): String[*]
+{
+   let at = $text->indexOf('\n');
+   if($at < 0,
+      | $text,
+      | $text->substring(0, $at)->concatenate(platform::pure::functions::relation::csv::splitLines($text->substring($at + 1, $text->length()))));
+}

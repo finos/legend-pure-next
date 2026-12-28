@@ -13,51 +13,51 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Pure
-native function rename<T,Z,K,V|m>(r: Relation<T>[1], old: ColSpec<Z=(?:K[m])⊆T>[1], new: ColSpec<V=(?:K[m])>[1]): Relation<T-Z+V>[1];
+native function myRename<T,Z,K,V|m>(r: Relation<T>[1], old: ColSpec<Z=(?:K[m])⊆T>[1], new: ColSpec<V=(?:K[m])>[1]): Relation<T-Z+V>[1];
 
 function f(x: Relation<(legal:String, other:Integer[0..1], yeah:Float)>[1]): Any[*]
 {
-  $x->rename(~legal, ~newLegal);
-  $x->rename(~other, ~newOther);
+  $x->myRename(~legal, ~newLegal);
+  $x->myRename(~other, ~newOther);
 }
 
 ###CompiledGraph
-native function rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_(r:Relation<T~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], old:ColSpec<Z~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])⊆T~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], new:ColSpec<V~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])>[1]):Relation<T~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_-Z~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_+V~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], ColSpec<Z~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])⊆T~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], ColSpec<V~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])>[1]->Relation<T~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_-Z~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_+V~rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1]}>
+native function myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_(r:Relation<T~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], old:ColSpec<Z~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])⊆T~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], new:ColSpec<V~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])>[1]):Relation<T~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_-Z~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_+V~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], ColSpec<Z~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])⊆T~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1], ColSpec<V~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_=(?:K~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_[m])>[1]->Relation<T~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_-Z~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_+V~myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_>[1]}>
 
 function f_Relation_1__Any_MANY_(x:Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>[1]):@Any@[*]  ~UserDefinedFunction<{Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>[1]->@Any@[*]}>
-  ArrowInvocation rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_ :#Relation<#(other:@Integer@[0..1], yeah:Float[1], newLegal:@String@[1])#>##[1]#  ~@ArrowInvocation@  @20:5-20:31
+  ArrowInvocation myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_ :#Relation<#(other:@Integer@[0..1], yeah:Float[1], newLegal:@String@[1])#>##[1]#  ~@ArrowInvocation@  @20:5-20:33
     typeParam K -> #String#
     typeParam T -> (legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])
     typeParam V -> #(newLegal:@String@[1])#
     typeParam Z -> #(legal:@String@[1])#
     mulParam m -> #[1]#
     Variable x :#Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>##[1]#  ~@VariableExpression@  @20:3-20:4
-    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(legal:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:15-20:19
+    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(legal:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:17-20:21
       typeParam T -> #(legal:@String@[1])#
-      AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @20:15-20:19
+      AtomicValue  'legal' :@String@[1]  ~@AtomicValue@  @20:17-20:21
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(legal:@String@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(newLegal:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:23-20:30
+    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(newLegal:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:25-20:32
       typeParam T -> #(newLegal:@String@[1])#
-      AtomicValue  'newLegal' :@String@[1]  ~@AtomicValue@  @20:23-20:30
+      AtomicValue  'newLegal' :@String@[1]  ~@AtomicValue@  @20:25-20:32
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(newLegal:@String@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-  ArrowInvocation rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_ :#Relation<#(legal:@String@[1], yeah:Float[1], newOther:@Integer@[0..1])#>##[1]#  ~@ArrowInvocation@  @21:5-21:31
+  ArrowInvocation myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_ :#Relation<#(legal:@String@[1], yeah:Float[1], newOther:@Integer@[0..1])#>##[1]#  ~@ArrowInvocation@  @21:5-21:33
     typeParam K -> #Integer#
     typeParam T -> (legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])
     typeParam V -> #(newOther:@Integer@[0..1])#
     typeParam Z -> #(other:@Integer@[0..1])#
     mulParam m -> #[0..1]#
     Variable x :#Relation<(legal:@String@[1], other:@Integer@[0..1], yeah:Float[1])>##[1]#  ~@VariableExpression@  @21:3-21:4
-    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(other:@Integer@[0..1])#>##[1]#  ~@FunctionInvocation@  @21:15-21:19
+    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(other:@Integer@[0..1])#>##[1]#  ~@FunctionInvocation@  @21:17-21:21
       typeParam T -> #(other:@Integer@[0..1])#
-      AtomicValue  'other' :@String@[1]  ~@AtomicValue@  @21:15-21:19
+      AtomicValue  'other' :@String@[1]  ~@AtomicValue@  @21:17-21:21
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(other:@Integer@[0..1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(newOther:@Integer@[0..1])#>##[1]#  ~@FunctionInvocation@  @21:23-21:30
+    FunctionInvocation colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_ :#ColSpec<#(newOther:@Integer@[0..1])#>##[1]#  ~@FunctionInvocation@  @21:25-21:32
       typeParam T -> #(newOther:@Integer@[0..1])#
-      AtomicValue  'newOther' :@String@[1]  ~@AtomicValue@  @21:23-21:30
+      AtomicValue  'newOther' :@String@[1]  ~@AtomicValue@  @21:25-21:32
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(newOther:@Integer@[0..1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
 
 ###ReverseIndex
-platform::pure::functions::relation::colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_:
+myRename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_:
   f_Relation_1__Any_MANY_
-rename_Relation_1__ColSpec_1__ColSpec_1__Relation_1_:
+platform::pure::functions::relation::colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_:
   f_Relation_1__Any_MANY_

@@ -28,7 +28,7 @@ import platform::pure::metamodel::type::generics::*;
 function platform::extensions::pure::mapping::pure::resolvePureClassMapping(m: PureClassMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
 {
    let filter = $m.filter->map(f | resolveFilter($m, $f, $ctx));
-   let properties = range($m.properties->size())->fold(
+   let properties = integerRange($m.properties->size())->fold(
       {i, r | resolvePureProperty($m, $i, $scope, $r)},
       ^CompilerListResult<PurePropertyMapping>(context = $filter.context->head()->orElse($ctx)));
    ^CompilerResult<ClassMapping>(value = ^$m(filter = $filter.value, properties = $properties.values), context = $properties.context);

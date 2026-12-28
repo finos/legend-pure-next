@@ -367,11 +367,6 @@ pure_suites.module(
     report_dir = "spec/tds",
 )
 pure_suites.module(
-    manifest = "//pure/modules/functions/relation:module.json",
-    source_dirs = ["code"],
-    report_dir = "spec/relation",
-)
-pure_suites.module(
     manifest = "//pure/legacy:module.json",
     source_dirs = ["code"],
     report_dir = "spec/legacy/bridge",
@@ -415,6 +410,12 @@ pure_suites.module(
     generated = {"//pure/legacy/modules:core_functions_variant.zip": "code/"},
     source_dirs = ["code"],
     report_dir = "spec/legacy/core_functions_variant",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/loader/test:module.json",
+    generated = {"//pure/legacy/modules:legacy_pure.zip": "code/"},
+    source_dirs = ["code"],
+    report_dir = "spec/legacy/legacy_pure",
 )
 pure_suites.module(
     manifest = "//pure/legacy/modules/platform_dsl_diagram:module.json",

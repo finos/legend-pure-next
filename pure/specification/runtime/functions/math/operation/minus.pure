@@ -152,3 +152,10 @@ function <<PCT.test>> platform::pure::functions::math::tests::minus::testMinusWr
     assertEquals(9223372036854775807, $f->eval(|-9223372036854775807 - 2));
     assertEquals('-9223372036854775808', $f->eval(|(-(-9223372036854775807 - 1))->toString()));
 }
+
+// A number read out of a generic property is negated, then compared, as any other.
+function <<PCT.test>> platform::pure::functions::math::tests::minus::testMinusOfAGenericPropertyCompared<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(| let p = pair(1, 2); -$p.first > -$p.second;));
+    assert($f->eval(| let p = pair(1.5, 2.5); -$p.second < -$p.first;));
+}

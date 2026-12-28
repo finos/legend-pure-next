@@ -240,7 +240,7 @@ function platform::pure::parser::mappings::buildAndStep(acc: platform::pure::pro
 function platform::pure::parser::mappings::buildEqualityExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    let operands = $ctx->getChildren('relationalExpression');
-   range(1, $operands->size())->fold(
+   integerRange(1, $operands->size())->fold(
       {i, acc | buildEqualityStep($ctx, $acc, $operands->at($i), $i, $lineOffset)},
       buildRelationalExpression($operands->at(0), $lineOffset));
 }
@@ -266,7 +266,7 @@ function platform::pure::parser::mappings::buildRelationalExpression(ctx: AntlrC
    let operands = $ctx->getChildren('additiveExpression');
    // Operator at child(2*i-1) between operand[i-1] and operand[i]. We can't see
    // the index from inside the fold lambda, so range and zip.
-   range(1, $operands->size())->fold(
+   integerRange(1, $operands->size())->fold(
       {i, acc | buildRelationalStep($ctx, $acc, $operands->at($i), $i, $lineOffset)},
       buildAdditiveExpression($operands->at(0), $lineOffset));
 }
@@ -308,7 +308,7 @@ function platform::pure::parser::mappings::relationalOpName(opText: String[1]): 
 function platform::pure::parser::mappings::buildAdditiveExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    let operands = $ctx->getChildren('multiplicativeExpression');
-   range(1, $operands->size())->fold(
+   integerRange(1, $operands->size())->fold(
       {i, acc | buildAdditiveStep($ctx, $acc, $operands->at($i), $i, $lineOffset)},
       buildMultiplicativeExpression($operands->at(0), $lineOffset));
 }
@@ -326,7 +326,7 @@ function platform::pure::parser::mappings::buildAdditiveStep(ctx: AntlrContext[1
 function platform::pure::parser::mappings::buildMultiplicativeExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    let operands = $ctx->getChildren('expression');
-   range(1, $operands->size())->fold(
+   integerRange(1, $operands->size())->fold(
       {i, acc | buildMultiplicativeStep($ctx, $acc, $operands->at($i), $i, $lineOffset)},
       buildExpression($operands->at(0), $lineOffset));
 }
@@ -370,16 +370,16 @@ function platform::pure::parser::mappings::buildNonArrowOrEqualExpression(ctx: A
    | atomic($ctx, '<unsupported nonArrowOrEqualExpression>', 'String', $lineOffset)))))));
 }
 
-// `[:stop]` / `[start:stop]` / `[start:stop:step]` → `range(...)`. The grammar
+// `[:stop]` / `[start:stop]` / `[start:stop:step]` → `integerRange(...)`. The grammar
 // RULE is named sliceExpression (after the Python-slice-looking syntax), but
 // the semantics are range — a collection GENERATOR, not a collection slice —
 // mirroring the reference AntlrContextToM3CoreInstance, which builds a
-// FunctionInvocation named 'range' with the parsed expressions in order.
+// FunctionInvocation named 'integerRange' with the parsed expressions in order.
 function platform::pure::parser::mappings::buildSliceExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    ^platform::pure::protocol::grammar::valuespecification::FunctionInvocation(
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
-      functionName        = 'range',
+      functionName        = 'integerRange',
       parametersValues    = $ctx->getChildren('expression')->map(e | buildExpression($e, $lineOffset))
    )
 }
@@ -589,6 +589,7 @@ function platform::pure::parser::mappings::buildExpressionInstanceNew(ctx: Antlr
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       genericType         = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
          type                  = ^platform::pure::protocol::grammar::type::Type_Pointer(
+            p_sourceInformation = $qn->map(n | buildSourceInfo($n, $lineOffset)),
             value = if($qn->isNotEmpty(), |$qn->toOne()->getText(), |'Unknown')),
          // `^MyClass<TArg|MArg>(...)` — pull typeArguments / multiplicityArguments /
          // typeVariableValues from the expressionInstance ctx; mirrors the production

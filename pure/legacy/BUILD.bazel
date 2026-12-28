@@ -12,18 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# The legend-pure compatibility layer: legacy.pdb and legacy-tests.pdb, and the tests of its tools. Its loader is a
-# module of its own (loader/). What needs the pinned legend-pure and legend-engine sources is run from here too, by
+# The legend-pure compatibility layer: legacy.pdb and legacy-tests.pdb. Its loader is a module of
+# its own (loader/), which the bridge reads the texts compiled at run time with. What needs the pinned legend-pure and legend-engine sources is run from here too, by
 # tools/legacy.sh, and is no part of a build or of //...: bazel run //pure/legacy:<command>.
 
-load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//tools/bazel:pure.bzl", "pure_module")
 
 pure_module(
     name = "legacy",
     srcs = glob(["code/**/*.pure", "module.json"]),
-    base_pdbs = ["//pure/specification:core-tests.pdb"],
+    base_pdbs = [
+        "//pure/specification:core-tests.pdb",
+        "//pure/extensions/pure/tds:build/tds.pdb",
+        "//pure/legacy/loader:build/legacy_loader.pdb",
+    ],
     sources = ["code"],
 )
 
@@ -34,18 +37,10 @@ filegroup(
     srcs = glob([
         "code/**/*.pure",
         "tools/load.mjs",
-        "tools/preprocess.mjs",
         "tools/m3-mapping.json",
+        "tools/planConstants.mjs",
     ]),
     visibility = ["//pure/legacy:__subpackages__"],
-)
-
-# The tests of its tools: the grammar preprocessor.
-js_test(
-    name = "test_tools",
-    data = ["tools/preprocess.mjs"],
-    entry_point = "tools/preprocess.test.mjs",
-    tags = ["job:bootstrap"],
 )
 
 # The loader on the Java platform, translated ahead; what that platform reads below its root comes with it.
@@ -74,11 +69,9 @@ _TOOLS = {
 # {command: the tools it runs or reads, and whether it reads 'shared'}.
 _COMMANDS = {
     "legend_sources_fetch": ([], False),
-    "bridge_generate": ([], False),
+    "bridge_generate": (["m3_pure"], False),
     "legend_modules_load": (["m3_pure", "m3_protocol", "loader", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
-    "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb"], True),
-    "legacy_pure_expected_update": (["m3_pure", "m3_protocol", "loader", "loader_pdb"], True),
-    "test_legacy_pure_on_next": (["m3_pure", "m3_protocol", "loader", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
+    "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
     "test_legacy_pure_on_legend_pure": (["runner"], False),
 }
 

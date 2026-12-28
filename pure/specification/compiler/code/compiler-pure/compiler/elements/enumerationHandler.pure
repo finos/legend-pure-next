@@ -84,7 +84,7 @@ function platform::pure::compiler::elements::buildEnumerationSkeleton(name:Strin
             genericType = $enumGT,
             multiplicity = PureOne
         );
-        let lambda = ^LambdaFunction<Any>(
+        let lambda = ^LambdaFunction<{Enumeration<Any>[1]->Any[1]}>(
             classifierGenericType = $lambdaCGT,
             parameters = $thisVar,
             expressionSequence = [$atomicValue]
@@ -94,7 +94,7 @@ function platform::pure::compiler::elements::buildEnumerationSkeleton(name:Strin
             typeArguments = [$cgt, $enumGT],
             multiplicityArguments = [PureOne]
         );
-        ^Property<Nil, Any|*>(
+        ^Property<Enumeration<Any>, Any|1>(
             name = $valueName,
             classifierGenericType = $propCGT,
             genericType = $enumGT,
@@ -151,7 +151,7 @@ function platform::pure::compiler::elements::compileEnumeration(protocolEnum:pla
               let dv = $prop.defaultValue;
               let dvStamped = if($dv->isEmpty() || $si->isEmpty(),
                   | $dv,
-                  | let lam = $dv->toOne()->cast(@LambdaFunction<Any>);
+                  | let lam = $dv->toOne()->cast(@LambdaFunction<{Enumeration<Any>[1]->Any[1]}>);
                     ^$lam(expressionSequence = $lam.expressionSequence->map(e |
                         if($e->instanceOf(AtomicValue),
                             | let av = $e->cast(@AtomicValue); ^$av(sourceInformation = $si->toOne());,
@@ -166,7 +166,7 @@ function platform::pure::compiler::elements::compileEnumeration(protocolEnum:pla
                   context = $restored
               );
         );
-    }, ^CompilerListResult<platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any>>(context = $ctx0));
+    }, ^CompilerListResult<platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>>(context = $ctx0));
     let updatedProps = $propsAccum.values;
 
     // Compile stereotypes and tagged values on the enumeration itself — thread

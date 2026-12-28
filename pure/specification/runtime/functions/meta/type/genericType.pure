@@ -163,3 +163,13 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testG
     assertIs(platform::pure::metamodel::function::LambdaFunction,
              $f->eval(|let a = 5; let lambda = {| $a + 1}; $lambda->genericType().type->toOne();));
 }
+
+// The type of a class names the class with its own parameters, Class<Property<U, V|m>>: a class of the metamodel's too.
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTheTypeOfAClassHasItsParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(['2|1', '2|1', '1|1', '1|0'], $f->eval(|
+        [platform::pure::metamodel::function::property::Property, platform::pure::metamodel::relation::Column,
+         platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder, CC_List]->cast(@Class<Any>)->map(c |
+            let own = $c.classifierGenericType->toOne()->cast(@GenericTypeValue).typeArguments->toOne()->cast(@GenericTypeValue);
+            $own.typeArguments->size()->toString() + '|' + $own.multiplicityArguments->size()->toString();)));
+}

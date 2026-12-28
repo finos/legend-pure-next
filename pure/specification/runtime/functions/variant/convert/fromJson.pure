@@ -88,3 +88,8 @@ function <<test.Test>> platform::pure::functions::variant::convert::tests::fromJ
 {
     assertError(| fromJson(''), 'Invalid JSON (at offset 0): Unexpected end of input\nPure stack trace:\n    at lambda (variant/convert/fromJson.pure:89c19)');
 }
+
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::fromJson::testTheNullOfJsonIsEqualToItselfOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([true, false, false, false], $f->eval(|['null', '"null"', '0', '[]']->map(json | fromJson($json) == fromJson('null'))));
+}

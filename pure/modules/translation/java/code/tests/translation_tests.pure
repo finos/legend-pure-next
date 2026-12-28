@@ -377,3 +377,62 @@ function <<test.Test>> platform::extensions::language::java::translation::tests:
    let code = translateAndStringify(filterCopyingElement__Collector_MANY_);
    assert(!$code->contains('reusedForCopy('), | 'expected no element reused in:\n' + $code);
 }
+
+Class platform::extensions::language::java::translation::tests::WithADefault
+{
+   given: String[1];
+   greeting: String[1] = 'Hello ' + $this.given;
+   none: String[0..1];
+}
+
+Class platform::extensions::language::java::translation::tests::InheritingADefault extends platform::extensions::language::java::translation::tests::WithADefault
+{
+}
+
+// A default is generated with its class, those it inherits too: nothing is left to translate when it is read.
+function <<test.Test>> platform::extensions::language::java::translation::tests::testDefaultValuesAreGeneratedWithTheirClass(): Boolean[1]
+{
+   let root = platform::extensions::language::java::translation::platform::platformRoot();
+   [platform::extensions::language::java::translation::tests::WithADefault, platform::extensions::language::java::translation::tests::InheritingADefault]->map(c |
+      let code = $root->platform::extensions::language::java::translation::defaultConventions()->platform::extensions::language::java::translation::platform::platformImplementation($c->cast(@Class<Any>), $root)->classToString();
+      assert($code->contains('case "greeting"') && $code->contains('__default_greeting()'), | 'expected the default of greeting in:\n' + $code);
+      assert(!$code->contains('__default_none') && !$code->contains('__default_given'), | 'expected no other default in:\n' + $code););
+   true;
+}
+
+function platform::extensions::language::java::translation::tests::givenByDefault(): String[1]
+{
+   'given';
+}
+
+function platform::extensions::language::java::translation::tests::isAccepted(value: String[1]): Boolean[1]
+{
+   $value != 'refused';
+}
+
+function platform::extensions::language::java::translation::tests::refusal(value: String[1]): String[1]
+{
+   'refused: ' + $value;
+}
+
+Class platform::extensions::language::java::translation::tests::CallingFunctions
+[
+   accepted(~function: platform::extensions::language::java::translation::tests::isAccepted($this.value) ~message: platform::extensions::language::java::translation::tests::refusal($this.value))
+]
+{
+   value: String[1] = platform::extensions::language::java::translation::tests::givenByDefault();
+}
+
+function platform::extensions::language::java::translation::tests::valueOf(c: platform::extensions::language::java::translation::tests::CallingFunctions[1]): String[1]
+{
+   $c.value;
+}
+
+// A program translated at run time has the functions its classes call, in a default or a constraint too: the classes come with it.
+function <<test.Test>> platform::extensions::language::java::translation::tests::testAProgramHasTheFunctionsItsClassesCall(): Boolean[1]
+{
+   let conv  = platform::extensions::language::java::translation::platform::platformRoot()->platform::extensions::language::java::translation::defaultConventions();
+   let udf   = platform::extensions::language::java::translation::tests::valueOf_CallingFunctions_1__String_1_->cast(@platform::pure::metamodel::function::UserDefinedFunction<Any>);
+   let names = $conv->platform::extensions::language::java::translation::withPropertyFunctions([], [], $udf).functionName;
+   assertEquals(['givenByDefault', 'isAccepted', 'refusal', 'valueOf'], $names->sort());
+}

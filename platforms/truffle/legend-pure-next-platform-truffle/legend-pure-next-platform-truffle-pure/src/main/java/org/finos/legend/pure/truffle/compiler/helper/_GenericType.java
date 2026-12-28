@@ -19,6 +19,7 @@ import org.finos.legend.pure.truffle.compiler.module.MetadataAccess;
 import org.finos.legend.pure.truffle.compiler.module.PureClassRegistry;
 import org.finos.legend.pure.truffle.execution.PureDynamicObject;
 import org.finos.legend.pure.truffle.compiler.helper._Any;
+import org.finos.legend.pure.truffle.execution.natives.collection.CollectionHelper;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
 
 public final class _GenericType
@@ -40,6 +41,9 @@ public final class _GenericType
     // per-class slotByName HashMap.get and read directly via slot index.
     private static final int SLOT_TYPE = PureClassRegistry.globalSlot("type");
     private static final int SLOT_TYPE_ARGUMENTS = PureClassRegistry.globalSlot("typeArguments");
+    private static final int SLOT_MULTIPLICITY_ARGUMENTS = PureClassRegistry.globalSlot("multiplicityArguments");
+    private static final int SLOT_TYPE_PARAMETERS = PureClassRegistry.globalSlot("typeParameters");
+    private static final int SLOT_MULTIPLICITY_PARAMETERS = PureClassRegistry.globalSlot("multiplicityParameters");
 
     public static Object type(Object gt)
     {
@@ -56,6 +60,33 @@ public final class _GenericType
                 ? pdo.readSlot(SLOT_TYPE_ARGUMENTS)
                 : _Any.readBySlot(gt, SLOT_TYPE_ARGUMENTS);
         return ta instanceof PureSequence seq ? seq : null;
+    }
+
+    /**
+     * An instance is made from a type with an argument for each of its class's parameters.
+     */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static void requireArguments(Object genericType, MetadataAccess resolver)
+    {
+        Object type = type(genericType);
+        if (type != null && _Any.pureTypeIs(type, "platform::pure::metamodel::type::Class"))
+        {
+            requireArguments(type, "type", SLOT_TYPE_PARAMETERS, _Any.readBySlot(genericType, SLOT_TYPE_ARGUMENTS), resolver);
+            requireArguments(type, "multiplicity", SLOT_MULTIPLICITY_PARAMETERS, _Any.readBySlot(genericType, SLOT_MULTIPLICITY_ARGUMENTS), resolver);
+        }
+    }
+
+    private static void requireArguments(Object type, String kind, int parametersSlot, Object arguments, MetadataAccess resolver)
+    {
+        Object parameters = _Any.readBySlot(type, parametersSlot);
+        int expected = CollectionHelper.size(parameters);
+        int given = CollectionHelper.size(arguments);
+        if (expected != given)
+        {
+            String names = expected == 0 ? "" : org.eclipse.collections.impl.list.primitive.IntInterval.zeroTo(expected - 1).collect(i -> String.valueOf(_Any.readBySlot(CollectionHelper.at(parameters, i), SLOT_NAME))).makeString(", ");
+            throw new RuntimeException("The class '" + _PackageableElement.path(type, resolver) + "' expects " + expected + " " + kind + " argument" + (expected == 1 ? "" : "s")
+                    + (expected == 0 ? "" : " (" + names + ")") + ", got " + given);
+        }
     }
 
     public static Object buildUserDefinedGenericType(Object type, MetadataAccess resolver)

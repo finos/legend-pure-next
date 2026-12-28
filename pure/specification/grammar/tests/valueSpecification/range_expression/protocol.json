@@ -6,7 +6,7 @@
       "_type" : "UserDefinedFunction",
       "expressionSequence" : [ {
         "_type" : "FunctionInvocation",
-        "functionName" : "range",
+        "functionName" : "integerRange",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
           "endColumn" : 7,
@@ -27,10 +27,10 @@
         } ]
       }, {
         "_type" : "FunctionInvocation",
-        "functionName" : "range",
+        "functionName" : "integerRange",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
-          "endColumn" : 15,
+          "endColumn" : 22,
           "endLine" : 5,
           "startColumn" : 3,
           "startLine" : 5
@@ -40,9 +40,9 @@
           "functionName" : "minus",
           "p_sourceInformation" : {
             "_type" : "SourceInformation",
-            "endColumn" : 14,
+            "endColumn" : 21,
             "endLine" : 5,
-            "startColumn" : 9,
+            "startColumn" : 16,
             "startLine" : 5
           },
           "parametersValues" : [ {
@@ -50,9 +50,9 @@
             "name" : "n",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
-              "endColumn" : 10,
+              "endColumn" : 17,
               "endLine" : 5,
-              "startColumn" : 9,
+              "startColumn" : 16,
               "startLine" : 5
             }
           }, {
@@ -66,9 +66,9 @@
             },
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
-              "endColumn" : 14,
+              "endColumn" : 21,
               "endLine" : 5,
-              "startColumn" : 14,
+              "startColumn" : 21,
               "startLine" : 5
             },
             "value" : 1
@@ -76,10 +76,10 @@
         } ]
       }, {
         "_type" : "FunctionInvocation",
-        "functionName" : "range",
+        "functionName" : "integerRange",
         "p_sourceInformation" : {
           "_type" : "SourceInformation",
-          "endColumn" : 18,
+          "endColumn" : 25,
           "endLine" : 6,
           "startColumn" : 3,
           "startLine" : 6
@@ -95,9 +95,9 @@
           },
           "p_sourceInformation" : {
             "_type" : "SourceInformation",
-            "endColumn" : 9,
+            "endColumn" : 16,
             "endLine" : 6,
-            "startColumn" : 9,
+            "startColumn" : 16,
             "startLine" : 6
           },
           "value" : 1
@@ -106,9 +106,9 @@
           "functionName" : "plus",
           "p_sourceInformation" : {
             "_type" : "SourceInformation",
-            "endColumn" : 17,
+            "endColumn" : 24,
             "endLine" : 6,
-            "startColumn" : 12,
+            "startColumn" : 19,
             "startLine" : 6
           },
           "parametersValues" : [ {
@@ -116,9 +116,9 @@
             "name" : "n",
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
-              "endColumn" : 13,
+              "endColumn" : 20,
               "endLine" : 6,
-              "startColumn" : 12,
+              "startColumn" : 19,
               "startLine" : 6
             }
           }, {
@@ -132,9 +132,9 @@
             },
             "p_sourceInformation" : {
               "_type" : "SourceInformation",
-              "endColumn" : 17,
+              "endColumn" : 24,
               "endLine" : 6,
-              "startColumn" : 17,
+              "startColumn" : 24,
               "startLine" : 6
             },
             "value" : 1

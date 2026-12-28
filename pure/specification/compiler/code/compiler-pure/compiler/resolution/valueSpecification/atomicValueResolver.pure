@@ -168,7 +168,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
             a : Any[1] |
                 // For element references, refresh from the map to get up-to-date classifierGenericType.
                 // Mirrors Java AtomicValueResolver.processPackagePointer: the resolved element's CGT
-                // is run through withUndefinedTypeParams so intrinsic type parameters of the element
+                // is run through withUndefinedParameters so intrinsic type parameters of the element
                 // (e.g. T in `Class<List<T>>` when referencing List as a value) are wildcarded —
                 // otherwise an outer call's binder sees that T as a free TypeParameter, NO_MATCH's
                 // the arg, and finalises with its own type parameter unbound (see reproducer at
@@ -183,7 +183,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                             let resolvedCGT = $resolved->cast(@Any).classifierGenericType;
                             let updatedGT = if($resolvedCGT->isEmpty(),
                                 | $av.genericType,
-                                | asInferredGenericType(withUndefinedTypeParams($resolvedCGT->toOne()))
+                                | asInferredGenericType(withUndefinedParameters($resolvedCGT->toOne()))
                             );
                             // Keep the pass-2 pointer in .value; only refresh .genericType
                             // from the resolved element's CGT. PointerGraphResolver
@@ -214,7 +214,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                   let resolvedCGT = $resolved->cast(@Any).classifierGenericType;
                                   let updatedGT = if($resolvedCGT->isEmpty(),
                                       | $av.genericType,
-                                      | asInferredGenericType(withUndefinedTypeParams($resolvedCGT->toOne()))
+                                      | asInferredGenericType(withUndefinedParameters($resolvedCGT->toOne()))
                                   );
                                   // Retry path: pass-2 may have left the AtomicValue with
                                   // a grammar Package_Pointer ({@code value = $pp}). Now
@@ -266,33 +266,40 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
     );
 }
 
-function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::meta::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables(specs:ValueSpecification[*], paramNames:String[*]):VariableExpression[*]
+// What a walk of expressions has bound with `let` so far, and the variables it read that nothing bound.
+Class platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::OpenVariables
 {
-    let result = $specs->fold({vs, acc |
-        $vs->match([
-            ve:VariableExpression[1] |
-                // `~` (and `~.~`, ...) is a construction parent-reference, resolved
-                // at runtime against the enclosing `^X(...)` via the construction
-                // stack — never a captured free variable. It must not be collected
-                // as an open variable (otherwise a lambda body that reads `~.foo`
-                // reports a spurious `openVar ~`).
-                if($paramNames->contains($ve.name->toOne()) || $acc->exists(a | $a.name == $ve.name) || $ve.name->toOne()->startsWith('~'),
-                    | $acc,
-                    | $acc->concatenate($ve)
-                ),
-            fe:FunctionExpression[1] |
-                $acc->concatenate(platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables($fe.parametersValues->cast(@ValueSpecification), $paramNames)),
-            av:AtomicValue[1] |
-                if($av.value->toOne()->instanceOf(LambdaFunction),
-                    | let innerLambda = $av.value->toOne()->cast(@LambdaFunction<Any>);
-                      let innerParamNames = $paramNames->concatenate($innerLambda.parameters->cast(@VariableExpression)->map(p | $p.name->toOne()));
-                      $acc->concatenate(platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables($innerLambda.expressionSequence->cast(@ValueSpecification), $innerParamNames));,
-                    | $acc
-                ),
-            col:Collection[1] |
-                $acc->concatenate(platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables($col.values->cast(@ValueSpecification), $paramNames)),
-            a:Any[1] | $acc
+    bound : String[*];
+    found : VariableExpression[*];
+}
+
+// The variables an expression sequence reads and does not bind itself, once each: neither one of `boundNames` nor a `let`, its
+// own or one of a lambda it holds. A let binds its name for what follows it, not for its own value.
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables(specs:ValueSpecification[*], boundNames:String[*]):VariableExpression[*]
+{
+    $specs->fold({vs, acc |
+        let name = $vs->match([
+            fe:FunctionExpression[1] | if($fe->platform::pure::compiler::updatableInPlace::isLet(), | $fe->platform::pure::compiler::updatableInPlace::letName(), | []),
+            a:Any[1] | []
         ]);
-    }, []->cast(@VariableExpression));
-    $result->removeDuplicatesBy(v | $v.name->toOne());
+        ^$acc(found += $vs->platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::openVariablesOf($acc.bound), bound += $name);
+    }, ^platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::OpenVariables(bound = $boundNames)).found->removeDuplicatesBy(v | $v.name->toOne());
+}
+
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::openVariablesOf(vs:ValueSpecification[1], boundNames:String[*]):VariableExpression[*]
+{
+    $vs->match([
+        // `~` (and `~.~`, ...) is a construction parent-reference, resolved
+        // at runtime against the enclosing `^X(...)` via the construction
+        // stack — never a captured free variable. It must not be collected
+        // as an open variable (otherwise a lambda body that reads `~.foo`
+        // reports a spurious `openVar ~`).
+        ve:VariableExpression[1] | if($boundNames->contains($ve.name->toOne()) || $ve.name->toOne()->startsWith('~'), | [], | $ve),
+        fe:FunctionExpression[1] | $fe.parametersValues->cast(@ValueSpecification)->map(p | $p->platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::openVariablesOf($boundNames)),
+        av:AtomicValue[1] |
+            $av.value->filter(v | $v->instanceOf(LambdaFunction))->cast(@LambdaFunction<Any>)->map(l |
+                platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables($l.expressionSequence->cast(@ValueSpecification), $boundNames->concatenate($l.parameters->cast(@VariableExpression)->map(p | $p.name->toOne())))),
+        col:Collection[1] | $col.values->cast(@ValueSpecification)->map(v | $v->platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::openVariablesOf($boundNames)),
+        a:Any[1] | []
+    ]);
 }

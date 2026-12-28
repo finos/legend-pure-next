@@ -14,12 +14,13 @@
 
 import platform::pure::test::pct::*;
 
-// The type the cells of a CSV column have — how a TDS literal types a column whose header gives none. Legend
-// Engine's rules (deephaven-csv's default parsers): a cell that is empty or `null` (after trimming) tells
+// The type the cells of a CSV column have — how a TDS literal types a column whose header gives none. A
+// cell that is empty or `null` (after trimming) tells
 // nothing; any other cell is, first that fits, Boolean (`true` / `false`, any case), Integer (an optional
-// sign and digits, within 64 bits), Float (a decimal number, or one with an exponent), Date (an ISO-8601
-// date-time with a time AND a zone), else String. The column: all its cells the same → that; Integer and
-// Float only → Float; any other mix → String; no cell telling anything → String.
+// sign and digits, within 64 bits), Float (a decimal number, or one with an exponent), Decimal (a number ending
+// with `d`, as Pure writes it), StrictDate (a day of the calendar, 2020-01-31), Date (an ISO-8601
+// date-time with a time AND a zone), else String. The column: all its cells the same → that; numbers
+// with a Decimal → Decimal; Integer and Float only → Float; StrictDate and Date → Date; any other mix → String; no cell telling anything → String.
 native function <<PCT.function>> platform::pure::functions::string::inferType(values:String[*]):platform::pure::metamodel::type::Type[1];
 
 function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeOfEachKind<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
@@ -35,7 +36,6 @@ function <<PCT.test>> platform::pure::functions::string::tests::inferType::testI
 {
     assertEquals(Float, $f->eval(|inferType(['1', '2.5'])));
     assertEquals(String, $f->eval(|inferType(['1', 'true'])));
-    assertEquals(String, $f->eval(|inferType(['2020-01-01'])));
     assertEquals(Integer, $f->eval(|inferType(['', 'null', ' 7 '])));
     assertEquals(String, $f->eval(|inferType(['', 'null'])));
     assertEquals(String, $f->eval(|inferType([])));
@@ -46,4 +46,33 @@ function <<PCT.test>> platform::pure::functions::string::tests::inferType::testI
     assertEquals(Integer, $f->eval(|inferType('9223372036854775807')));
     assertEquals(Integer, $f->eval(|inferType('-9223372036854775808')));
     assertEquals(Float, $f->eval(|inferType('9223372036854775808')));
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeDecimal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(Decimal, $f->eval(|inferType(['21d', '-41.14D', '+.5d'])));
+    assertEquals(Decimal, $f->eval(|inferType(['21d', '5'])));
+    assertEquals(Decimal, $f->eval(|inferType(['5', '1.5', '21d'])));
+    assertEquals(String, $f->eval(|inferType(['21d', 'abc'])));
+    assertEquals(String, $f->eval(|inferType(['d', '1dd'])));
+}
+
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeStrictDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(StrictDate, $f->eval(|inferType(['2020-01-01', '', '2024-02-29'])));
+    assertEquals(Date, $f->eval(|inferType(['2020-01-01', '2021-11-07T09:00:00Z'])));
+    assertEquals(Date, $f->eval(|inferType(['2021-11-07T09:00:00Z', '2020-01-01'])));
+    assertEquals(String, $f->eval(|inferType(['2020-01-01', 'x'])));
+    assertEquals(String, $f->eval(|inferType(['2020-01-01', '1'])));
+}
+
+// A day the calendar does not have is a text.
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeOfNoDay<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(String, $f->eval(|inferType('2020-02-30')));
+    assertEquals(String, $f->eval(|inferType('2021-02-29')));
+    assertEquals(String, $f->eval(|inferType('1900-02-29')));
+    assertEquals(String, $f->eval(|inferType('2020-13-01')));
+    assertEquals(String, $f->eval(|inferType('2020-00-10')));
+    assertEquals(String, $f->eval(|inferType('2020-1-1')));
 }

@@ -484,13 +484,16 @@ public class StringNatives
 
     private static final Pattern INFER_INTEGER = Pattern.compile("[+-]?\\d+");
     private static final Pattern INFER_FLOAT = Pattern.compile("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?");
+    private static final Pattern INFER_DECIMAL = Pattern.compile("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?[dD]");
     private static final Pattern INFER_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})");
+    private static final Pattern INFER_STRICT_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     /**
-     * The path of the type a CSV column's cells have — Legend Engine's rules (deephaven-csv's default parsers).
-     * An empty or {@code null} cell tells nothing; another is Boolean, Integer (within 64 bits), Float, Date
-     * (a date-time with a time and a zone), else String; the column is its cells' kind, Float for Integer and
-     * Float, String for any other mix or when no cell tells anything.
+     * The path of the type a CSV column's cells have (the rules are in inferType.pure).
+     * An empty or {@code null} cell tells nothing; another is Boolean, Integer (within 64 bits), Float, StrictDate (a day),
+     * Date (a date-time with a time and a zone), Decimal (a number ending with d), else String; the column is its cells'
+     * kind, Decimal for numbers with a Decimal, Float for Integer and Float, Date for StrictDate and Date, String for any
+     * other mix or when no cell tells anything.
      */
     static String inferTypePath(List<String> cells)
     {
@@ -504,15 +507,39 @@ public class StringNatives
             }
             String cellKind = inferCellKind(cell);
             kind = kind == null || kind.equals(cellKind) ? cellKind
-                    : (isNumberKind(kind) && isNumberKind(cellKind)) ? "Float"
+                    : (isNumberKind(kind) && isNumberKind(cellKind)) ? ("Decimal".equals(kind) || "Decimal".equals(cellKind) ? "Decimal" : "Float")
+                    : (isDateKind(kind) && isDateKind(cellKind)) ? "Date"
                     : "String";
         }
         return "platform::pure::metamodel::type::primitives::" + (kind == null ? "String" : kind);
     }
 
+    private static boolean isDateKind(String kind)
+    {
+        return "Date".equals(kind) || "StrictDate".equals(kind);
+    }
+
+    /** Whether a text is a day of the calendar: 2020-02-30 is none. */
+    private static boolean isDay(String cell)
+    {
+        if (!INFER_STRICT_DATE.matcher(cell).matches())
+        {
+            return false;
+        }
+        try
+        {
+            java.time.LocalDate.parse(cell);
+            return true;
+        }
+        catch (java.time.format.DateTimeParseException e)
+        {
+            return false;
+        }
+    }
+
     private static boolean isNumberKind(String kind)
     {
-        return "Integer".equals(kind) || "Float".equals(kind);
+        return "Integer".equals(kind) || "Float".equals(kind) || "Decimal".equals(kind);
     }
 
     private static String inferCellKind(String cell)
@@ -536,6 +563,14 @@ public class StringNatives
         if (INFER_FLOAT.matcher(cell).matches())
         {
             return "Float";
+        }
+        if (INFER_DECIMAL.matcher(cell).matches())
+        {
+            return "Decimal";
+        }
+        if (isDay(cell))
+        {
+            return "StrictDate";
         }
         return INFER_DATE.matcher(cell).matches() ? "Date" : "String";
     }
@@ -743,7 +778,7 @@ public class StringNatives
         // Use Pure type system when VS is available
         if (vs != null && vs._genericType() != null)
         {
-            Type argType = _GenericType.type(vs._genericType());
+            Type argType = _GenericType.type(val instanceof org.finos.legend.pure.execution.PrimitiveInstance instance ? instance.getClassifierGenericType() : vs._genericType());
             if (_Type.subtypeOf(argType, (Type) resolver.getElement("platform::pure::metamodel::type::primitives::Date"), resolver))
             {
                 return normalizePureDate(val.toString());
@@ -780,7 +815,7 @@ public class StringNatives
         // Use Pure type system when VS is available
         if (vs != null && vs._genericType() != null)
         {
-            Type argType = _GenericType.type(vs._genericType());
+            Type argType = _GenericType.type(val instanceof org.finos.legend.pure.execution.PrimitiveInstance instance ? instance.getClassifierGenericType() : vs._genericType());
             if (_Type.subtypeOf(argType, (Type) resolver.getElement("platform::pure::metamodel::type::primitives::Date"), resolver))
             {
                 return "%" + normalizePureDate(val.toString());

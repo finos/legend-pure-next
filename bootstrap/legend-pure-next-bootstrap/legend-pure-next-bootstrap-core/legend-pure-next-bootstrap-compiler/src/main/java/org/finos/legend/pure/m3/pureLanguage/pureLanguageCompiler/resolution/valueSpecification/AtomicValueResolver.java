@@ -79,7 +79,7 @@ public class AtomicValueResolver
         {
             return ((AtomicValueImpl) av._copy())
                     ._value(element)
-                    ._genericType(_GenericType.asInferred(_GenericType.withUndefinedTypeParams(element._classifierGenericType(), model), model));
+                    ._genericType(_GenericType.asInferred(_GenericType.withUndefinedParameters(element._classifierGenericType(), model), model));
         }
         else if (context.currentErrorCount() == checkpoint)
         {
@@ -96,7 +96,7 @@ public class AtomicValueResolver
         // identical paramShape but different outer bindings collide and return stale resolutions.
         if (_lambda._openVariables() == null || _lambda._openVariables().isEmpty())
         {
-            MutableList<VariableExpression> openVarsForKey = computeOpenVariablesStructurally(_lambda);
+            MutableList<VariableExpression> openVarsForKey = openVariables(_lambda);
             if (!openVarsForKey.isEmpty())
             {
                 ((LambdaFunctionImpl) _lambda)._openVariables(openVarsForKey);
@@ -159,16 +159,7 @@ public class AtomicValueResolver
             plcc.popScope();
         }
 
-        // Collect open variables: variable references whose names
-        // are not lambda parameters (they come from enclosing scopes)
-        MutableSet<String> paramNames = params.collect(VariableExpression::_name).toSet();
-        MutableList<VariableExpression> openVars = Lists.mutable.empty();
-        MutableSet<String> seenNames = Sets.mutable.empty();
-        if (lambda._expressionSequence() != null)
-        {
-            lambda._expressionSequence().forEach(vs -> collectVariableReferences(vs, paramNames, seenNames, openVars));
-        }
-        ((LambdaFunctionImpl) lambda)._openVariables(openVars);
+        ((LambdaFunctionImpl) lambda)._openVariables(openVariables(lambda));
 
         // Always (re)build the lambda's genericType: LambdaFunction<{paramTypes -> returnType}>
         GenericType lambdaGT = _Lambda.getLambdaClassifierGenericType(model, lambda);
@@ -212,7 +203,7 @@ public class AtomicValueResolver
         {
             if (i > 0) sb.append('|');
             VariableExpression p = params.get(i);
-            sb.append(_GenericType.print(p._genericType()));
+            sb.append(typeKey(p._genericType()));
             sb.append(':');
             sb.append(_Multiplicity.print(p._multiplicity()));
         }
@@ -229,7 +220,7 @@ public class AtomicValueResolver
                 VariableExpression resolved = plcc.resolveVariable(name);
                 if (resolved != null)
                 {
-                    sb.append(_GenericType.print(resolved._genericType())).append(':');
+                    sb.append(typeKey(resolved._genericType())).append(':');
                     sb.append(_Multiplicity.print(resolved._multiplicity()));
                 }
                 else
@@ -242,34 +233,48 @@ public class AtomicValueResolver
     }
 
     /**
-     * Walk a lambda's unresolved expressionSequence to collect variable references whose
-     * names aren't in the lambda's own parameter list. Result identifies external (open)
-     * variables — purely structural, no resolution needed.
+     * A type as the key tells it from another: with the paths of its classes, and whose its type parameters are. The T of the function
+     * called and the T of the one calling it are both printed T, and only the second is known.
      */
-    private static MutableList<VariableExpression> computeOpenVariablesStructurally(LambdaFunction lambda)
+    private static String typeKey(platform.pure.metamodel.type.generics.GenericType genericType)
     {
-        MutableSet<String> paramNames = lambda._parameters() != null
-                ? lambda._parameters().collect(VariableExpression::_name).toSet()
-                : Sets.mutable.empty();
-        MutableList<VariableExpression> openVars = Lists.mutable.empty();
-        MutableSet<String> seenNames = Sets.mutable.empty();
-        if (lambda._expressionSequence() != null)
-        {
-            lambda._expressionSequence().forEach(vs -> collectVariableReferences(vs, paramNames, seenNames, openVars));
-        }
-        return openVars;
+        return _GenericType.print(genericType, true) + (genericType == null ? "" : _GenericType.collectReferencedTypeParameterKeys(genericType).toSortedList());
     }
 
-
     /**
-     * Recursively collect VariableExpression references from a value specification tree,
-     * filtering to those not in the given parameter names (i.e., open variables).
+     * The variables a lambda reads and does not bind itself, once each: neither a parameter nor a {@code let}, its own or one
+     * of a lambda it holds. Read off its body alone, resolved or not.
      */
-    private static void collectVariableReferences(
-            ValueSpecification vs,
-            MutableSet<String> paramNames,
-            MutableSet<String> seenNames,
-            MutableList<VariableExpression> result)
+    private static MutableList<VariableExpression> openVariables(LambdaFunction lambda)
+    {
+        MutableList<VariableExpression> result = Lists.mutable.empty();
+        collectOpenVariables(lambda, Sets.mutable.empty(), Sets.mutable.empty(), result);
+        return result;
+    }
+
+    private static void collectOpenVariables(LambdaFunction lambda, MutableSet<String> outerNames, MutableSet<String> seenNames, MutableList<VariableExpression> result)
+    {
+        MutableSet<String> boundNames = Sets.mutable.withAll(outerNames);
+        if (lambda._parameters() != null)
+        {
+            lambda._parameters().forEach(p -> boundNames.add(p._name()));
+        }
+        if (lambda._expressionSequence() != null)
+        {
+            // A let binds its name for what follows it, not for its own value.
+            lambda._expressionSequence().forEach(vs ->
+            {
+                collectOpenVariables(vs, boundNames, seenNames, result);
+                if (vs instanceof FunctionExpression fe && "letFunction".equals(fe._functionName())
+                        && fe._parametersValues().getFirst() instanceof AtomicValue name && name._value() instanceof String text)
+                {
+                    boundNames.add(text);
+                }
+            });
+        }
+    }
+
+    private static void collectOpenVariables(ValueSpecification vs, MutableSet<String> boundNames, MutableSet<String> seenNames, MutableList<VariableExpression> result)
     {
         if (vs instanceof VariableExpression varExpr)
         {
@@ -277,32 +282,22 @@ public class AtomicValueResolver
             // `~` (and `~.~`, ...) is a construction parent-reference, resolved at
             // runtime against the enclosing `^X(...)` via the construction stack —
             // never a captured free variable, so it must not be an open variable.
-            if (!paramNames.contains(name) && !name.startsWith("~") && seenNames.add(name))
+            if (!boundNames.contains(name) && !name.startsWith("~") && seenNames.add(name))
             {
                 result.add(varExpr);
             }
         }
         else if (vs instanceof FunctionExpression fe && fe._parametersValues() != null)
         {
-            fe._parametersValues().forEach(pv -> collectVariableReferences(pv, paramNames, seenNames, result));
+            fe._parametersValues().forEach(pv -> collectOpenVariables(pv, boundNames, seenNames, result));
         }
         else if (vs instanceof AtomicValue av && av._value() instanceof LambdaFunction innerLambda)
         {
-            // Recurse into nested lambda bodies, but exclude the inner lambda's own params
-            MutableSet<String> innerParamNames = org.eclipse.collections.impl.factory.Sets.mutable.withAll(paramNames);
-            if (innerLambda._parameters() != null)
-            {
-                innerLambda._parameters().forEach(p -> innerParamNames.add(p._name()));
-            }
-            if (innerLambda._expressionSequence() != null)
-            {
-                innerLambda._expressionSequence().forEach(inner -> collectVariableReferences(inner, innerParamNames, seenNames, result));
-            }
+            collectOpenVariables(innerLambda, boundNames, seenNames, result);
         }
         else if (vs instanceof platform.pure.metamodel.valuespecification.Collection col && col._values() != null)
         {
-            col._values().forEach(v -> collectVariableReferences(v, paramNames, seenNames, result));
+            col._values().forEach(v -> collectOpenVariables(v, boundNames, seenNames, result));
         }
     }
-
 }

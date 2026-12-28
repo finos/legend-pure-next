@@ -65,7 +65,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::pdb::runPdbGold
     let total = $goldens->size();
     startProgress('Comparing ' + $total->toString() + ' PDB archives with the Java goldens in ' + $goldenDir + '...');
     let start = currentTimeMillis();
-    let results = range(0, $total)->map(i | platform::pure::compiler::test::pdb::goldenCase($testDir, $goldenDir, $schema, $goldens->at($i), $i, $total, $extensions));
+    let results = integerRange(0, $total)->map(i | platform::pure::compiler::test::pdb::goldenCase($testDir, $goldenDir, $schema, $goldens->at($i), $i, $total, $extensions));
     let elapsedMs = currentTimeMillis() - $start;
     finishProgress();
 

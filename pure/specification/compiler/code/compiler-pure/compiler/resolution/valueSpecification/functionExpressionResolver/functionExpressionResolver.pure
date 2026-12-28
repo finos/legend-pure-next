@@ -115,7 +115,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           if($fname == 'new',
               | let firstArg = $fi.parametersValues->at(0);
                 $firstArg->match([
-                    gtmh:platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder[1] |
+                    gtmh:platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|?>[1] |
                         if($gtmh.genericType->isEmpty(),
                             | []->cast(@platform::pure::metamodel::type::generics::GenericType),
                             | let gt = $gtmh.genericType->toOne();
@@ -187,13 +187,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // construction — not the in-progress sibling. It is never a genuine
     // ordering cycle, so it must not register as one. Cross-edges (a -> b ->
     // a) are preserved, so real cycles still error.
-    let depLists = range(0, $items->size())->map(i |
+    let depLists = integerRange(0, $items->size())->map(i |
         ^List<Integer>(values = platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::extractSiblingDeps($items->at($i), $names)->filter(d | $d != $i)));
     let anyDep = $depLists->exists(d | $d.values->isNotEmpty());
     if(!$anyDep,
         | pair($fi, $context),
         | let n = $items->size();
-          let initialOrder = range(0, $n);
+          let initialOrder = integerRange(0, $n);
           let sortResult = platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::topoSortIndices($initialOrder, $depLists);
           if($sortResult.second,
               | // Circular dependency — keep original order, add error. Append
@@ -303,7 +303,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 }
 
 // Mirrors Java FunctionExpressionResolver.finalizeFunctionExpression (lines 87-124)
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::meta::pure::compiler::resolution::valueSpecification::functionExpressionResolver::finalizeFunctionExpression(fi:FunctionExpression[1], checkpoint:Integer[1], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::finalizeFunctionExpression(fi:FunctionExpression[1], checkpoint:Integer[1], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
 {
     if($fi.func->isNotEmpty(),
         | // func resolved — compute return type from FunctionType + bindings.
@@ -359,8 +359,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           // Validate required properties for new expressions
           let fnName = $fi.functionName->toOne();
           let ctx1 = if([pair(| $context.errors->size() > $checkpoint, | $context),
-                         pair(| ($fnName == 'new' || $fnName->startsWith('new_')) && $fi->instanceOf(FunctionApplication), | validateNewFromFI($fi->cast(@FunctionApplication), $context)),
-                         pair(| ($fnName == 'copy' || $fnName->startsWith('copy_')) && $fi->instanceOf(FunctionApplication), | validateCopyFromFI($fi->cast(@FunctionApplication), $context))],
+                         pair(| $fnName == 'new' && $fi->instanceOf(FunctionApplication), | validateNewFromFI($fi->cast(@FunctionApplication), $context)),
+                         pair(| $fnName == 'copy' && $fi->instanceOf(FunctionApplication), | validateCopyFromFI($fi->cast(@FunctionApplication), $context))],
                         | $context
                      );
           ^CompilerResult<ValueSpecification>(value = $updated, context = $ctx1);,
@@ -455,7 +455,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         sourceInformation = $fi.sourceInformation
     );
     let emptyLambda = platform::pure::functions::lang::new(
-        ^UserDefinedGenericType(type = LambdaFunction)
+        ^UserDefinedGenericType(type = LambdaFunction, typeArguments = ^UndefinedGenericType())
     )->cast(@LambdaFunction<Any>);
     let lambda = ^$emptyLambda(
         parameters = [$lambdaParam],

@@ -1,0 +1,136 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::functions::relation::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::functions::relation::csv::*;
+import platform::pure::functions::relation::tests::toRelationValue::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::variant::*;
+import platform::pure::test::pct::*;
+
+// The columns and the rows of a relation, whatever it is written as: what every relation function starts from.
+function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::toRelationValue<T>(rel:Relation<T>[1]):RelationValue<T>[1]
+{
+  $rel->match([
+    v:RelationValue<T>[1] | $v,
+    c:CsvRelation<T>[1]   | $c->readCsv(),
+    o:Relation<T>[1]      | fail('The rows of a relation of class \'' + $o->type()->elementToPath() + '\' cannot be read');
+                            ^RelationValue<T>(columns = [], rows = []);
+  ]);
+}
+
+// The rows of the text, below its first line: the column names, which the type of the relation gives too.
+function platform::pure::functions::relation::csv::readCsv<T>(rel:CsvRelation<T>[1]):RelationValue<T>[1]
+{
+  let columns = $rel.genericType->columns();
+  ^RelationValue<T>(columns = $columns, rows = $rel.csv->csvLines(1, 1)->tail()->csvRows()->map(r | $rel->readCsvRow($columns, $r)));
+}
+
+function platform::pure::functions::relation::csv::readCsvRow<T>(rel:CsvRelation<T>[1], columns:Column<Nil, Any|*>[*], row:CsvRow[1]):T[1]
+{
+  let values = $columns->zip($row.cells)->filter(p | $p.second.value->isNotEmpty())
+                 ->map(p | pair($p.first.name->toOne(), $p.second.value->toOne()->cellValue($p.first.genericType->cast(@GenericTypeValue).type->toOne())));
+  ^RelationRow<T>(values = newMap($values))->asRow();
+}
+
+Enum <<test.TestDependency>> platform::pure::functions::relation::tests::toRelationValue::Color
+{
+  RED, GREEN
+}
+
+Primitive <<test.TestDependency>> platform::pure::functions::relation::tests::toRelationValue::Small extends Integer
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testTheTypeOfACell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([1, 2], $f->eval(| '''
+      a
+      1
+      2'''->csvToRelation(@(a:Integer))->toRelationValue().rows->map(r | $r.a)));
+  assertEquals([1.5, 2.0], $f->eval(| '''
+      a
+      1.5
+      2'''->csvToRelation(@(a:Float))->toRelationValue().rows->map(r | $r.a)));
+  assertEquals([1.5d, 2.0d], $f->eval(| '''
+      a
+      1.5
+      2.0'''->csvToRelation(@(a:Decimal))->toRelationValue().rows->map(r | $r.a)));
+  assertEquals([1.5, 2], $f->eval(| '''
+      a
+      1.5
+      2'''->csvToRelation(@(a:Number))->toRelationValue().rows->map(r | $r.a)));
+  assertEquals([true, false], $f->eval(| '''
+      a
+      true
+      False'''->csvToRelation(@(a:Boolean))->toRelationValue().rows->map(r | $r.a)));
+  assertEquals(['x', 'y z'], $f->eval(| 'a\nx\n y z '->csvToRelation(@(a:String))->toRelationValue().rows->map(r | $r.a)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testADateCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(%2014-02-27, $f->eval(| '''
+      a
+      2014-02-27'''->csvToRelation(@(a:StrictDate))->toRelationValue().rows->map(r | $r.a)));
+  assertEquals(%2014-02-27T10:01:35, $f->eval(| '''
+      a
+      2014-02-27T10:01:35'''->csvToRelation(@(a:DateTime))->toRelationValue().rows->map(r | $r.a)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAnEnumerationCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([Color.GREEN, Color.RED], $f->eval(| '''
+      a
+      GREEN
+      RED'''->csvToRelation(@(a:Color))->toRelationValue().rows->map(r | $r.a)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAVariantCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals('[1,2]', $f->eval(| '''
+      a
+      "[1, 2]"'''->csvToRelation(@(a:Variant))->toRelationValue().rows->map(r | $r.a->toString())));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testACellOfAPrimitiveExtendingAnother<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(3, $f->eval(| '''
+      a
+      3'''->csvToRelation(@(a:Small))->toRelationValue().rows->map(r | $r.a + 0)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAnEmptyCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([1, 3], $f->eval(| '''
+      a, b
+      1, x
+       , y
+      null, z
+      3, t'''->csvToRelation(@(a:Integer[0..1], b:String))->toRelationValue().rows->map(r | $r.a)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAQuotedCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals(['x, "y"', 'null'], $f->eval(| '''
+      a
+      "x, ""y"""
+      "null"'''->csvToRelation(@(a:String))->toRelationValue().rows->map(r | $r.a)));
+}
+
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAColumnWithASpaceInItsName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+  assertEquals([1, 2], $f->eval(| '''
+      my col
+      1
+      2'''->csvToRelation(@('my col':Integer))->toRelationValue().rows->map(r | $r.'my col')));
+}

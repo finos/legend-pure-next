@@ -16,21 +16,22 @@
 package org.finos.legend.pure.platform.java.compiler.module.pdbModule;
 
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.FbsNode;
-import org.finos.legend.pure.m3.platform.pure.pdb.reader._reader;
+import org.finos.legend.pure.m3.platform.pure.pdb.reader._pdb_reader_reader;
 import org.finos.legend.pure.platform.java.compiler.module.pdbModule.archive.Zip;
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.ReadAncestorRef;
 import org.finos.legend.pure.m3.platform.pure.pdb.reader.ReadPointerRef;
 import org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsField;
 import org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsSchema;
-import org.finos.legend.pure.m3.platform.pure.pdb.schema._parser;
+import org.finos.legend.pure.m3.platform.pure.pdb.schema._pdb_schema_parser;
 import org.finos.legend.pure.m3.platform.pure.pdb.schema.FbsTable;
-import org.finos.legend.pure.m3.platform.pure.pdb.schema._model;
+import org.finos.legend.pure.m3.platform.pure.pdb.schema._pdb_schema_model;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.factory.Lists;
+import org.eclipse.collections.api.factory.Maps;
 import org.eclipse.collections.api.factory.Sets;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -77,7 +78,7 @@ public final class PdbRuntime
     private final Map<String, Boolean> typeStoredAs = new HashMap<>();
     private java.util.Set<String> moduleNames;
     private List<Object> allTypes;
-    private Map<String, List<String>> functionIndex;
+    private Map<String, Map<Long, List<String>>> functionIndex;
 
     private PdbRuntime(FbsSchema schema, Function<String, LazyObject> types)
     {
@@ -127,7 +128,7 @@ public final class PdbRuntime
      */
     public static PdbRuntime open(String schemaText, Function<String, LazyObject> types, Path... pdbs) throws IOException
     {
-        PdbRuntime runtime = new PdbRuntime(_parser.parseFbs(schemaText), types);
+        PdbRuntime runtime = new PdbRuntime(_pdb_schema_parser.parseFbs(schemaText), types);
         for (Path pdb : pdbs)
         {
             runtime.archives.add(new Archive(new Zip(Files.readAllBytes(pdb))));
@@ -146,8 +147,7 @@ public final class PdbRuntime
             java.util.Set<String> names = new java.util.LinkedHashSet<>();
             for (Archive archive : archives)
             {
-                String manifest = sectionText(archive, "manifest");
-                String name = manifest == null ? null : jsonString(manifest, "name");
+                String name = moduleName(archive);
                 if (name != null)
                 {
                     names.add(name);
@@ -196,24 +196,26 @@ public final class PdbRuntime
      */
     public List<Object> functionsByNameAndArity(String name, long arity)
     {
-        List<Object> found = Lists.mutable.empty();
-        for (String path : functionIndex().getOrDefault(name + "/" + arity, Lists.fixedSize.empty()))
-        {
-            Object element = element(path);
-            if (element != null)
-            {
-                found.add(element);
-            }
-        }
-        return found;
+        return elements(functionIndex().getOrDefault(name, Maps.fixedSize.empty()).getOrDefault(arity, Lists.fixedSize.empty()));
     }
 
-    /** Every indexed function, keyed by "name/arity". */
-    private Map<String, List<String>> functionIndex()
+    /** `findFunctionsByName(name)`: the functions of that name, whatever the number of their parameters. */
+    public List<Object> functionsByName(String name)
+    {
+        return Lists.mutable.withAll(functionIndex().getOrDefault(name, Maps.fixedSize.empty()).values()).flatCollect(this::elements);
+    }
+
+    private MutableList<Object> elements(List<String> paths)
+    {
+        return Lists.mutable.withAll(paths).collect(this::element).select(java.util.Objects::nonNull);
+    }
+
+    /** Every indexed function, by name then by number of parameters. */
+    private Map<String, Map<Long, List<String>>> functionIndex()
     {
         if (functionIndex == null)
         {
-            Map<String, List<String>> index = new HashMap<>();
+            Map<String, Map<Long, List<String>>> index = new HashMap<>();
             for (Archive archive : archives)
             {
                 FbsNode section = sectionNode(archive, "functionIndex", "FunctionIndex");
@@ -227,7 +229,7 @@ public final class PdbRuntime
         return functionIndex;
     }
 
-    private void indexFunction(Map<String, List<String>> index, FbsNode entry)
+    private void indexFunction(Map<String, Map<Long, List<String>>> index, FbsNode entry)
     {
         List<Object> paths = field(entry, "full_path");
         List<Object> names = field(entry, "function_name");
@@ -237,7 +239,7 @@ public final class PdbRuntime
             return;
         }
         long arity = functionTypes.isEmpty() ? 0 : field((FbsNode) functionTypes.get(0), "parameters").size();
-        index.computeIfAbsent(names.get(0) + "/" + arity, k -> Lists.mutable.empty()).add((String) paths.get(0));
+        index.computeIfAbsent((String) names.get(0), k -> new java.util.TreeMap<>()).computeIfAbsent(arity, k -> Lists.mutable.empty()).add((String) paths.get(0));
     }
 
     /** Is an element stored as `storedAs` a Type? Asked once per stored type name. */
@@ -256,7 +258,7 @@ public final class PdbRuntime
 
     private List<Object> field(FbsNode node, String name)
     {
-        return org.finos.legend.pure.platform.java.runtime.PureValues.list(_reader.readField(schema, node, name));
+        return org.finos.legend.pure.platform.java.runtime.PureValues.list(_pdb_reader_reader.readField(schema, node, name));
     }
 
     /** A section of the archive, read as the FlatBuffers table `table`. */
@@ -265,7 +267,7 @@ public final class PdbRuntime
         Zip.Entry entry = archive.sections.get(section);
         return entry == null
                 ? null
-                : _reader.rootNode(archive.zip.read(entry), table);
+                : _pdb_reader_reader.rootNode(archive.zip.read(entry), table);
     }
 
     private String sectionText(Archive archive, String section)
@@ -282,6 +284,24 @@ public final class PdbRuntime
         int at = json.indexOf('"' + key + '"');
         int start = at < 0 ? -1 : json.indexOf('"', json.indexOf(':', at) + 1);
         return start < 0 ? null : json.substring(start + 1, json.indexOf('"', start + 1));
+    }
+
+
+    /** The name of the module holding the element at {@code path}, the first of several; null when none does. */
+    public String moduleName(String path)
+    {
+        Archive holder = Lists.adapt(archives).detect(archive -> archive.entries.containsKey(path));
+        return holder == null ? null : moduleName(holder);
+    }
+
+    private String moduleName(Archive archive)
+    {
+        if (archive.moduleName == null)
+        {
+            String manifest = sectionText(archive, "manifest");
+            archive.moduleName = manifest == null ? null : jsonString(manifest, "name");
+        }
+        return archive.moduleName;
     }
 
     /** True while an element is being decoded (decoding builds objects itself). */
@@ -351,11 +371,11 @@ public final class PdbRuntime
         // A table the schema does not declare is a language extension's element read by a runtime that
         // never registered that language (and so never got its schema fragment): say so, rather than
         // decode an object whose every property is empty.
-        if (_model.table(schema, typeName + "Def").isEmpty())
+        if (_pdb_schema_model.table(schema, typeName + "Def").isEmpty())
         {
             throw new IllegalStateException(path + ": no schema for " + typeName + "Def — is the language that defines it registered?");
         }
-        return wrap(_reader.elementNode(data, typeName), null);
+        return wrap(_pdb_reader_reader.elementNode(data, typeName), null);
     }
 
     /**
@@ -381,8 +401,26 @@ public final class PdbRuntime
                 }
             }
         }
+        if (ROOT.equals(owner.elementPath))
+        {
+            // Only the archive declaring the root (core) stores one, with its own children: the others store
+            // what they have at the top level.
+            for (Archive archive : archives)
+            {
+                for (String path : archive.entries.keySet())
+                {
+                    if (!path.contains("::") && names.add(path))
+                    {
+                        merged.add(element(path));
+                    }
+                }
+            }
+        }
         return merged.asUnmodifiable();
     }
+
+    /** The path of the root package. */
+    private static final String ROOT = "::";
 
     List<Object> read(LazyObject owner, String property)
     {
@@ -396,7 +434,7 @@ public final class PdbRuntime
             return Lists.fixedSize.empty();
         }
         MutableList<Object> decoded = Lists.mutable.empty();
-        for (Object value : _reader.readField(schema, owner.node, field))
+        for (Object value : _pdb_reader_reader.readField(schema, owner.node, field))
         {
             Object converted = convert(owner, property, value);
             if (converted != null)
@@ -479,7 +517,7 @@ public final class PdbRuntime
             {
                 return wrap(node, owner);
             }
-            Object unwrapped = _reader.unwrapValueDef(node);
+            Object unwrapped = _pdb_reader_reader.unwrapValueDef(node);
             // An enum value in an AtomicValue is written as its text, "Enumeration.VALUE": the
             // AtomicValue's type says which it is (testEnumValuePropertyDefaultValueIsTheValue).
             if ("value".equals(property) && "StringValueDef".equals(node.type()) && owner._purePath().endsWith("::AtomicValue"))
@@ -524,10 +562,10 @@ public final class PdbRuntime
         LazyObject object = byPosition.get((Long) node.pos());
         if (object == null)
         {
-            FbsNode root = _reader.decodeExtensionValue(schema, node);
+            FbsNode root = _pdb_reader_reader.decodeExtensionValue(schema, node);
             // A value of a language this runtime never registered (so its schema fragment is missing): say so,
             // as for an element, rather than decode an object whose every property is empty.
-            if (_model.table(schema, (String) root.type()).isEmpty())
+            if (_pdb_schema_model.table(schema, (String) root.type()).isEmpty())
             {
                 throw new IllegalStateException("no schema for " + root.type() + " — is the language that defines it registered?");
             }
@@ -619,7 +657,7 @@ public final class PdbRuntime
     /** The FlatBuffer field holding `property` on the node's table, or null when the table has none. */
     private String fieldName(FbsNode node, String property)
     {
-        FbsTable table = _model.table(schema, (String) node.type()).getFirst();
+        FbsTable table = _pdb_schema_model.table(schema, (String) node.type()).getFirst();
         if (table == null)
         {
             return null;
@@ -646,6 +684,8 @@ public final class PdbRuntime
         final Map<String, String> elementTypes = new HashMap<>();
         /** The archive's own sections: manifest, functionIndex, elementIndex. */
         final Map<String, Zip.Entry> sections = new HashMap<>();
+        /** What the manifest names it, once asked. */
+        String moduleName;
 
         Archive(Zip zip)
         {

@@ -81,7 +81,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                       if($fi.functionName == 'letFunction',
                           | let m3FI = $m3Expr->cast(@FunctionInvocation);
                             let args = $m3FI.parametersValues;
-                            let varName = $args->at(0)->cast(@AtomicValue<String>).value->cast(@String);
+                            let varName = $args->at(0)->cast(@AtomicValue).value->cast(@String);
                             let newVar = ^VariableExpression(
                                 name = $varName,
                                 genericType = $m3FI.genericType,
@@ -111,7 +111,8 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
 {
     // Compile genericType (when present) and capture the recording-updated
     // context so cast/type-arg references inside this value spec propagate.
-    let gtCompileR = if($vs.genericType->isEmpty(), | [], | match($vs.genericType->toOne(), [g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->compileGenericType($ctx, '', []), a:Any[1] | []]));
+    // What a holder holds is compiled with the holder.
+    let gtCompileR = if($vs.genericType->isEmpty() || $vs->instanceOf(platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder), | [], | match($vs.genericType->toOne(), [g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->compileGenericType($ctx, '', []), a:Any[1] | []]));
     let mGenType = if($gtCompileR->isEmpty(), | []->cast(@GenericType), | $gtCompileR->toOne().value);
     let ctxGT = if($gtCompileR->isEmpty(), | $ctx, | $gtCompileR->toOne().context);
     let mMult = if($vs.multiplicity->isEmpty(), | [], | $vs.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity());
@@ -213,7 +214,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                   platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString($rawValue->cast(@String)),
                 | if([
                     pair(| $typeName == 'StrictTime', | normalizeTimeLiteral($rawValue->toString())),
-                    pair(| $isDate, | normalizeDateLiteral($rawValue->toString()))
+                    pair(| $isDate, | normalizeDateString($rawValue->toString()))
                 ],
                     | $rawValue
                 )
@@ -309,14 +310,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
           // parser always emits FunctionInvocation("minus", [literal]) for `-1`; the
           // compiler folds it so the compiled graph stays as a plain literal.
           let folded = tryFoldUnaryMinus($fi, $paramValues, $vs, $ctx);
-          // Arity-based name dispatch for column-spec builders: parser emits
-          // the unsuffixed funcColSpec / aggColSpec / funcColSpecArray /
-          // aggColSpecArray; the compiler rewrites to the *2 variant when the
-          // lambda has 3 parameters (Relation, Window, U). Pure's function
-          // mangling collapses Function<{...}> argument types so the two
-          // variants can't share a name as overloads — name-rewrite is the
-          // only path. Mirrors Java's ValueSpecificationCompiler.
-          let effectiveName = dispatchColSpecArity($fi.functionName->toOne(), $paramValues);
           if($folded->isNotEmpty(),
               | ^ValueCompileResult(
                     values = $folded->cast(@ValueSpecification),
@@ -325,7 +318,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
                 ),
               | ^ValueCompileResult(
                     values = [^FunctionInvocation(
-                        functionName = $effectiveName,
+                        functionName = $fi.functionName,
                         parametersValues = $paramValues->cast(@ValueSpecification),
                         genericType = ^CompilerNotSetGenericType(),
                         multiplicity = PureOne,
@@ -369,52 +362,6 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::tryFo
           $folded;,
         | []
     );
-}
-
-// ----------------------------------------------------------------------------
-// Column-spec arity dispatch
-// ----------------------------------------------------------------------------
-
-function platform::pure::compiler::structural::valueSpecificationCompiler::dispatchColSpecArity(name:String[1], paramValues:ValueSpecification[*]):String[1]
-{
-    if($paramValues->isEmpty(),
-        | $name,
-        | if($name == 'funcColSpec' || $name == 'aggColSpec',
-              | if(firstParamIsLambdaOfArity($paramValues, 3), | $name + '2', | $name),
-              | if($name == 'funcColSpecArray' || $name == 'aggColSpecArray',
-                    | if(firstCollectionElementUsesArity2($paramValues), | $name + '2', | $name),
-                    | $name
-                )
-          )
-    )
-}
-
-function platform::pure::compiler::structural::valueSpecificationCompiler::firstParamIsLambdaOfArity(paramValues:ValueSpecification[*], arity:Integer[1]):Boolean[1]
-{
-    let first = $paramValues->at(0);
-    let lambdaArity = if($first->instanceOf(AtomicValue),
-        | let avVal = $first->cast(@AtomicValue).value;
-          if($avVal->isNotEmpty() && $avVal->toOne()->instanceOf(LambdaFunction),
-              | $avVal->toOne()->cast(@LambdaFunction<Any>).parameters->size(),
-              | -1
-          );,
-        | -1
-    );
-    $lambdaArity == $arity;
-}
-
-function platform::pure::compiler::structural::valueSpecificationCompiler::firstCollectionElementUsesArity2(paramValues:ValueSpecification[*]):Boolean[1]
-{
-    let first = $paramValues->at(0);
-    let innerName = if($first->instanceOf(Collection),
-        | let coll = $first->cast(@Collection);
-          if($coll.values->isNotEmpty() && $coll.values->at(0)->instanceOf(FunctionInvocation),
-              | $coll.values->at(0)->cast(@FunctionInvocation).functionName->toOne(),
-              | ''
-          );,
-        | ''
-    );
-    $innerName == 'funcColSpec2' || $innerName == 'aggColSpec2';
 }
 
 // ============================================================================
@@ -551,8 +498,9 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
     if($gmh->instanceOf(platform::pure::protocol::grammar::valuespecification::CompilerGenericTypeAndMultiplicityHolder),
         | // Compiler-managed TypeHolder — bare instance with no genericType (matches Java line 118)
           let compilerCGT = ^UserDefinedGenericType(type = CompilerGenericTypeAndMultiplicityHolder);
-          let holder = new($compilerCGT)->cast(@CompilerGenericTypeAndMultiplicityHolder);
+          let holder = new(CompilerGenericTypeAndMultiplicityHolder->holderTypeNotKnownYet())->cast(@CompilerGenericTypeAndMultiplicityHolder<Any|?>);
           let holderWithProps = ^$holder(
+              classifierGenericType = $compilerCGT,
               genericType = ^CompilerNotSetGenericType(),
               multiplicity = PureOne,
               sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
@@ -580,14 +528,21 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               | []->cast(@Multiplicity)
           );
           let classifierGT = ^UserDefinedGenericType(type = UserDefinedGenericTypeAndMultiplicityHolder, typeArguments = $heldGT, multiplicityArguments = $heldMul);
-          let holder = new($classifierGT)->cast(@UserDefinedGenericTypeAndMultiplicityHolder);
+          let holder = new(UserDefinedGenericTypeAndMultiplicityHolder->holderTypeNotKnownYet())->cast(@UserDefinedGenericTypeAndMultiplicityHolder<Any|?>);
           let holderWithProps = ^$holder(
+              classifierGenericType = $classifierGT,
               genericType = $classifierGT,
               multiplicity = PureOne,
               sourceInformation = compileSourceInformation($vs.p_sourceInformation, $ctx)
           );
           ^ValueCompileResult(values = [$holderWithProps], openVariables = [], context = $ctxAfterGT);
     );
+}
+
+// The type a holder is made with, before what it holds is known.
+function platform::pure::compiler::structural::valueSpecificationCompiler::holderTypeNotKnownYet(holder:Type[1]):GenericType[1]
+{
+    ^UserDefinedGenericType(type = $holder, typeArguments = ^UndefinedGenericType(), multiplicityArguments = ^UndefinedMultiplicity());
 }
 
 // ============================================================================
@@ -612,22 +567,9 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::getGe
     ]);
 }
 
+// A date literal as the graph stores it: each part on two digits, a zone offset resolved to UTC, and no part added
+// (%2015-4-16T4 is 2015-04-16T04).
 native function platform::pure::compiler::structural::valueSpecificationCompiler::normalizeDateString(dateStr:String[1]):String[1];
-
-// A date literal as the graph stores it: each part on two digits and a zone offset resolved to UTC (the native), and
-// no part added: one written to the hour stays to the hour (%2015-4-16T4 is 2015-04-16T04), which the native, giving
-// minutes to every time, does not keep — mirrors Java ValueSpecificationCompiler.padDateLiteral.
-function platform::pure::compiler::structural::valueSpecificationCompiler::normalizeDateLiteral(raw:String[1]):String[1]
-{
-    let t = $raw->indexOf('T');
-    let time = if($t < 0, | '', | $raw->substring($t + 1));
-    let toTheHour = $t >= 0 && !$time->contains(':') && !$time->contains('+') && !$time->contains('-');
-    let hour = if($time->length() < 2, | '0' + $time, | $time);
-    if($toTheHour,
-        | normalizeDateString($raw->substring(0, $t)) + 'T' + $hour,
-        | normalizeDateString($raw)
-    );
-}
 
 // A time literal as the graph stores it: each part on two digits, and none added (%1:2:3.5 is 01:02:03.5) — mirrors Java
 // ValueSpecificationCompiler.padTimeLiteral.
@@ -641,3 +583,12 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::norma
 // each iteration of the Pure compiler re-compiling itself distorts the patterns
 // it stores for the next iteration.
 native function platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString(s:String[1]):String[1];
+
+// Tests
+
+function <<test.Test>> platform::pure::compiler::structural::valueSpecificationCompiler::tests::testNormalizeDateStringAddsNoPart():Boolean[1]
+{
+    assertEquals('2015-04-16T04', normalizeDateString('2015-4-16T4'));
+    assertEquals('2015-04-16T04:05', normalizeDateString('2015-4-16T4:5'));
+    assertEquals('2015-04', normalizeDateString('2015-4'));
+}

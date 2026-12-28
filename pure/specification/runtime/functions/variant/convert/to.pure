@@ -186,3 +186,23 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::te
 {
     assertError(|$f->eval(|fromJson('12345678901234567890')->to(@Integer)), 'For input string: "12345678901234567890"');
 }
+
+// The type is given by the one calling this.
+function <<test.TestDependency>> platform::pure::functions::variant::convert::tests::to::converted<T>(variant: Variant[0..1], type: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[1]): T[0..1]
+{
+    $variant->to($type);
+}
+
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToATypeGivenAsAParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|fromJson('1')->platform::pure::functions::variant::convert::tests::to::converted(@Integer)));
+    assertEquals('a', $f->eval(|fromJson('"a"')->platform::pure::functions::variant::convert::tests::to::converted(@String)));
+    assertEquals(2, $f->eval(|fromJson('{"a": 1, "b": 2}')->platform::pure::functions::variant::convert::tests::to::converted(@Map<String, Integer>)->toOne()->get('b')));
+    assertEquals([1, 2], $f->eval(|fromJson('[1, 2]')->platform::pure::functions::variant::convert::tests::to::converted(@List<Integer>).values));
+}
+
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToATypeGivenAsAParameterError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|fromJson('"a"')->platform::pure::functions::variant::convert::tests::to::converted(@List<Variant>)), 'Variant of type \'STRING\' cannot be converted to List<Variant>');
+    assertError(|$f->eval(|fromJson('"a"')->platform::pure::functions::variant::convert::tests::to::converted(@platform::pure::functions::date::Month)), 'Month is not managed yet!');
+}

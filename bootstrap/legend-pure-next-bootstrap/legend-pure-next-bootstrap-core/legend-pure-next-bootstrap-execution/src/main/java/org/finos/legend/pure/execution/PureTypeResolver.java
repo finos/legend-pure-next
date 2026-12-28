@@ -77,7 +77,7 @@ public final class PureTypeResolver
             String pureName = getPureTypeName(value);
             if (pureName != null)
             {
-                platform.pure.metamodel.type.Type primitiveType = (platform.pure.metamodel.type.Type) resolver.getElement(pureName);
+                platform.pure.metamodel.type.Type primitiveType = (platform.pure.metamodel.type.Type) resolver.getElement(pureName.contains("::") ? pureName : "platform::pure::metamodel::type::primitives::" + pureName);
                 if (primitiveType != null)
                 {
                     // For built-in types (e.g. String), instantiate an InferredGenericTypeImpl to wrap the type.

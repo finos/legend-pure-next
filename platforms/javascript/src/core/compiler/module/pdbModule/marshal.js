@@ -469,6 +469,8 @@ export function metadataHost(store, opts = {}) {
         return store.hasElement(p) ? p : null;
     };
 
+    const metadataModuleName = (path) => store.moduleName(path);
+
     // Read a property off a stored element; throws "unknown element" for
     // non-stored addresses (drives the optimization-GenericType synthesis).
     // Metadata is immutable while the module list is stable, so cache
@@ -522,6 +524,7 @@ export function metadataHost(store, opts = {}) {
     const findAllTypes = () => store.allTypes().map((p) => globalThis.__pureResolve(p));
     const findFunctionsByNameAndArity = (name, arity) =>
         store.functionsByNameAndArity(name, arity).map((p) => globalThis.__pureResolve(p));
+    const findFunctionsByName = (name) => store.functionsByName(name).map((p) => globalThis.__pureResolve(p));
 
-    return { metadataSubtypeOf, metadataInstanceOf, metadataPathToElement, metadataRead, metadataInvoke, findAllTypes, findFunctionsByNameAndArity };
+    return { metadataSubtypeOf, metadataInstanceOf, metadataPathToElement, metadataModuleName, metadataRead, metadataInvoke, findAllTypes, findFunctionsByNameAndArity, findFunctionsByName };
 }

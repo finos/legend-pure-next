@@ -35,17 +35,19 @@ function test__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
       typeParam P -> #(name:@String@[1], other:@Integer@[1])#
       typeParam T -> #Any#
       typeParam U -> #(ok:#String##[1]#)#
-      Collection :#FuncColSpec<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->#Any##[1]#}#, #Any#>#[2]  ~@Collection@
-        FunctionInvocation funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->@Any@[1]}#, #(name:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:44-20:64
+      Collection :#FuncColSpec<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->#Any##[*]#}#, #Any#>#[2]  ~@Collection@
+        FunctionInvocation funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->@Any@#[*]#}#, #(name:@String@[1])#>##[1]#  ~@FunctionInvocation@  @20:44-20:64
           typeParam T -> #(name:@String@[1])#
           typeParam U -> #(ok:#String##[1]#)#
+          mulParam m -> #[*]#
           Lambda(p:#Relation<#(ok:#String##[1]#)#>##[1]#, f:#Window<#(ok:#String##[1]#)#>##[1]#, r:#(ok:#String##[1]#)##[1]#) :#LambdaFunction<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->@String@[1]}#>#[1]  ~@AtomicValue@  @20:51-20:64
             AtomicValue  'ok' :@String@[1]  ~@AtomicValue@  @20:60-20:63
           AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @20:44-20:47
           TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(name:@String@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-        FunctionInvocation funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->@Any@[1]}#, #(other:@Integer@[1])#>##[1]#  ~@FunctionInvocation@  @20:67-20:85
+        FunctionInvocation funcColSpec2_Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__FuncColSpec_1_ :#FuncColSpec<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->@Any@#[*]#}#, #(other:@Integer@[1])#>##[1]#  ~@FunctionInvocation@  @20:67-20:85
           typeParam T -> #(other:@Integer@[1])#
           typeParam U -> #(ok:#String##[1]#)#
+          mulParam m -> #[*]#
           Lambda(p:#Relation<#(ok:#String##[1]#)#>##[1]#, f:#Window<#(ok:#String##[1]#)#>##[1]#, r:#(ok:#String##[1]#)##[1]#) :#LambdaFunction<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->@Integer@[1]}#>#[1]  ~@AtomicValue@  @20:75-20:85
             AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @20:84-20:84
           AtomicValue  'other' :@String@[1]  ~@AtomicValue@  @20:67-20:71

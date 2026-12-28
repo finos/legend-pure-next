@@ -1,0 +1,65 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import platform::pure::metamodel::relation::*;
+import test::*;
+
+native function test::firstRow<T>(rel: Relation<T>[1]): T[1];
+
+function test::use<T,V>(b: Boolean[1], rel: Relation<T+V>[1]): Relation<T+V>[1]
+{
+  let row = if($b, |$rel->firstRow(), |$rel->firstRow());
+  if($b, |$rel, |$rel);
+}
+
+###CompiledGraph
+native function test::firstRow_Relation_1__T_1_(rel:Relation<T~test::firstRow_Relation_1__T_1_>[1]):T~test::firstRow_Relation_1__T_1_[1]  ~NativeFunction<{Relation<T~test::firstRow_Relation_1__T_1_>[1]->T~test::firstRow_Relation_1__T_1_[1]}>
+
+function test::use_Boolean_1__Relation_1__Relation_1_(b:@Boolean@[1], rel:Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>[1]):Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>[1]  ~UserDefinedFunction<{@Boolean@[1], Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>[1]->Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_#[1]#  ~@FunctionInvocation@  @22:3-22:56
+    typeParam T -> T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_
+    mulParam m -> #[1]#
+    AtomicValue  'row' :@String@[1]  ~@AtomicValue@  @22:7-22:9
+    FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_#[1]#  ~@FunctionInvocation@  @22:13-22:56
+      typeParam T -> T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_
+      mulParam m -> #[1]#
+      Variable b :#Boolean##[1]#  ~@VariableExpression@  @22:16-22:17
+      Lambda :#LambdaFunction<#{->T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_#[1]#}#>#[1]  ~@AtomicValue@  @22:20-22:36
+        openVar rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#
+        ArrowInvocation test::firstRow_Relation_1__T_1_ :T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_#[1]#  ~@ArrowInvocation@  @22:25-22:36
+          typeParam T -> T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_
+          Variable rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#  ~@VariableExpression@  @22:21-22:24
+      Lambda :#LambdaFunction<#{->T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_#[1]#}#>#[1]  ~@AtomicValue@  @22:39-22:55
+        openVar rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#
+        ArrowInvocation test::firstRow_Relation_1__T_1_ :T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_#[1]#  ~@ArrowInvocation@  @22:44-22:55
+          typeParam T -> T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_
+          Variable rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#  ~@VariableExpression@  @22:40-22:43
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#  ~@FunctionInvocation@  @23:3-23:22
+    typeParam T -> #Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>#
+    mulParam m -> #[1]#
+    Variable b :#Boolean##[1]#  ~@VariableExpression@  @23:6-23:7
+    Lambda :#LambdaFunction<#{->#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#}#>#[1]  ~@AtomicValue@  @23:10-23:14
+      openVar rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#
+      Variable rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#  ~@VariableExpression@  @23:11-23:14
+    Lambda :#LambdaFunction<#{->#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#}#>#[1]  ~@AtomicValue@  @23:17-23:21
+      openVar rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#
+      Variable rel :#Relation<T~test::use_Boolean_1__Relation_1__Relation_1_+V~test::use_Boolean_1__Relation_1__Relation_1_>##[1]#  ~@VariableExpression@  @23:18-23:21
+
+###ReverseIndex
+platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_:
+  test::use_Boolean_1__Relation_1__Relation_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::use_Boolean_1__Relation_1__Relation_1_
+test::firstRow_Relation_1__T_1_:
+  test::use_Boolean_1__Relation_1__Relation_1_

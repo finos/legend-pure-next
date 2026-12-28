@@ -64,6 +64,15 @@ public final class DotApplicationResolver
     }
 
     /**
+     * The expression with the parameters as far as they are resolved. It is a copy: the expression may be resolved again, for
+     * another candidate of the function its lambda is given to, which types the parameters of the lambda another way.
+     */
+    private static DotApplication withParameters(DotApplication expr, MutableList<ValueSpecification> parameters)
+    {
+        return ((DotApplicationImpl) expr._copy())._parametersValues(parameters);
+    }
+
+    /**
      * Resolve a DotApplication expression by looking up property access
      * on the receiver type (simple properties and association properties).
      * <p>
@@ -111,7 +120,7 @@ public final class DotApplicationResolver
                         "Can't resolve property '" + functionName + "' on unresolved receiver",
                         expr._sourceInformation()));
             }
-            return expr._parametersValues(withLambdaArgumentsResolved(processParameters, null, receiver, model, context));
+            return withParameters(expr, withLambdaArgumentsResolved(processParameters, null, receiver, model, context));
         }
 
         Type ownerType = _GenericType.type(receiver._genericType());
@@ -130,7 +139,7 @@ public final class DotApplicationResolver
             // Mirrors the corresponding error-path fix in
             // pure/specification/compiler/code/compiler-pure/.../dotApplicationResolver.pure (the Pure
             // compiler), which also writes processParameters into $dot here.
-            return expr._parametersValues(withLambdaArgumentsResolved(processParameters, null, receiver, model, context));
+            return withParameters(expr, withLambdaArgumentsResolved(processParameters, null, receiver, model, context));
         }
 
         Function found = lookupFunction(functionName, processParameters, receiver, ownerType, expr, model, context);
@@ -143,7 +152,7 @@ public final class DotApplicationResolver
             // genericType on $v in the AST, and any post-resolution validation
             // (or PDB write) reports "Can't find property X in class 'NotSet'"
             // instead of the real receiver type.
-            return expr._parametersValues(processParameters);
+            return withParameters(expr, processParameters);
         }
 
         // Resolve return type and multiplicity; for qualified properties, apply class type bindings
@@ -222,7 +231,7 @@ public final class DotApplicationResolver
                     "Parent reference '~' must appear at the start of a chain; "
                             + "mid-chain `~` (e.g. `~.foo.~`) is not supported.",
                     expr._sourceInformation()));
-            return expr._parametersValues(processParameters);
+            return withParameters(expr, processParameters);
         }
         org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext plctx =
                 context.compilerContextExtensions(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext.class);
@@ -238,7 +247,7 @@ public final class DotApplicationResolver
                             + plctx.constructionDepth()
                             + " enclosing `^X(...)` construction(s) are visible here.",
                     expr._sourceInformation()));
-            return expr._parametersValues(processParameters);
+            return withParameters(expr, processParameters);
         }
         return ((DotApplicationImpl) expr._copy())
                 ._parametersValues(processParameters)

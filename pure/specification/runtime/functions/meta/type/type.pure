@@ -60,3 +60,11 @@ function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeWith
 {
     assertEquals(CC_List, $f->eval(|^CC_List<String>(values=['a', 'b', 'c'])->type()));
 }
+
+// The class of a value the host builds is the class itself, with all it declares.
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeOfAVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(platform::pure::metamodel::variant::Variant, $f->eval(|platform::pure::functions::variant::convert::fromJson('1')->type()));
+    assertEquals([], $f->eval(|platform::pure::functions::variant::convert::fromJson('1')->type()->cast(@platform::pure::metamodel::type::Class<Any>).qualifiedProperties.name));
+    assertEquals('toString', $f->eval(|platform::pure::functions::variant::convert::fromJson('[1]')->platform::pure::functions::variant::convert::to(@List<Integer>)->type()->cast(@platform::pure::metamodel::type::Class<Any>).qualifiedProperties.name));
+}

@@ -94,7 +94,7 @@ public class _E_ValueSpecification
         }
         if (vs instanceof AtomicValue av)
         {
-            return materializeBinary(av, av._value());
+            return materialize(av, av._value());
         }
         // Collections — unwrap one level: each child unwrapped once
         if (vs instanceof Collection col)
@@ -104,7 +104,7 @@ public class _E_ValueSpecification
             {
                 if (v instanceof AtomicValue childAv)
                 {
-                    results.add(materializeBinary(childAv, childAv._value()));
+                    results.add(materialize(childAv, childAv._value()));
                 }
                 else
                 {
@@ -205,19 +205,19 @@ public class _E_ValueSpecification
     }
 
     /**
-     * A binary literal carries its hex text on the AtomicValue (so it
-     * round-trips through a .pdb unchanged); the runtime value of a Binary is
-     * always a {@code byte[]}. Decode here, at the one funnel every AtomicValue
-     * passes through, so there is a single runtime representation.
+     * A binary and a date literal carry their text on the AtomicValue (so they round-trip through a .pdb unchanged);
+     * the runtime value of a Binary is always a {@code byte[]}, and the one of a date a {@link PrimitiveInstance}: its
+     * text and the date type it is of, which a property typed by Any could not tell. Decoded here, at the one funnel
+     * every AtomicValue passes through, so there is a single runtime representation.
      *
      * <p>Guarded on {@code value instanceof String} first: every other literal
      * kind leaves without touching the generic type.</p>
      */
-    private static Object materializeBinary(AtomicValue av, Object value)
+    private static Object materialize(AtomicValue av, Object value)
     {
-        // A string that is not hex text is no binary literal: decided on its characters, for nearly every string,
-        // without resolving its type.
-        if (!(value instanceof String hex) || !isHexText(hex))
+        // A string which is neither hex text nor starts as a date does is no such literal: decided on its characters,
+        // for nearly every string, without resolving its type.
+        if (!(value instanceof String text) || !(isHexText(text) || Character.isDigit(text.charAt(0)) || text.charAt(0) == '-'))
         {
             return value;
         }
@@ -229,9 +229,27 @@ public class _E_ValueSpecification
         platform.pure.metamodel.type.Type type = _GenericType.type(gt);
         if (type instanceof platform.pure.metamodel.PackageableElement pe && "Binary".equals(pe._name()))
         {
-            return org.finos.legend.pure.execution.natives.binary.BinaryNatives.decodeHex(hex);
+            return org.finos.legend.pure.execution.natives.binary.BinaryNatives.decodeHex(text);
         }
-        return value;
+        return isDateType(type) ? new PrimitiveInstance(text, gt) : value;
+    }
+
+    private static final java.util.Set<String> DATE_TYPES = java.util.Set.of(
+            "platform::pure::metamodel::type::primitives::Date",
+            "platform::pure::metamodel::type::primitives::StrictDate",
+            "platform::pure::metamodel::type::primitives::DateTime",
+            "platform::pure::metamodel::type::primitives::StrictTime");
+
+    private static boolean isDateType(Type type)
+    {
+        return type instanceof platform.pure.metamodel.type.PrimitiveType primitive
+                && DATE_TYPES.contains(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(primitive));
+    }
+
+    /** The text of a date, as it is written after its %. */
+    public static String dateText(ValueSpecification date)
+    {
+        return ((PrimitiveInstance) unwrap(date)).getValue().toString();
     }
 
     private static boolean isHexText(String text)
@@ -282,7 +300,8 @@ public class _E_ValueSpecification
         }
         return new AtomicValueImpl(resolver)
                 ._value(value)
-                ._genericType(genericType)
+                // Every value has a type: its own when none is given (a pointer has none to read).
+                ._genericType(genericType != null || value instanceof platform.pure.metamodel.pointer.TempCompilerPointer ? genericType : PureTypeResolver.getClassifierGenericType(value, resolver))
                 ._multiplicity(multiplicity);
     }
 
@@ -361,18 +380,21 @@ public class _E_ValueSpecification
             }
             return _GenericType.type(cgt);
         }
+        if (value instanceof PrimitiveInstance instance)
+        {
+            return _GenericType.type(instance.getClassifierGenericType());
+        }
         // Reconcile two views of the runtime type:
         //   - VS's declared genericType: from the AtomicValue / Collection /
         //     property accessor; carries any specialization the parser or
-        //     compiler put there (e.g. `StrictDate` for `%2015-03-14`).
+        //     compiler put there (e.g. a primitive extension).
         //   - Runtime Java class: maps Java primitive boxes to Pure primitives
         //     (Long→Integer, String→String, etc.).
         // Prefer whichever is the subtype (more specific). When the runtime
         // Java class produces a type narrower than the VS's declared type
         // (e.g. `Number[1]` property holding an Integer; `Any[*]` property
         // holding a String), use the narrower runtime type. When the VS type
-        // is already narrower (e.g. `StrictDate` for a date literal whose Java
-        // representation is a plain String), keep the VS type.
+        // is already narrower, keep the VS type.
         // Pinned by `platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromAnyProperty`.
         Type vsType = vs != null && vs._genericType() != null ? _GenericType.type(vs._genericType()) : null;
         Type primitiveType = primitiveTypeForJavaValue(value, resolver);
@@ -427,6 +449,10 @@ public class _E_ValueSpecification
         else if (value instanceof String)
         {
             pureTypePath = "platform::pure::metamodel::type::primitives::String";
+        }
+        else if (value instanceof PureVariant)
+        {
+            pureTypePath = PureVariant.TYPE_PATH;
         }
         if (pureTypePath == null)
         {

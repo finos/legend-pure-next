@@ -25,7 +25,6 @@ import platform.pure.metamodel.valuespecification.DotApplication;
 import platform.pure.metamodel.valuespecification.FunctionApplication;
 import platform.pure.metamodel.valuespecification.FunctionExpression;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
-import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
@@ -483,34 +482,13 @@ public final class FunctionExpressionResolver
         if (resolved._func() != null)
         {
             ParametersBinding bindings = _FunctionExpression.extractResolvedParametersBinding(resolved);
-            // For class properties, enrich bindings with class type parameter bindings
-            // from the receiver's generic type so that T resolves to the concrete type argument.
             boolean isProperty = resolved._func() instanceof AbstractProperty || resolved._func() instanceof Column;
-            boolean classBindingsApplied = false;
-            if (isProperty
-                    && resolved._parametersValues() != null && resolved._parametersValues().notEmpty())
-            {
-                ValueSpecification receiver = resolved._parametersValues().getFirst();
-                if (receiver._genericType() != null && !(receiver._genericType() instanceof CompilerNotSetGenericType))
-                {
-                    Type ownerType = _GenericType.type(receiver._genericType());
-                    if (ownerType instanceof platform.pure.metamodel.type.Class cls)
-                    {
-                        ParametersBinding classBindings = _Class.buildBindingsFromGenericType(cls, receiver._genericType());
-                        classBindings.typeBindings().forEachKeyValue((k, v) ->
-                                bindings.typeBindings().computeIfAbsent(k, x -> org.eclipse.collections.impl.factory.Lists.mutable.empty()).addAll(v));
-                        classBindings.multiplicityBindings().forEachKeyValue((k, v) ->
-                                bindings.multiplicityBindings().computeIfAbsent(k, x -> org.eclipse.collections.impl.factory.Lists.mutable.empty()).addAll(v));
-                        classBindingsApplied = true;
-                    }
-                }
-            }
             FunctionType ft = _Function.getFunctionType(resolved._func(), model);
-            // For non-class properties (e.g., Column on RelationType) where DotApplicationResolver
-            // already set the resolved type, preserve it rather than overwriting with unresolved template.
+            // DotApplicationResolver found the type of a property with the type arguments of its receiver. They are not
+            // applied again: a type parameter among them can have the name of one of the class's.
             GenericType returnGT;
             Multiplicity returnMul;
-            if (isProperty && !classBindingsApplied
+            if (isProperty
                     && resolved._genericType() != null && !(resolved._genericType() instanceof CompilerNotSetGenericType))
             {
                 returnGT = _GenericType.asInferred(resolved._genericType(), model);

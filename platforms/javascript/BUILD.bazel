@@ -148,7 +148,12 @@ _TRANSLATED_MODULES = dict([
     ("modules/%s%s.js" % (module, suffix), (ahead["package"], function))
     for module, ahead in _MODULES_AHEAD.items()
     for suffix, function in [("", _CODE), ("-tests", _TESTS)]
+    if ahead["package"]
 ])
+
+# The modules sharing their packages with others, each translated from the files listing what its PDBs hold: its own and
+# those of the modules it depends on, which it imports from.
+_LISTED_MODULES = {module: ahead for module, ahead in _MODULES_AHEAD.items() if ahead["elements"]}
 
 # The layout handed to every translation that imports: each file with the package tree and the half of it it holds.
 _HALVES = {_CODE: "code", _TESTS: "tests", _ALL: "all"}
@@ -170,6 +175,19 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
     pdbs = _EMIT_PDBS + [pdb for pdb in _MODULES_AHEAD[out.removeprefix("modules/").removesuffix(".js").removesuffix("-tests")]["pdbs"] if pdb not in _EMIT_PDBS],
 ) for out in _TRANSLATED_MODULES.keys()]
+
+[pure_generate(
+    name = "translate_modules_%s%s" % (module, suffix),
+    srcs = [file for m in modules_in(module, _LISTED_MODULES) for file in _LISTED_MODULES[m]["elements"].values()],
+    out = "generated/modules/%s%s.js" % (module, suffix),
+    args = ["modules/%s%s.js" % (module, suffix), _LAYOUT, ";".join([
+        "modules/%s%s.js|%s|$(execpath %s)" % (m, half, "tests" if half else "code", file)
+        for m in modules_in(module, _LISTED_MODULES)
+        for half, file in _LISTED_MODULES[m]["elements"].items()
+    ])],
+    function = _PDB + "translateModuleToJs_String_1__String_1__String_1__String_1_",
+    pdbs = _EMIT_PDBS + [pdb for pdb in ahead["pdbs"] if pdb not in _EMIT_PDBS],
+) for module, ahead in _LISTED_MODULES.items() for suffix in ["", "-tests"]]
 
 [genrule(
     name = "held_" + out.removesuffix(".js").replace("/", "_"),

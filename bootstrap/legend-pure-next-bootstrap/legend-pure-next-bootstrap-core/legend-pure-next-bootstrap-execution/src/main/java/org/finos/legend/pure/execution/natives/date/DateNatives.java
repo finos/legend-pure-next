@@ -52,49 +52,49 @@ public class DateNatives
 
         natives.put("platform::pure::functions::date::year_Date_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) parseDate(dateStr).getYear(), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::monthNumber_Date_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) parseDate(dateStr).getMonthValue(), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::dayOfMonth_Date_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) parseDate(dateStr).getDayOfMonth(), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::hour_DateTime_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) parseDate(dateStr).getHour(), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::minute_DateTime_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) parseDate(dateStr).getMinute(), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::second_DateTime_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) parseDate(dateStr).getSecond(), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::millis_DateTime_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0)));
+            String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0)));
             return _E_ValueSpecification.wrap((long) (parseDate(dateStr).getNano() / 1_000_000), genericType, multiplicity, resolver);
         });
 
         natives.put("platform::pure::functions::date::datePart_Date_1__StrictDate_1_", (args, eval, genericType, multiplicity) ->
         {
-            String dateStr = (String) _E_ValueSpecification.unwrap(args.get(0));
+            String dateStr = _E_ValueSpecification.dateText(args.get(0));
             String datePart = dateStr.contains("T") ? dateStr.substring(0, dateStr.indexOf('T')) : dateStr;
             if (datePart.length() == 4) {
                 datePart += "-01-01";
@@ -106,8 +106,8 @@ public class DateNatives
 
         natives.put("platform::pure::functions::date::dateDiff_Date_1__Date_1__DurationUnit_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {
-            LocalDateTime d1 = parseDate(org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(0))));
-            LocalDateTime d2 = parseDate(org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate((String) _E_ValueSpecification.unwrap(args.get(1))));
+            LocalDateTime d1 = parseDate(org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(0))));
+            LocalDateTime d2 = parseDate(org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(_E_ValueSpecification.dateText(args.get(1))));
             String unitStr = ((platform.pure.metamodel.type.Enum) _E_ValueSpecification.unwrap(args.get(2)))._name();
             
             long absOpResult = 0;
@@ -172,7 +172,7 @@ public class DateNatives
 
         natives.put("platform::pure::functions::date::adjust_Date_1__Integer_1__DurationUnit_1__Date_1_", (args, eval, genericType, multiplicity) ->
         {
-            String originalDateStr = (String) _E_ValueSpecification.unwrap(args.get(0));
+            String originalDateStr = _E_ValueSpecification.dateText(args.get(0));
             String dateStr = org.finos.legend.pure.execution.natives.string.StringNatives.normalizePureDate(originalDateStr);
             LocalDateTime d1 = parseDate(dateStr);
             long amount = (Long) _E_ValueSpecification.unwrap(args.get(1));

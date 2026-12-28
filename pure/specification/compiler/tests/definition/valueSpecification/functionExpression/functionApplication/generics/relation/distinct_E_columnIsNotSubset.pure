@@ -13,17 +13,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-The column 'NotInRel' can't be found in the relation (legal:String[1], other:Integer[0..1], yeah:Float[1]) (at valueSpecification/functionExpression/functionApplication/generics/relation/distinct_E_columnIsNotSubset:23c17-23c27)
+The column 'NotInRel' can't be found in the relation (legal:String[1], other:Integer[0..1], yeah:Float[1]) (at valueSpecification/functionExpression/functionApplication/generics/relation/distinct_E_columnIsNotSubset:23c19-23c29)
 
 ###Pure
 import platform::pure::metamodel::relation::*;
 
 function f(x:Relation<(legal:String[1], other:Integer[0..1], yeah:Float[1])>[1]):Any[*]
 {
-   $x->distinct(~[NotInRel]);
+   $x->myDistinct(~[NotInRel]);
 }
 
-native function distinct<X,T>(rel:Relation<T>[1], columns:ColSpecArray<X⊆T>[1]):Relation<X>[1];
+native function myDistinct<X,T>(rel:Relation<T>[1], columns:ColSpecArray<X⊆T>[1]):Relation<X>[1];
 
 ###CompilerStats
 inferenceRollbacks: 1

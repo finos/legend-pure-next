@@ -142,14 +142,14 @@ Class meta::pure::metamodel::type::ElementOverride extends meta::pure::bridge::W
 
 Class meta::pure::metamodel::type::GetterOverride extends meta::pure::metamodel::type::ElementOverride
 {
-   getterOverrideToOne : platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[1], meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|0..1>[1]->platform::pure::metamodel::type::Any[0..1]}>[0..1] = []->toOne('not bridged: GetterOverride.getterOverrideToOne');
-   getterOverrideToMany : platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[1], meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[1]->platform::pure::metamodel::type::Any[*]}>[0..1] = []->toOne('not bridged: GetterOverride.getterOverrideToMany');
-   hiddenPayload : platform::pure::metamodel::type::Any[0..1] = []->toOne('not bridged: GetterOverride.hiddenPayload');
+   getterOverrideToOne : platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[1], meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|0..1>[1]->platform::pure::metamodel::type::Any[0..1]}>[0..1] = meta::pure::bridge::m3::overrides::GetterOverride_getterOverrideToOne($this);
+   getterOverrideToMany : platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[1], meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[1]->platform::pure::metamodel::type::Any[*]}>[0..1] = meta::pure::bridge::m3::overrides::GetterOverride_getterOverrideToMany($this);
+   hiddenPayload : platform::pure::metamodel::type::Any[0..1] = $this._next->cast(@platform::pure::metamodel::type::GetterOverride).hiddenPayload->map(x | meta::pure::bridge::m3::adapt($x))->cast(@platform::pure::metamodel::type::Any)->head();
 }
 
 Class meta::pure::metamodel::type::ConstraintsOverride extends meta::pure::metamodel::type::ElementOverride
 {
-   constraintsManager : platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[1]->platform::pure::metamodel::type::Any[1]}>[0..1] = []->toOne('not bridged: ConstraintsOverride.constraintsManager');
+   constraintsManager : platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[1]->platform::pure::metamodel::type::Any[1]}>[0..1] = $this._next->cast(@platform::pure::metamodel::type::ConstraintsOverride).constraintsManager;
 }
 
 Class meta::pure::metamodel::type::ConstraintsGetterOverride extends meta::pure::metamodel::type::GetterOverride, meta::pure::metamodel::type::ConstraintsOverride
@@ -531,6 +531,7 @@ function meta::pure::bridge::m3::newAdapter(x: Any[1]): Any[1]
       n: platform::pure::metamodel::Package[1] | ^meta::pure::metamodel::Package(_next = $n),
       n: platform::pure::metamodel::extension::Profile[1] | ^meta::pure::metamodel::extension::Profile(_next = $n),
       n: platform::pure::metamodel::PackageableElement[1] | ^meta::pure::metamodel::PackageableElement(_next = $n),
+      n: platform::pure::metamodel::relation::Column<Any, Any|*>[1] | ^meta::pure::metamodel::relation::Column<Any, Any|*>(_next = $n),
       n: platform::pure::metamodel::type::generics::InferredGenericType[1] | ^meta::pure::metamodel::type::generics::InferredGenericType(_next = $n),
       n: platform::pure::metamodel::type::ConstraintsGetterOverride[1] | ^meta::pure::metamodel::type::ConstraintsGetterOverride(_next = $n),
       n: platform::pure::metamodel::function::LambdaFunction<Any>[1] | ^meta::pure::metamodel::function::LambdaFunction<Any>(_next = $n),
@@ -552,7 +553,6 @@ function meta::pure::bridge::m3::newAdapter(x: Any[1]): Any[1]
       n: platform::pure::metamodel::extension::Tag[1] | ^meta::pure::metamodel::extension::Tag(_next = $n),
       n: platform::pure::metamodel::relation::GenericTypeOperation[1] | ^meta::pure::metamodel::relation::GenericTypeOperation(_next = $n),
       n: platform::pure::metamodel::relation::RelationType<Any>[1] | ^meta::pure::metamodel::relation::RelationType<Any>(_next = $n),
-      n: platform::pure::metamodel::relation::Column<Any, Any|*>[1] | ^meta::pure::metamodel::relation::Column<Any, Any|*>(_next = $n),
       n: platform::pure::metamodel::type::generics::GenericType[1] | ^meta::pure::metamodel::type::generics::GenericType(_next = $n),
       n: platform::pure::metamodel::extension::ElementWithStereotypes[1] | ^meta::pure::metamodel::extension::ElementWithStereotypes(_next = $n),
       n: platform::pure::metamodel::extension::ElementWithTaggedValues[1] | ^meta::pure::metamodel::extension::ElementWithTaggedValues(_next = $n),
@@ -638,4 +638,90 @@ function meta::pure::bridge::m3::legacyClassPaths(): Map<String, String>[1]
       pair('platform::pure::metamodel::relation::RelationType', 'meta::pure::metamodel::relation::RelationType'),
       pair('platform::pure::metamodel::relation::Column', 'meta::pure::metamodel::relation::Column')
    ])
+}
+
+// The lines of the loader's plan any legacy text has: legacy's default imports, and the metamodel classes wrapped.
+function meta::pure::bridge::m3::planConstants(): String[*]
+{
+   [
+      'import meta::pure::metamodel',
+      'import meta::pure::metamodel::type',
+      'import meta::pure::metamodel::type::generics',
+      'import meta::pure::metamodel::relationship',
+      'import meta::pure::metamodel::valuespecification',
+      'import meta::pure::metamodel::multiplicity',
+      'import meta::pure::metamodel::function',
+      'import meta::pure::metamodel::function::property',
+      'import meta::pure::metamodel::extension',
+      'import meta::pure::metamodel::import',
+      'import meta::pure::functions::date',
+      'import meta::pure::functions::string',
+      'import meta::pure::functions::collection',
+      'import meta::pure::functions::meta',
+      'import meta::pure::functions::constraints',
+      'import meta::pure::functions::lang',
+      'import meta::pure::functions::boolean',
+      'import meta::pure::functions::tools',
+      'import meta::pure::functions::relation',
+      'import meta::pure::functions::io',
+      'import meta::pure::functions::math',
+      'import meta::pure::functions::asserts',
+      'import meta::pure::functions::test',
+      'import meta::pure::functions::multiplicity',
+      'import meta::pure::router',
+      'import meta::pure::service',
+      'import meta::pure::tds',
+      'import meta::pure::tools',
+      'import meta::pure::profiles',
+      'wraps meta::pure::metamodel::type::Class platform::pure::metamodel::type::Class',
+      'wraps meta::pure::metamodel::type::Type platform::pure::metamodel::type::Type',
+      'wraps meta::pure::metamodel::type::DataType platform::pure::metamodel::type::DataType',
+      'wraps meta::pure::metamodel::type::PrimitiveType platform::pure::metamodel::type::PrimitiveType',
+      'wraps meta::pure::metamodel::type::Enumeration platform::pure::metamodel::type::Enumeration',
+      'wraps meta::pure::metamodel::type::FunctionType platform::pure::metamodel::type::FunctionType',
+      'wraps meta::pure::metamodel::type::ElementOverride platform::pure::metamodel::type::ElementOverride',
+      'wraps meta::pure::metamodel::type::GetterOverride platform::pure::metamodel::type::GetterOverride',
+      'wraps meta::pure::metamodel::type::ConstraintsOverride platform::pure::metamodel::type::ConstraintsOverride',
+      'wraps meta::pure::metamodel::type::ConstraintsGetterOverride platform::pure::metamodel::type::ConstraintsGetterOverride',
+      'wraps meta::pure::metamodel::type::generics::GenericType platform::pure::metamodel::type::generics::GenericType',
+      'wraps meta::pure::metamodel::type::generics::InferredGenericType platform::pure::metamodel::type::generics::InferredGenericType',
+      'wraps meta::pure::metamodel::type::generics::TypeParameter platform::pure::metamodel::type::generics::TypeParameter',
+      'wraps meta::pure::metamodel::PackageableElement platform::pure::metamodel::PackageableElement',
+      'wraps meta::pure::metamodel::PropertyOwner platform::pure::metamodel::PropertyOwner',
+      'wraps meta::pure::metamodel::Package platform::pure::metamodel::Package',
+      'wraps meta::pure::metamodel::extension::ElementWithStereotypes platform::pure::metamodel::extension::ElementWithStereotypes',
+      'wraps meta::pure::metamodel::extension::ElementWithTaggedValues platform::pure::metamodel::extension::ElementWithTaggedValues',
+      'wraps meta::pure::metamodel::extension::ElementWithConstraints platform::pure::metamodel::extension::ElementWithConstraints',
+      'wraps meta::pure::metamodel::extension::AnnotatedElement platform::pure::metamodel::extension::AnnotatedElement',
+      'wraps meta::pure::metamodel::extension::Profile platform::pure::metamodel::extension::Profile',
+      'wraps meta::pure::metamodel::extension::Annotation platform::pure::metamodel::extension::Annotation',
+      'wraps meta::pure::metamodel::extension::Stereotype platform::pure::metamodel::extension::Stereotype',
+      'wraps meta::pure::metamodel::extension::Tag platform::pure::metamodel::extension::Tag',
+      'wraps meta::pure::metamodel::extension::TaggedValue platform::pure::metamodel::extension::TaggedValue',
+      'wraps meta::pure::metamodel::multiplicity::Multiplicity platform::pure::metamodel::multiplicity::Multiplicity',
+      'wraps meta::pure::metamodel::multiplicity::MultiplicityValue platform::pure::metamodel::multiplicity::MultiplicityValue',
+      'wraps meta::pure::metamodel::multiplicity::PackageableMultiplicity platform::pure::metamodel::multiplicity::PackageableMultiplicity',
+      'wraps meta::pure::metamodel::relationship::Generalization platform::pure::metamodel::relationship::Generalization',
+      'wraps meta::pure::metamodel::relationship::Association platform::pure::metamodel::relationship::Association',
+      'wraps meta::pure::metamodel::function::Function platform::pure::metamodel::function::Function',
+      'wraps meta::pure::metamodel::function::PackageableFunction platform::pure::metamodel::function::PackageableFunction',
+      'wraps meta::pure::metamodel::function::FunctionDefinition platform::pure::metamodel::function::FunctionDefinition',
+      'wraps meta::pure::metamodel::function::NativeFunction platform::pure::metamodel::function::NativeFunction',
+      'wraps meta::pure::metamodel::function::ConcreteFunctionDefinition platform::pure::metamodel::function::UserDefinedFunction',
+      'wraps meta::pure::metamodel::function::LambdaFunction platform::pure::metamodel::function::LambdaFunction',
+      'wraps meta::pure::metamodel::function::property::AbstractProperty platform::pure::metamodel::function::property::AbstractProperty',
+      'wraps meta::pure::metamodel::function::property::Property platform::pure::metamodel::function::property::Property',
+      'wraps meta::pure::metamodel::function::property::QualifiedProperty platform::pure::metamodel::function::property::QualifiedProperty',
+      'wraps meta::pure::metamodel::valuespecification::ValueSpecification platform::pure::metamodel::valuespecification::ValueSpecification',
+      'wraps meta::pure::metamodel::valuespecification::VariableExpression platform::pure::metamodel::valuespecification::VariableExpression',
+      'wraps meta::pure::metamodel::valuespecification::InstanceValue platform::pure::metamodel::valuespecification::AtomicValue',
+      'wraps meta::pure::metamodel::valuespecification::FunctionExpression platform::pure::metamodel::valuespecification::FunctionExpression',
+      'wraps meta::pure::metamodel::valuespecification::SimpleFunctionExpression platform::pure::metamodel::valuespecification::DotApplication',
+      'wraps meta::pure::metamodel::constraint::Constraint platform::pure::metamodel::constraint::Constraint',
+      'wraps meta::pure::metamodel::testable::Test platform::pure::metamodel::testable::Test',
+      'wraps meta::pure::metamodel::testable::Testable platform::pure::metamodel::testable::Testable',
+      'wraps meta::pure::metamodel::relation::GenericTypeOperation platform::pure::metamodel::relation::GenericTypeOperation',
+      'wraps meta::pure::metamodel::relation::RelationType platform::pure::metamodel::relation::RelationType',
+      'wraps meta::pure::metamodel::relation::Column platform::pure::metamodel::relation::Column'
+   ]
 }

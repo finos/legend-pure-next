@@ -35,6 +35,7 @@ import org.eclipse.collections.api.list.ListIterable;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.factory.Lists;
 import org.finos.legend.pure.m3.module.MetadataAccess;
+import org.finos.legend.pure.m3.pureLanguage.metadata.lazyFunctions.FunctionIndexEntry;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.FunctionCallParametersBinding;
@@ -76,48 +77,50 @@ public final class RelationColumnResolver
      */
     public static FunctionExpression enrichRelationTypeHolderForMagicalFunctions(
             FunctionExpression expr,
-            FunctionType functionType,
+            FunctionIndexEntry function,
             ParametersBinding bindings,
             MetadataAccess model,
             CompilationContext context)
     {
-        String funcName = expr._functionName();
-        if (funcName == null)
+        FunctionType functionType = function.functionType();
+        String funcName = function._functionName();
+        // the function of the relation package, not another of the same name
+        if (!function.fullPath().equals("platform::pure::functions::relation::" + function._name()))
         {
             return expr;
         }
         ListIterable<? extends ValueSpecification> paramValues = expr._parametersValues();
         FunctionCallParametersBinding currentNode = context.compilerContextExtensions(PureLanguageCompilerContext.class).currentFunctionCallNode();
         context.debug("enrichRelationTypeHolder: %s bindings=%s parentBindings=%s", funcName, bindings, lazy(() -> currentNode != null ? currentNode.printParentBindings() : "[]"));
-        if ((funcName.equals("funcColSpec") || funcName.equals("funcColSpec2")) && paramValues.size() == 3)
+        if (funcName.equals("funcColSpec") || funcName.equals("funcColSpec2"))
         {
             context.debug("enrichRelationTypeHolder: funcColSpec branch");
             FunctionExpression modifiedExpression = enrichColumnTypeHolder(expr, paramValues, 0, 1, 2, model);
             updateTypeHolderBinding(functionType, modifiedExpression._parametersValues(), 2, bindings);
             return modifiedExpression;
         }
-        else if ((funcName.equals("funcColSpecArray") || funcName.equals("funcColSpecArray2")) && paramValues.size() == 2)
+        else if (funcName.equals("funcColSpecArray") || funcName.equals("funcColSpecArray2"))
         {
             context.debug("enrichRelationTypeHolder: funcColSpecArray branch");
             FunctionExpression modifiedExpression = mergeColSpecArrayTypeHolder(expr, paramValues, model);
             updateTypeHolderBinding(functionType, modifiedExpression._parametersValues(), 1, bindings);
             return modifiedExpression;
         }
-        else if ((funcName.equals("aggColSpec") || funcName.equals("aggColSpec2")) && paramValues.size() == 4)
+        else if (funcName.equals("aggColSpec") || funcName.equals("aggColSpec2"))
         {
             context.debug("enrichRelationTypeHolder: aggColSpec branch");
             FunctionExpression modifiedExpression = enrichColumnTypeHolder(expr, paramValues, 1, 2, 3, model);
             updateTypeHolderBinding(functionType, modifiedExpression._parametersValues(), 3, bindings);
             return modifiedExpression;
         }
-        else if ((funcName.equals("aggColSpecArray") || funcName.equals("aggColSpecArray2")) && paramValues.size() == 2)
+        else if (funcName.equals("aggColSpecArray") || funcName.equals("aggColSpecArray2"))
         {
             context.debug("enrichRelationTypeHolder: aggColSpecArray branch");
             FunctionExpression modifiedExpression = mergeColSpecArrayTypeHolder(expr, paramValues, model);
             updateTypeHolderBinding(functionType, modifiedExpression._parametersValues(), 1, bindings);
             return modifiedExpression;
         }
-        else if ((funcName.equals("colSpecArray") || funcName.equals("colSpec")))
+        else if (funcName.equals("colSpecArray") || funcName.equals("colSpec"))
         {
             context.debug("enrichRelationTypeHolder: colSpecArray/colSpec branch");
             FunctionExpression modifiedExpression = tryResolveSubsetForTypeHolder(expr, functionType, paramValues, bindings, model, context);

@@ -68,7 +68,7 @@ function platform::extensions::language::java::translation::platform::generatePl
    let classes  = $types->filter(e | $e->instanceOf(Class) && !$e->instanceOf(Enumeration))->cast(@Class<Any>);
    let enums    = $types->filter(e | $e->instanceOf(Enumeration))->cast(@Enumeration<Any>);
    $classes->map(c | $c->platformFile($javaRoot, $conv->platformInterface($c, $javaRoot)))
-      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()))
+      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports($c)->platform::extensions::language::java::serialization::classToStringWithPositions()))
       ->concatenate($enums->map(e | $e->platformFile($javaRoot, $e->platformEnum($javaRoot, $conv))))
       ->joinStrings('\n')
       ->platform::extensions::language::java::translation::withPositionTable();
@@ -120,11 +120,11 @@ function platform::extensions::language::java::translation::platform::generatePl
    let enums    = $types->filter(e | $e->instanceOf(Enumeration))->cast(@Enumeration<Any>);
    let factory  = javaClass(['public', 'final'], $javaRoot + '.PdbTypes');
    $classes->map(c | $c->platformFile($javaRoot, $conv->platformInterface($c, $javaRoot)))
-      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()))
+      ->concatenate($classes->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platformImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports($c)->platform::extensions::language::java::serialization::classToStringWithPositions()))
       ->concatenate($conv->lazyImplementationFiles($classes, $javaRoot))
       ->concatenate($enums->map(e | $e->platformFile($javaRoot, $e->platformEnum($javaRoot, $conv))))
       ->concatenate($classes->filter(c | $c == platform::pure::metamodel::function::LambdaFunction)
-                       ->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Value')->replace('.', '/') + '.java\n' + $conv->platformDelegate($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()))
+                       ->map(c | '//// FILE ' + ($c->platformTypeName($javaRoot) + 'Value')->replace('.', '/') + '.java\n' + $conv->platformDelegate($c, $javaRoot)->platform::extensions::language::java::translation::withImports($c)->platform::extensions::language::java::serialization::classToStringWithPositions()))
       ->concatenate('//// FILE ' + ($javaRoot + '.PdbTypes')->replace('.', '/') + '.java\n' + $classes->platform::extensions::language::java::translation::platform::platformTypeFactory($javaRoot, $conv)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions())
       ->joinStrings('\n')
       ->platform::extensions::language::java::translation::withPositionTable();
@@ -133,7 +133,7 @@ function platform::extensions::language::java::translation::platform::generatePl
 // A generated type's source, preceded by its `//// FILE <path>` line.
 function platform::extensions::language::java::translation::platform::platformFile(element: platform::pure::metamodel::PackageableElement[1], javaRoot: String[1], type: platform::extensions::language::java::metamodel::Class[1]): String[1]
 {
-   '//// FILE ' + $element->platformTypeName($javaRoot)->replace('.', '/') + '.java\n' + $type->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions();
+   '//// FILE ' + $element->platformTypeName($javaRoot)->replace('.', '/') + '.java\n' + $type->platform::extensions::language::java::translation::withImports($element)->platform::extensions::language::java::serialization::classToStringWithPositions();
 }
 
 // The Java package root of the platform's types.
@@ -467,6 +467,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
             j_return(j_this(javaClass($implName))->j_invoke('copyInto', [j_new(javaClass($implName), [])], javaClass($implName)))))))
       ->withAssociationFinish($cls, $javaRoot, $conv, javaClass($implName))
       ->withClassConstraintChecks($cls, $javaRoot, $conv, $fields && !$lazy)
+      ->withDefaultValues($cls, $javaRoot, $conv, $fields && !$lazy)
       ->platform::extensions::language::java::translation::platform::withKeyEquality($cls, $conv)
       ->withPureToString($cls)
       ->withPropertyFields($cls, $javaRoot, $fields, javaClass($implName), javaClass($conv->platform::extensions::language::java::translation::pdbClass('BuiltObject')), $lazy)
@@ -499,8 +500,8 @@ function <<access.private>> platform::extensions::language::java::translation::p
       | let self   = j_this($implType);
         let types  = $required->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot));
         let names  = $required->map(p | $p.name->toOne());
-        let params = range($required->size())->map(i | j_parameter($types->at($i), $names->at($i)->safeJavaName()));
-        let stores = range($required->size())->map(i |
+        let params = integerRange($required->size())->map(i | j_parameter($types->at($i), $names->at($i)->safeJavaName()));
+        let stores = integerRange($required->size())->map(i |
                         j_expressionStatement(j_assign($self->j_field($names->at($i)->propertyFieldName(), $types->at($i)), j_variable($types->at($i), $names->at($i)->safeJavaName()))));
         $impl->addConstructor(javaConstructor(['public'], [], j_block([]->cast(@platform::extensions::language::java::metamodel::Code))))
              ->addConstructor(javaConstructor(['public'], $params, j_block($stores))););
@@ -568,15 +569,15 @@ function <<access.private>> platform::extensions::language::java::translation::p
    let names    = $props->map(p | $p.name->toOne());
    let manys    = $props->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot)->platform::extensions::language::java::translation::isCollectionType());
    // Not the three properties every object has (Any's): their fields are the base class's, declared once.
-   let slots    = range($props->size())->filter(i | !$names->at($i)->isHeldByTheBaseClass());
+   let slots    = integerRange($props->size())->filter(i | !$names->at($i)->isHeldByTheBaseClass());
    let types    = $props->map(p | $p.genericType->platformValueType($p.multiplicity, $javaRoot));
    let prims    = $types->map(t | $t->platform::extensions::language::java::metamodel::isJavaPrimitive());
-   let typeds   = range($props->size())->map(i | $props->at($i)->hasTypedField($types->at($i)));
+   let typeds   = integerRange($props->size())->map(i | $props->at($i)->hasTypedField($types->at($i)));
    let type     = {i: Integer[1] | if ($manys->at($i), | $listType, | if ($typeds->at($i), | $types->at($i), | javaObject()))};
    let field    = {i: Integer[1] | $self->j_field($names->at($i)->propertyFieldName(), $type->eval($i))};
    let flag     = {i: Integer[1] | $self->j_field($names->at($i)->propertyHeldName(), javaBoolean())};
    // A primitive field has a flag only where it may not hold its value yet (see the getters).
-   let flaggeds = range($props->size())->map(i | $prims->at($i) && ($ofPdb || $props->at($i)->hasDefaultValue()));
+   let flaggeds = integerRange($props->size())->map(i | $prims->at($i) && ($ofPdb || $props->at($i)->hasDefaultValue()));
    let one      = j_variable(javaObject(), 'one');
    let property = j_parameter(javaString(), 'property');
    let held     = j_parameter($listType, 'held');
@@ -700,6 +701,19 @@ function <<access.private>> platform::extensions::language::java::translation::p
       ->fold({m, c | $c->addMethod($m)}, $impl);
 }
 
+// The properties of `cls` declared with a default value, those it inherits included.
+function platform::extensions::language::java::translation::platform::propertiesWithDefault(cls: Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
+{
+   $cls->allPlatformProperties()->filter(p | $p->hasDefaultValue())->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|*>);
+}
+
+// The default values of the class's properties, inherited ones included (BuiltObject.__defaultValue).
+function <<access.private>> platform::extensions::language::java::translation::platform::withDefaultValues(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], conv: platform::extensions::language::java::translation::Conventions[1], built: Boolean[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   $conv->platform::extensions::language::java::translation::defaultValueMethods(if ($built, | $cls->propertiesWithDefault(), | []), $cls, $javaRoot)
+      ->fold({m, c | $c->addMethod($m)}, $impl);
+}
+
 // equals/hashCode over the `<<equality.Key>>` properties (inherited ones
 // included): instances of the same class with equal keys are equal, as `==`
 // and contains() see them in Pure. Identity otherwise.
@@ -781,7 +795,7 @@ function <<access.private>> platform::extensions::language::java::translation::p
    if (!$conv->platform::extensions::language::java::translation::platform::hasPropertyFields(),
       | [],
       | $classes->map(c | '//// FILE ' + $c->implementationName($javaRoot, true)->replace('.', '/') + '.java\n'
-                             + $conv->platformLazyImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports()->platform::extensions::language::java::serialization::classToStringWithPositions()));
+                             + $conv->platformLazyImplementation($c, $javaRoot)->platform::extensions::language::java::translation::withImports($c)->platform::extensions::language::java::serialization::classToStringWithPositions()));
 }
 
 // A table -> implementation factory named `factoryName` over exactly `storable`: m3's PdbTypes,

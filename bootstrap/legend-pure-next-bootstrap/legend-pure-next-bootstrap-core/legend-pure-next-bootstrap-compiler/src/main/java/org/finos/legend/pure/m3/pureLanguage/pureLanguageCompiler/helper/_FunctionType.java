@@ -17,6 +17,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper;
 
 import platform.pure.metamodel.Inferred;
 import platform.pure.metamodel.multiplicity.Multiplicity;
+import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.FunctionTypeImpl;
 import platform.pure.metamodel.type.generics.GenericType;
@@ -77,7 +78,7 @@ public final class _FunctionType
                     return true;
                 }
                 return _GenericType.isCompatible(declaredParam._genericType(), actualParam._genericType(), !contravariant, model)
-                        && _Multiplicity.isCompatible(declaredParam._multiplicity(), actualParam._multiplicity(), !contravariant);
+                        && isCompatibleParameterMultiplicity(declaredParam._multiplicity(), actualParam._multiplicity(), !contravariant);
             }))
             {
                 return false;
@@ -87,6 +88,13 @@ public final class _FunctionType
         // Return type and multiplicity: covariant
         return _GenericType.isCompatible(declared._returnType(), actual._returnType(), contravariant, model)
                 && _Multiplicity.isCompatible(declared._returnMultiplicity(), actual._returnMultiplicity(), contravariant);
+    }
+
+    // A multiplicity parameter stands for what the function given takes, functions sharing no multiplicity included: a
+    // match takes arms of [0] and of [1].
+    private static boolean isCompatibleParameterMultiplicity(Multiplicity declared, Multiplicity actual, boolean contravariant)
+    {
+        return declared instanceof MultiplicityParameter || _Multiplicity.isCompatible(declared, actual, contravariant);
     }
 
     /**
@@ -140,25 +148,21 @@ public final class _FunctionType
                         : null;
 
                 // What all of them accept (the narrowest): a function standing for each of them is called with nothing
-                // else. When they accept nothing in common ([0] and [1], the arms of a match), no multiplicity says so:
-                // the widest then, the functions keeping a common type (their return is what a match is typed with).
+                // else. When they accept nothing in common ([0] and [1], the arms of a match): undefined, as their type is.
                 MutableList<Multiplicity> paramMulsAtPosition = functionTypes
                         .select(ft -> ft._parameters().get(idx) != null && ft._parameters().get(idx)._multiplicity() != null)
                         .collect(ft -> ft._parameters().get(idx)._multiplicity());
                 Multiplicity sharedParamMul = _Multiplicity.findSharedMultiplicity(paramMulsAtPosition, model);
                 Multiplicity commonParamMul = sharedParamMul != null
                         ? sharedParamMul
-                        : _Multiplicity.findCommonMultiplicity(paramMulsAtPosition, model);
+                        : new platform.pure.metamodel.multiplicity.UndefinedMultiplicityImpl(model);
 
                 String pName = functionTypes.getFirst()._parameters().get(idx) != null ? functionTypes.getFirst()._parameters().get(idx)._name() : null;
                 VariableExpressionImpl param = _VariableExpression.newVariableExpression(model)
                         ._name(pName == null ? "" : pName); // unnamed source params stay unnamed on the wire
                 // No type the parameters at this position share: undefined, a parameter being always typed.
                 param._genericType(commonParamType != null ? commonParamType : new platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl(model));
-                if (commonParamMul != null)
-                {
-                    param._multiplicity(commonParamMul);
-                }
+                param._multiplicity(commonParamMul);
                 commonParams.add(param);
             }
             result._parameters(commonParams);

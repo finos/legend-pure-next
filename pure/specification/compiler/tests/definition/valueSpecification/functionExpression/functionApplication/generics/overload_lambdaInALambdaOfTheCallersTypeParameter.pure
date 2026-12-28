@@ -1,0 +1,70 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+// A lambda in a lambda, given to an overloaded function: it is first tried with the T of the function called, not known yet, then
+// with the T of use, which is. The first refusal says nothing of the second, although both are written T.
+Class test::Box<T>
+{
+  items: T[*];
+}
+
+native function test::each<T,V>(box: Box<T>[1], f: Function<{T[1]->V[*]}>[1]): V[*];
+
+native function test::each<T,V>(values: T[*], f: Function<{T[1]->V[*]}>[1]): V[*];
+
+native function test::name<T>(value: T[1]): String[1];
+
+function test::use<T>(boxes: Box<T>[*]): String[*]
+{
+  $boxes->each(b|$b.items->each(i|$i->name()));
+}
+
+###CompiledGraph
+class test::Box extends Any  ~Class<test::Box<T~test::Box>>  @19:1-22:1
+  property items :T~test::Box[*]  ~Property<test::Box<T~test::Box>, T~test::Box|*>
+
+native function test::each_Box_1__Function_1__V_MANY_(box:test::Box<T~test::each_Box_1__Function_1__V_MANY_>[1], f:Function<{T~test::each_Box_1__Function_1__V_MANY_[1]->V~test::each_Box_1__Function_1__V_MANY_[*]}>[1]):V~test::each_Box_1__Function_1__V_MANY_[*]  ~NativeFunction<{test::Box<T~test::each_Box_1__Function_1__V_MANY_>[1], Function<{T~test::each_Box_1__Function_1__V_MANY_[1]->V~test::each_Box_1__Function_1__V_MANY_[*]}>[1]->V~test::each_Box_1__Function_1__V_MANY_[*]}>
+
+native function test::each_T_MANY__Function_1__V_MANY_(values:T~test::each_T_MANY__Function_1__V_MANY_[*], f:Function<{T~test::each_T_MANY__Function_1__V_MANY_[1]->V~test::each_T_MANY__Function_1__V_MANY_[*]}>[1]):V~test::each_T_MANY__Function_1__V_MANY_[*]  ~NativeFunction<{T~test::each_T_MANY__Function_1__V_MANY_[*], Function<{T~test::each_T_MANY__Function_1__V_MANY_[1]->V~test::each_T_MANY__Function_1__V_MANY_[*]}>[1]->V~test::each_T_MANY__Function_1__V_MANY_[*]}>
+
+native function test::name_T_1__String_1_(value:T~test::name_T_1__String_1_[1]):@String@[1]  ~NativeFunction<{T~test::name_T_1__String_1_[1]->@String@[1]}>
+
+function test::use_Box_MANY__String_MANY_(boxes:test::Box<T~test::use_Box_MANY__String_MANY_>[*]):@String@[*]  ~UserDefinedFunction<{test::Box<T~test::use_Box_MANY__String_MANY_>[*]->@String@[*]}>
+  ArrowInvocation test::each_T_MANY__Function_1__V_MANY_ :#String##[*]#  ~@ArrowInvocation@  @32:9-32:46
+    typeParam T -> #test::Box<T~test::use_Box_MANY__String_MANY_>#
+    typeParam V -> #String#
+    Variable boxes :#test::Box<T~test::use_Box_MANY__String_MANY_>##[*]#  ~@VariableExpression@  @32:3-32:8  updatableInPlaceIf boxes
+    Lambda(b:#test::Box<T~test::use_Box_MANY__String_MANY_>##[1]#) :#LambdaFunction<#{#test::Box<T~test::use_Box_MANY__String_MANY_>##[1]#->#String##[*]#}#>#[1]  ~@AtomicValue@  @32:16-32:45
+      ArrowInvocation test::each_T_MANY__Function_1__V_MANY_ :#String##[*]#  ~@ArrowInvocation@  @32:26-32:45
+        typeParam T -> #T~test::use_Box_MANY__String_MANY_#
+        typeParam V -> #String#
+        DotApplication test::Box.items :#T~test::use_Box_MANY__String_MANY_##[*]#  ~@DotApplication@  @32:20-32:25
+          Variable b :#test::Box<T~test::use_Box_MANY__String_MANY_>##[1]#  ~@VariableExpression@  @32:18-32:19
+        Lambda(i:#T~test::use_Box_MANY__String_MANY_##[1]#) :#LambdaFunction<#{#T~test::use_Box_MANY__String_MANY_##[1]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @32:33-32:44
+          ArrowInvocation test::name_T_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @32:37-32:44
+            typeParam T -> #T~test::use_Box_MANY__String_MANY_#
+            Variable i :#T~test::use_Box_MANY__String_MANY_##[1]#  ~@VariableExpression@  @32:35-32:36
+
+###ReverseIndex
+test::Box:
+  test::each_Box_1__Function_1__V_MANY_
+  test::use_Box_MANY__String_MANY_
+test::Box.items:
+  test::use_Box_MANY__String_MANY_
+test::each_T_MANY__Function_1__V_MANY_:
+  test::use_Box_MANY__String_MANY_
+test::name_T_1__String_1_:
+  test::use_Box_MANY__String_MANY_

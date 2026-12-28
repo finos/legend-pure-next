@@ -29,6 +29,9 @@ import org.finos.legend.pure.truffle.execution.ast.call.RawLambdaCallNode;
 public final class CastNode extends PureNode
 {
 
+    private static final String RELATION = "platform::pure::metamodel::relation::Relation";
+    private static final String COLUMN_CELLS = "platform::pure::functions::relation::value::columnCells_Relation_MANY__String_1__Any_MANY_";
+    private static final int SLOT_COLUMNS = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("columns");
     private static final int SLOT_CONSTRAINTS = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("constraints");
     private static final int SLOT_FUNCTION_DEFINITION = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("functionDefinition");
     private static final int SLOT_GENERAL = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("general");
@@ -210,12 +213,57 @@ public final class CastNode extends PureNode
                 && !(inputResult instanceof org.finos.legend.pure.truffle.execution.types.PureSequence ps2 && ps2.isEmpty()))
         {
             validateConstraints(targetType, targetGT, inputResult, resolver, constraintCallNode);
+            validateColumns(targetType, targetGT, inputResult, resolver, constraintCallNode);
         }
 
         // Cast is a type assertion — it does NOT change the runtime type (CGT)
         // of the object. The object retains its original classifierGenericType
         // so that polymorphic QP dispatch resolves to the correct override.
         return inputResult;
+    }
+
+    /** Checks the cells of a relation cast to columns of a constrained type, as {@code cast} checks a value of that type. */
+    private static void validateColumns(Object targetType, Object targetGT, Object input, MetadataAccess resolver, RawLambdaCallNode constraintCallNode)
+    {
+        if (targetGT == null || !RELATION.equals(org.finos.legend.pure.truffle.compiler.helper._PackageableElement.path(targetType, resolver)))
+        {
+            return;
+        }
+        org.finos.legend.pure.truffle.execution.types.PureSequence arguments = org.finos.legend.pure.truffle.compiler.helper._GenericType.typeArguments(targetGT);
+        Object relationType = arguments == null || arguments.isEmpty() ? null : org.finos.legend.pure.truffle.compiler.helper._GenericType.type(arguments.getBoxed(0));
+        if (relationType == null
+                || !org.finos.legend.pure.truffle.compiler.helper._Any.isType(relationType, "platform::pure::metamodel::relation::RelationType", resolver)
+                || !(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(relationType, SLOT_COLUMNS) instanceof org.finos.legend.pure.truffle.execution.types.PureSequence columns))
+        {
+            return;
+        }
+        for (int i = 0; i < columns.size(); i++)
+        {
+            Object column = columns.getBoxed(i);
+            Object columnGT = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(column, SLOT_GENERIC_TYPE);
+            Object columnType = columnGT == null ? null : org.finos.legend.pure.truffle.compiler.helper._GenericType.type(columnGT);
+            if (columnType != null && org.finos.legend.pure.truffle.compiler.helper._PackageableElement.pointerPath(columnType) == null && needsConstraintValidation(columnType))
+            {
+                Object name = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(column, SLOT_NAME);
+                Object cells = org.finos.legend.pure.truffle.execution.PureLanguage.get(null).executeFunction(resolver.getElement(COLUMN_CELLS), new Object[]{input, name}, constraintCallNode);
+                validateCells(columnType, columnGT, cells, resolver, constraintCallNode);
+            }
+        }
+    }
+
+    private static void validateCells(Object columnType, Object columnGT, Object cells, MetadataAccess resolver, RawLambdaCallNode constraintCallNode)
+    {
+        if (cells instanceof org.finos.legend.pure.truffle.execution.types.PureSequence values)
+        {
+            for (int i = 0; i < values.size(); i++)
+            {
+                validateConstraints(columnType, columnGT, values.getBoxed(i), resolver, constraintCallNode);
+            }
+        }
+        else if (cells != null)
+        {
+            validateConstraints(columnType, columnGT, cells, resolver, constraintCallNode);
+        }
     }
 
     /**

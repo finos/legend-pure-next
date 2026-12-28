@@ -1481,10 +1481,13 @@ function __hostService(name) {
 function __metadataSubtypeOf(sub, sup) { return __hostService("metadataSubtypeOf")(sub, sup); }
 function __metadataInstanceOf(valuePath, typePath) { return __hostService("metadataInstanceOf")(valuePath, typePath); }
 function __metadataPathToElement(path, sep) { return __hostService("metadataPathToElement")(path, sep); }
+// [0..1] result: no value or the name, as an array (see __lenientPathToElement).
+function __moduleNameOfPath(path) { const name = __hostService("metadataModuleName")(path); return name === null ? [] : [name]; }
 function __metadataRead(address, prop) { return __hostService("metadataRead")(address, prop); }
 function __metadataInvoke(path, args) { return __hostService("metadataInvoke")(path, args); }
 function __findAllTypes() { return __hostService("findAllTypes")(); }
 function __findFunctionsByNameAndArity(name, arity) { return __hostService("findFunctionsByNameAndArity")(name, arity); }
+function __findFunctionsByName(name) { return __hostService("findFunctionsByName")(name); }
 function __pureParseTop(sourceId, content) { return __hostService("pureParseTop")(sourceId, content); }
 // platform::pure::functions::meta::antlr natives (the host's AntlrExtension implements them).
 function __parseAntlr(...args) { return __hostService("parseAntlr")(...args); }
@@ -1582,12 +1585,33 @@ function __multiplicityOf(witness) {
   const count = __asArr(witness).length;
   return __multiplicity(count, count);
 }
-function __gtmHolder(clsPath, typeArgTypes, multiplicities = []) {
+// An instance of the metamodel's class at `path`.
+function __metamodelValue(path, slots) {
+  return __newOf(path.split("::").join("$"), { ...slots, classifierGenericType: __pureResolve(`platform::pure::metamodel::type::generics::optimization::GenericType_${path.split("::").join("_")}`) });
+}
+// A type with its arguments, as a holder holds it.
+function __heldType(type, typeArguments, multiplicityArguments = []) {
+  const held = __newCgt({ type, classifierGenericType: __pureResolve("platform::pure::metamodel::type::generics::optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType") });
+  held.typeArguments = typeArguments;
+  if (multiplicityArguments.length > 0) held.multiplicityArguments = multiplicityArguments;
+  return held;
+}
+// A relation type whose columns say their type, Column<the relation type, what they hold|how many>: each points back to it, so
+// they are told once it is built.
+function __withOwnedColumns(relationType) {
+  const owner = __heldType(relationType, []);
+  __asArr(relationType.columns).forEach((column) => {
+    column.classifierGenericType = __heldType(__pureResolve("platform::pure::metamodel::relation::Column"), [owner, column.genericType], [column.multiplicity]);
+  });
+  return relationType;
+}
+// `heldTypes`: each of the types that has arguments (`@Map<String, Integer>`), with them.
+function __gtmHolder(clsPath, typeArgTypes, multiplicities = [], heldTypes = []) {
   const udgCgt = __pureResolve("platform::pure::metamodel::type::generics::optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType");
   const cgt = __newCgt({ type: __pureResolve(clsPath), classifierGenericType: udgCgt });
-  cgt.typeArguments = __asArr(typeArgTypes).map((t) => __newCgt({ type: t, classifierGenericType: udgCgt }));
+  cgt.typeArguments = __asArr(typeArgTypes).map((t, i) => heldTypes[i] ?? __newCgt({ type: t, classifierGenericType: udgCgt }));
   if (multiplicities.length > 0) cgt.multiplicityArguments = multiplicities;
-  const holder = __newOf("platform$pure$metamodel$valuespecification$GenericTypeAndMultiplicityHolder", { classifierGenericType: cgt });
+  const holder = __newOf(clsPath.split("::").join("$"), { classifierGenericType: cgt });
   holder.genericType = cgt; // self-reference: the holder is described by its own CGT
   return holder;
 }
@@ -1759,8 +1783,8 @@ function __removeDuplicates(coll, key, eql) {
   const k = __optFn(key), e = __optFn(eql);
   const arr = __asArr(coll);
   if (e === undefined) {
-    const seen = new Set();
-    return arr.filter((x) => { const kx = k ? k(x) : x; if (seen.has(kx)) return false; seen.add(kx); return true; });
+    const seen = new __KeyIndex();
+    return arr.filter((x) => seen.addIfAbsent(k ? k(x) : x, () => true).added);
   }
   const keptKeys = [];
   return arr.filter((x) => { const kx = k ? k(x) : x; if (keptKeys.some((ky) => e(ky, kx))) return false; keptKeys.push(kx); return true; });
@@ -2005,11 +2029,12 @@ function __pmHash(k) {
   }
 }
 // The hash of an object that equals another by what it holds: a date, a decimal, an element (its path), a value of
-// an enumeration (its name), an instance of a class with <<equality.Key>> properties. Undefined for any other, which
+// an enumeration (its name), a variant (its JSON), an instance of a class with <<equality.Key>> properties. Undefined for any other, which
 // is a key by its identity.
 function __pmValueHash(k) {
   if (k instanceof Date) return __pmStringHash(__toString(k));
   if (k instanceof Big) return __pmStringHash(k.toString());
+  if (k.__variantJson !== void 0) return __pmStringHash(__variantJsonStr(k.__variantJson));
   if (typeof k.__purePath === "string") return __pmStringHash(k.__purePath);
   const cgt = k.classifierGenericType;
   if (__isEnumValue(k, cgt)) return __pmStringHash(String(k.name));
@@ -2108,6 +2133,27 @@ function __pmSingleEntryOf(node) {
   return node;
 }
 
+// The keys met while a collection is read, told apart as those of a map are: by value where a key equals another by
+// what it holds. Local to the function reading the collection, which is why it is written in place.
+class __KeyIndex {
+  constructor() {
+    this.entries = [];
+    this.byHash = new Map();
+  }
+  // The entry of the key, made with `valueOf()` when the key is a new one; `added` says whether it is.
+  addIfAbsent(key, valueOf) {
+    const hash = __pmHash(key);
+    const sameHash = this.byHash.get(hash) ?? [];
+    const existing = sameHash.find((e) => __pmSameKey(e.key, key));
+    if (existing !== void 0) return { added: false, value: existing.value };
+    const entry = { key, value: valueOf() };
+    if (sameHash.length === 0) this.byHash.set(hash, sameHash);
+    sameHash.push(entry);
+    this.entries.push(entry);
+    return { added: true, value: entry.value };
+  }
+}
+
 class __PureMap {
   constructor(index, order, size) {
     this.__index = index;
@@ -2162,12 +2208,6 @@ function __isMap(m) {
 }
 function __mapEntriesOf(m) {
   return __isMap(m) ? m.__mapEntries : [];
-}
-function __mapFindIdx(entries, k) {
-  for (let i = 0; i < entries.length; i++) {
-    if (entries[i][0] === k) return i;
-  }
-  return -1;
 }
 function __newMap(pairs) {
   return pairs === void 0 ? __PM_EMPTY : __pmWithPairs(__PM_EMPTY, Array.isArray(pairs) ? pairs : [pairs]);
@@ -2230,26 +2270,13 @@ function __mapRemove(m, k) {
 }
 function __mapGet(m, k) {
   // Pure `map->get(k)` is V[0..1] -> array representation ([] or [value]).
-  if (m instanceof __PureMap) {
-    const entry = __pmEntry(m, k);
-    return entry === void 0 ? [] : [entry.value];
-  }
-  const e = __mapEntriesOf(m);
-  const i = __mapFindIdx(e, k);
-  return i >= 0 ? [e[i][1]] : [];
+  const entry = __pmEntry(__pmOf(m), k);
+  return entry === void 0 ? [] : [entry.value];
 }
 function __groupBy(coll, keyFn) {
-  const entries = [];
-  for (const x of __asArr(coll)) {
-    const k = keyFn(x);
-    let i = __mapFindIdx(entries, k);
-    if (i < 0) {
-      entries.push([k, __newOf("platform$pure$functions$collection$List", { values: [] })]);
-      i = entries.length - 1;
-    }
-    entries[i][1].values.push(x);
-  }
-  return { __mapEntries: entries };
+  const groups = new __KeyIndex();
+  __asArr(coll).forEach((x) => groups.addIfAbsent(keyFn(x), () => []).value.push(x));
+  return __pmWithEntries(__PM_EMPTY, groups.entries.map((e) => [e.key, __newOf("platform$pure$functions$collection$List", { values: e.value })]));
 }
 const __DATE = /^(\d{1,9})(?:-(\d{1,2})(?:-(\d{1,2})(?:T(\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?)?(?:[zZ]|[+-](\d{2})(\d{2}))?)?)?)?$/;
 // Whether the text is a date: a year, then as many of its parts as are written, each within its range.
@@ -2274,8 +2301,15 @@ function __parseInteger(s) {
   if (value === undefined || value < __INTEGER_MIN || value > __INTEGER_MAX) throw __unreadable(text);
   return value;
 }
-// inferType(cells): the type a CSV column's cells have, by Legend Engine's rules (see inferType.pure) — the
+// inferType(cells): the type a CSV column's cells have, by the rules of inferType.pure — the
 // same as bootstrap's StringNatives, Truffle's InferTypeNode and the Java platform's PureValues.
+// Whether a text is a day of the calendar: 2020-02-30 is none.
+function __isDay(cell) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cell)) return false;
+  const [year, month, day] = cell.split("-").map(Number);
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return month >= 1 && month <= 12 && day >= 1 && day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+}
 function __inferCellKind(cell) {
   if (/^(true|false)$/i.test(cell)) return "Boolean";
   if (/^[+-]?\d+$/.test(cell)) {
@@ -2283,16 +2317,20 @@ function __inferCellKind(cell) {
     return v >= __INTEGER_MIN && v <= __INTEGER_MAX ? "Integer" : "Float";
   }
   if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(cell)) return "Float";
+  if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[dD]$/.test(cell)) return "Decimal";
+  if (__isDay(cell)) return "StrictDate";
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(cell)) return "Date";
   return "String";
 }
 function __inferType(cells) {
-  const isNumber = (k) => k === "Integer" || k === "Float";
+  const isNumber = (k) => k === "Integer" || k === "Float" || k === "Decimal";
+  const isDate = (k) => k === "Date" || k === "StrictDate";
+  const ofNumbers = (a, b) => (a === "Decimal" || b === "Decimal" ? "Decimal" : "Float");
   const kind = (cells === void 0 ? [] : Array.isArray(cells) ? cells : [cells])
     .map((raw) => (raw === null || raw === void 0 ? "" : String(raw).trim()))
     .filter((cell) => cell !== "" && cell !== "null")
     .map(__inferCellKind)
-    .reduce((acc, k) => (acc === null || acc === k ? k : isNumber(acc) && isNumber(k) ? "Float" : "String"), null);
+    .reduce((acc, k) => (acc === null || acc === k ? k : isNumber(acc) && isNumber(k) ? ofNumbers(acc, k) : isDate(acc) && isDate(k) ? "Date" : "String"), null);
   return __pureResolve("platform::pure::metamodel::type::primitives::" + (kind ?? "String"));
 }
 function __parseFloat(s) {
@@ -2494,7 +2532,7 @@ function __pgr_process(v, byPath, copies) {
   if (Array.isArray(v.__mapEntries)) {
     const out = [];
     for (const [k, val] of v.__mapEntries) out.push([__pgr_process(k, byPath, copies), __pgr_process(val, byPath, copies)]);
-    return { __mapEntries: out };
+    return __pmWithEntries(__PM_EMPTY, out);
   }
   if (Array.isArray(v)) return v.map((e) => __pgr_process(e, byPath, copies));
   const ptr = __pgr_pointerPath(v);
@@ -2548,6 +2586,8 @@ function __pureTypeNameOf(v) {
 }
 function __defaultCompare(a, b) {
   if ((typeof a === "number" || typeof a === "bigint") && (typeof b === "number" || typeof b === "bigint")) return a < b ? -1 : a > b ? 1 : 0;
+  // A Decimal is a number as another is, and its text does not order it.
+  if ((a instanceof Big || b instanceof Big) && [a, b].every((x) => typeof x === "number" || typeof x === "bigint" || x instanceof Big)) return __compareNumber(a, b);
   // Mixed primitive types order by TYPE NAME first (Pure's compare semantics:
   // a sorted [1, 2, '1'] keeps Integers before Strings — 'Integer' < 'String'),
   // except numerics, which compare numerically above regardless of subtype.
@@ -2573,7 +2613,7 @@ function __sort(coll, key, comp) {
 function __orElse(v, def) {
   // `orElse` RETURNS T[1], so the result has to be in the one-value representation (a bare
   // value), not the [0..1] array representation `v` arrives in. Handing `[x]` back makes the
-  // value compare unequal under the `===` fast paths — __mapFindIdx keys a map by identity, so
+  // value compare unequal under the `===` fast paths of a map's keys, so
   // `map->get($pdo.prop)` missed every entry when `prop` had been filled by an orElse, even
   // though Pure sees a plain String on both sides.
   if (__isEmpty(v)) return def;
@@ -2597,6 +2637,10 @@ function __toOneMany(v, message) {
   }
   return v;
 }
+function __isColumn(fn) {
+  const cls = fn?.classifierGenericType?.type;
+  return (cls?.__purePath ?? cls?.path) === "platform::pure::metamodel::relation::Column";
+}
 function __eval(fn, ...args) {
   if (typeof fn === "function") return fn(...args);
   if (fn && typeof fn === "object") {
@@ -2613,6 +2657,10 @@ function __eval(fn, ...args) {
     // A qualified property is computed: the translated body of the receiver's class.
     if (typeof clsPath === "string" && clsPath.endsWith("::property::QualifiedProperty")) {
       return __qp(undefined, fn.id ?? fn.name, ...args);
+    }
+    // A column is a function from a row to its cell, read as $row.name reads it.
+    if (__isColumn(fn)) {
+      return __metadataInvoke("platform::pure::functions::relation::columnValue_Any_1__String_1__Any_$0_1$_", [args[0], fn.name]);
     }
     if (typeof fn.__purePath === "string") {
       return __rewrapStubs(__metadataInvoke(fn.__purePath, args));
@@ -2659,6 +2707,8 @@ function __parameterCount(fn, given) {
   if (code !== undefined && (code.length > 0 || given === 0)) return code.length;
   // a function without parameters has a body and no `parameters` at all
   const pdo = __pdo(fn);
+  // a column takes the row it is read in, and has no `parameters` either
+  if (__isColumn(pdo)) return 1;
   return pdo?.parameters || pdo?.expressionSequence ? __asArr(pdo.parameters).length : given;
 }
 function __durationName(units) {
@@ -3127,6 +3177,15 @@ function __validateCgt(userCgt, holderTypePath) {
   if (__subtypeViaGeneralizations(t, holderTypePath)) return userCgt;
   throw new Error("Cannot change classifierGenericType.type from '" + holderTypePath + "' to '" + tp + "'. The classifier's raw type is system-managed (derived from the instance's metaclass) \u2014 only typeArguments, multiplicityArguments and typeVariableValues are user-customizable. Use platform::pure::functions::lang::new(GenericType[1]) to construct an instance with a different metaclass.");
 }
+// An instance is made from a type with an argument for each of its class's parameters.
+function __requireArguments(path, kind, parameters, args) {
+  const names = __asArr(parameters).map((p) => p.name);
+  const given = __asArr(args).length;
+  if (names.length !== given) {
+    throw new Error("The class '" + path + "' expects " + names.length + " " + kind + " argument" + (names.length === 1 ? "" : "s")
+      + (names.length === 0 ? "" : " (" + names.join(", ") + ")") + ", got " + given);
+  }
+}
 function __toCanonicalCgt(gt) {
   if (gt === null || typeof gt !== "object") return gt;
   // A holder (`@X`, through a parameter) is of type Holder<X|1>.
@@ -3145,11 +3204,9 @@ function __toCanonicalCgt(gt) {
   if (t === null || typeof t !== "object") return gt;
   const tp = typeof t.path === "string" ? t.path : typeof t.__purePath === "string" ? t.__purePath : void 0;
   if (typeof tp !== "string") return gt;
-  if (tp === "platform::pure::metamodel::type::Class") {
-    const tas = gt.typeArguments;
-    if (!Array.isArray(tas) || tas.length === 0) {
-      throw new Error("Cannot instantiate Class<Class<T>> because the typeArgs are not set for the typeParam");
-    }
+  if (__pureTypeOf(t) === "platform::pure::metamodel::type::Class") {
+    __requireArguments(tp, "type", t.typeParameters, gt.typeArguments);
+    __requireArguments(tp, "multiplicity", t.multiplicityParameters, gt.multiplicityArguments);
   }
   if (!tp.startsWith("platform::pure::metamodel::")) return gt;
   // Only canonicalize a BARE (argument-less) generic type to the optimization
@@ -3298,7 +3355,9 @@ function __normalizePureDate(dateStr) {
       }
     }
     const p2 = (n) => String(n).padStart(2, "0");
-    let sb = String(year).padStart(4, "0") + "-" + p2(month) + "-" + p2(day) + "T" + p2(hour) + ":" + p2(minute);
+    let sb = String(year).padStart(4, "0") + "-" + p2(month) + "-" + p2(day) + "T" + p2(hour);
+    // One written to the hour stays to the hour.
+    if (tp.length > 1) sb += ":" + p2(minute);
     if (hasSeconds) sb += ":" + p2(second) + fracStr;
     return sb;
   } catch (e) { return dateStr; }
@@ -3933,13 +3992,9 @@ function __lambda(fn, syntheticPath, openVars) {
   return fn;
 }
 function __openVariableValues(lam) {
-  const ov = lam && lam.__openVars || {};
-  const entries = [];
-  // Entries are thunks by convention (see wrapLambdaWithAst): the capture is
-  // read here, not at lambda construction, so a snapshot never trips a
-  // temporal-dead-zone ReferenceError for over-approximated open variables.
-  for (const k of Object.keys(ov)) entries.push([k, __newOf("platform$pure$functions$collection$List", { values: __asArr(ov[k]()) })]);
-  return { __mapEntries: entries };
+  const captured = lam && lam.__openVars || {};
+  const entries = Object.entries(captured).map(([name, value]) => [name, __newOf("platform$pure$functions$collection$List", { values: __asArr(value) })]);
+  return __pmWithEntries(__PM_EMPTY, entries);
 }
 const __ctorStack = [];
 function __ctorAt(depth) {
@@ -4284,7 +4339,7 @@ const __VARIANT_PATH = "platform::pure::metamodel::variant::Variant";
 const __VARIANT_P = "platform::pure::metamodel::type::primitives::";
 function __mkVariant(tree) {
   // classifierGenericType makes __matchType/cast/instanceOf see a Variant
-  return { __variantJson: tree, classifierGenericType: __newCgt({ type: { path: __VARIANT_PATH } }) };
+  return { __variantJson: tree, classifierGenericType: __newCgt({ type: __pureResolve(__VARIANT_PATH) }) };
 }
 function __vScalar(v) {
   return Array.isArray(v) ? (v.length === 0 ? null : v[0]) : v === void 0 ? null : v;
@@ -4503,6 +4558,13 @@ function __variantTo(v, d) {
   const r = __variantCoerce(x.__variantJson, d);
   return r === null ? [] : r;
 }
+// The same descriptor, of the type a held `@T` names.
+function __variantTargetOf(holder) {
+  return __variantDescriptor(__asArr(__vScalar(__asArr(holder)[0]?.genericType)?.typeArguments)[0]);
+}
+function __variantDescriptor(genericType) {
+  return { p: __typePath(genericType?.type) || "?", a: __asArr(genericType?.typeArguments).map(__variantDescriptor) };
+}
 function __variantToMany(v, d) {
   const x = __vScalar(v);
   if (x === null) return [];
@@ -4536,7 +4598,7 @@ function __variantCoerce(t, d) {
       return __newOf("platform$pure$functions$collection$List", {
         values: t.map((e) => __variantCoerce(e, ed)).filter((e) => e !== null),
         // self-describing tag so the JS->Truffle marshaller lifts to a List PDO
-        classifierGenericType: __newCgt({ type: { path: "platform::pure::functions::collection::List" } })
+        classifierGenericType: __newCgt({ type: __pureResolve("platform::pure::functions::collection::List") })
       });
     }
     wrong = true;
@@ -4548,7 +4610,7 @@ function __variantCoerce(t, d) {
         const c = __variantCoerce(v, vd);
         entries.push([k, c === null ? [] : c]);
       }
-      return { __mapEntries: entries };
+      return __pmWithEntries(__PM_EMPTY, entries);
     }
     wrong = true;
   } else if (d.p === __VARIANT_P + "Integer") {
@@ -4682,38 +4744,4 @@ function __println(v) {
   const s = __pureFormat(v, 0) + "\n";
   __writeOut(s);
   return s;
-}
-// -- relations --------------------------------------------------------------------------------------------------------
-// The text of a TDS literal, as the TDS extension keeps it (`csv`): a line of column names, then one line per row. A
-// cell is separated from the next by `,`; one that holds a `,` is quoted with `"` (`""` inside for a `"`); spaces around
-// a cell are not part of it; an empty cell or `null` holds no value (null here).
-function __tdsCell(text) {
-  const trimmed = text.trim();
-  if (trimmed === "" || trimmed === "null") return null;
-  return trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
-    ? trimmed.slice(1, -1).replaceAll('""', '"')
-    : trimmed;
-}
-function __tdsTable(csv) {
-  const lines = csv.split(/\r?\n/)
-    .filter((line) => line.trim() !== "")
-    // a `,` outside quotes: followed by an even number of `"` up to the end of the line
-    .map((line) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(__tdsCell));
-  if (lines.length === 0) throw new Error("a TDS without a header: '" + csv + "'");
-  const columnNames = lines[0].map((name) => name ?? "");
-  const rows = lines.slice(1);
-  const wrong = rows.findIndex((row) => row.length !== columnNames.length);
-  if (wrong >= 0) {
-    throw new Error("a TDS row has " + rows[wrong].length + " cells for " + columnNames.length + " columns ("
-      + columnNames.join(", ") + "): row " + (wrong + 1));
-  }
-  return { columnNames, rows };
-}
-// The table a relation is: a TDS literal's, read from its text.
-function __relationTable(relation) {
-  if (__isA(relation, "platform::extensions::pure::tds::metamodel::TDS")) return __tdsTable(relation.csv);
-  throw new Error("not a relation the relation natives can run: " + (relation?.__purePath ?? typeof relation));
-}
-function __relationSize(relation) {
-  return BigInt(__relationTable(relation).rows.length);
 }

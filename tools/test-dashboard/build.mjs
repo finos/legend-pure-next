@@ -95,7 +95,7 @@ function readReports() {
 // The legacy modules in the order of their dependencies, as their module.json files say: each after those it is built on,
 // the ones built on as many levels by name.
 function legacyModules() {
-  const dirs = ["pure/legacy/platform", ...(existsSync(join(repoRoot, "pure/legacy/modules"))
+  const dirs = ["pure/legacy/platform", "pure/legacy/loader/test", ...(existsSync(join(repoRoot, "pure/legacy/modules"))
     ? readdirSync(join(repoRoot, "pure/legacy/modules")).map(name => `pure/legacy/modules/${name}`) : [])];
   const dependencies = Object.fromEntries(dirs.map(dir => join(repoRoot, dir, "module.json")).filter(existsSync)
     .map(file => JSON.parse(readFileSync(file, "utf8"))).map(m => [m.name, m.dependencies ?? []]));

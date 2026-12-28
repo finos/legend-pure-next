@@ -520,9 +520,10 @@ const TECHS = [
   { id: "truffle-native", label: "Truffle native", note: "GraalVM AOT", columns: [
     ["pure@cli-truffle-native", "Platform"]
   ] },
-  { id: "javascript", label: "JavaScript", note: "AOT", columns: [
+  { id: "javascript", label: "JavaScript", note: "AOT / JIT / Browser AOT", columns: [
     ["pure@cli-javascript", "Platform"],
-    ["javascript-translation@cli-javascript", "PCT adapter", ...PCT_ADAPTER]
+    ["javascript-translation@cli-javascript", "PCT adapter", ...PCT_ADAPTER],
+    ["pure@browser-javascript", "Browser AOT", ["pct"], "the PCT tests, in a browser"]
   ] }
 ];
 const TECH = Object.fromEntries(TECHS.map(t => [t.id, t]));
@@ -555,7 +556,7 @@ function techOfRun(r) {
   if (listed) return listed;
   const [impl, rest = ""] = r.run.split("@");
   const host = rest.split("+")[0];
-  if (r.kind === "javascript" || impl.startsWith("javascript") || host.replace(/^cli-/, "") === "javascript" || host === "node") return TECH.javascript;
+  if (r.kind === "javascript" || impl.startsWith("javascript") || host.endsWith("javascript") || host === "node") return TECH.javascript;
   if (impl === "java" && host === "platform") return TECH.java;
   // Native before JIT: "truffle-native" also startsWith("truffle"), so testing the
   // JIT prefix first would swallow every native run into the JIT group.
@@ -618,7 +619,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") hideNote(); });
 const applies = (run, spec) => !SCOPE.get(run)?.applies || SCOPE.get(run).applies.includes(spec);
 // A host whose run-id token is too terse to read as a name of its own. Every column on such
 // a host shows the proper name, so `pure@cli-bootstrap` names the interpreter it runs on.
-const HOST_NAME = { bootstrap: "Java interpreter", platform: "Java AOT", truffle: "GraalVM JIT", "truffle-native": "GraalVM AOT", javascript: "JavaScript AOT" };
+const HOST_NAME = { bootstrap: "Java interpreter", platform: "Java AOT", truffle: "GraalVM JIT", "truffle-native": "GraalVM AOT", javascript: "JavaScript AOT", "browser-javascript": "Browser AOT" };
 // The same, for a CLI that reaches the second line: the translator adapter compiles each
 // test lambda as it runs, so it is the JIT counterpart of the platform's whole-package AOT.
 const CLI_NAME = { "java": "JUnit", "javascript-translation": "JavaScript JIT" };

@@ -1,0 +1,12 @@
+{
+  "unit": [
+    {
+      "kind": "known",
+      "reason": "Any has one more property in next, sourceInformation, and has them in another order",
+      "tests": [
+        "usecases::reflection::testInheritedPropertiesFirst__Boolean_1_",
+        "usecases::reflection::testProfiles__Boolean_1_"
+      ]
+    }
+  ]
+}

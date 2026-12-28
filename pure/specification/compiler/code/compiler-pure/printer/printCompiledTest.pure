@@ -64,7 +64,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::runCom
     // one VISUAL line — so a wrapped path leaves the cursor on the wrong
     // line and the bar leaks downward for every subsequent tick.
     let prefixLen = $testDir->length() + 1;
-    let cases = range(0, $total)->map(i | platform::pure::compiler::test::printer::compiledPrinterCase($files->at($i), $prefixLen, $i + 1, $total, $extensions));
+    let cases = integerRange(0, $total)->map(i | platform::pure::compiler::test::printer::compiledPrinterCase($files->at($i), $prefixLen, $i + 1, $total, $extensions));
     finishProgress();
     let mismatches = $cases->filter(c | $c.error->isNotEmpty());
 
