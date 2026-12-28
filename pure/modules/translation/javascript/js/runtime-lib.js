@@ -3427,16 +3427,41 @@ function __throwAssocImmutability(className, propName) {
 let __nextEpoch = 0;
 let __epochDepth = 0;
 let __currentEpoch = -1;
-function __ctorScope(build) {
+// What `^X(...)` made within the outermost construction, of classes with association properties: once that one is
+// complete, both ends of every association are set, and each has as many values as they say.
+let __made = [];
+const __simpleName = (path) => path.split("::").pop();
+function __tooManyValues(path, property, bounds, count) {
+  return new Error("Error instantiating the type '" + __simpleName(path) + "'. The property '" + property
+    + "' has a multiplicity range of [" + bounds + "] when the given list has a cardinality equal to " + count);
+}
+// `ends`: the bounds ("1", "0..1", "1..*") of each association property that has no default value.
+function __checkAssociations({ object, path, ends }) {
+  const missing = Object.entries(ends).filter(([property, bounds]) => {
+    const count = __asArr(object[property]).length;
+    const [lower, upper = lower] = bounds.split("..");
+    if (upper !== "*" && count > Number(upper)) throw __tooManyValues(path, property, bounds, count);
+    return count < Number(lower);
+  });
+  if (missing.length > 0) {
+    throw new Error("Error instantiating class '" + __simpleName(path) + "'.  The following properties have multiplicity violations: "
+      + missing.map(([property, bounds]) => "'" + property + "' requires " + bounds + (bounds === "1" ? " value" : " values") + ", got "
+        + __asArr(object[property]).length).join(", "));
+  }
+}
+function __ctorScope(build, path, ends) {
   const fresh = __epochDepth === 0;
   if (fresh) __currentEpoch = __nextEpoch++;
   __epochDepth++;
   try {
     const v = build();
     __tagEpoch(v, __currentEpoch);
+    if (ends !== void 0) __made.push({ object: v, path, ends });
+    if (fresh) __made.forEach(__checkAssociations);
     return __guardPointer(v);
   } finally {
     __epochDepth--;
+    if (fresh) __made = [];
   }
 }
 // Pointer instances (`^ClassPointer(path = ...)`) are opaque until resolved:
@@ -4007,10 +4032,11 @@ function __checkCopyAssocImmutability(base, className, propName) {
   if (Array.isArray(v)) for (const o of v) check(o);
   else check(v);
 }
-function __bindAssoc(thisObj, otherValue, reverseName, toMany, className, propName) {
+// `bounds`: those of the reverse end.
+function __bindAssoc(thisObj, otherValue, reverseName, toMany, className, propName, bounds) {
   if (otherValue === void 0 || otherValue === null) return;
   if (Array.isArray(otherValue)) {
-    for (const o of otherValue) __bindAssoc(thisObj, o, reverseName, toMany, className, propName);
+    for (const o of otherValue) __bindAssoc(thisObj, o, reverseName, toMany, className, propName, bounds);
     return;
   }
   if (typeof otherValue !== "object") return;
@@ -4023,6 +4049,11 @@ function __bindAssoc(thisObj, otherValue, reverseName, toMany, className, propNa
     // A new collection, never the stored one grown: a read of it before keeps its value (is.pure).
     otherValue[reverseName] = arr.indexOf(thisObj) < 0 ? [...arr, thisObj] : arr;
   } else {
+    // Of one value: this one. Another made within the same expression is one too many; one a copy comes with is replaced.
+    const existing = __asArr(otherValue[reverseName])[0];
+    if (existing !== void 0 && existing !== null && existing !== thisObj && existing.__epoch === __currentEpoch) {
+      throw __tooManyValues(__pureTypeOf(otherValue), reverseName, bounds, 2);
+    }
     otherValue[reverseName] = thisObj;
   }
 }

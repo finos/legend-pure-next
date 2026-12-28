@@ -1,0 +1,59 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's compilation of an expression at run time, by next's compiler.
+
+Class meta::pure::functions::meta::CompilationResult
+{
+   result : meta::pure::metamodel::valuespecification::ValueSpecification[0..1];
+   failure : meta::pure::functions::meta::CompilationFailure[0..1];
+
+   succeeded() { $this.failure->isEmpty() } : Boolean[1];
+   failed() { $this.failure->isNotEmpty() } : Boolean[1];
+}
+
+Class meta::pure::functions::meta::CompilationFailure
+{
+   message : String[1];
+   // named as the loader names it: next's Any has a sourceInformation
+   legacySourceInformation : meta::pure::functions::meta::SourceInformation[0..1];
+}
+
+// Each expression compiled against the elements that are loaded. It is next's to read: its names are next's, or paths.
+function meta::pure::functions::meta::compileValueSpecification<|m>(value: String[m]): meta::pure::functions::meta::CompilationResult[m]
+{
+   $value->meta::pure::bridge::functions::compiledExpressions()->cast(@[m])
+}
+
+// Apart, for map to be the one of [*]: that of [0..1] is chosen for a [m].
+function meta::pure::bridge::functions::compiledExpressions(values: String[*]): meta::pure::functions::meta::CompilationResult[*]
+{
+   $values->map(v | $v->meta::pure::bridge::functions::compiledExpression())
+}
+
+function meta::pure::bridge::functions::compiledExpression(value: String[1]): meta::pure::functions::meta::CompilationResult[1]
+{
+   let compiled = platform::pure::functions::lang::tryEval(|
+      platform::pure::compiler::compile(
+         platform::pure::functions::meta::parse('expression', 'function meta::pure::bridge::compiled::expression(): Any[*]\n{\n  ' + $value + '\n}\n'), false, true));
+   let errors = if($compiled.failure->isNotEmpty(), | $compiled.failure.message, | $compiled.value.errors);
+   if($errors->isNotEmpty(),
+      | ^meta::pure::functions::meta::CompilationResult(failure = ^meta::pure::functions::meta::CompilationFailure(message = $errors->joinStrings('\n'))),
+      | let function = $compiled.value.elements
+           ->filter(e | $e->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::function::UserDefinedFunction))
+           ->cast(@platform::pure::metamodel::function::UserDefinedFunction<Any>)->toOne();
+        ^meta::pure::functions::meta::CompilationResult(
+           result = meta::pure::bridge::m3::adapt($function.expressionSequence->last()->toOne())->cast(@meta::pure::metamodel::valuespecification::ValueSpecification));
+   );
+}

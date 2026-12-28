@@ -1,0 +1,26 @@
+###Error
+No matching function 'run' found for argument types (LambdaFunction<{->V[m]}>[1]) (at valueSpecification/functionExpression/functionApplication/simple/type/lambdaOfUnknownResult_E_notAFunction:18c3-18c24)
+
+###Pure
+import pack::*;
+
+Class pack::Box
+{
+}
+
+native function pack::first<T>(values: T[*]): T[1];
+
+native function pack::run(box: Box[1]): String[1];
+
+function pack::test(): String[1]
+{
+  let f = first_T_MANY__T_1_;
+  run(|$f->eval([1, 2]));
+}
+
+###CompilerStats
+inferenceRollbacks: 6
+candidateEvaluations: 3
+rollbackSites:
+  PARAM_UNRESOLVED = 5
+  LAMBDA_DISPATCH = 1

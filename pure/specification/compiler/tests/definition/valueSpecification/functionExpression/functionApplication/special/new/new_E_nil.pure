@@ -1,0 +1,16 @@
+###Error
+Cannot instantiate 'platform::pure::metamodel::type::Nil', which has no values (at valueSpecification/functionExpression/functionApplication/special/new/new_E_nil:9c3-9c8)
+
+###Pure
+import platform::pure::metamodel::type::*;
+
+function test::new::testNew(): Any[*]
+{
+  ^Nil();
+}
+
+###CompilerStats
+inferenceRollbacks: 1
+candidateEvaluations: 1
+rollbackSites:
+  MULTI_CANDIDATE_PRE_RESOLVE = 1

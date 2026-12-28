@@ -1,0 +1,85 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::tests::milestoning::*;
+
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::milestoning::milestoned(source: String[1]): String[1]
+{
+   let file = platform::pure::functions::meta::parse('test', $source);
+   $file->milestoned($file->milestoningDates('meta::pure::profiles'), 'meta::pure::profiles')->platform::pure::functions::printer::protocol::printProtocolFile();
+}
+
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::milestoning::assertHas(printed: String[1], expected: String[*]): Boolean[1]
+{
+   $expected->forAll(e | assert($printed->contains($e), | 'expected: ' + $e + '\nin:\n' + $printed));
+}
+
+// A property typed by a temporal class is its versions, and the one at a date; at the date of its owner, which has one.
+function <<test.Test>> meta::pure::bridge::loader::tests::milestoning::testAPropertyOfATemporalClass(): Boolean[1]
+{
+   milestoned('import a::*;\nClass <<temporal.businesstemporal>> a::A\n{\n  b: B[0..1];\n  c: C[1];\n}\nClass <<temporal.businesstemporal>> a::B\n{\n}\nClass a::C\n{\n}\n')->assertHas([
+      '<<meta::pure::profiles::milestoning.generatedmilestoningdateproperty>> businessDate: Date[1];',
+      '<<meta::pure::profiles::milestoning.generatedmilestoningdateproperty>> milestoning: meta::pure::milestoning::BusinessDateMilestoning[0..1];',
+      '<<meta::pure::profiles::milestoning.generatedmilestoningproperty>> bAllVersions: B[*];',
+      '  c: C[1];',
+      'b() {$this.bAllVersions->platform::pure::functions::collection::filter(v|$v.businessDate == $this.businessDate)->platform::pure::functions::lang::cast(@|0..1)}: B[0..1];',
+      'b(businessDate: Date[1]) {$this.bAllVersions->platform::pure::functions::collection::filter(v|$v.businessDate == $businessDate)->platform::pure::functions::lang::cast(@|0..1)}: B[0..1];',
+      'bAllVersionsInRange(start: Date[1], end: Date[1])']);
+}
+
+// An owner without dates gives none; one with a date of two leaves the other to give.
+function <<test.Test>> meta::pure::bridge::loader::tests::milestoning::testTheDatesOfTheOwner(): Boolean[1]
+{
+   let classes = 'Class <<temporal.bitemporal>> a::B\n{\n}\n';
+   let none = milestoned('Class a::A\n{\n  b: a::B[*];\n}\n' + $classes);
+   $none->assertHas('b(processingDate: Date[1], businessDate: Date[1])');
+   assert(!$none->contains('b()') && !$none->contains('InRange'), | $none);
+   milestoned('Class <<temporal.processingtemporal>> a::A\n{\n  b: a::B[*];\n}\n' + $classes)
+      ->assertHas(['b(businessDate: Date[1])', '$v.processingDate == $this.processingDate && $v.businessDate == $businessDate', 'b(processingDate: Date[1], businessDate: Date[1])']);
+}
+
+// A class extending a temporal one is temporal, its dates those it inherits; an end of an association is owned by the
+// type of the other.
+function <<test.Test>> meta::pure::bridge::loader::tests::milestoning::testASubclassAndAnAssociation(): Boolean[1]
+{
+   let printed = milestoned('Class <<temporal.businesstemporal>> a::B\n{\n}\nClass a::Sub extends a::B\n{\n}\nClass a::C\n{\n}\nAssociation a::S\n{\n  sub: a::Sub[1];\n  c: a::C[*];\n}\n');
+   $printed->assertHas(['subAllVersions: a::Sub[*];', 'sub(businessDate: Date[1])', '  c: a::C[*];']);
+   assertEquals(2, $printed->split('businessDate: Date[1]')->size() - 1);
+   assert(!$printed->contains('sub()'), | $printed);
+}
+
+// Sources without a temporal class stay as they are.
+function <<test.Test>> meta::pure::bridge::loader::tests::milestoning::testNothingTemporal(): Boolean[1]
+{
+   assert(!milestoned('Class a::A\n{\n  b: a::A[*];\n}\n')->contains('AllVersions'));
+}
+
+// Next has the functions of an association on the class owning its first end: those of the second are the class's.
+function <<test.Test>> meta::pure::bridge::loader::tests::milestoning::testBothEndsOfAnAssociation(): Boolean[1]
+{
+   let printed = milestoned('import a::*;\nClass <<temporal.businesstemporal>> a::B\n{\n}\nClass <<temporal.businesstemporal>> a::D\n{\n}\nAssociation a::BD\n{\n  b: B[*];\n  d: D[1];\n}\n');
+   let association = $printed->substring($printed->indexOf('Association'), $printed->length());
+   $association->assertHas(['bAllVersions: B[*];', 'dAllVersions: D[*];', 'b()']);
+   assert(!$association->contains('d()'), | $printed);
+   $printed->substring(0, $printed->indexOf('a::D'))->assertHas('d(businessDate: Date[1])');
+}
+
+// Ends of one name are not told apart by next: they are their versions, without functions.
+function <<test.Test>> meta::pure::bridge::loader::tests::milestoning::testEndsOfOneName(): Boolean[1]
+{
+   let printed = milestoned('import a::*;\nClass <<temporal.businesstemporal>> a::B\n{\n}\nClass <<temporal.businesstemporal>> a::D\n{\n}\nAssociation a::BD\n{\n  p: B[*];\n  p: D[1];\n}\n');
+   $printed->assertHas(['pAllVersions: B[*];', 'pAllVersions: D[*];']);
+   assert(!$printed->contains('p('), | $printed);
+}

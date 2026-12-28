@@ -125,7 +125,7 @@ const plan = [
    ...legacyImports.map((p) => `import ${p}`),
    ...nextImports.map((p) => `nextImport ${p}`),
    `next ${path.join(repo, 'pure/specification/runtime')}`,
-   `next ${path.join(repo, 'shared/specification')}`,
+   `next ${process.env.GENERATED_SPECIFICATION ?? path.join(repo, 'shared/specification')}`,
    `bridge ${path.join(root, 'code')}`,
    ...wraps(),
    ...bootstrapElements(),

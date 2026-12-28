@@ -664,10 +664,33 @@ function platform::extensions::language::java::translation::platform::withAssoci
         let checks  = $props->map(p | j_expressionStatement(j_invoke(javaClass($newType), 'checkFresh', [$valuesOf->eval($p.name->toOne()), j_string($p.name->toOne()), j_string($cls->elementToPath())], javaVoid())));
         let links   = $props->map(p |
            $p.owner->cast(@platform::pure::metamodel::relationship::Association).properties->filter(q | $q.name != $p.name)
-              ->map(r | j_expressionStatement(j_invoke(javaClass($newType), 'link', [$valuesOf->eval($p.name->toOne()), j_string($r.name->toOne()), if ($r.multiplicity->holdsSeveralValues(), | j_true(), | j_false()), $self], javaVoid()))));
+              ->map(r | j_expressionStatement(j_invoke(javaClass($newType), 'link', [$valuesOf->eval($p.name->toOne()), j_string($r.name->toOne()), if ($r.multiplicity->holdsSeveralValues(), | j_true(), | j_false()), if ($r.multiplicity->platform::extensions::language::java::translation::platform::lowerBoundOf() == 1, | j_true(), | j_false()), $self], javaVoid()))));
+        // Those with a default value have it: none is missing.
+        let violations = $props->filter(p | $p.defaultValue->isEmpty())->map(p | j_invoke(javaClass($newType), 'violation',
+           [$valuesOf->eval($p.name->toOne()), j_string($cls.name->toOne()), j_string($p.name->toOne()),
+            j_long($p.multiplicity->platform::extensions::language::java::translation::platform::lowerBoundOf()), j_long($p.multiplicity->platform::extensions::language::java::translation::platform::upperBoundOf())], javaString()));
         $impl->addMethod(javaMethod(['public'], $implType, '_pureFinish', [],
-           $checks->concatenate($links)->concatenate(j_return($self))));
+           $checks->concatenate($links)->concatenate(j_return($self))))
+             ->addMethod(javaMethod(['public'], javaVoid(), '__checkAssociations', [],
+                j_expressionStatement(j_invoke(javaClass($newType), 'checkViolations', j_string($cls.name->toOne())->concatenate($violations), javaVoid()))));
    );
+}
+
+function <<access.private>> platform::extensions::language::java::translation::platform::lowerBoundOf(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Integer[1]
+{
+   $m->match([
+      c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $c.lowerBound.value->toOne(),
+      o: platform::pure::metamodel::multiplicity::Multiplicity[1]         | 0
+   ]);
+}
+
+// -1 when there is none.
+function <<access.private>> platform::extensions::language::java::translation::platform::upperBoundOf(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Integer[1]
+{
+   $m->match([
+      c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | if ($c.upperBound->isEmpty(), | -1, | $c.upperBound->toOne().value->toOne()),
+      o: platform::pure::metamodel::multiplicity::Multiplicity[1]         | -1
+   ]);
 }
 
 // The class's constraints, for an object built of a class known only at run time (BuiltObject.__checkConstraints).

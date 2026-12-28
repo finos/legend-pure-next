@@ -186,6 +186,11 @@ public final class CastNode extends PureNode
                 throw new RuntimeException("Cast exception: multiplicity violation — value count "
                         + count + " does not fit " + mulStr);
             }
+            // One value of a collection cast to [1] is that value: its properties are read.
+            if (lower == 1 && upper == 1 && inputResult instanceof org.finos.legend.pure.truffle.execution.types.PureSequence one)
+            {
+                inputResult = one.getBoxed(0);
+            }
         }
 
         // Validate type compatibility, of each value of a collection.

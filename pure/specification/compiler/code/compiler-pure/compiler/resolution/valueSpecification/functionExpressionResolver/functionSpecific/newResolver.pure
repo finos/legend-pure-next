@@ -189,10 +189,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::checkAbstract(cls:Class<Any>[1], fi:FunctionApplication[1], context:CompilerContext[1]):CompilerContext[1]
 {
     let isAbstract = $cls.stereotypes->exists(s | $s.value == 'abstract' && $s.profile->toOne()->fullPath() == 'platform::pure::profiles::typemodifiers');
-    if($isAbstract,
-        | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);
-          ^$context(errors += 'Cannot instantiate abstract class \'' + $cls->fullPath() + '\'' + $siCtx);,
-        | $context
+    if([pair(| $isAbstract,
+             | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);
+               ^$context(errors += 'Cannot instantiate abstract class \'' + $cls->fullPath() + '\'' + $siCtx);),
+        pair(| $cls->fullPath() == 'platform::pure::metamodel::type::Nil',
+             | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $context);
+               ^$context(errors += 'Cannot instantiate \'' + $cls->fullPath() + '\', which has no values' + $siCtx);)],
+       | $context
     );
 }
 

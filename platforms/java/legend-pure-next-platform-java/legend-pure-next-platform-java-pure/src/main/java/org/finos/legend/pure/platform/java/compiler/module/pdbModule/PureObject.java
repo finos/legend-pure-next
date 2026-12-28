@@ -44,4 +44,9 @@ public abstract class PureObject
 
     /** The reverse end of an association, linked by the construction that made this object (PureNew.link). */
     public abstract void __link(String property, boolean many, Object other);
+
+    /** Throws unless each association property has as many values as it says: a class that has some checks them (PureNew.made). */
+    public void __checkAssociations()
+    {
+    }
 }

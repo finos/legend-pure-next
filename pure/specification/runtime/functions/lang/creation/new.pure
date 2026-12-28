@@ -840,3 +840,78 @@ function <<test.Test>> platform::pure::functions::lang::tests::new::testNewOfACo
 {
     assertError(| newWithValues(FailingToCheck, ^KeyExpression(name = 'count', expression = 1)), 'The system is trying to get an element at offset 6 where the collection is of size 2\nPure stack trace:\n    at lambda (lang/creation/new.pure:828c20)\n    at platform::pure::functions::lang::tests::new::newWithValues (lang/creation/new.pure:698c5)\n    at lambda (lang/creation/new.pure:841c19)');
 }
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Car
+{
+    name : String[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Owner
+{
+    name : String[1];
+}
+
+Association <<test.TestDependency>> platform::pure::functions::lang::tests::new::Car_Owner
+{
+    owner : platform::pure::functions::lang::tests::new::Owner[1];
+    cars  : platform::pure::functions::lang::tests::new::Car[1..2];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::SportsCar extends platform::pure::functions::lang::tests::new::Car
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Lock
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Key
+{
+}
+
+Association <<test.TestDependency>> platform::pure::functions::lang::tests::new::Lock_Key
+{
+    lock : platform::pure::functions::lang::tests::new::Lock[1];
+    key  : platform::pure::functions::lang::tests::new::Key[0..1];
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithoutARequiredAssociationProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Car(name='Audi')),
+        'Error instantiating class \'Car\'.  The following properties have multiplicity violations: \'owner\' requires 1 value, got 0');
+    assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Owner(name='Ann')),
+        'Error instantiating class \'Owner\'.  The following properties have multiplicity violations: \'cars\' requires 1..2 values, got 0');
+    // inherited, and without a property given
+    assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::SportsCar(name='Audi')),
+        'Error instantiating class \'SportsCar\'.  The following properties have multiplicity violations: \'owner\' requires 1 value, got 0');
+    assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Key()),
+        'Error instantiating class \'Key\'.  The following properties have multiplicity violations: \'lock\' requires 1 value, got 0');
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesARequiredAssociationPropertyToWhatIsMadeInIt<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    // The owner of a car made for ann is ann: it is looked at once ann is made, not once the car is.
+    assert($f->eval(|
+        let ann = ^platform::pure::functions::lang::tests::new::Owner(name='Ann', cars=^platform::pure::functions::lang::tests::new::Car(name='Audi'));
+        assertEquals('Ann', $ann.cars->at(0).owner.name);
+        let bob = ^platform::pure::functions::lang::tests::new::Owner(name='Bob', cars=['Fiat', 'Seat']->map(n | ^platform::pure::functions::lang::tests::new::Car(name=$n)));
+        assertEquals(['Bob', 'Bob'], $bob.cars.owner.name);
+        // an association of the class it extends
+        let car = ^platform::pure::functions::lang::tests::new::SportsCar(name='Audi', owner=^platform::pure::functions::lang::tests::new::Owner(name='Cat'));
+        assertEquals('Audi', $car.owner.cars->at(0).name);
+        // a copy made for another owner is of that one
+        let dan = ^platform::pure::functions::lang::tests::new::Owner(name='Dan', cars=^$car());
+        assertEquals('Dan', $dan.cars->at(0).owner.name);
+        assertEquals('Cat', $car.owner.name);
+    ));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesTooManyToAnAssociationProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    // Ann has two cars already, and is made the owner of a third
+    assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Car(name='Fiat', owner=^platform::pure::functions::lang::tests::new::Owner(name='Ann', cars=[^platform::pure::functions::lang::tests::new::Car(name='Audi'), ^platform::pure::functions::lang::tests::new::Car(name='Seat')]))),
+        'Error instantiating the type \'Owner\'. The property \'cars\' has a multiplicity range of [1..2] when the given list has a cardinality equal to 3');
+    // The car made for ann has bob for owner already
+    assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Owner(name='Ann', cars=^platform::pure::functions::lang::tests::new::Car(name='Audi', owner=^platform::pure::functions::lang::tests::new::Owner(name='Bob')))),
+        'Error instantiating the type \'Car\'. The property \'owner\' has a multiplicity range of [1] when the given list has a cardinality equal to 2');
+}

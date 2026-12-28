@@ -34,6 +34,8 @@ done
 shared="$(dirname "${shared_core:-.}")"
 # What the Java platform, which runs the loader, reads below its --root: the root of the runfiles.
 java_root="$(dirname "$shared")"
+# m3.pure and the protocol, which the build generates and load.mjs reads.
+export GENERATED_SPECIFICATION="$(dirname "${m3_pure:-.}")"
 
 legacy_root="$root/pure/legacy"
 test_results="$root/test-results"

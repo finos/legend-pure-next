@@ -50,7 +50,17 @@ public final class PureClassInfo
     private volatile String[] propertyNames = EMPTY_NAMES;
     private volatile java.util.Map<String, Class<?>> propTypes = java.util.Map.of();
     private volatile String[] equalityKeys = EMPTY_NAMES;
+    private volatile AssociationEnd[] associationEnds = new AssociationEnd[0];
     private volatile boolean populated = false;
+
+    /** A property the class has from an association (own + inherited); {@code upper} is -1 when there is no upper bound. */
+    public record AssociationEnd(String name, long lower, long upper, boolean hasDefault)
+    {
+        public String bounds()
+        {
+            return lower == upper ? String.valueOf(lower) : lower + ".." + (upper == -1 ? "*" : upper);
+        }
+    }
 
     private static final String[] EMPTY_NAMES = new String[0];
 
@@ -58,6 +68,9 @@ public final class PureClassInfo
     {
         this.purePath = purePath;
     }
+
+    /** Before {@link #populate}, which is what lets the class be read. */
+    void associationEnds(AssociationEnd[] ends) { this.associationEnds = ends; }
 
     void populate(String[] propertyNames, java.util.Map<String, Integer> globalSlots,
                   java.util.Map<String, Class<?>> propTypes, String[] equalityKeys)
@@ -99,6 +112,8 @@ public final class PureClassInfo
     public java.util.Map<String, Class<?>> propTypes() { return propTypes; }
 
     public String[] equalityKeys() { return equalityKeys; }
+
+    public AssociationEnd[] associationEnds() { return associationEnds; }
 
     /** Resolve a property name to its slot index, or {@code -1} when this
      *  class doesn't declare it. Slot indices are global — the same name

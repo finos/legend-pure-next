@@ -299,9 +299,52 @@ public class ValueSpecificationEvaluator
     public void popFreshScopeAndRegister(Object result)
     {
         freshScopeStack.pop();
-        if (!freshScopeStack.isEmpty() && result != null)
+        if (!freshScopeStack.isEmpty())
         {
-            freshScopeStack.peek().put(result, Boolean.TRUE);
+            if (result != null)
+            {
+                freshScopeStack.peek().put(result, Boolean.TRUE);
+                if (result instanceof DynamicInstance)
+                {
+                    withinConstruction.put(result, Boolean.TRUE);
+                }
+            }
+            return;
+        }
+        List<DynamicInstance> made = List.copyOf(madeInConstruction);
+        madeInConstruction.clear();
+        withinConstruction.clear();
+        if (result != null)
+        {
+            made.forEach(instance -> org.finos.legend.pure.execution.natives.meta.MetaNatives.checkAssociationCounts(instance, natives.resolver()));
+        }
+    }
+
+    // What `^X(...)` made within the outermost new/copy expression: once that one is complete, both ends of every
+    // association are set, and each has as many values as its association properties say.
+    private final List<DynamicInstance> madeInConstruction = new ArrayList<>();
+
+    // Everything made or copied within the outermost new/copy expression, however deep: a scope forgets what is made
+    // within the expressions it holds.
+    private final java.util.IdentityHashMap<Object, Boolean> withinConstruction = new java.util.IdentityHashMap<>();
+
+    public boolean isWithinConstruction(Object value)
+    {
+        return withinConstruction.containsKey(value);
+    }
+
+    public void madeInConstruction(Object instance)
+    {
+        if (instance instanceof DynamicInstance made)
+        {
+            if (freshScopeStack.isEmpty())
+            {
+                org.finos.legend.pure.execution.natives.meta.MetaNatives.checkAssociationCounts(made, natives.resolver());
+            }
+            else
+            {
+                madeInConstruction.add(made);
+            }
         }
     }
 

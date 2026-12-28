@@ -1953,7 +1953,9 @@ function platform::extensions::language::javascript::translation::newCoder(args:
         let withConstraints = if ($target->isEmpty(),
            | jsCall(jsId('__checked'), [$withBinds]),
            | $withBinds->wrapWithConstraintChecks($target->toOne(), $siteTypeVarValues, $args->size() > 2, $conv));
-        if ($target->constructionNeedsItsScope($keyExprs), | $withConstraints->wrapInCtorScope(), | $withConstraints);
+        // A getter override may give the values the instance has not: the association properties of any other are checked.
+        let checkedClass = $target->filter(t | $args->size() < 3 && $t->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
+        if ($target->constructionNeedsItsScope($keyExprs), | $withConstraints->wrapInCtorScope($checkedClass), | $withConstraints);
    );
 }
 
@@ -3146,7 +3148,7 @@ function platform::extensions::language::javascript::translation::castCountCheck
    ]);
 }
 
-// For property `propName` on `cls`, return (partnerName, partnerIsToMany)
+// For property `propName` on `cls`, its own or inherited, return the other property
 // when the property is one side of an Association — empty otherwise.
 // Walks `cls.propertiesFromAssociations`; for each match, reads `prop.owner`
 // (the Association) and picks the OTHER property by name. Mirrors Pure's
@@ -3155,15 +3157,26 @@ function platform::extensions::language::javascript::translation::castCountCheck
 function platform::extensions::language::javascript::translation::findAssociationPartner(
    cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1],
    propName: String[1]
-): platform::pure::functions::collection::Pair<String, Boolean>[*]
+): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil,platform::pure::metamodel::type::Any|*>[*]
 {
-   $cls.propertiesFromAssociations
-       ->filter(p | $p.name->toOne() == $propName)
+   $cls->withItsSuperClasses()->map(c | $c.propertiesFromAssociations)
+       ->filter(p | $p.name->toOne() == $propName)->head()
        ->filter(p | $p.owner->isNotEmpty() && $p.owner->toOne()->instanceOf(platform::pure::metamodel::relationship::Association))
        ->map(p |
           $p.owner->toOne()->cast(@platform::pure::metamodel::relationship::Association).properties
-              ->filter(x | $x.name->toOne() != $propName)
-              ->map(pt | pair($pt.name->toOne(), $pt.multiplicity->isToManyMult())));
+              ->filter(x | $x.name->toOne() != $propName));
+}
+
+// A multiplicity as the runtime reads it: `1`, `0..1`, `1..*`.
+function platform::extensions::language::javascript::translation::boundsOf(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): String[1]
+{
+   $m->match([
+      c: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] |
+         let lower = $c.lowerBound.value->toOne()->toString();
+         let upper = if ($c.upperBound->isEmpty(), | '*', | $c.upperBound->toOne().value->toOne()->toString());
+         if ($lower == $upper, | $lower, | $lower + '..' + $upper);,
+      o: platform::pure::metamodel::multiplicity::Multiplicity[1]         | '0..*'
+   ]);
 }
 
 // Wrap an instance expression so each association-property key set fires a
@@ -3182,7 +3195,7 @@ function platform::extensions::language::javascript::translation::wrapWithAssoci
    let clsPath = $cls->cast(@platform::pure::metamodel::PackageableElement)->elementToPath();
    let binds = $entries->map(e |
       $cls->findAssociationPartner($e.name)
-          ->map(p | jsExprStmt(jsCall(jsId('__bindAssoc'), [jsId('__this'), jsAccess(jsId('__this'), $e.name), jsStrLit($p.first), jsBoolLit($p.second), jsStrLit($clsPath), jsStrLit($e.name)]))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
+          ->map(p | jsExprStmt(jsCall(jsId('__bindAssoc'), [jsId('__this'), jsAccess(jsId('__this'), $e.name), jsStrLit($p.name->toOne()), jsBoolLit($p.multiplicity->isToManyMult()), jsStrLit($clsPath), jsStrLit($e.name), jsStrLit($p.multiplicity->boundsOf())]))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
    if ($binds->isEmpty(),
       | $instExpr,
       | jsCall(jsArrowBlock([jsParam('__this')], jsBlock($binds->concatenate([jsReturn(jsId('__this'))->cast(@platform::extensions::language::javascript::metamodel::Statement)]))), [$instExpr]));
@@ -3195,7 +3208,19 @@ function platform::extensions::language::javascript::translation::wrapWithAssoci
 // constructions inherit the outer epoch.
 function platform::extensions::language::javascript::translation::wrapInCtorScope(instExpr: Expression[1]): Expression[1]
 {
-   jsCall(jsId('__ctorScope'), [jsArrowExpr([], $instExpr)]);
+   $instExpr->wrapInCtorScope([]);
+}
+
+// `checked`: the class of the instance, whose association properties are to have as many values as they say.
+function platform::extensions::language::javascript::translation::wrapInCtorScope(instExpr: Expression[1], checked: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*]): Expression[1]
+{
+   let ends = $checked->map(c | $c->withItsSuperClasses())->map(c | $c.propertiesFromAssociations)
+                 ->filter(p | $p.defaultValue->isEmpty())->removeDuplicatesBy(p | $p.name->toOne());
+   jsCall(jsId('__ctorScope'), jsArrowExpr([], $instExpr)->cast(@Expression)->concatenate(
+      if ($ends->isEmpty(),
+         | [],
+         | [jsStrLit($checked->at(0)->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()),
+            jsObject($ends->map(p | jsEntry($p.name->toOne(), jsStrLit($p.multiplicity->boundsOf()))))])));
 }
 
 // Wrap an instance expression in an IIFE that runs every user constraint
@@ -3550,7 +3575,7 @@ function platform::extensions::language::javascript::translation::wrapWithCopyAs
       jsExprStmt(jsCall(jsId('__checkCopyAssocImmutability'), [jsId('__this'), jsStrLit($clsPath), jsStrLit($p.first)]))->cast(@platform::extensions::language::javascript::metamodel::Statement));
    let binds = $entries->map(e |
       $cls->findAssociationPartner($e.name)
-          ->map(p | jsExprStmt(jsCall(jsId('__bindAssoc'), [jsId('__this'), jsAccess(jsId('__this'), $e.name), jsStrLit($p.first), jsBoolLit($p.second), jsStrLit($clsPath), jsStrLit($e.name)]))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
+          ->map(p | jsExprStmt(jsCall(jsId('__bindAssoc'), [jsId('__this'), jsAccess(jsId('__this'), $e.name), jsStrLit($p.name->toOne()), jsBoolLit($p.multiplicity->isToManyMult()), jsStrLit($clsPath), jsStrLit($e.name), jsStrLit($p.multiplicity->boundsOf())]))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
    if ($inheritedChecks->isEmpty() && $binds->isEmpty(),
       | $instExpr,
       | jsCall(jsArrowBlock([jsParam('__this')], jsBlock($inheritedChecks->concatenate($binds)->concatenate([jsReturn(jsId('__this'))->cast(@platform::extensions::language::javascript::metamodel::Statement)]))), [$instExpr]));

@@ -214,6 +214,7 @@ public final class PureClassRegistry
         java.util.Map<String, Class<?>> propTypes = new java.util.HashMap<>();
         java.util.List<String> equalityKeyNames = new java.util.ArrayList<>();
         collectPropertyMetadata(hierarchy, propTypes, equalityKeyNames);
+        info.associationEnds(associationEndsOf(hierarchy));
         info.populate(nameBySlot, nameToGlobalSlot, propTypes,
                 equalityKeyNames.isEmpty() ? null : equalityKeyNames.toArray(new String[0]));
     }
@@ -242,6 +243,34 @@ public final class PureClassRegistry
             collectFromPropertyList(readField(elem, "propertiesFromAssociations"), seenProps, propTypesSink, equalityKeyNamesSink);
             collectFromPropertyList(readField(elem, "qualifiedProperties"), seenQps, propTypesSink, null);
         }
+    }
+
+    private static PureClassInfo.AssociationEnd[] associationEndsOf(ArrayList<Object> hierarchy)
+    {
+        LinkedHashMap<String, PureClassInfo.AssociationEnd> ends = new LinkedHashMap<>();
+        for (Object elem : hierarchy)
+        {
+            if (readField(elem, "propertiesFromAssociations") instanceof PureSequence props)
+            {
+                for (int i = 0; i < props.size(); i++)
+                {
+                    Object prop = props.getBoxed(i);
+                    if (prop != null && readField(prop, "name") instanceof String name)
+                    {
+                        Object mult = readField(prop, "multiplicity");
+                        ends.putIfAbsent(name, new PureClassInfo.AssociationEnd(name, boundOf(mult, "lowerBound", 0), boundOf(mult, "upperBound", -1),
+                                readField(prop, "defaultValue") != null));
+                    }
+                }
+            }
+        }
+        return ends.values().toArray(new PureClassInfo.AssociationEnd[0]);
+    }
+
+    private static long boundOf(Object multiplicity, String bound, long none)
+    {
+        Object value = multiplicity == null ? null : readField(multiplicity, bound);
+        return value != null && readField(value, "value") instanceof Number n ? n.longValue() : none;
     }
 
     private static void collectFromPropertyList(Object propsObj, java.util.Set<String> seenNames,
@@ -289,6 +318,9 @@ public final class PureClassRegistry
     private static boolean isMultiplicityMany(Object mult)
     {
         if (mult == null) return false;
+        // A parameter (V[m]) may be bound to [1]: the value is kept as it is given.
+        String kind = org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeOf(mult);
+        if (kind != null && kind.endsWith("MultiplicityParameter")) return false;
         Object upperObj = readField(mult, "upperBound");
         if (upperObj == null) return true;
         Object valueObj = readField(upperObj, "value");

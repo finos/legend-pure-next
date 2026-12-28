@@ -185,7 +185,11 @@ function meta::pure::functions::meta::sourceInformation(node: Any[1]): meta::pur
 // An element found by its path, and the elements its path goes through.
 function meta::pure::functions::meta::pathToElement(path: String[1], separator: String[1]): meta::pure::metamodel::PackageableElement[1]
 {
-   let element = if($path == 'Root' || $path == '::', | ::,
+   let element = if([pair(| $path == 'Root' || $path == '::', | ::),
+      // those legacy has outside any package
+      pair(| $path == 'Byte', | platform::pure::functions::binary::Byte),
+      pair(| $path == 'Package', | platform::pure::metamodel::Package),
+      pair(| $path->meta::pure::bridge::functions::primitiveNamed()->isNotEmpty(), | $path->meta::pure::bridge::functions::primitiveNamed()->toOne())],
       | let shared = $path->meta::pure::bridge::functions::sharedFunction($separator);
         if($shared->isEmpty(), | $path->platform::pure::functions::meta::pathToElement($separator), | $shared->toOne()););
    meta::pure::bridge::m3::adapt($element)->cast(@meta::pure::metamodel::PackageableElement);
@@ -195,6 +199,12 @@ function meta::pure::functions::meta::lenientPathToElement(path: String[1], sepa
 {
    let shared = $path->meta::pure::bridge::functions::sharedFunction($separator);
    if($shared->isEmpty(), | $path->platform::pure::functions::meta::lenientPathToElement($separator), | $shared)->map(e | meta::pure::bridge::m3::adapt($e)->cast(@meta::pure::metamodel::PackageableElement));
+}
+
+// The primitive type of a name: next finds them by their whole path.
+function meta::pure::bridge::functions::primitiveNamed(name: String[1]): platform::pure::metamodel::PackageableElement[0..1]
+{
+   if($name->matches('\\w+'), | ('platform::pure::metamodel::type::primitives::' + $name)->platform::pure::functions::meta::lenientPathToElement('::'), | []);
 }
 
 // A function legacy and next both have is next's: found by its path in legacy, which no element has.

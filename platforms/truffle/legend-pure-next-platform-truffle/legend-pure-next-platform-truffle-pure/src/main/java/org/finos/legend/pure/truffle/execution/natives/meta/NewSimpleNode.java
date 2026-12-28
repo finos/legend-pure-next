@@ -52,6 +52,7 @@ public final class NewSimpleNode extends PureNode
         {
             Object result = child.executeGeneric(frame);
             newResult = doNew(result, getResolver());
+            eval.madeInConstruction(newResult);
             return newResult;
         }
         finally
