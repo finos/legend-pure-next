@@ -15,6 +15,7 @@ import org.finos.legend.pure.truffle.execution.PureLanguage;
 import org.finos.legend.pure.truffle.execution.PropertyAccessor;
 import org.finos.legend.pure.truffle.compiler.module.PureClassRegistry;
 import org.finos.legend.pure.truffle.execution.PureDynamicObject;
+import org.finos.legend.pure.truffle.execution.ast.PureException;
 import org.finos.legend.pure.truffle.compiler.helper._PackageableElement;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
 import org.finos.legend.pure.truffle.execution.types.RawClosure;
@@ -106,7 +107,22 @@ public final class PropertyReadNode extends Node
         {
             return pa.readProperty(name);
         }
+        refuseCollection(target, name, this);
         return ABSENT;
+    }
+
+    /**
+     * Fails for a collection holding values: a property is read of one object, the compiler maps the read over anything
+     * else. One getting here comes from a function that does not give the one value its type says.
+     */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    static void refuseCollection(Object target, String property, Node location)
+    {
+        int size = target instanceof PureSequence sequence ? sequence.size() : target instanceof java.util.List<?> list ? list.size() : 0;
+        if (size > 0)
+        {
+            throw new PureException("Cannot read the property '" + property + "' of a collection (size " + size + "): one object is expected", location);
+        }
     }
 
     /** An unset property: its default value, computed for the object now, or EMPTY when it has none. */
