@@ -1,3 +1,17 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 import x::*;
 
@@ -20,31 +34,34 @@ function x::testF(): String[1]
 
 ###CompiledGraph
 function x::myFunc_String_m__String_p__String_1_(p:@String@[m~x::myFunc_String_m__String_p__String_1_], z:@String@[p~x::myFunc_String_m__String_p__String_1_]):@String@[1]  ~UserDefinedFunction<{@String@[m~x::myFunc_String_m__String_p__String_1_], @String@[p~x::myFunc_String_m__String_p__String_1_]->@String@[1]}>
-  AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @6:3-6:5
+  AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @20:3-20:5
 
 function x::myFunc_String_m__String_m__String_1_(p:@String@[m~x::myFunc_String_m__String_m__String_1_], z:@String@[m~x::myFunc_String_m__String_m__String_1_]):@String@[1]  ~UserDefinedFunction<{@String@[m~x::myFunc_String_m__String_m__String_1_], @String@[m~x::myFunc_String_m__String_m__String_1_]->@String@[1]}>
-  AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @11:3-11:5
+  AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @25:3-25:5
 
 function x::testF__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
-  FunctionInvocation x::myFunc_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @16:3-16:25
-    mulParam m -> #[1..2]#
-    Collection :#String#[2]  ~@Collection@  @16:10-16:19
-      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @16:11-16:13
-      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @16:16-16:18
-    AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @16:22-16:24
-  FunctionInvocation x::myFunc_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @17:3-17:18
+  FunctionInvocation x::myFunc_String_m__String_p__String_1_ :#String##[1]#  ~@FunctionInvocation@  @30:3-30:25
+    mulParam m -> [2]
+    mulParam p -> [1]
+    Collection :#String#[2]  ~@Collection@  @30:10-30:19
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @30:11-30:13
+      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @30:16-30:18
+    AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @30:22-30:24
+  FunctionInvocation x::myFunc_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @31:3-31:18
     mulParam m -> #[1]#
-    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @17:10-17:12
-    AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @17:15-17:17
-  FunctionInvocation x::myFunc_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @18:3-18:32
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @31:10-31:12
+    AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @31:15-31:17
+  FunctionInvocation x::myFunc_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @32:3-32:32
     mulParam m -> #[2]#
-    Collection :#String#[2]  ~@Collection@  @18:10-18:19
-      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @18:11-18:13
-      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @18:16-18:18
-    Collection :#String#[2]  ~@Collection@  @18:22-18:31
-      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @18:23-18:25
-      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @18:28-18:30
+    Collection :#String#[2]  ~@Collection@  @32:10-32:19
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @32:11-32:13
+      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @32:16-32:18
+    Collection :#String#[2]  ~@Collection@  @32:22-32:31
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @32:23-32:25
+      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @32:28-32:30
 
 ###ReverseIndex
 x::myFunc_String_m__String_m__String_1_:
+  x::testF__String_1_
+x::myFunc_String_m__String_p__String_1_:
   x::testF__String_1_

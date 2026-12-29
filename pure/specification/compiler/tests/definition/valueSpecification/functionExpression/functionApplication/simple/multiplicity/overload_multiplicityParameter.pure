@@ -51,6 +51,12 @@ function pack::many(s: String[*]): String[1]
   $s->pick()
 }
 
+// [m] binds to the [m] of the function exactly; [0..1] may not hold as many values
+function pack::asMany<|m>(s: String[m]): String[1]
+{
+  $s->pick()
+}
+
 ###CompiledGraph
 function pack::pick_T_m__String_1_(v:T~pack::pick_T_m__String_1_[m~pack::pick_T_m__String_1_]):@String@[1]  ~UserDefinedFunction<{T~pack::pick_T_m__String_1_[m~pack::pick_T_m__String_1_]->@String@[1]}>
   AtomicValue  'parameter' :@String@[1]  ~@AtomicValue@  @23:3-23:13
@@ -79,9 +85,16 @@ function pack::many_String_MANY__String_1_(s:@String@[*]):@String@[1]  ~UserDefi
     mulParam m -> #[*]#
     Variable s :#String##[*]#  ~@VariableExpression@  @51:3-51:4  updatableInPlaceIf s
 
+function pack::asMany_String_m__String_1_(s:@String@[m~pack::asMany_String_m__String_1_]):@String@[1]  ~UserDefinedFunction<{@String@[m~pack::asMany_String_m__String_1_]->@String@[1]}>
+  ArrowInvocation pack::pick_T_m__String_1_ :#String##[1]#  ~@ArrowInvocation@  @57:5-57:12
+    typeParam T -> #String#
+    mulParam m -> #[m~pack::asMany_String_m__String_1_]#
+    Variable s :#String##[m~pack::asMany_String_m__String_1_]#  ~@VariableExpression@  @57:3-57:4
+
 ###ReverseIndex
 pack::pick_T_$0_1$__String_1_:
   pack::zeroOne_String_$0_1$__String_1_
 pack::pick_T_m__String_1_:
+  pack::asMany_String_m__String_1_
   pack::many_String_MANY__String_1_
   pack::one_String_1__String_1_

@@ -18,7 +18,9 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.va
 import platform.pure.metamodel.SourceInformation;
 import platform.pure.metamodel.function.LambdaFunction;
 import platform.pure.metamodel.function.LambdaFunctionImpl;
+import platform.pure.metamodel.multiplicity.ConcreteMultiplicity;
 import platform.pure.metamodel.multiplicity.Multiplicity;
+import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.GenericTypeValue;
@@ -164,7 +166,8 @@ public class FunctionApplicationResolver
             // Multiple candidates — sort most-specific-first against the arguments (a parameter's multiplicity
             // ranked against its argument's), then try each with rollback.
             candidates = fittingKinds(candidates, preResolvedParams, model);
-            candidates.sortThis(FunctionIndexEntry.mostSpecificFirst(model, preResolvedParams.collect(ValueSpecification::_multiplicity)));
+            MutableSet<String> enclosingMulParams = context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeMultiplicityParamKeys();
+            candidates.sortThis(FunctionIndexEntry.mostSpecificFirst(model, preResolvedParams.collect(p -> knownMultiplicity(p._multiplicity(), enclosingMulParams))));
             MutableList<CompilationError> bestCandidateErrors = null;
             EnclosingOwnerParametersBinding enclosing = context.compilerContextExtensions(PureLanguageCompilerContext.class).enclosingBindings();
             EnclosingOwnerParametersBinding enclosingBefore = enclosing == null ? null : enclosing.copy();
@@ -219,6 +222,17 @@ public class FunctionApplicationResolver
             }
             return (FunctionApplication) ((FunctionApplication) expr._copy())._func(null);
         }
+    }
+
+    /**
+     * An argument's multiplicity when candidates can be ranked against it: a concrete one, or a multiplicity parameter of
+     * the enclosing function. Null for one not known yet (that of a call not resolved).
+     */
+    private static Multiplicity knownMultiplicity(Multiplicity multiplicity, MutableSet<String> enclosingMulParams)
+    {
+        return multiplicity instanceof ConcreteMultiplicity
+                || multiplicity instanceof MultiplicityParameter && _Multiplicity.isConcreteInContext(multiplicity, enclosingMulParams)
+                ? multiplicity : null;
     }
 
     /**

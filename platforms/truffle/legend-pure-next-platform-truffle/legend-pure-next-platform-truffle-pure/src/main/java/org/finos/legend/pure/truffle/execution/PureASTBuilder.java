@@ -850,7 +850,7 @@ public final class PureASTBuilder
             else if ("map_T_MANY__Function_1__V_MANY_".equals(signature)
                     || "map_T_m__Function_1__V_m_".equals(signature))
             {
-                PureNode inlined = lowerInlineMap(fe);
+                PureNode inlined = lowerInlineMap(fe, "map_T_m__Function_1__V_m_".equals(signature));
                 if (inlined != null) return inlined;
             }
             else if ("filter_T_MANY__Function_1__T_MANY_".equals(signature))
@@ -1334,13 +1334,13 @@ public final class PureASTBuilder
                                        com.oracle.truffle.api.frame.FrameDescriptor lambdaDescriptor,
                                        int elemSlot, int[] callerSlots, int[] lambdaSlots, int elementFlagSlot) {}
 
-    private PureNode lowerInlineMap(Object fe)
+    private PureNode lowerInlineMap(Object fe, boolean keepsMultiplicity)
     {
         InlineSingleArgMeta m = resolveInlineSingleArg(fe);
         if (m == null) return null;
         return new org.finos.legend.pure.truffle.execution.natives.collection.InlineMapNode(
                 m.collection, m.body, m.lambdaDescriptor, m.elemSlot,
-                m.callerSlots, m.lambdaSlots, m.elementFlagSlot);
+                m.callerSlots, m.lambdaSlots, m.elementFlagSlot, keepsMultiplicity);
     }
 
     private PureNode lowerInlineFilter(Object fe)

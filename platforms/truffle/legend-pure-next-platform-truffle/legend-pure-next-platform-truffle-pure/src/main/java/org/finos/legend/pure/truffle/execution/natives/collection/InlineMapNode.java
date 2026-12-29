@@ -35,11 +35,14 @@ public final class InlineMapNode extends PureNode implements org.finos.legend.pu
     /** The element parameter's flag, set when the list alone holds its elements; -1 otherwise. */
     @CompilationFinal private final int elementFlagSlot;
 
+    /** The map of {@code [m]}: the image of one value is one value, not a collection of it. */
+    private final boolean keepsMultiplicity;
+
     private static final Object[] EMPTY_ARGS = new Object[0];
 
     public InlineMapNode(PureNode collection, PureNode[] body,
                          FrameDescriptor lambdaDescriptor, int elemSlot,
-                         int[] callerSlots, int[] lambdaSlots, int elementFlagSlot)
+                         int[] callerSlots, int[] lambdaSlots, int elementFlagSlot, boolean keepsMultiplicity)
     {
         this.collection = collection;
         this.body = body;
@@ -48,6 +51,7 @@ public final class InlineMapNode extends PureNode implements org.finos.legend.pu
         this.callerSlots = callerSlots;
         this.lambdaSlots = lambdaSlots;
         this.elementFlagSlot = elementFlagSlot;
+        this.keepsMultiplicity = keepsMultiplicity;
     }
 
     @Override
@@ -58,6 +62,7 @@ public final class InlineMapNode extends PureNode implements org.finos.legend.pu
         if (sz == 0) return PureSequence.EMPTY;
         VirtualFrame sub = Truffle.getRuntime().createVirtualFrame(EMPTY_ARGS, lambdaDescriptor);
         bindCaptures(frame, sub);
+        boolean isOneValue = keepsMultiplicity && CollectionHelper.isOneValue(col);
         java.util.ArrayList<Object> out = new java.util.ArrayList<>(sz);
         for (int i = 0; i < sz; i++)
         {
@@ -71,6 +76,8 @@ public final class InlineMapNode extends PureNode implements org.finos.legend.pu
             {
                 result = body[b].executeGeneric(sub);
             }
+            // Here rather than before the loop: the JIT copies the body at each place that runs it.
+            if (isOneValue) return result;
             if (result == null) continue;
             if (result instanceof PureSequence ps)
             {

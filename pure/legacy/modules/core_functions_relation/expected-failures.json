@@ -9,14 +9,14 @@
       ]
     },
     {
-      "kind": "known",
+      "kind": "todo",
       "reason": "Legacy applies a filter that follows a window before computing the window; next runs them in the order they are written",
       "tests": [
         "meta::pure::functions::relation::tests::composition::testExtendFilterOutNull_Function_1__Boolean_1_"
       ]
     },
     {
-      "kind": "known",
+      "kind": "todo",
       "reason": "A list of one value is that value in next, and an empty one is no value: toVariant gives 3 and null, not [3] and []",
       "tests": [
         "meta::pure::functions::relation::tests::composition::testVariantColumn_slice_Function_1__Boolean_1_",

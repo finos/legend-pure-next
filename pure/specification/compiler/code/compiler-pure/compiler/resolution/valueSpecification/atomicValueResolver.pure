@@ -114,7 +114,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                   }, $context);
                                   debug($conflictCtx, | 'resolveAtomicValue: LAMBDA resolving body');
                                   let innerScope = $scope->concatenate($lambdaParams);
-                                  let resolveResult = resolveExpressionSequence($lambda.expressionSequence, $innerScope, $conflictCtx);
+                                  let resolveResult = resolveLambdaBody($lambda.expressionSequence, $innerScope, $conflictCtx);
                                   let ctx1 = $resolveResult.context;
                                   let bodyReturnGT = if($resolveResult.resolvedSpecs->isEmpty(),
                                       | ^CompilerNotSetGenericType(),

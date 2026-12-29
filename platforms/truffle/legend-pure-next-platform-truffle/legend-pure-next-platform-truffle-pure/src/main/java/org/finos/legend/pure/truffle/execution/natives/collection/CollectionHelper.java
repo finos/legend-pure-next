@@ -50,6 +50,12 @@ public final class CollectionHelper
         return 1;
     }
 
+    /** Whether it is one value itself, not a collection holding one. */
+    public static boolean isOneValue(Object v)
+    {
+        return v != null && !(v instanceof PureSequence) && !(v instanceof java.util.List<?>);
+    }
+
     public static boolean isEmpty(Object v)
     {
         return size(v) == 0;

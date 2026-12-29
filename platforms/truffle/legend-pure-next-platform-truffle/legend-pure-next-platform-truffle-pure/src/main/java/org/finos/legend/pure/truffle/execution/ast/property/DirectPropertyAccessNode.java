@@ -119,6 +119,7 @@ public final class DirectPropertyAccessNode extends PureNode
             Object v = pa.readProperty(propertyName);
             return v == null || v == PropertyAccessor.ABSENT ? PureSequence.EMPTY : v;
         }
+        PropertyReadNode.refuseCollection(target, propertyName, this);
         return PureSequence.EMPTY;
     }
 

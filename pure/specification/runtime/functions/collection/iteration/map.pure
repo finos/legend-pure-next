@@ -165,3 +165,31 @@ function <<test.Test>> platform::pure::functions::collection::tests::map::testMa
     let values = [^OptionalString(value='a'), ^OptionalString()];
     assertEquals('a', $values->map(OptionalString.properties->filter(p|$p.name == 'value')->toOne()->cast(@Function<{OptionalString[1]->String[0..1]}>)));
 }
+
+function <<test.TestDependency>> platform::pure::functions::collection::tests::map::copied<|m>(values: OptionalString[m]): OptionalString[m]
+{
+    $values->map(v | ^$v(value = $v.value->toOne()->toUpper()));
+}
+
+function <<test.TestDependency>> platform::pure::functions::collection::tests::map::copiedBy<|m>(values: OptionalString[m], copy: Function<{OptionalString[1]->OptionalString[1]}>[1]): OptionalString[m]
+{
+    $values->map($copy);
+}
+
+// Inside a function, a value of its [m] may hold several elements: map is the one of [m], not the one of [0..1].
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapAValueOfAMultiplicityParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let two = [^OptionalString(value = 'a'), ^OptionalString(value = 'b')];
+    assertEquals(['A', 'B'], $f->eval(|$two->copied().value));
+    assertEquals(['a', 'b'], $f->eval(|$two->copiedBy(v | $v).value));
+    assertEquals([], $f->eval(|[]->cast(@OptionalString)->copied().value));
+}
+
+// Where [m] is one value, its image is that one value, whose properties can be read, not a collection of it.
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueOfAMultiplicityParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let one = ^OptionalString(value = 'a');
+    assertEquals('A', $f->eval(|$one->copied().value));
+    assertEquals('a', $f->eval(|$one->copiedBy(v | $v).value));
+    assertEquals('A', $f->eval(|$one->copied()->match([o: OptionalString[1] | $o.value->toOne(), a: Any[*] | 'a collection'])));
+}

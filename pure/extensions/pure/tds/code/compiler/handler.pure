@@ -90,7 +90,7 @@ function platform::extensions::pure::tds::compiler::compileColumns(
                                      type = ^platform::pure::protocol::grammar::relation::RelationType(columns = $columns)))
                ->platform::pure::compiler::structural::genericTypeCompiler::compileGenericType($ctx, '', []);
    if($typed.value->isEmpty() || ($typed.context.errors->size() > $ctx.errors->size()),
-      | ^ValueCompileResult(values = [], openVariables = [], context = $typed.context),
+      | ^ValueCompileResult(values = [], context = $typed.context),
       | platform::extensions::pure::tds::compiler::checkCells($island, $parsed, $rows, $body, $typed.value->toOne(), $typed.context));
 }
 
@@ -139,7 +139,6 @@ function platform::extensions::pure::tds::compiler::checkCells(
                               genericType       = $genericType,
                               multiplicity      = platform::pure::metamodel::multiplicity::PureOne,
                               sourceInformation = platform::pure::compiler::structural::sourceInformationCompiler::compileSourceInformation($island.p_sourceInformation, $ctx)),
-           openVariables = [],
            context       = $ctx));
 }
 
@@ -312,7 +311,7 @@ function platform::extensions::pure::tds::compiler::located(message: String[1], 
 // Nothing in place of the island, and every error in `errors`.
 function platform::extensions::pure::tds::compiler::failWith(errors: String[*], ctx: CompilerContext[1]): ValueCompileResult[1]
 {
-   ^ValueCompileResult(values = [], openVariables = [], context = ^$ctx(errors = $ctx.errors->concatenate($errors)));
+   ^ValueCompileResult(values = [], context = ^$ctx(errors = $ctx.errors->concatenate($errors)));
 }
 
 // The path of a column type: the pointer path while compiling, the element path once loaded.

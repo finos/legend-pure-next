@@ -82,8 +82,6 @@ Class platform::pure::compiler::CompilerContext
     // compiler-pure never depends on an extension module.
     extensions : platform::pure::compiler::extension::CompilerExtension[*];
     errors : String[*];
-    scopeTypeParams : String[*];
-    scopeMulParams : String[*];
     ownerTypeParams : TypeParameter[*];
     ownerMulParams : MultiplicityParameter[*];
     enclosingOwnerBinding : EnclosingOwnerParametersBinding[0..1];

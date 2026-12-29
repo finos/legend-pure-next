@@ -1,0 +1,90 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::pointer::*;
+import platform::pure::metamodel::valuespecification::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::compiler::resolution::columnTypeValidator::*;
+import platform::pure::compiler::*;
+
+// Refuses a column nothing gives a type to: `~a` takes its type from the relation it is used with, or says it
+// (`~a:String[1]`). What gives it one can be anywhere in its statement, so a statement is checked once resolved.
+// Mirrors Java ColumnTypeValidator.
+function platform::pure::compiler::resolution::columnTypeValidator::validateColumnTypes(resolved:ValueSpecification[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    $resolved->match([
+        call:FunctionExpression[1] |
+            if($call->isAColumn(),
+                | let holder = $call.parametersValues->at(1).genericType;
+                  $call.parametersValues->at(0)->columnNames()
+                      ->filter(name | !$name.value->cast(@String)->toOne()->hasAType($holder))
+                      ->fold({name, c | ^$c(errors += 'The type of the column \'' + $name.value->cast(@String)->toOne() + '\' is unknown' + formatMetamodelSourceInfo($name.sourceInformation, $c))}, $context);,
+                | $call.parametersValues->validateColumnTypesOfEach($context)
+            ),
+        collection:Collection[1] | $collection.values->validateColumnTypesOfEach($context),
+        atomic:AtomicValue[1] |
+            $atomic.value->match([
+                lambda:LambdaFunction<Any>[1] | $lambda.expressionSequence->validateColumnTypesOfEach($context),
+                other:Any[*] | $context
+            ]),
+        other:ValueSpecification[1] | $context
+    ]);
+}
+
+function platform::pure::compiler::resolution::columnTypeValidator::validateColumnTypesOfEach(resolved:ValueSpecification[*], context:CompilerContext[1]):CompilerContext[1]
+{
+    $resolved->fold({v, c | $v->validateColumnTypes($c)}, $context);
+}
+
+// Whether a call is what `~a` or `~[a, b]` is: a call of colSpec or colSpecArray, given the names and what holds the
+// type of the columns. The functions of the relation package, not others of the same name.
+function platform::pure::compiler::resolution::columnTypeValidator::isAColumn(call:FunctionExpression[1]):Boolean[1]
+{
+    let path = $call.func->match([
+        pointer:PackageableFunctionPointer<Any>[1] | $pointer.path,
+        function:PackageableFunction<Any>[1] | $function->elementToPath(),
+        other:Any[*] | ''
+    ]);
+    $path == 'platform::pure::functions::relation::colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_'
+        || $path == 'platform::pure::functions::relation::colSpecArray_String_MANY__GenericTypeAndMultiplicityHolder_1__ColSpecArray_1_';
+}
+
+function platform::pure::compiler::resolution::columnTypeValidator::columnNames(names:ValueSpecification[1]):AtomicValue[*]
+{
+    $names->match([
+        collection:Collection[1] | $collection.values,
+        other:ValueSpecification[1] | $other
+    ])->filter(v | $v->instanceOf(AtomicValue))->cast(@AtomicValue)->filter(v | $v.value->isNotEmpty() && $v.value->toOne()->instanceOf(String));
+}
+
+// The holder's type is not set while nothing has given one to its columns. One that is not a relation type (a type
+// parameter) is known.
+function platform::pure::compiler::resolution::columnTypeValidator::hasAType(column:String[1], holder:GenericType[0..1]):Boolean[1]
+{
+    $holder->isSet() && $holder->toOne()->genericTypeTypeArguments()->exists(held |
+        let type = $held->rawType();
+        if($type->isEmpty() || !$type->toOne()->instanceOf(RelationType),
+            | true,
+            | $type->toOne()->cast(@RelationType<Any>).columns->exists(c | ($c.nameWildCard || $c.name == $column) && $c.genericType->isSet()));
+    );
+}
+
+function platform::pure::compiler::resolution::columnTypeValidator::isSet(type:GenericType[0..1]):Boolean[1]
+{
+    $type->isNotEmpty() && !$type->toOne()->instanceOf(CompilerNotSetGenericType) && !$type->toOne()->instanceOf(UndefinedGenericType);
+}

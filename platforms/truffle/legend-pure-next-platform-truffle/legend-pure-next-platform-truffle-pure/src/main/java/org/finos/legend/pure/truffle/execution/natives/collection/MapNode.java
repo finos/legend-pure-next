@@ -26,7 +26,8 @@ import java.util.Arrays;
 /**
  * {@code map(T[*], Function<{T[1]->V[*]}>[1]) : V[*]} -- Pure's map is
  * flat-map: each lambda result that is itself a collection has its
- * elements spliced into the output.
+ * elements spliced into the output. The one of {@code [m]} ({@code map(T[m], Function<{T[1]->V[1]}>[1]) : V[m]})
+ * keeps the multiplicity: the image of one value is one value, not a collection of it.
  */
 @NodeInfo(shortName = "map")
 public final class MapNode extends PureNode
@@ -40,8 +41,11 @@ public final class MapNode extends PureNode
     @Child
     private org.finos.legend.pure.truffle.execution.ast.call.RawLambdaCallNode callNode = new org.finos.legend.pure.truffle.execution.ast.call.RawLambdaCallNode();
 
-    public MapNode(PureNode collection, PureNode lambda)
+    private final boolean keepsMultiplicity;
+
+    public MapNode(PureNode collection, PureNode lambda, boolean keepsMultiplicity)
     {
+        this.keepsMultiplicity = keepsMultiplicity;
         this.collection = collection;
         this.lambda = lambda;
     }
@@ -56,6 +60,7 @@ public final class MapNode extends PureNode
             return PureSequence.EMPTY;
         }
         Object fn = lambda.executeGeneric(frame);
+        boolean isOneValue = keepsMultiplicity && CollectionHelper.isOneValue(col);
         Object[] buf = new Object[sz];
         int count = 0;
         for (int i = 0; i < sz; i++)
@@ -66,6 +71,10 @@ public final class MapNode extends PureNode
                 continue;
             }
             Object result = callNode.call(fn, item);
+            if (isOneValue)
+            {
+                return result;
+            }
             int rSz = CollectionHelper.size(result);
             if (rSz == 0)
             {

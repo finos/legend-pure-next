@@ -403,7 +403,8 @@ public final class _Multiplicity
 
     /**
      * Find the common (widest) multiplicity for a list of multiplicities.
-     * Takes the minimum lower bound and maximum upper bound across all inputs.
+     * Takes the minimum lower bound and maximum upper bound across all inputs. The same multiplicity parameter
+     * given several times is what they have in common.
      *
      * @param multiplicities the multiplicities to unify
      * @return the common multiplicity
@@ -415,6 +416,11 @@ public final class _Multiplicity
             return null;
         }
         if (multiplicities.size() == 1)
+        {
+            return multiplicities.getFirst();
+        }
+        if (multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter)
+                && multiplicities.collect(m -> _GenericType.scopeKey(((MultiplicityParameter) m)._owner(), ((MultiplicityParameter) m)._name())).distinct().size() == 1)
         {
             return multiplicities.getFirst();
         }

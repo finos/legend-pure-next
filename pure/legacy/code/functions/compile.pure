@@ -33,13 +33,7 @@ Class meta::pure::functions::meta::CompilationFailure
 // Each expression, placed by the loader as a source is, among the elements that are loaded: its syntax and its names are legacy's.
 function meta::pure::functions::meta::compileValueSpecification<|m>(value: String[m]): meta::pure::functions::meta::CompilationResult[m]
 {
-   $value->meta::pure::bridge::functions::compiledExpressions()->cast(@[m])
-}
-
-// Apart, for map to be the one of [*]: that of [0..1] is chosen for a [m].
-function meta::pure::bridge::functions::compiledExpressions(values: String[*]): meta::pure::functions::meta::CompilationResult[*]
-{
-   $values->map(v | $v->meta::pure::bridge::functions::compiledExpression())
+   $value->map(v | $v->meta::pure::bridge::functions::compiledExpression())
 }
 
 function meta::pure::bridge::functions::compiledExpression(value: String[1]): meta::pure::functions::meta::CompilationResult[1]
