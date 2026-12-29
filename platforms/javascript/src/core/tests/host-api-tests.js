@@ -759,7 +759,7 @@ await checkAsync("the mapping extension without the relational one: its own kind
     const model = "###Pure\nClass my::Person { name: String[1]; }\nClass my::S { a: String[1]; }\n###Mapping\n";
     assert.equal((await compileWith(["mapping"], `${model}Mapping my::map (my::Person: Pure { ~src my::S name: $src.a })\n`)).name, "alone");
     await assert.rejects(compileWith(["mapping"], `${model}Mapping my::map (my::Person: Relational { name: [my::db]T.a })\n`),
-        /Nothing maps 'Relational': the kinds of mapping are Pure/);
+        /Nothing maps 'Relational': the kinds of mapping are Operation, Pure, XStore/);
 });
 
 await checkAsync("the relational extension without the mapping one: databases, and no mapping", async () => {

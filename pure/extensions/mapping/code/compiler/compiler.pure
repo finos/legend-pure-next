@@ -43,7 +43,13 @@ function platform::extensions::pure::mapping::compiler::mappingExtension(): Comp
       owns          = e: PackageableElement[1] | $e->instanceOf(Mapping),
       pass3         = {e: PackageableElement[1], ctx: CompilerContext[1] | platform::extensions::pure::mapping::compiler::resolveMapping($e->cast(@Mapping), $ctx)},
       pdb           = platform::extensions::pure::mapping::pdb::gen::serialization(),
-      contributions = platform::extensions::pure::mapping::pure::pureKind());
+      contributions = mappingKinds());
+}
+
+// The kinds this extension has.
+function platform::extensions::pure::mapping::compiler::mappingKinds(): MappingKind[*]
+{
+   [platform::extensions::pure::mapping::pure::pureKind(), platform::extensions::pure::mapping::operation::operationKind(), platform::extensions::pure::mapping::xstore::xstoreKind()];
 }
 
 // The kinds of mapping there are: those the extensions of the compile contribute.
@@ -192,6 +198,10 @@ function platform::extensions::pure::mapping::compiler::compileKindElement(e: pl
            | ^$acc(failed += $e.id->orElse($mapped.value->map(m | defaultId($m))->head()->orElse($e.element.value->replace('::', '_'))), context = $kind.context)),
       pair(| $association && ($e.root || $e.extends->isNotEmpty()),
            | ^$acc(context = $kind.context->parsedError('The mapping of an association has no \'' + if($e.root, | '*', | 'extends') + '\'', $e.p_sourceInformation))),
+      pair(| !$association && $kind.value->toOne().compileClass->isEmpty(),
+           | ^$acc(
+                failed += $e.id->orElse(defaultId($mapped.value->toOne())),
+                context = $kind.context->parsedError('The kind of mapping \'' + $kind.value->toOne().name + '\' maps no class', $e.kind.p_sourceInformation))),
       pair(| $association,
            | compileAssociationMapping($e, $kind.value->toOne(), $mapped.value->toOne(), ^$acc(context = $kind.context)))
    ],
@@ -220,7 +230,7 @@ function platform::extensions::pure::mapping::compiler::compileClassMapping(e: p
       extends           = $e.extends,
       sourceInformation = compileSourceInformation($e.p_sourceInformation, $acc.context));
    let parsed = parseBlock($kind, $e.block, $acc.context);
-   let compiled = $parsed.value->map(p | $kind.compileClass->eval($p, $head, $parsed.context));
+   let compiled = $parsed.value->map(p | $kind.compileClass->toOne()->eval($p, $head, $parsed.context));
    ^$acc(classMappings = $acc.classMappings->concatenate($compiled.value), failed = $acc.failed->concatenate(if($compiled.value->isEmpty(), | $head.id, | [])), context = $compiled.context->head()->orElse($parsed.context));
 }
 

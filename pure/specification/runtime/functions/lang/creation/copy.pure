@@ -720,3 +720,13 @@ function <<test.Test>> platform::pure::functions::lang::tests::copy::testCopyFai
     let pierre = ^LA_Person(firstName = 'Pierre', lastName = 'Doe', firm = ^LA_Firm(legalName = 'FirmX'));
     assertError(| ^$pierre(firstName = 'Bob'), 'Immutability violation: association property \'firm\' on \'platform::pure::functions::lang::tests::model::LA_Person\' must be instantiated within the new/copy expression. Use `firm = ^Type(...)`, `firm = ^$x()`, or `firm = []`.\nPure stack trace:\n    at lambda (lang/creation/copy.pure:721c19)');
 }
+
+// A variable keeps its value whatever its name, in a copy which refers to itself.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyReadsAVariableNamedSelf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let self = 5;
+    let node = ^LA_Node(value=1);
+    let copy = $f->eval(|^$node(value=$self, next=^LA_Node(value=2, next=~.~)));
+    assertEquals(5, $copy.value);
+    assert($copy.next.next->toOne()->is($copy));
+}

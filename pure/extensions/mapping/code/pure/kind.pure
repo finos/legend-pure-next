@@ -30,5 +30,6 @@ function platform::extensions::pure::mapping::pure::pureKind(): MappingKind[1]
       parse        = b: MappingBlock[1] | parsePureBlock($b),
       compileClass = {p: Any[1], h: ClassMappingHead[1], ctx: CompilerContext[1] | compilePureBlock($p->cast(@PureBlock), $h, $ctx)},
       resolveClass = {m: ClassMapping[1], s: MappingScope[1], ctx: CompilerContext[1] | resolvePureClassMapping($m->cast(@PureClassMapping), $s, $ctx)},
-      printClass   = {m: ClassMapping[1], ctx: PrintContext[1] | printPureClassMapping($m->cast(@PureClassMapping), $ctx)});
+      printClass   = {m: ClassMapping[1], ctx: PrintContext[1] | printPureClassMapping($m->cast(@PureClassMapping), $ctx)},
+      properties   = m: ClassMapping[1] | $m->cast(@PureClassMapping).properties);
 }

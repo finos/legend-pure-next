@@ -1087,3 +1087,10 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewCallsA
     assertEquals(11, $f->eval(|^LA_Node(value=1, next=^LA_Node(value=~.~->valuePlus(10))).next.value));
     assertEquals([11, 12], $f->eval(|^LA_Node(value=1, next=^LA_Node(value=[10, 11]->map(n | ~.~->valuePlus($n))->at(0), next=^LA_Node(value=~.~.~->valuePlus(11))))->map(n | [$n.next.value, $n.next.next.value])));
 }
+
+// A variable keeps its value whatever its name, in an object which refers to the one it is made in.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewReadsAVariableNamedSelf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let self = 5;
+    assertEquals([5, 6], $f->eval(|^LA_Node(value=$self, next=^LA_Node(value=~.~->valuePlus(1))))->map(n | [$n.value, $n.next.value]));
+}

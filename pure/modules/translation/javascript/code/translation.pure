@@ -1899,19 +1899,20 @@ function platform::extensions::language::javascript::translation::newCoder(args:
                | $e));
         let allEntries = $wrappedEntries->concatenate($cgtEntry);
         // When any key references `~` (parent-reference to the instance being
-        // built), emit the construction-stack form: `__newObj({}, self => {
-        // self.k = v; ... })`. __newObj pushes `self` so `~` (-> __ctorAt)
+        // built), emit the construction-stack form: `__newObj({}, __self => {
+        // __self.k = v; ... })` (a Pure variable may be named `self`: it must not
+        // be hidden). __newObj pushes `__self` so `~` (-> __ctorAt)
         // resolves, and keys are assigned in source order so a later key can
         // read an earlier one.
         let assigns = $allEntries->map(e |
-           jsExprStmt(jsBinary(jsAccess(jsId('self'), $e.name), '=', $e.initializer))->cast(@platform::extensions::language::javascript::metamodel::Statement));
+           jsExprStmt(jsBinary(jsAccess(jsId('__self'), $e.name), '=', $e.initializer))->cast(@platform::extensions::language::javascript::metamodel::Statement));
         // `^X(a = 1, b = 2)` constructs an INSTANCE OF THE TRANSLATED CLASS by CHAINING ITS SETTERS —
         // `new X()._a(1)._b(2)` — so a slot is written through the same accessor that reads it and the
         // class needs no constructor at all. Each setter returns the receiver. An instance's own
         // properties are still exactly the slots that were set, so every read in the runtime stays a
         // plain `v.x`.
         //
-        // The parent-reference form keeps __newObj, which pushes `self` so `~` resolves and assigns keys
+        // The parent-reference form keeps __newObj, which pushes `__self` so `~` resolves and assigns keys
         // in source order; only its SEED becomes a class instance instead of `{}`. Its keys stay plain
         // assignments because that branch also serves the classless fallback below, which has no
         // accessors to call.
@@ -1931,7 +1932,7 @@ function platform::extensions::language::javascript::translation::newCoder(args:
                           // carry it here and only the classifier can.
                           | if($cgtInit->isEmpty(), | jsObject([]), | jsCall(jsId('__newByType'), [$cgtInit->toOne()])),
                           | $classRef->toOne()->withoutItsValues($args->at(0)->holderTargetType()));
-             jsCall(jsId('__newObj'), [$seed, jsArrowBlock([jsParam('self')], jsBlock($assigns))]);,
+             jsCall(jsId('__newObj'), [$seed, jsArrowBlock([jsParam('__self')], jsBlock($assigns))]);,
            | if($classRef->isEmpty(),
                 // NOT a bare object literal. A Pure construction always has a class, so when the
                 // translator cannot see it — a canonicalised holder has no user type, which is what the
@@ -3587,7 +3588,7 @@ function platform::extensions::language::javascript::translation::copyCoder(args
    // (`^$x(owner = ~.~)`): copy `base`, push it, assign keys so `~` resolves
    // to the copy / enclosing instances.
    let assigns = $entries->map(e |
-      jsExprStmt(jsBinary(jsAccess(jsId('self'), $e.name), '=', $e.initializer))->cast(@platform::extensions::language::javascript::metamodel::Statement));
+      jsExprStmt(jsBinary(jsAccess(jsId('__self'), $e.name), '=', $e.initializer))->cast(@platform::extensions::language::javascript::metamodel::Statement));
    // Non-parent-ref path: route through `__copy(base, {entries})` rather than
    // a raw `{...base, ...entries}` spread. Raw spread enumerates only the
    // proxy's `{__purePath, path}` own keys for a __pureResolve-backed base
@@ -3602,7 +3603,7 @@ function platform::extensions::language::javascript::translation::copyCoder(args
    let storedEntries = $entries->map(e | ^$e(initializer = $e.initializer->storedValue($keyExprs, $e.name, $conv)));
    let plainCopy = jsCall(jsId('__copy'), [$base, jsObject($storedEntries)]);
    let copyExpr = if ($keyExprs->containsParentRef(),
-      | jsCall(jsId('__copyCtx'), [$base, jsArrowBlock([jsParam('self')], jsBlock($assigns))]),
+      | jsCall(jsId('__copyCtx'), [$base, jsArrowBlock([jsParam('__self')], jsBlock($assigns))]),
       | if ($reusable, | $conv->updatableInPlaceCall($args, '__copyInPlace', '__copyIfUpdatableInPlace', [$base, jsObject($storedEntries)], $plainCopy), | $plainCopy));
    // Bidirectional association binding for any key set that names an
    // association property. Same wrapper as newCoder uses — the class comes

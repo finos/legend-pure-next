@@ -129,3 +129,29 @@ Class platform::extensions::pure::mapping::protocol::PureProperty
    enumerationMapping  : String[0..1];
    expression          : platform::pure::protocol::grammar::valuespecification::ValueSpecification[1];
 }
+
+// ---- The kind `Operation` ----
+
+Class platform::extensions::pure::mapping::protocol::OperationBlock
+{
+   operation : Name[1];
+   ids       : String[*];
+   // What follows the ids between brackets.
+   function  : platform::pure::protocol::grammar::valuespecification::ValueSpecification[0..1];
+}
+
+// ---- The kind `XStore` ----
+
+Class platform::extensions::pure::mapping::protocol::XStoreBlock
+{
+   properties : XStoreProperty[*];
+}
+
+Class platform::extensions::pure::mapping::protocol::XStoreProperty
+{
+   p_sourceInformation : platform::pure::protocol::grammar::SourceInformation[0..1];
+   name                : String[1];
+   sourceId            : String[0..1];
+   targetId            : String[0..1];
+   expression          : platform::pure::protocol::grammar::valuespecification::ValueSpecification[1];
+}

@@ -33,5 +33,6 @@ function platform::extensions::pure::relational::mapping::relationalKind(): Mapp
       resolveClass       = {m: ClassMapping[1], s: MappingScope[1], ctx: CompilerContext[1] | resolveRelationalClassMapping($m->cast(@RelationalClassMapping), $s, $ctx)},
       resolveAssociation = {m: AssociationMapping[1], s: MappingScope[1], ctx: CompilerContext[1] | resolveRelationalAssociationMapping($m->cast(@RelationalAssociationMapping), $s, $ctx)},
       printClass         = {m: ClassMapping[1], ctx: PrintContext[1] | printRelationalClassMapping($m->cast(@RelationalClassMapping), $ctx)},
-      printAssociation   = {m: AssociationMapping[1], ctx: PrintContext[1] | printRelationalAssociationMapping($m->cast(@RelationalAssociationMapping), $ctx)});
+      printAssociation   = {m: AssociationMapping[1], ctx: PrintContext[1] | printRelationalAssociationMapping($m->cast(@RelationalAssociationMapping), $ctx)},
+      properties         = m: ClassMapping[1] | $m->cast(@RelationalClassMapping).properties);
 }

@@ -124,6 +124,10 @@ mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @58:1
     property managerName[, ] local String[0..1]  @64:7-64:64
       [my::db]@Manager@64:43 | [my::db]default.PERSON@64:54.NAME@64:61@64:35
 
+class my::Person_map_my_Person extends my::Person  ~Class<my::Person_map_my_Person>  @60:4-65:4
+  property manager :my::Person[0..1]  ~Property<my::Person_map_my_Person, my::Person|0..1>
+  property managerName :@String@[0..1]  ~Property<my::Person_map_my_Person, @String@|0..1>
+
 ###ReverseIndex
 my::Address:
   my::Firm.address
@@ -133,6 +137,8 @@ my::Firm:
 my::Kind:
   my::Person.kind
 my::Person:
+  my::Person_map_my_Person
+  my::Person_map_my_Person.manager
   my::map
 my::db:
   my::map

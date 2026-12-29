@@ -153,8 +153,12 @@ mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @57:1
       [my::db]other.FIRM_ADDRESS@80:29.FIRM_ID@80:42
   enumeration [k] my::Kind
 
+class my::Address_map_my_Address extends my::Address  ~Class<my::Address_map_my_Address>  @72:4-82:4
+  property firm :@Integer@[1]  ~Property<my::Address_map_my_Address, @Integer@|1>
+
 ###ReverseIndex
 my::Address:
+  my::Address_map_my_Address
   my::Firm.address
   my::Person.address
   my::map

@@ -1,6 +1,6 @@
 {
   "name": "legacy_pure",
-  "packagePattern": "(usecases)(::.*)?",
+  "packagePattern": "(usecases|meta::pure::router::operations)(::.*)?",
   "dependencies": ["core", "compiler", "tds", "graph", "mapping-interface", "mapping", "legacy", "legacy_platform", "platform_dsl_store", "platform_dsl_mapping", "platform_dsl_graph"],
   "testDependencies": ["core-tests"],
   "tests": [

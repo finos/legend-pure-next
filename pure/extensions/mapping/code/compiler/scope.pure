@@ -94,6 +94,14 @@ function platform::extensions::pure::mapping::metamodel::functions::scope(mappin
       enumerations  = $all.enumerationMappings->map(e | ^MappedEnumeration(name = $e.name, enumeration = $e.enumeration, sourceTypes = sourceTypes($e))));
 }
 
+// Where the class of the local properties of a class mapping of the mapping is, when it has some.
+function platform::extensions::pure::mapping::metamodel::functions::localClassPath(mapping: Mapping[1], m: ClassMapping[1]): String[1]
+{
+   let path = $mapping->elementToPath()->split('::');
+   let name = $m.class->elementToPath()->split('::')->last()->toOne() + '_' + $path->last()->toOne() + '_' + $m.id->replace('::', '_');
+   $path->init()->concatenate($name)->joinStrings('::');
+}
+
 // The types of what is mapped to the values of the enumeration, each once.
 function platform::extensions::pure::mapping::metamodel::functions::sourceTypes(mapping: EnumerationMapping[1]): Type[*]
 {

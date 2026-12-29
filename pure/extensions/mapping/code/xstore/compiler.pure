@@ -1,0 +1,48 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 2 of an association mapping of the kind `XStore`. What `$this` and `$that` are is known in pass 3, when the class mappings
+// named can be found: until then the expressions are lambdas without parameters.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mapping::xstore::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+
+function platform::extensions::pure::mapping::xstore::compileXStoreBlock(parsed: XStoreBlock[1], head: AssociationMappingHead[1], ctx: CompilerContext[1]): CompilerResult<AssociationMapping>[1]
+{
+   let properties = $parsed.properties->fold({p, r | compileXStoreProperty($p, $r)}, ^CompilerListResult<XStorePropertyMapping>(context = $ctx));
+   ^CompilerResult<AssociationMapping>(
+      value   = ^XStoreAssociationMapping(
+                   sourceInformation = $head.sourceInformation,
+                   id                = $head.id,
+                   association       = $head.association,
+                   properties        = $properties.values),
+      context = $properties.context);
+}
+
+// A property whose expression does not compile is left out: the error is enough.
+function platform::extensions::pure::mapping::xstore::compileXStoreProperty(p: XStoreProperty[1], acc: CompilerListResult<XStorePropertyMapping>[1]): CompilerListResult<XStorePropertyMapping>[1]
+{
+   let expression = compileMappingLambda($p.expression, [], $acc.context);
+   let property = $expression.value->map(e | ^XStorePropertyMapping(
+      sourceInformation = compileSourceInformation($p.p_sourceInformation, $acc.context),
+      property          = $p.name,
+      sourceId          = $p.sourceId,
+      targetId          = $p.targetId,
+      expression        = $e));
+   ^$acc(values = $acc.values->concatenate($property), context = $expression.context);
+}

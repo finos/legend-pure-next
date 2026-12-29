@@ -1,0 +1,161 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Class mappings which take their instances from others, and associations between stores, as legacy code reads them. Expected
+// values are legacy's answers, as legend-pure 5.110.0 itself gives them.
+
+import meta::external::store::model::*;
+import meta::pure::mapping::*;
+import meta::pure::mapping::xStore::*;
+import meta::pure::metamodel::valuespecification::*;
+import usecases::operations::*;
+
+Class usecases::operations::Src { name: String[1]; code: String[1]; }
+Class usecases::operations::SrcFirm { legal: String[1]; }
+Class usecases::operations::Person { name: String[1]; }
+Class usecases::operations::Firm { legal: String[1]; }
+Association usecases::operations::Staff { employer: Firm[0..1]; staff: Person[*]; }
+
+// The engine's are of the same names.
+function meta::pure::router::operations::union(o: OperationSetImplementation[1]): SetImplementation[*] { $o.parameters.setImplementation }
+function meta::pure::router::operations::special_union(o: OperationSetImplementation[1]): SetImplementation[*] { $o.parameters.setImplementation }
+function meta::pure::router::operations::merge(o: OperationSetImplementation[1]): SetImplementation[*] { $o.parameters.setImplementation }
+function meta::pure::router::operations::inheritance(o: OperationSetImplementation[1]): SetImplementation[*] { [] }
+
+function usecases::operations::operation(m: Mapping[1], id: String[1]): OperationSetImplementation[1]
+{
+  $m->classMappingById($id)->toOne()->cast(@OperationSetImplementation)
+}
+
+function usecases::operations::cross(name: String[1]): XStorePropertyMapping[1]
+{
+  X.associationMappings.propertyMappings->filter(p | $p.property.name == $name)->toOne()->cast(@XStorePropertyMapping)
+}
+
+// What the two sides of the comparison read.
+function usecases::operations::reads(p: XStorePropertyMapping[1]): SimpleFunctionExpression[*]
+{
+  $p->evaluateAndDeactivate().crossExpression.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression).parametersValues->evaluateAndDeactivate()
+    ->map(v | $v->match([i: InstanceValue[1] | $i.values->cast(@ValueSpecification), o: ValueSpecification[1] | $o]))->cast(@SimpleFunctionExpression)
+}
+
+function <<test.Test>> usecases::operations::testAnOperation(): Boolean[1]
+{
+  assertEquals(['all', 'special', 'merged', 'usecases_operations_Firm', 'a', 'b'], U.classMappings.id);
+  let all = U->operation('all');
+  assertEquals(true, $all.root);
+  assertEquals(false, U->operation('special').root);
+  assertEquals(Person, $all.class);
+  assert($all.parent == U);
+  assertEquals(0, $all.superSetImplementationId->size());
+  assertEquals(['a', 'b'], $all.parameters.id);
+  assertEquals(['a', 'b'], $all.parameters.setImplementation.id);
+  assert($all.parameters.setImplementation->forAll(s | $s == U->classMappingById($s.id)->toOne()));
+  assertFalse($all->instanceOf(MergeOperationSetImplementation));
+  assertEquals(0, U->operation('usecases_operations_Firm').parameters->size());
+}
+
+function <<test.Test>> usecases::operations::testTheFunctionOfAnOperation(): Boolean[1]
+{
+  assert(U->operation('all').operation == meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_);
+  assert(U->operation('special').operation == meta::pure::router::operations::special_union_OperationSetImplementation_1__SetImplementation_MANY_);
+  assert(U->operation('merged').operation == meta::pure::router::operations::merge_OperationSetImplementation_1__SetImplementation_MANY_);
+  assert(U->operation('usecases_operations_Firm').operation == meta::pure::router::operations::inheritance_OperationSetImplementation_1__SetImplementation_MANY_);
+  assertEquals('union_OperationSetImplementation_1__SetImplementation_MANY_', U->operation('all').operation.name->toOne());
+  let all = U->operation('all');
+  assertEquals(['a', 'b'], $all.operation->eval($all).id);
+}
+
+// Legacy holds the function of a merge in a lambda without parameters.
+function <<test.Test>> usecases::operations::testTheFunctionOfAMerge(): Boolean[1]
+{
+  let merged = U->operation('merged')->cast(@MergeOperationSetImplementation)->evaluateAndDeactivate();
+  let held = $merged.validationFunction.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@InstanceValue).values->toOne()->cast(@LambdaFunction<Any>);
+  assertEquals(['x', 'y'], $held->functionType().parameters.name);
+  assertEquals([Src, Src], $held->functionType().parameters.genericType.rawType);
+  assertEquals('equal', $held.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression).functionName->toOne());
+}
+
+// What an operation takes may be of a mapping included.
+function <<test.Test>> usecases::operations::testAnOperationOverAnIncludedMapping(): Boolean[1]
+{
+  assertEquals(['W', 'V'], V->operation('all').parameters.setImplementation.parent.name);
+}
+
+function <<test.Test>> usecases::operations::testAnAssociationBetweenStores(): Boolean[1]
+{
+  let staff = X.associationMappings->toOne();
+  assert($staff->instanceOf(XStoreAssociationImplementation));
+  assertEquals('usecases_operations_Staff', $staff.id);
+  assertEquals(Staff, $staff.association);
+  assert($staff.parent == X);
+  assertEquals(0, $staff.stores->size());
+  assertEquals(0, $staff.superSetImplementationId->size());
+  assertEquals(['employer', 'staff', 'staff'], $staff.propertyMappings.property.name);
+  assert($staff.propertyMappings->forAll(p | $p.owner == $staff));
+  assertEquals(['p', 'f', 'f'], $staff.propertyMappings.sourceSetImplementationId);
+  assertEquals(['f', 'p', 'q'], $staff.propertyMappings.targetSetImplementationId);
+  assertEquals(0, $staff.propertyMappings.localMappingProperty->size());
+}
+
+// An end whose class mapping has local properties is of the class of the mapping, which has them.
+function <<test.Test>> usecases::operations::testTheExpressionOfAnAssociationBetweenStores(): Boolean[1]
+{
+  let type = cross('employer')->evaluateAndDeactivate().crossExpression->functionType();
+  assertEquals(['this', 'that'], $type.parameters.name);
+  assertEquals(['Person_X_p', 'Firm'], $type.parameters.genericType.rawType->map(t | $t->cast(@Class<Any>).name->toOne()));
+  let reads = cross('employer')->reads();
+  assertEquals(['code', 'legal'], $reads.func.name);
+  assertEquals(['Person_X_p', 'Firm'], $reads.func->map(f | $f->cast(@Property<Nil, Any|*>).owner->cast(@Class<Any>).name->toOne()));
+  assertEquals(['Person_X_p', 'Firm'], $reads.parametersValues->evaluateAndDeactivate().genericType.rawType->map(t | $t->cast(@Class<Any>).name->toOne()));
+  assertEquals(['this', 'that'], $reads.parametersValues->evaluateAndDeactivate()->cast(@VariableExpression).name);
+}
+
+###Mapping
+import usecases::operations::*;
+
+Mapping usecases::operations::U
+(
+  *Person[all]: Operation { meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(a, b) }
+  Person[special]: Operation { meta::pure::router::operations::special_union_OperationSetImplementation_1__SetImplementation_MANY_(a, b) }
+  Person[merged]: Operation { meta::pure::router::operations::merge_OperationSetImplementation_1__SetImplementation_MANY_([a, b], {x: Src[1], y: Src[1] | $x.name == $y.name}) }
+  Firm: Operation { meta::pure::router::operations::inheritance_OperationSetImplementation_1__SetImplementation_MANY_() }
+  Person[a]: Pure { ~src Src name: $src.name }
+  Person[b]: Pure { ~src Src name: $src.code }
+)
+
+Mapping usecases::operations::W
+(
+  Person[a]: Pure { ~src Src name: $src.name }
+)
+
+Mapping usecases::operations::V
+(
+  include usecases::operations::W
+  *Person[all]: Operation { meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(a, b) }
+  Person[b]: Pure { ~src Src name: $src.code }
+)
+
+Mapping usecases::operations::X
+(
+  *Person[p]: Pure { ~src Src name: $src.name, +code: String[1]: $src.code }
+  Person[q]: Pure { ~src Src name: $src.name }
+  Firm[f]: Pure { ~src SrcFirm legal: $src.legal }
+  Staff: XStore
+  {
+    employer[p, f]: $this.code == $that.legal,
+    staff[f, p]: $this.legal == $that.code,
+    staff[f, q]: $this.legal == $that.name
+  }
+)

@@ -13,14 +13,14 @@
 // limitations under the License.
 
 // The mappings of the legacy sources, for the loader (Language, loader.pure): legacy's ###Mapping, which next's parser reads, made
-// next's, and printed for next to compile. Next has the kind `Pure` and the mappings of enumerations: a mapping with another kind
-// is refused.
+// next's, and printed for next to compile. A mapping with a kind next lacks is refused.
 
 import meta::pure::bridge::loader::*;
 import meta::pure::bridge::loader::mapping::*;
 import platform::extensions::pure::mapping::parser::*;
 import platform::extensions::pure::mapping::protocol::*;
 import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mapping::xstore::*;
 import platform::extensions::pure::mappingInterface::*;
 import platform::pure::functions::collection::*;
 import platform::pure::functions::meta::antlr::*;
@@ -58,10 +58,37 @@ function meta::pure::bridge::loader::mapping::refusedMappings(sections: platform
 function meta::pure::bridge::loader::mapping::refusal(mapping: Mapping[1]): String[0..1]
 {
    let kinds = $mapping.elements->filter(e | $e->instanceOf(KindElement))->cast(@KindElement);
-   let lacked = $kinds.kind.value->filter(k | $k != 'Pure')->removeDuplicates();
+   let lacked = $kinds.kind.value->filter(k | !['Pure', 'Operation', 'XStore']->contains($k))->removeDuplicates();
    if($lacked->isNotEmpty(),
       | 'the kind \'' + $lacked->joinStrings('\', \'') + '\'',
-      | $kinds->map(k | tryEval(| $k->mappingBlock()->legacyPureBlock()).failure.message)->head()->map(m | 'next\'s parser cannot read it: ' + $m->split('\n')->last()->toOne()));
+      | $kinds->map(k | $k->lackedOperation())
+           ->concatenate($kinds->map(k | tryEval(| $k->isRead()).failure.message)->map(m | 'next\'s parser cannot read it: ' + $m->split('\n')->last()->toOne()))
+           ->head());
+}
+
+function meta::pure::bridge::loader::mapping::isRead(element: KindElement[1]): Boolean[1]
+{
+   let block = $element->mappingBlock();
+   if([
+      pair(| $element.kind.value == 'Operation', | $block->legacyOperationBlock().ids->size() >= 0),
+      pair(| $element.kind.value == 'XStore', | $block->legacyXStoreBlock().properties->size() >= 0)
+   ],
+      | $block->legacyPureBlock().properties->size() >= 0);
+}
+
+// Another function than those of the four operations, or a merge without the function which says what to merge.
+function meta::pure::bridge::loader::mapping::lackedOperation(element: KindElement[1]): String[0..1]
+{
+   let named = if($element.kind.value == 'Operation', | $element->mappingBlock()->operationNamed(), | []);
+   if([
+      pair(| $named->isEmpty(),
+           | []),
+      pair(| !['union', 'special_union', 'merge', 'inheritance']->contains($named->toOne()->operationName()),
+           | 'the operation \'' + $named->toOne() + '\''),
+      pair(| $named->toOne()->operationName() == 'merge' && !$element.block.text->contains('{'),
+           | 'a merge without the function next asks for')
+   ],
+      | []);
 }
 
 function meta::pure::bridge::loader::mapping::pathsOf(name: String[1], section: platform::pure::protocol::Section[1]): List<String>[1]
@@ -86,7 +113,7 @@ function meta::pure::bridge::loader::mapping::placedMapping(mapping: Mapping[1],
          mapping       = $i.mapping->placedName($imports, $context),
          substitutions = $i.substitutions->map(s | ^$s(original = $s.original->placedName($imports, $context), replacement = $s.replacement->placedName($imports, $context))))),
       elements = $mapping.elements->map(e | $e->match([
-         k: KindElement[1]        | $k->placedKind($imports, $context),
+         k: KindElement[1]        | $k->placedKind($mapping, $imports, $context),
          n: EnumerationElement[1] | $n->placedEnumeration($imports, $context)
       ])));
 }
@@ -106,25 +133,58 @@ function meta::pure::bridge::loader::mapping::placedEnumeration(element: Enumera
       ]))->toOneMany())));
 }
 
-// The block of the kind `Pure` is read, and what is made of it is its text.
-function meta::pure::bridge::loader::mapping::placedKind(element: KindElement[1], imports: String[*], context: Context[1]): KindElement[1]
+// The block is read as its kind reads it, and what is made of it is its text.
+function meta::pure::bridge::loader::mapping::placedKind(element: KindElement[1], mapping: Mapping[1], imports: String[*], context: Context[1]): KindElement[1]
 {
    let block = $element.block;
-   let class = $element.element->placedName($imports, $context);
-   ^$element(
-      element = $class,
-      block   = ^$block(text = $element->mappingBlock()->legacyPureBlock()->placedPureBlock($class.value, $imports, $context)->printedPureBlock()->laidOut()));
+   let mapped = $element.element->placedName($imports, $context);
+   let text = if([
+      pair(| $element.kind.value == 'Operation',
+           | $element->mappingBlock()->legacyOperationBlock()->placedOperationBlock($imports, $context)->printedOperationBlock()),
+      pair(| $element.kind.value == 'XStore',
+           | $element->mappingBlock()->legacyXStoreBlock()->placedXStoreBlock($mapping, $imports, $context)->printedXStoreBlock())
+   ],
+      | $element->mappingBlock()->legacyPureBlock()->placedPureBlock($mapped.value, $imports, $context)->printedPureBlock());
+   ^$element(element = $mapped, block = ^$block(text = $text->laidOut()));
+}
+
+function meta::pure::bridge::loader::mapping::placedOperationBlock(block: OperationBlock[1], imports: String[*], context: Context[1]): OperationBlock[1]
+{
+   ^$block(function = $block.function->map(f | $f->placedExpression([], $imports, $context)));
+}
+
+function meta::pure::bridge::loader::mapping::placedXStoreBlock(block: XStoreBlock[1], mapping: Mapping[1], imports: String[*], context: Context[1]): XStoreBlock[1]
+{
+   ^$block(properties = $block.properties->map(p |
+      let ends = $p.sourceId->map(i | $mapping->classMapped($i, $imports, $context))->map(c | variable('this', $c))
+         ->concatenate($p.targetId->map(i | $mapping->classMapped($i, $imports, $context))->map(c | variable('that', $c)));
+      ^$p(expression = $p.expression->placedExpression($ends, $imports, $context));
+   ));
+}
+
+// What the class mapping of the id maps, when the mapping itself has it.
+function meta::pure::bridge::loader::mapping::classMapped(mapping: Mapping[1], id: String[1], imports: String[*], context: Context[1]): String[0..1]
+{
+   $mapping.elements->filter(e | $e->instanceOf(KindElement))->cast(@KindElement)
+      ->map(k | let class = $k.element->placedName($imports, $context).value; pair($k.id->orElse($class->replace('::', '_')), $class);)
+      ->filter(p | $p.first == $id)->head()->map(p | $p.second);
+}
+
+// A variable of the class, one value.
+function meta::pure::bridge::loader::mapping::variable(name: String[1], class: String[1]): platform::pure::protocol::grammar::valuespecification::VariableExpression[1]
+{
+   ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
+      name         = $name,
+      genericType  = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $class)),
+      multiplicity = ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
+         lowerBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1),
+         upperBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1)));
 }
 
 function meta::pure::bridge::loader::mapping::placedPureBlock(block: PureBlock[1], class: String[1], imports: String[*], context: Context[1]): PureBlock[1]
 {
    let source = $block.source->map(s | $s->placedName($imports, $context));
-   let src = $block.source->map(s | ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
-      name         = 'src',
-      genericType  = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $s.value)),
-      multiplicity = ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
-         lowerBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1),
-         upperBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1))));
+   let src = $block.source->map(s | variable('src', $s.value));
    ^$block(
       source     = $source,
       filter     = $block.filter->map(f | $f->placedExpression($src, $imports, $context)),
@@ -172,6 +232,39 @@ function meta::pure::bridge::loader::mapping::legacyPureBlock(written: MappingBl
       properties = $ctx->getChildren('pureProperty')->map(p | let read = buildPureProperty($p, $block); ^$read(expression = $p->legacyExpression($block));));
 }
 
+// Legacy names the function of an operation by its id, `…::union_OperationSetImplementation_1__SetImplementation_MANY_`.
+function meta::pure::bridge::loader::mapping::operationNamed(written: MappingBlock[1]): String[1]
+{
+   $written.text->split('(')->at(0)->trim();
+}
+
+// Its name, `union`: empty when it is not the function of an operation.
+function meta::pure::bridge::loader::mapping::operationName(function: String[1]): String[1]
+{
+   let id = '_OperationSetImplementation_1__SetImplementation_MANY_';
+   if($function->endsWith($id), | $function->substring(0, $function->length() - $id->length())->split('::')->last()->toOne(), | '');
+}
+
+function meta::pure::bridge::loader::mapping::legacyOperationBlock(written: MappingBlock[1]): OperationBlock[1]
+{
+   let named = $written->operationNamed();
+   let short = $named->operationName();
+   let block = ^$written(text = $written.text->withoutSemicolons()->replace($named, $short));
+   let ctx = parseBlock('MappingParser', 'Operation', $block)->getChild('operationBlock')->toOne();
+   ^OperationBlock(
+      operation = nameAt($ctx->getChild('identifier')->toOne(), offsetOf($block)),
+      ids       = $ctx->getChild('operationIds')->map(i | $i->getChildren('identifier')->map(n | nameOf($n))),
+      function  = $ctx->getChild('expression')->map(e | $ctx->legacyExpression($block)));
+}
+
+// As the kind reads it (parseXStoreBlock()), each expression in legacy's syntax.
+function meta::pure::bridge::loader::mapping::legacyXStoreBlock(written: MappingBlock[1]): XStoreBlock[1]
+{
+   let block = ^$written(text = $written.text->withoutSemicolons());
+   let ctx = parseBlock('MappingParser', 'XStore', $block)->getChild('xstoreBlock')->toOne();
+   ^XStoreBlock(properties = $ctx->getChildren('xstoreProperty')->map(p | let read = buildXStoreProperty($p, $block); ^$read(expression = $p->legacyExpression($block));));
+}
+
 function meta::pure::bridge::loader::mapping::legacyExpression(ctx: AntlrContext[1], block: MappingBlock[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    let text = partOf($block, $ctx->getChild('expression')->toOne()).text;
@@ -215,6 +308,20 @@ function meta::pure::bridge::loader::mapping::printedPureBlock(block: PureBlock[
       ->concatenate($block.filter->map(f | '~filter ' + $f->platform::pure::functions::printer::protocol::printValueSpec()))
       ->concatenate(if($block.properties->isEmpty(), | [], | $block.properties->map(p | $p->printedProperty())->joinStrings(',\n')))
       ->joinStrings('\n');
+}
+
+function meta::pure::bridge::loader::mapping::printedOperationBlock(block: OperationBlock[1]): String[1]
+{
+   let ids = $block.ids->map(i | $i->printName())->joinStrings(', ');
+   $block.operation.value + '(' + $block.function->map(f | '[' + $ids + '], ' + $f->platform::pure::functions::printer::protocol::printValueSpec())->orElse($ids) + ')';
+}
+
+function meta::pure::bridge::loader::mapping::printedXStoreBlock(block: XStoreBlock[1]): String[1]
+{
+   $block.properties->map(p |
+      let ids = $p.sourceId->concatenate($p.targetId)->map(i | $i->printName());
+      $p.name + if($ids->isEmpty(), | '', | $ids->joinStrings('[', ', ', ']')) + ': ' + $p.expression->platform::pure::functions::printer::protocol::printValueSpec();
+   )->joinStrings(',\n');
 }
 
 function meta::pure::bridge::loader::mapping::printedProperty(property: PureProperty[1]): String[1]

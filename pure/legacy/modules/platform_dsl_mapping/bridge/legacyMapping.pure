@@ -47,26 +47,54 @@ function meta::pure::mapping::bridge::newLegacyMapping(mapping: platform::extens
          parent            = ~.~,
          enumeration       = adapt($e.enumeration)->cast(@meta::pure::metamodel::type::Enumeration<Any>),
          enumValueMappings = $e.values->map(v | ^meta::pure::mapping::EnumValueMapping(enum = $e.enumeration->valueNamed($v.value), sourceValues = $v.sources->map(s | $s->legacySource()))))),
-      classMappings       = $mapping.classMappings->map(c | $c->cast(@PureClassMapping))->map(c | ^PureInstanceSetImplementation(
-         id                       = $c.id,
-         superSetImplementationId = $c.extends,
-         parent                   = ~.~,
-         root                     = $c.root,
-         class                    = adapt($c.class)->cast(@meta::pure::metamodel::type::Class<Any>),
-         srcClass                 = $c.source->map(s | adapt($s))->cast(@meta::pure::metamodel::type::Type),
-         filter                   = $c.filter->map(f | adapt($f))->cast(@meta::pure::metamodel::function::LambdaFunction<Any>),
-         mappingClass             = $c->mappingClass($mapping),
-         propertyMappings         = $c.properties->map(p | ^meta::external::store::model::PurePropertyMapping(
-            owner                            = ~.~,
-            sourceSetImplementationId        = $c.class->defaultId(),
-            targetSetImplementationId        = $p.targetId->orElse($c->mappedProperty($p, $mapping)->targetId()),
-            property                         = adapt($c->mappedProperty($p, $mapping))->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|*>),
-            localMappingProperty             = $p.localType->isNotEmpty(),
-            localMappingPropertyType         = $p.localType->map(t | $t->rawType())->map(t | adapt($t))->cast(@meta::pure::metamodel::type::Type),
-            localMappingPropertyMultiplicity = $p.localMultiplicity->map(m | adapt($m))->cast(@meta::pure::metamodel::multiplicity::Multiplicity),
-            transform                        = adapt($p.expression)->cast(@meta::pure::metamodel::function::LambdaFunction<Any>),
-            transformer                      = $p.enumerationMapping->map(n | ~.~.~->meta::pure::mapping::enumerationMappingByName($mapping->legacyNameOf($n))),
-            explodeProperty                  = $p.explodes))))
+      classMappings       = $mapping.classMappings->map(each | $each->match([
+         o: OperationClassMapping[1] | if($o.condition->isEmpty(),
+            | ^meta::pure::mapping::OperationSetImplementation(
+                 id         = $o.id,
+                 parent     = ~.~,
+                 root       = $o.root,
+                 class      = adapt($o.class)->cast(@meta::pure::metamodel::type::Class<Any>),
+                 operation  = $o->operationFunction(),
+                 parameters = $o->members($mapping)),
+            | ^meta::pure::mapping::MergeOperationSetImplementation(
+                 id                 = $o.id,
+                 parent             = ~.~,
+                 root               = $o.root,
+                 class              = adapt($o.class)->cast(@meta::pure::metamodel::type::Class<Any>),
+                 operation          = $o->operationFunction(),
+                 parameters         = $o->members($mapping),
+                 validationFunction = adapt($o.condition->toOne()->held())->cast(@meta::pure::metamodel::function::LambdaFunction<Any>))),
+         c: PureClassMapping[1] | ^PureInstanceSetImplementation(
+             id                       = $c.id,
+             superSetImplementationId = $c.extends,
+             parent                   = ~.~,
+             root                     = $c.root,
+             class                    = adapt($c.class)->cast(@meta::pure::metamodel::type::Class<Any>),
+             srcClass                 = $c.source->map(s | adapt($s))->cast(@meta::pure::metamodel::type::Type),
+             filter                   = $c.filter->map(f | adapt($f))->cast(@meta::pure::metamodel::function::LambdaFunction<Any>),
+             mappingClass             = $c->mappingClass($mapping),
+             propertyMappings         = $c.properties->map(p | ^meta::external::store::model::PurePropertyMapping(
+                owner                            = ~.~,
+                sourceSetImplementationId        = $c.class->defaultId(),
+                targetSetImplementationId        = $p.targetId->orElse($c->mappedProperty($p, $mapping)->targetId()),
+                property                         = adapt($c->mappedProperty($p, $mapping))->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|*>),
+                localMappingProperty             = $p.localType->isNotEmpty(),
+                localMappingPropertyType         = $p.localType->map(t | $t->rawType())->map(t | adapt($t))->cast(@meta::pure::metamodel::type::Type),
+                localMappingPropertyMultiplicity = $p.localMultiplicity->map(m | adapt($m))->cast(@meta::pure::metamodel::multiplicity::Multiplicity),
+                transform                        = adapt($p.expression)->cast(@meta::pure::metamodel::function::LambdaFunction<Any>),
+                transformer                      = $p.enumerationMapping->map(n | ~.~.~->meta::pure::mapping::enumerationMappingByName($mapping->legacyNameOf($n))),
+                explodeProperty                  = $p.explodes)))
+      ])),
+      associationMappings = $mapping.associationMappings->map(a | $a->cast(@XStoreAssociationMapping))->map(a | ^meta::pure::mapping::xStore::XStoreAssociationImplementation(
+         id               = $a.id,
+         parent           = ~.~,
+         association      = adapt($a.association)->cast(@meta::pure::metamodel::relationship::Association),
+         propertyMappings = $a.properties->map(p | ^meta::pure::mapping::xStore::XStorePropertyMapping(
+            owner                     = ~.~,
+            sourceSetImplementationId = $p.sourceId->toOne(),
+            targetSetImplementationId = $p.targetId->toOne(),
+            property                  = adapt($a.association.properties->filter(x | $x.name == $p.property)->toOne())->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|*>),
+            crossExpression           = $p.expression->cast(@platform::pure::metamodel::function::LambdaFunction<{Nil[1], Nil[1]->Boolean[1]}>)))))
    );
 }
 
@@ -122,7 +150,7 @@ function meta::pure::mapping::bridge::mappedProperty(class: PureClassMapping[1],
 }
 
 // The class of a class mapping with local properties, which has them as its own (legacy leaves localProperties empty): a
-// specialization of the class mapped, in no package.
+// specialization of the class mapped.
 function meta::pure::mapping::bridge::mappingClass(class: PureClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::MappingClass<Any>[0..1]
 {
    if($class.properties.localType->isEmpty(), | [], | ^meta::pure::mapping::MappingClass<Any>(
@@ -130,24 +158,36 @@ function meta::pure::mapping::bridge::mappingClass(class: PureClassMapping[1], m
       class = adapt($class.class)->cast(@meta::pure::metamodel::type::Class<Any>)));
 }
 
+// The one next makes, an element of the package of the mapping.
 function meta::pure::mapping::bridge::localClass(class: PureClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): Class<Any>[1]
 {
-   memoize(meta::pure::mapping::bridge::newLocalClass_PureClassMapping_1__Mapping_1__Class_1_, $class, $mapping);
+   $mapping->platform::extensions::pure::mapping::metamodel::functions::localClassPath($class)->platform::pure::functions::meta::pathToElement()->cast(@Class<Any>);
 }
 
-function meta::pure::mapping::bridge::newLocalClass(class: PureClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): Class<Any>[1]
+// ---- Operations ----
+
+// The function legacy runs for an operation: the engine has them.
+function meta::pure::mapping::bridge::operationFunction(m: OperationClassMapping[1]): platform::pure::metamodel::function::Function<{meta::pure::mapping::OperationSetImplementation[1]->meta::pure::mapping::SetImplementation[*]}>[1]
 {
-   let local = $class.properties->filter(p | $p.localType->isNotEmpty());
-   ^Class<Any>(
-      name                  = $class.class.name->toOne() + '_' + $mapping.name->toOne() + '_' + $class.id,
-      classifierGenericType = ^UserDefinedGenericType(type = Class, typeArguments = ^UserDefinedGenericType(type = ~.~.~)),
-      generalizations       = ^Generalization(specific = ~.~, general = ^UserDefinedGenericType(type = $class.class)),
-      properties            = $local->map(p | let property = $p->newLocalProperty($class.class); ^$property(owner = ~.~);)->cast(@Property<Any, Any|*>));
+   ('meta::pure::router::operations::' + $m.operation->platform::pure::functions::lang::cast(@Enum).name->toOne() + '_OperationSetImplementation_1__SetImplementation_MANY_')->platform::pure::functions::meta::pathToElement()
+      ->cast(@platform::pure::metamodel::function::Function<{meta::pure::mapping::OperationSetImplementation[1]->meta::pure::mapping::SetImplementation[*]}>);
 }
 
-function meta::pure::mapping::bridge::newLocalProperty(local: platform::extensions::pure::mapping::metamodel::PurePropertyMapping[1], class: Class<Any>[1]): Property<Nil, Any|*>[1]
+// The class mappings an operation takes, each found when it is asked for: one may be written after the operation, or be one itself.
+function meta::pure::mapping::bridge::members(m: OperationClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::SetImplementationContainer[*]
 {
-   let owner = ^UserDefinedGenericType(type = $class);
-   meta::pure::functions::meta::newProperty($local.property, adapt($owner)->cast(@meta::pure::metamodel::type::generics::GenericType), adapt($local.localType->toOne())->cast(@meta::pure::metamodel::type::generics::GenericType),
-      adapt($local.localMultiplicity->toOne())->cast(@meta::pure::metamodel::multiplicity::Multiplicity))->unwrap()->cast(@Property<Nil, Any|*>);
+   $m.members->map(id | platform::pure::functions::lang::new(@meta::pure::mapping::SetImplementationContainer|1,
+      [platform::pure::functions::lang::keyExpression('id', $id)],
+      ^ConstraintsGetterOverride(getterOverrideToOne = {o: Any[1], p: Property<Nil, Any|0..1>[1] |
+         if($p.name == 'setImplementation', | $mapping->legacyMapping()->meta::pure::mapping::classMappingById($id), | [])})));
+}
+
+// Legacy holds the function of a merge in a lambda without parameters.
+function meta::pure::mapping::bridge::held(function: platform::pure::metamodel::function::LambdaFunction<Any>[1]): platform::pure::metamodel::function::LambdaFunction<Any>[1]
+{
+   platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^platform::pure::metamodel::function::LambdaFunction<Any>(
+      expressionSequence = ^platform::pure::metamodel::valuespecification::AtomicValue(
+         value        = $function,
+         genericType  = $function.classifierGenericType,
+         multiplicity = platform::pure::metamodel::multiplicity::PureOne)));
 }

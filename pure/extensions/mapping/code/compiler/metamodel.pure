@@ -13,7 +13,8 @@
 // limitations under the License.
 
 // The `###Mapping` language: how the instances of classes are made from other data. What is between the braces of a class
-// mapping belongs to its kind; the kind `Pure`, which makes them from the instances of another class, is here.
+// mapping belongs to its kind. Three are here: `Pure`, which makes them from the instances of another class, `Operation`, which
+// takes them from other class mappings, and `XStore`, which finds the ends of an association.
 //
 // A value never points back to its owner, and what is inside a mapping is named, not held: functions.pure gives what a name
 // stands for.
@@ -102,4 +103,36 @@ Class platform::extensions::pure::mapping::metamodel::PurePropertyMapping extend
    enumerationMapping : String[0..1];
    // `aliases*: …`: one instance for each value.
    explodes           : Boolean[1];
+}
+
+// ---- The kind `Operation` ----
+
+Enum platform::extensions::pure::mapping::metamodel::OperationType
+{
+   union, special_union, merge, inheritance
+}
+
+// The instances other class mappings make.
+Class platform::extensions::pure::mapping::metamodel::OperationClassMapping extends ClassMapping
+{
+   operation : OperationType[1];
+   // The ids of those class mappings. None for `inheritance`: they are those of the classes which extend the class.
+   members   : String[*];
+   // For `merge`: which of their sources, one of each member, make one instance.
+   condition : LambdaFunction<Any>[0..1];
+}
+
+// ---- The kind `XStore` ----
+
+// The ends of an association, found by comparing instances, which may come from different stores.
+Class platform::extensions::pure::mapping::metamodel::XStoreAssociationMapping extends AssociationMapping
+{
+   properties : XStorePropertyMapping[*];
+}
+
+// `firm[a, b]: $this.name == $that.name`. The lambda takes `this`, an instance the source makes, and `that`, one the target makes.
+// A local property of their class mappings is read as a column: the class has no such property.
+Class platform::extensions::pure::mapping::metamodel::XStorePropertyMapping extends PropertyMapping
+{
+   expression : LambdaFunction<Any>[1];
 }

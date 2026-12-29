@@ -41,7 +41,7 @@ public class MappingAloneTest
     public void aRelationalMappingIsRefusedWithoutItsExtension(@TempDir Path dir)
     {
         Throwable e = Assertions.assertThrows(Throwable.class, () -> compile(dir, MODEL + "###Mapping\nMapping my::map (my::Person: Relational { name: [my::db]T.a })\n"));
-        Assertions.assertTrue(String.valueOf(e.getMessage()).contains("Nothing maps 'Relational': the kinds of mapping are Pure"), e.getMessage());
+        Assertions.assertTrue(String.valueOf(e.getMessage()).contains("Nothing maps 'Relational': the kinds of mapping are Operation, Pure, XStore"), e.getMessage());
     }
 
     private static void compile(Path dir, String text) throws Exception

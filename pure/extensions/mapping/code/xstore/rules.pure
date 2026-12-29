@@ -1,0 +1,39 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The text between the braces of an association mapping of the kind `XStore` -> protocol.
+
+import platform::extensions::pure::mapping::parser::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mapping::xstore::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::parser::mappings::*;
+
+function platform::extensions::pure::mapping::xstore::parseXStoreBlock(block: MappingBlock[1]): XStoreBlock[1]
+{
+   let ctx = parseBlock('MappingParser', 'XStore', $block)->getChild('xstoreBlock')->toOne();
+   ^XStoreBlock(properties = $ctx->getChildren('xstoreProperty')->map(p | buildXStoreProperty($p, $block)));
+}
+
+function platform::extensions::pure::mapping::xstore::buildXStoreProperty(ctx: AntlrContext[1], block: MappingBlock[1]): XStoreProperty[1]
+{
+   let ids = $ctx->getChild('propertyIds')->map(i | $i->getChildren('identifier')->map(n | nameOf($n)));
+   ^XStoreProperty(
+      p_sourceInformation = buildSourceInfo($ctx, offsetOf($block)),
+      name                = $ctx->getChild('identifier')->toOne()->getText(),
+      sourceId            = if($ids->size() == 2, | $ids->at(0), | []),
+      targetId            = $ids->last(),
+      expression          = parseExpression(partOf($block, $ctx->getChild('expression')->toOne())));
+}

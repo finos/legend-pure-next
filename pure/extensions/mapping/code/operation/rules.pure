@@ -1,0 +1,30 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The text between the braces of a class mapping of the kind `Operation` -> protocol.
+
+import platform::extensions::pure::mapping::operation::*;
+import platform::extensions::pure::mapping::parser::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::meta::antlr::*;
+
+function platform::extensions::pure::mapping::operation::parseOperationBlock(block: MappingBlock[1]): OperationBlock[1]
+{
+   let ctx = parseBlock('MappingParser', 'Operation', $block)->getChild('operationBlock')->toOne();
+   ^OperationBlock(
+      operation = nameAt($ctx->getChild('identifier')->toOne(), offsetOf($block)),
+      ids       = $ctx->getChild('operationIds')->map(i | $i->getChildren('identifier')->map(n | nameOf($n))),
+      function  = $ctx->getChild('expression')->map(e | parseExpression(partOf($block, $e))));
+}

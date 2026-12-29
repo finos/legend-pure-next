@@ -23,7 +23,9 @@
     "platform::extensions::pure::mapping::metamodel",
     "platform::extensions::pure::mapping::protocol",
     "platform::extensions::pure::mapping::pdb::gen",
-    "platform::extensions::pure::mapping::pure"
+    "platform::extensions::pure::mapping::pure",
+    "platform::extensions::pure::mapping::operation",
+    "platform::extensions::pure::mapping::xstore"
   ],
   "testPackages": [
     "platform::extensions::pure::mapping::tests"

@@ -1,0 +1,86 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 2 of a class mapping of the kind `Operation`: the operation named, and what it takes.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::operation::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::valuespecification::*;
+
+function platform::extensions::pure::mapping::operation::compileOperationBlock(parsed: OperationBlock[1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let name = $parsed.operation.value;
+   let at = $parsed.operation.p_sourceInformation;
+   let ids = $parsed.ids->isNotEmpty();
+   let error = if([
+      pair(| $name == 'inheritance',
+           | if($ids, | '\'inheritance\' takes nothing', | [])),
+      pair(| $name == 'merge',
+           | if($ids && $parsed.function->isNotEmpty(), | [], | '\'merge\' takes the ids of class mappings between brackets, then a function')),
+      pair(| ['union', 'special_union']->contains($name),
+           | if($ids && $parsed.function->isEmpty(), | [], | '\'' + $name + '\' takes the ids of class mappings, and nothing else'))
+   ],
+      | 'Nothing is called \'' + $name + '\': the operations are inheritance, merge, special_union, union');
+   if([
+      pair(| $error->isNotEmpty(),
+           | ^CompilerResult<ClassMapping>(context = $ctx->parsedError($error->toOne(), $at))),
+      pair(| $head.extends->isNotEmpty(),
+           | ^CompilerResult<ClassMapping>(context = $ctx->compiledError('The class mapping \'' + $head.id + '\' is an operation: it extends nothing', $head.sourceInformation)))
+   ],
+      | compileOperation($parsed, $head, $ctx));
+}
+
+function platform::extensions::pure::mapping::operation::compileOperation(parsed: OperationBlock[1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let condition = $parsed.function->map(f | compileCondition($f, $parsed.operation, $ctx));
+   let context = $condition.context->head()->orElse($ctx);
+   if($parsed.function->isNotEmpty() && $condition.value->isEmpty(),
+      | ^CompilerResult<ClassMapping>(context = $context),
+      | ^CompilerResult<ClassMapping>(
+           value   = ^OperationClassMapping(
+                        sourceInformation = $head.sourceInformation,
+                        id                = $head.id,
+                        class             = $head.class,
+                        root              = $head.root,
+                        extends           = $head.extends,
+                        operation         = operationType($parsed.operation.value),
+                        members           = $parsed.ids,
+                        condition         = $condition.value),
+           context = $context));
+}
+
+function platform::extensions::pure::mapping::operation::operationType(name: String[1]): OperationType[1]
+{
+   if([
+      pair(| $name == 'union', | OperationType.union),
+      pair(| $name == 'special_union', | OperationType.special_union),
+      pair(| $name == 'merge', | OperationType.merge)
+   ],
+      | OperationType.inheritance);
+}
+
+// The function written: the only expression of a lambda without parameters.
+function platform::extensions::pure::mapping::operation::compileCondition(function: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], operation: Name[1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+{
+   let compiled = compileMappingLambda($function, [], $ctx);
+   let written = $compiled.value->map(l | $l.expressionSequence->toOne())->filter(e | $e->instanceOf(AtomicValue))->cast(@AtomicValue).value
+      ->filter(v | $v->instanceOf(LambdaFunction))->cast(@LambdaFunction<Any>);
+   if($compiled.value->isNotEmpty() && $written->isEmpty(),
+      | ^CompilerResult<LambdaFunction<Any>>(context = $ctx->parsedError('\'merge\' takes the ids of class mappings between brackets, then a function', $operation.p_sourceInformation)),
+      | ^CompilerResult<LambdaFunction<Any>>(value = $written->head(), context = $compiled.context));
+}

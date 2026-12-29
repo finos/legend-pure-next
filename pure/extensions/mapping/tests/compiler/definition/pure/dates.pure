@@ -109,12 +109,16 @@ mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @51:1
             DotApplication my::SPerson.last :#String##[1]#  ~@DotApplication@  @57:70-57:74
               Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @57:66-57:69
 
+class my::Person_map_my_Person extends my::Person  ~Class<my::Person_map_my_Person>  @53:4-58:4
+  property since :DateTime[1]  ~Property<my::Person_map_my_Person, DateTime|1>
+
 ###ReverseIndex
 my::Firm:
   my::Person.firm
 my::Kind:
   my::Person.kind
 my::Person:
+  my::Person_map_my_Person
   my::map
 my::Person.name:
   my::Person.nick_

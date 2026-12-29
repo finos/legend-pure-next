@@ -116,6 +116,8 @@ Class meta::pure::bridge::loader::Context
    typeWitnesses: Map<String, Boolean>[1];
    // the properties of legacy's classes, own and inherited, as class.property to their type ('path<Any>[m]')
    legacyProperties: Map<String, String>[1];
+   // the names of the properties legacy's classes declare of a function type (Function<{...}>): what they hold is next's
+   functionProperties: Map<String, Boolean>[1];
    // legacy's generic classes, by path, as a type is written that says nothing of its arguments ('path<Any>')
    legacyTypes: Map<String, String>[1];
    // the elements legacy code may name as values (classes, enumerations, ...), to the legacy class they are
@@ -1366,7 +1368,8 @@ function meta::pure::bridge::loader::unshadowed(v: platform::pure::protocol::gra
 // A code block with the function values whose properties it reads adapted: a property read on a function
 // is reflection, and legacy code reflects on legacy objects. A function value: a lambda, a function
 // reference, a variable declared of a next function type (`functions`, by name, to the legacy type) — an
-// untyped lambda parameter cannot be told one.
+// untyped lambda parameter cannot be told one. What a property named as one of a function type holds is given to
+// meta::pure::bridge::m3::reflected, which its type decides of when next compiles.
 function meta::pure::bridge::loader::reflected(block: platform::pure::protocol::grammar::valuespecification::ValueSpecification[*], functions: Pair<String, String>[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[*]
 {
    if($block->isEmpty(), | [], |
@@ -1390,7 +1393,11 @@ function meta::pure::bridge::loader::reflected(v: platform::pure::protocol::gram
          let receiver = $d.parametersValues->at(0);
          let type = $receiver->functionValueType($functions, $context);
          let reflectedReceiver = $receiver->reflected($functions, $context);
-         ^$d(parametersValues = if($type->isEmpty(), | $reflectedReceiver, | $reflectedReceiver->adapted($type->toOne() + '[1]'))
+         let legacyReceiver = if([
+            pair(| $type->isNotEmpty(), | $reflectedReceiver->adapted($type->toOne() + '[1]')),
+            pair(| $receiver->readsFunctionProperty($context), | $reflectedReceiver->givenTo('meta::pure::bridge::m3::reflected'))],
+            | $reflectedReceiver);
+         ^$d(parametersValues = $legacyReceiver
             ->concatenate($d.parametersValues->drop(1)->map(p | $p->reflected($functions, $context))));,
       f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
          ^$f(parametersValues = $f.parametersValues->map(p | $p->reflected($functions, $context))),
@@ -1403,6 +1410,15 @@ function meta::pure::bridge::loader::reflected(v: platform::pure::protocol::gram
          o: Any[1] | $a
       ]),
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ]);
+}
+
+// A read of a property named as one some legacy class declares of a function type.
+function meta::pure::bridge::loader::readsFunctionProperty(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], context: Context[1]): Boolean[1]
+{
+   $v->match([
+      d: platform::pure::protocol::grammar::valuespecification::DotApplication[1] | $context.functionProperties->get($d.functionName->toOne())->isNotEmpty(),
+      o: Any[1] | false
    ]);
 }
 
@@ -1744,7 +1760,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
    let wraps = newMap($lines->planned('wraps')->map(w | pair($w->split(' ')->at(0), $w->split(' ')->at(1))));
    let signing = ^Context(imports = [], nextImports = [], has = set([]), next = set([]), nextProfiles = set([]), legacy = set([]), legacyFunctions = set([]),
       legacyFunctionIds = set([]), legacySignatures = newMap([]->cast(@Pair<String, List<String>>)), legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)), nextPackages = set([]), nextDefaultSignatures = set([]),
-      nextDefaultFunctions = newMap([]->cast(@Pair<String, String>)), wraps = $wraps, nextSignatures = set([]), legacyProperties = newMap([]->cast(@Pair<String, String>)), keptLegacyClasses = set([]), notCompiling = set([]), nexts = newMap([]->cast(@Pair<String, String>)),
+      nextDefaultFunctions = newMap([]->cast(@Pair<String, String>)), wraps = $wraps, nextSignatures = set([]), functionProperties = set([]), legacyProperties = newMap([]->cast(@Pair<String, String>)), keptLegacyClasses = set([]), notCompiling = set([]), nexts = newMap([]->cast(@Pair<String, String>)),
       renamedProperties = newMap([]->cast(@Pair<String, String>)), typeWitnesses = set([]), legacyTypes = newMap([]->cast(@Pair<String, String>)),
       elementTypes = newMap([]->cast(@Pair<String, String>)), nextReturns = newMap([]->cast(@Pair<String, String>)));
    let base = ^Context(
@@ -1762,7 +1778,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
          ->cast(@platform::pure::protocol::grammar::function::PackageableFunction)->map(f | $f->path() + $f->signature(false, $signing))),
       wraps = $wraps,
       nextPackages = set($next->map(e | $e.package->map(p | $p.value))->removeDuplicates()),
-      legacyProperties = newMap([]->cast(@Pair<String, String>)),
+      functionProperties = set([]), legacyProperties = newMap([]->cast(@Pair<String, String>)),
       keptLegacyClasses = set($sources.file->map(f | $f->declared())->classesRicherThanNexts($next)),
       typeWitnesses = set($sources.file->map(f | $f->typeWitnesses())),
       renamedProperties = newMap($sources.file->map(f | $f->declared())->renamedProperties($next->filter(e | $e->path() == 'platform::pure::metamodel::type::Any')
@@ -1796,6 +1812,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
          ->concatenate($next->concatenate($legacy)->filter(e | !$e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))->map(e | $e->path())->concatenate($elementsOfLanguages.first)->packageTypes())),
       nextReturns = newMap($nextFunctionsAll->map(f | $f->legacyReturn($legacyOf, $nextImports, $base)->map(t | [pair($f->path() + '#' + $f.parameters->size()->toString(), $t)]
             ->concatenate(if($nextImports->contains($f.package.value->toOne()), | pair($f.functionName->toOne() + '#' + $f.parameters->size()->toString(), $t), | [])))) ),
+      functionProperties = set($classes.properties->filter(p | $p.genericType->match([v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v->isFunctionType(), o: Any[1] | false])).name->removeDuplicates()),
       legacyProperties = newMap($classes->map(c | $c->propertiesOf($legacyClasses, 0)->map(p | pair($c->path() + '.' + $p.first, $p.second)))),
       nextProfiles = set($profiles->map(p | $p->path()->concatenate($p.p_stereotypes.value->concatenate($p.p_tags.value)->map(v | $p->path() + '.' + $v)))),
       legacy = set($legacy->filter(e | !$e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))->map(e | $e->path())->concatenate($elementsOfLanguages.first)),

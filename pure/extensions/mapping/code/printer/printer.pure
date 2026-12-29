@@ -56,7 +56,7 @@ function platform::extensions::pure::mapping::printer::printClassMapping(m: Clas
    let several = $mapping.classMappings->filter(o | $o.class->elementToPath() == $path)->size() > 1;
    if($m.root && $several, | '*', | '') + $path + printId($m.id, $path)
       + $m.extends->map(e | ' extends [' + printName($e) + ']')->orElse('')
-      + ': ' + $kind.name + '\n' + braces($kind.printClass->eval($m, $ctx));
+      + ': ' + $kind.name + '\n' + braces($kind.printClass->toOne()->eval($m, $ctx));
 }
 
 function platform::extensions::pure::mapping::printer::printAssociationMapping(m: AssociationMapping[1], kinds: MappingKind[*], ctx: PrintContext[1]): String[1]

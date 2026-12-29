@@ -121,16 +121,22 @@ mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @57:1
     property employer[, ] local my::Firm[*]  @63:7-63:50
       [my::db]@Person_Firm@63:39@63:31
 
+class my::Person_map_my_Person extends my::Person  ~Class<my::Person_map_my_Person>  @59:4-64:4
+  property firmId :@Integer@[0..1]  ~Property<my::Person_map_my_Person, @Integer@|0..1>
+  property employer :my::Firm[*]  ~Property<my::Person_map_my_Person, my::Firm|*>
+
 ###ReverseIndex
 my::Address:
   my::Firm.address
   my::Person.address
 my::Firm:
   my::Person.firm
+  my::Person_map_my_Person.employer
   my::map
 my::Kind:
   my::Person.kind
 my::Person:
+  my::Person_map_my_Person
   my::map
 my::db:
   my::map

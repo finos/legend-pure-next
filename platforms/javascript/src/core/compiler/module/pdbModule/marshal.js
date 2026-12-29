@@ -65,7 +65,18 @@ const ENUM_STRING_FIELDS = {
 };
 function rehydrateEnum(fieldName, v) {
     const enumType = ENUM_STRING_FIELDS[fieldName];
-    if (!enumType || typeof v !== "string") return v;
+    return enumType && typeof v === "string" ? enumValue(enumType, v) : v;
+}
+
+// The value of a class of a language extension: its class says which properties are of an enumeration. (The metamodel's own
+// two are named above: reading its classes to find them would need them.)
+function rehydrateExtensionEnum(classPath, property, v) {
+    if (typeof v !== "string" || typeof classPath !== "string" || classPath.startsWith("platform::pure::")) return v;
+    const enumeration = globalThis.__pureHost?.metadataPropertyEnumeration?.(classPath, property);
+    return enumeration ? enumValue(enumeration.split("::").join("$"), v) : v;
+}
+
+function enumValue(enumType, v) {
     const values = globalThis[enumType];
     // An Enum instance, not a bare `{name}`: a pdb-decoded enum value is read like any other graph
     // value, so it has to answer `_name()` the way the generated enum consts do. No classifier is
@@ -271,6 +282,8 @@ export function marshal(sx, v, stack = []) {
                 out.value = rehydrateAtomicEnum(out.value, out.genericType);
             }
             if (out.func !== undefined) out.func = receiversColumn(out);
+            const classPath = classifierPath(out);
+            Object.keys(out).forEach((property) => { out[property] = rehydrateExtensionEnum(classPath, property, out[property]); });
         } finally {
             stack.pop();
         }
@@ -283,11 +296,13 @@ export function marshal(sx, v, stack = []) {
 // no address), and read back as the column of that name in the receiver's relation type — the object the
 // compiler resolved the read to. Mirrors the JVM readers' ColumnReads.
 const COLUMN = "platform::pure::metamodel::relation::Column";
+function classifierPath(value) {
+    const t = value && value.classifierGenericType && value.classifierGenericType.type;
+    return t && (typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : undefined);
+}
 function receiversColumn(read) {
     const func = read.func;
-    const t = func && func.classifierGenericType && func.classifierGenericType.type;
-    const path = t && (typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : undefined);
-    if (path !== COLUMN) return func;
+    if (classifierPath(func) !== COLUMN) return func;
     const receiver = [].concat(read.parametersValues ?? [])[0];
     const type = receiver && receiver.genericType && receiver.genericType.type;
     const column = (type ? [].concat(type.columns ?? []) : []).find((c) => c && c.name === func.name);
@@ -442,7 +457,7 @@ function readProp(store, address, prop) {
     // absent strings/tables/unions are undefined; elided scalars are their default.
     if (f.vector) return marshal(sx, raw, stack);
     if (!raw.length) return undefined;
-    return rehydrateEnum(f.name, marshal(sx, raw[0], stack));
+    return rehydrateExtensionEnum(store.classifierPath(address), prop, rehydrateEnum(f.name, marshal(sx, raw[0], stack)));
 }
 
 // The metadata services the PureRuntime puts on its host object (runtime-lib's `__metadataRead`,
@@ -468,6 +483,9 @@ export function metadataHost(store, opts = {}) {
         if (p === "" || p === "::") return "::"; // the Root package (synthesized)
         return store.hasElement(p) ? p : null;
     };
+
+    // The Enumeration a class declares a property of, or null.
+    const metadataPropertyEnumeration = (classPath, property) => store.propertyEnumeration(classPath, property);
 
     const metadataModuleName = (path) => store.moduleName(path);
 
@@ -526,5 +544,5 @@ export function metadataHost(store, opts = {}) {
         store.functionsByNameAndArity(name, arity).map((p) => globalThis.__pureResolve(p));
     const findFunctionsByName = (name) => store.functionsByName(name).map((p) => globalThis.__pureResolve(p));
 
-    return { metadataSubtypeOf, metadataInstanceOf, metadataPathToElement, metadataModuleName, metadataRead, metadataInvoke, findAllTypes, findFunctionsByNameAndArity, findFunctionsByName };
+    return { metadataSubtypeOf, metadataInstanceOf, metadataPathToElement, metadataPropertyEnumeration, metadataModuleName, metadataRead, metadataInvoke, findAllTypes, findFunctionsByNameAndArity, findFunctionsByName };
 }

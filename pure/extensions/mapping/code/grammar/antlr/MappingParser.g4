@@ -25,6 +25,8 @@ section
     : mapping* EOF
     | PURE_BLOCK pureBlock EOF
     | ENUMERATION_BLOCK enumerationBlock EOF
+    | OPERATION_BLOCK operationBlock EOF
+    | XSTORE_BLOCK xstoreBlock EOF
     ;
 
 mapping
@@ -147,6 +149,29 @@ localTypeToken
 enumerationReference
     : ENUMERATION_MAPPING identifier COLON
     ;
+
+// ---- The kind `Operation` ----
+
+// `union(a, b)`, or `merge([a, b], {x: my::A[1], y: my::B[1] | …})`. The compiler knows the names, and what each takes.
+operationBlock
+    : identifier PAREN_OPEN (operationIds | BRACKET_OPEN operationIds BRACKET_CLOSE COMMA expression)? PAREN_CLOSE
+    ;
+
+operationIds
+    : identifier (COMMA identifier)*
+    ;
+
+// ---- The kind `XStore` ----
+
+xstoreBlock
+    : (xstoreProperty (COMMA xstoreProperty)*)?
+    ;
+
+xstoreProperty
+    : identifier propertyIds? COLON expression
+    ;
+
+// ---- Expressions ----
 
 // An expression is read here only to know where it ends: at a comma, or where a property begins, outside any bracket. The parser
 // of Pure reads its text.
