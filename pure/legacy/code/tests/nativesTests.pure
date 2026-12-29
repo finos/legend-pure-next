@@ -325,3 +325,32 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testNewOfAGenericClas
    assertEquals([1, 2], $list->meta::pure::functions::lang::dynamicNew(^meta::pure::functions::lang::KeyValue(key = 'values', value = [1, 2]))->cast(@List<Any>).values);
    assertEquals([], $list->meta::pure::functions::lang::new('')->cast(@List<Any>).values);
 }
+
+function <<test.TestDependency>> meta::pure::bridge::tests::natives::sizeOf(values: String[*]): Integer[1]
+{
+   $values->size()
+}
+
+function <<test.TestDependency>> meta::pure::bridge::tests::natives::lengthOf(value: String[1]): Integer[1]
+{
+   $value->length()
+}
+
+// An optional value or a list given to a function: what the function says it takes decides, one of a value refusing none and several.
+function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfAnyNumberOfValues(): Boolean[1]
+{
+   let one = ['ab']->filter(s | $s != 'c')->head();
+   let none = ['ab']->filter(s | $s == 'c')->head();
+   assertEquals(2, {s: String[1] | $s->length()}->meta::pure::functions::lang::eval($one));
+   assertEquals(2, meta::pure::bridge::tests::natives::lengthOf_String_1__Integer_1_->meta::pure::functions::lang::eval($one));
+   assertEquals(true, {s: String[0..1] | $s->isEmpty()}->meta::pure::functions::lang::eval($none));
+   assertEquals(0, meta::pure::bridge::tests::natives::sizeOf_String_MANY__Integer_1_->meta::pure::functions::lang::eval($none));
+   assertError(| {s: String[1] | $s->length()}->meta::pure::functions::lang::eval($none), 'Cannot cast a collection of size 0 to multiplicity [1]');
+   assertError(| meta::pure::bridge::tests::natives::lengthOf_String_1__Integer_1_->meta::pure::functions::lang::eval($none), 'Cannot cast a collection of size 0 to multiplicity [1]');
+   let several = ['a', 'b']->filter(s | $s != 'c');
+   assertEquals(2, {s: String[*] | $s->size()}->meta::pure::functions::lang::eval($several));
+   assertEquals(1, {s: String[1] | $s->length()}->meta::pure::functions::lang::eval($several->filter(s | $s == 'a')));
+   assertEquals(1, {s: String[*] | $s->size()}->meta::pure::functions::lang::eval($several->filter(s | $s == 'a')));
+   assertEquals(1, meta::pure::bridge::tests::natives::sizeOf_String_MANY__Integer_1_->meta::pure::functions::lang::eval($one));
+   assertError(| {s: String[1] | $s->length()}->meta::pure::functions::lang::eval($several), 'Cannot cast a collection of size 2 to multiplicity [1]');
+}

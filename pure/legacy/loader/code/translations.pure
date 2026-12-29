@@ -124,8 +124,6 @@ function meta::pure::bridge::loader::pending(): String[*]
 function meta::pure::bridge::loader::notCompiling(): String[*]
 {
    [
-      // eval of a [1] function on a [*] argument: next checks the multiplicity
-      'meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement',
       // ^Nil(): next refuses it
       'meta::pure::functions::lang::tests::newAtRuntime::testNewNil',
       // units (RomanLength): next has none

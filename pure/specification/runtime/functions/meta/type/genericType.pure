@@ -173,3 +173,41 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testT
             let own = $c.classifierGenericType->toOne()->cast(@GenericTypeValue).typeArguments->toOne()->cast(@GenericTypeValue);
             $own.typeArguments->size()->toString() + '|' + $own.multiplicityArguments->size()->toString();)));
 }
+
+// A function is itself where it is given for one whose result is of any multiplicity: it knows what it is.
+function <<test.TestDependency>> platform::pure::functions::meta::tests::genericType::typeOfFunction<T,V|m>(func:Function<{T[1]->V[m]}>[1], value:T[1]):String[1]
+{
+    let type = $func->genericType();
+    let taken = $type.typeArguments->toOne()->cast(@GenericTypeValue).type->toOne()->cast(@platform::pure::metamodel::type::FunctionType).parameters.name->joinStrings(',');
+    $type.type->toOne()->cast(@PackageableElement).name->toOne() + '(' + $taken + ')' + $func->eval($value)->size()->toString();
+}
+
+function <<test.TestDependency>> platform::pure::functions::meta::tests::genericType::lengthOf(text:String[1]):Integer[1]
+{
+    $text->length()
+}
+
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnFunctionGivenForAnyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('UserDefinedFunction(text)1', $f->eval(|
+        platform::pure::functions::meta::tests::genericType::lengthOf_String_1__Integer_1_->platform::pure::functions::meta::tests::genericType::typeOfFunction('abc')));
+}
+
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnLambdaGivenForAnyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('LambdaFunction(word)1', $f->eval(|
+        let lambda = {word:String[1] | $word->length()};
+        $lambda->platform::pure::functions::meta::tests::genericType::typeOfFunction('abc');));
+}
+
+function <<test.TestDependency>> platform::pure::functions::meta::tests::genericType::readBy<T,V|m>(func:Function<{T[1]->V[m]}>[1], value:T[1]):String[1]
+{
+    $func->genericType().type->toOne()->cast(@PackageableElement).name->toOne() + ' ' + $func->eval($value)->map(v | $v->toString())->joinStrings(',');
+}
+
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnPropertyGivenForAnyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('Property Pierre', $f->eval(|
+        let property = CC_Person.properties->filter(p | $p.name == 'firstName')->toOne()->cast(@Function<{CC_Person[1]->String[1]}>);
+        $property->platform::pure::functions::meta::tests::genericType::readBy(^CC_Person(firstName='Pierre', lastName='Doe'));));
+}

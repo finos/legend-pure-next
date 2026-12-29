@@ -706,3 +706,22 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAValueOfAConstruct
    assert($printed->contains('^a::Tree<a::Person>(class=meta::pure::bridge::m3::adapt($c)->cast(@meta::pure::metamodel::type::Class<a::Person>))'), | $printed);
    assert($printed->contains('^a::Tree(class=meta::pure::bridge::m3::adapt($c)->cast(@meta::pure::metamodel::type::Class<Any>))'), | $printed);
 }
+
+// Legacy ends what never returns with the type it should have been of ({| fail('...'); @T;}): a value of it, which there is not.
+function <<test.Test>> meta::pure::bridge::loader::tests::testATypeEndingABlockIsAValueOfIt(): Boolean[1]
+{
+   let value = '[]->platform::pure::functions::lang::cast(@a::Person)->platform::pure::functions::lang::toOne()';
+   let function = placed('function a::f(): a::Person[1]\n{\n  fail(\'no\');\n  @a::Person;\n}\n');
+   assert($function->contains($value), | $function);
+   let lambda = placed('function a::f(): Any[1]\n{\n  {|fail(\'no\'); @a::Person;}\n}\n');
+   assert($lambda->contains($value), | $lambda);
+   let property = placed('Class a::C\n{\n  p() {fail(\'no\'); @a::Person;}: a::Person[1];\n}\n');
+   assert($property->contains($value), | $property);
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testATypeGivenToACallStaysAType(): Boolean[1]
+{
+   let printed = placed('function a::f(x: Any[1]): a::Person[1]\n{\n  $x->cast(@a::Person)\n}\n');
+   assert($printed->contains('$x->cast(@a::Person)'), | $printed);
+   assert(!$printed->contains('[]'), | $printed);
+}

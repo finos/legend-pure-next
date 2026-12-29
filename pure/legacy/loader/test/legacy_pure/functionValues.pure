@@ -58,3 +58,40 @@ function <<test.Test>> usecases::functionValues::testAGenericFunctionReference()
 {
   assertEquals(['all'], usecases::functionValues::generics()->map(f | $f->cast(@ConcreteFunctionDefinition<Any>).functionName->toOne()));
 }
+
+// A function of one value takes an optional one: legacy looks at what it is given when it runs.
+function usecases::functionValues::named(names: String[*], name: String[1]): String[0..1]
+{
+  $names->filter(n | $n == $name)->first()
+}
+
+function <<test.Test>> usecases::functionValues::testEvalOfAnOptionalValue(): Boolean[1]
+{
+  let handlers = [pair({s: String[1] | $s == 'a'}, 1), pair({s: String[1] | $s == 'b'}, 2)];
+  assertEquals(2, $handlers->filter(h | $h.first->eval(['a', 'b']->usecases::functionValues::named('b')))->first().second);
+}
+
+// One which takes none, or several, is given them as they are.
+function <<test.Test>> usecases::functionValues::testEvalOfAFunctionOfAnOptionalValue(): Boolean[1]
+{
+  assertEquals('none', {s: String[0..1] | if($s->isEmpty(), | 'none', | $s->toOne())}->eval(['a']->usecases::functionValues::named('b')));
+}
+
+function <<test.Test>> usecases::functionValues::testEvalOfAFunctionOfSeveralValues(): Boolean[1]
+{
+  let several = ['a', 'b']->filter(s | $s != 'c');
+  assertEquals(2, {s: String[*] | $s->size()}->eval($several));
+  assertEquals(0, {s: String[*] | $s->size()}->eval(['a']->usecases::functionValues::named('b')));
+}
+
+// What ends a function which fails is the type it is of.
+function usecases::functionValues::upper(name: String[0..1]): String[1]
+{
+  if($name->isNotEmpty(), | $name->toOne()->toUpper(), | fail('no name'); @String;)
+}
+
+function <<test.Test>> usecases::functionValues::testAFunctionEndingWithAType(): Boolean[1]
+{
+  assertEquals('A', usecases::functionValues::upper('a'));
+  assertError(| usecases::functionValues::upper([]), 'no name');
+}

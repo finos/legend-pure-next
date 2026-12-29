@@ -78,13 +78,6 @@
     },
     {
       "kind": "known",
-      "reason": "Next refuses a collection of any size where a function called by eval takes one value",
-      "tests": [
-        "meta::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement__Boolean_1_"
-      ]
-    },
-    {
-      "kind": "known",
       "reason": "The test names a unit (RomanLength): next has no units",
       "tests": [
         "meta::pure::functions::meta::tests::pathToElement::testPathToElement__Boolean_1_",

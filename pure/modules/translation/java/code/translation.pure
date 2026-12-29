@@ -7162,9 +7162,9 @@ function <<access.private>> platform::extensions::language::java::translation::r
    let type = $declared->toBoxed();
    let name = $conv->platform::extensions::language::java::translation::javaNameFor($p.name);
    let arg  = j_variable(javaObject(), $name + '_pureArg');
-   // A parameter that is not [1] is handed a collection, always: whoever calls gives it its shape (a `match` arm
-   // from the match, `evaluate` from the function's own signature).
-   let value = $arg;
+   // A parameter that is not [1] may be handed one value as itself: a function of several values is a function of one
+   // too (`['a', 'b']->map({s: String[*] | ...})`), and what calls it as that does not know. A collection is itself.
+   let value = if ($declared->platform::extensions::language::java::translation::isCollectionType(), | $arg->asCollectionOfAny($conv), | $arg);
    j_declare(if ($declared->platform::extensions::language::java::metamodel::isJavaPrimitive(), | $declared, | $type), $name, $value->j_castWithoutChecks($type));
 }
 
@@ -7255,7 +7255,8 @@ function <<access.private>> platform::extensions::language::java::translation::t
       | $conv->platform::extensions::language::java::translation::functionValueForSlot($vs, $slot.parameters->size(), $params, $result)));
 }
 
-// A function VALUE called through a lambda in the slot's shape: `(a0, a1) -> list(Metadata.invoke(f, [a0, first(a1)]))`.
+// A function VALUE called through a lambda in the slot's shape: `(a0, a1) -> list(Metadata.invoke(f, [a0, first(a1)]))`. What is
+// passed is still that function, for whoever reads its metadata (PureLambda.shaped).
 function <<access.private>> platform::extensions::language::java::translation::functionValueForSlot(conv: Conventions[1], vs: ValueSpecification[1], arity: Integer[1], params: Integer[*], result: Boolean[1]): Code[1]
 {
    assert($conv.metadataElements && $arity <= 7, | 'A function value passed where its type has a multiplicity parameter is only supported with metadata, up to 7 parameters');
@@ -7263,9 +7264,13 @@ function <<access.private>> platform::extensions::language::java::translation::f
    let args  = integerRange($arity)->map(i | if ($params->contains($i),
                                          | j_variable(javaObject(), 'pureSlotArg' + $i->toString())->asRawIterable()->singleValueOf($conv),
                                          | j_variable(javaObject(), 'pureSlotArg' + $i->toString())));
-   let call  = j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke', [$conv->translateExpression($vs)->typedFunctionValue()->toObjectCode(), newPureList($args, javaPureList())], javaObject());
+   let call  = j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke', [j_variable(javaObject(), 'pureSlotFunction'), newPureList($args, javaPureList())], javaObject());
    let type  = platform::extensions::language::java::translation::functionalInterface($arity);
-   j_lambda($names, j_block([j_return(if ($result, | $call->asCollectionOfAny($conv)->toObjectCode(), | $call))]))->j_castWithoutChecks($type);
+   let shaped = j_lambda($names, j_block([j_return(if ($result, | $call->asCollectionOfAny($conv)->toObjectCode(), | $call))]))->j_castWithoutChecks($type);
+   j_invoke(javaClass($conv->pdbClass('PureLambda')), 'shaped',
+            [j_lambda([j_parameter(javaObject(), 'pureSlotFunction')], j_block([j_return($shaped)]))->j_castWithoutChecks(platform::extensions::language::java::translation::functionalInterface(1)),
+             $conv->translateExpression($vs)->typedFunctionValue()->toObjectCode()], javaObject())
+      ->j_castWithoutChecks($type);
 }
 
 // ----------------------------------------------------------------------------
