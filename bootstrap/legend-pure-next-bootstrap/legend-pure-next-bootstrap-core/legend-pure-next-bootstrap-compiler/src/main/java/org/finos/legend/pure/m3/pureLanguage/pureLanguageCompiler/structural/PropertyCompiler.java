@@ -56,6 +56,10 @@ public final class PropertyCompiler
             context.enrichCurrentErrorsFrom(errorsBefore, "property '" + grammarProperty._name() + "'");
             return null;
         }
+        if (context.currentErrorCount() != errorsBefore)
+        {
+            return null;
+        }
         int annotErrorsBefore = context.currentErrorCount();
         PropertyImpl result = new PropertyImpl()
                 ._name(grammarProperty._name())

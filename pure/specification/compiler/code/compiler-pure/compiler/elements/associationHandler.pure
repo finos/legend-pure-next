@@ -22,6 +22,7 @@ import platform::pure::compiler::structural::propertyCompiler::*;
 import platform::pure::compiler::structural::qualifiedPropertyCompiler::*;
 import platform::pure::compiler::structural::annotationCompiler::*;
 import platform::pure::compiler::*;
+import platform::pure::compiler::elements::*;
 import platform::pure::metamodel::*;
 import platform::pure::metamodel::type::generics::*;
 import platform::pure::metamodel::function::property::*;
@@ -59,65 +60,15 @@ function platform::pure::compiler::elements::compileAssociation(protocolAssoc:pl
 
     if($ctx1.errors->size() > $context.errors->size(),
         | ^CompilerResult<Association>(value = $skeleton, context = $ctx1),
-        | let mMult1 = platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($p1Protocol.multiplicity);
-          let mMult2 = platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($p2Protocol.multiplicity);
-
-          // Compile each property's stereotypes/tagged values with the caller
-          // sub-element pushed (so annotation references attribute to
-          // {@code Assoc.propName}) AND the recording context threaded forward.
-          // Mirrors Java AssociationHandler.secondPass withCallerSubElement: the
-          // Pure context is immutable, so discarding the returned context would
-          // drop the recorded profile/stereotype/tag references entirely.
-          let savedPath = $ctx1.currentElementPath;
-          let p1Pushed = if($savedPath->isEmpty(), | $ctx1, | ^$ctx1(currentElementPath = $savedPath->toOne() + '.' + $p1Protocol.name->toOne()));
-          let p1Stereo = compilePropertyStereotypes($p1Protocol, $p1Pushed, $ownerCtx);
-          let p1Tag    = compilePropertyTaggedValues($p1Protocol, $p1Stereo.context, $ownerCtx);
-          let p1TagCtx = $p1Tag.context;
-          let ctxAfterP1Ann = ^$p1TagCtx(currentElementPath = $savedPath);
-          let p2Pushed = if($savedPath->isEmpty(), | $ctxAfterP1Ann, | ^$ctxAfterP1Ann(currentElementPath = $savedPath->toOne() + '.' + $p2Protocol.name->toOne()));
-          let p2Stereo = compilePropertyStereotypes($p2Protocol, $p2Pushed, $ownerCtx);
-          let p2Tag    = compilePropertyTaggedValues($p2Protocol, $p2Stereo.context, $ownerCtx);
-          let p2TagCtx = $p2Tag.context;
-          let ctxAfterP2Ann = ^$p2TagCtx(currentElementPath = $savedPath);
-
-          let propClassifierGT1 = ^UserDefinedGenericType(
-              type = Property,
-              typeArguments = [$mGenType2, $mGenType1],
-              multiplicityArguments = [$mMult1]
-          );
-          let prop1 = new($propClassifierGT1)->cast(@Property<Nil, Any|*>);
-          let builtProp1 = ^$prop1(
-              name = $p1Protocol.name,
-              aggregation = compileAggregationKind($p1Protocol),
-              genericType = $mGenType1,
-              multiplicity = $mMult1,
-              stereotypes = $p1Stereo.values,
-              taggedValues = $p1Tag.values,
-              sourceInformation = compileSourceInformation($p1Protocol.p_sourceInformation, $context)
-          );
-
-          let propClassifierGT2 = ^UserDefinedGenericType(
-              type = Property,
-              typeArguments = [$mGenType1, $mGenType2],
-              multiplicityArguments = [$mMult2]
-          );
-          let prop2 = new($propClassifierGT2)->cast(@Property<Nil, Any|*>);
-          let builtProp2 = ^$prop2(
-              name = $p2Protocol.name,
-              aggregation = compileAggregationKind($p2Protocol),
-              genericType = $mGenType2,
-              multiplicity = $mMult2,
-              stereotypes = $p2Stereo.values,
-              taggedValues = $p2Tag.values,
-              sourceInformation = compileSourceInformation($p2Protocol.p_sourceInformation, $context)
-          );
+        | let end1 = $ctx1->compileAssociationEnd($p1Protocol, $mGenType1, $mGenType2, $ownerCtx);
+          let end2 = $end1.context->compileAssociationEnd($p2Protocol, $mGenType2, $mGenType1, $ownerCtx);
 
           // Compile stereotypes and tagged values on the association itself —
           // thread from the property-annotation context so their recorded
           // references survive.
           let stereoAccum = $protocolAssoc.stereotypes->fold({s, acc |
                                       compileStereotype($s, $acc, $ownerCtx);
-                                  }, ^CompilerListResult<Stereotype>(context = $ctxAfterP2Ann));
+                                  }, ^CompilerListResult<Stereotype>(context = $end2.context));
           let tvAccum = $protocolAssoc.taggedValues->fold({t, acc |
                                       compileTaggedValue($t, $acc, $ownerCtx);
                                   }, ^CompilerListResult<TaggedValue>(context = $stereoAccum.context));
@@ -140,10 +91,7 @@ function platform::pure::compiler::elements::compileAssociation(protocolAssoc:pl
           let compiledAssoc = ^$skeleton(
               stereotypes = $stereoAccum.values,
               taggedValues = $tvAccum.values,
-              properties = [
-                  ^$builtProp1(owner = ~.~),
-                  ^$builtProp2(owner = ~.~)
-              ],
+              properties = $end1.value->concatenate($end2.value)->map(end | ^$end(owner = ~.~)),
               qualifiedProperties = $qpAccum.values->map(qp | ^$qp(owner = ~.~))
           );
 
@@ -186,4 +134,33 @@ function platform::pure::compiler::elements::compileAssociation(protocolAssoc:pl
               context = $ctx4
           );
     );
+}
+
+// One end of an association: the property of the class at the other end. Its stereotypes and tagged values are compiled
+// as those of a sub-element (their references attribute to {@code Assoc.propName}), and the context they record in is
+// given back. Mirrors Java AssociationHandler.secondPass.
+function platform::pure::compiler::elements::compileAssociationEnd(context:CompilerContext[1], end:platform::pure::protocol::grammar::function::property::Property[1], genericType:GenericType[1], otherGenericType:GenericType[1], ownerCtx:String[1]):CompilerResult<Property<Nil, Any|*>>[1]
+{
+    $context->withCallerSubElement($end.name, {ctx |
+        let multiplicity = platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($end.multiplicity);
+        let stereotypes = compilePropertyStereotypes($end, $ctx, $ownerCtx);
+        let taggedValues = compilePropertyTaggedValues($end, $stereotypes.context, $ownerCtx);
+        let property = new(^UserDefinedGenericType(
+            type = Property,
+            typeArguments = [$otherGenericType, $genericType],
+            multiplicityArguments = [$multiplicity]
+        ))->cast(@Property<Nil, Any|*>);
+        ^CompilerResult<Property<Nil, Any|*>>(
+            value = ^$property(
+                name = $end.name,
+                aggregation = compileAggregationKind($end),
+                genericType = $genericType,
+                multiplicity = $multiplicity,
+                stereotypes = $stereotypes.values,
+                taggedValues = $taggedValues.values,
+                sourceInformation = compileSourceInformation($end.p_sourceInformation, $ctx)
+            ),
+            context = $taggedValues.context
+        );
+    });
 }

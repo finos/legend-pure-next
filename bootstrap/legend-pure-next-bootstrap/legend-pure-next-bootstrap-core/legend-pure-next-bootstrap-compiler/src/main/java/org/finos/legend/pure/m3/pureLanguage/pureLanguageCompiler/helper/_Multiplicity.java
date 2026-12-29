@@ -306,8 +306,7 @@ public final class _Multiplicity
         }
         if (multiplicity instanceof MultiplicityParameter mp)
         {
-            String name = mp._name();
-            MutableList<Multiplicity> boundMuls = bindings.multiplicityBindings().get(name);
+            MutableList<Multiplicity> boundMuls = bindings.multiplicityBindingsOf(mp);
             if (boundMuls != null && boundMuls.notEmpty())
             {
                 // Use the first binding (all should be consistent if matching passed)

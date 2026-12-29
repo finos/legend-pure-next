@@ -109,6 +109,7 @@ public final class TruffleCompilerBinaryBuilder
         {
             throw new IllegalStateException("compileModule not loaded: compiler.pdb must be among the base PDBs");
         }
+        boolean compiled = false;
         try
         {
             try
@@ -118,6 +119,7 @@ public final class TruffleCompilerBinaryBuilder
                         outputDir.toAbsolutePath().toString(),
                         mode.name().toLowerCase(java.util.Locale.ROOT),
                         runtime.compilerExtensions());
+                compiled = true;
             }
             catch (Throwable t)
             {
@@ -139,7 +141,11 @@ public final class TruffleCompilerBinaryBuilder
             // in-flight Graal compilations write `opt failed` events into
             // the captured err buffer before we scan it below.
             runtime.close();
-            failOnGraalCompilationFailures(runtime);
+            // Not over the errors of the Pure that failed to compile, which this would replace.
+            if (compiled)
+            {
+                failOnGraalCompilationFailures(runtime);
+            }
         }
     }
 

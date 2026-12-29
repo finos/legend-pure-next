@@ -120,7 +120,7 @@ public final class GenericTypeCompiler
                 }
 
                 platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl built = _GenericType.buildUserDefinedGenericType(rawType, model)
-                        ._typeArguments(gtv._typeArguments().collect(arg -> compile(arg, imports, model, context)))
+                        ._typeArguments(gtv._typeArguments().collect(arg -> compileOrAny(arg, imports, model, context)))
                         ._multiplicityArguments(gtv._multiplicityArguments().collect(m -> MultiplicityCompiler.compile(m, model, context)))
                         ._typeVariableValues(gtv._typeVariableValues().collect(vs -> ValueSpecificationCompiler.compile(vs, imports, model, context)));
                 // Canonical-anchor preservation: when the compiled GT is a leaf
@@ -153,10 +153,19 @@ public final class GenericTypeCompiler
         };
     }
 
+    /** As {@link #compile}, a type that can't be resolved being {@code Any}: its error is reported, and what holds it has a type. */
+    public static GenericType compileOrAny(platform.pure.protocol.grammar.type.generics.GenericType_Protocol grammarGenericType, MutableList<String> imports, MetadataAccess model, CompilationContext context)
+    {
+        GenericType compiled = compile(grammarGenericType, imports, model, context);
+        return compiled == null
+                ? _GenericType.buildUserDefinedGenericType((Type) model.getElement("platform::pure::metamodel::type::Any"), model)
+                : compiled;
+    }
+
     private static GenericType compileGenericTypeOperation(GenericTypeOperation gto, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
-        GenericType left = compile(gto._left(), imports, model, context);
-        GenericType right = compile(gto._right(), imports, model, context);
+        GenericType left = compileOrAny(gto._left(), imports, model, context);
+        GenericType right = compileOrAny(gto._right(), imports, model, context);
         // Read enum value from Enum_Pointer and resolve from graph
         String opName = gto._operationType()._extraPointerValues().getFirst()._value();
         platform.pure.metamodel.relation.GenericTypeOperationType opType = (platform.pure.metamodel.relation.GenericTypeOperationType) _Enumeration.resolveEnumValue("platform::pure::metamodel::relation::GenericTypeOperationType", opName, model);

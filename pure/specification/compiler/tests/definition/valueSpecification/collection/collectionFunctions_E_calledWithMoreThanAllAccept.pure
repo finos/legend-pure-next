@@ -22,7 +22,7 @@ function test::tst(a: Function<{String[1]->String[1]}>[1], b: Function<{String[*
 }
 
 ###CompilerStats
-inferenceRollbacks: 2
+inferenceRollbacks: 1
 candidateEvaluations: 2
 rollbackSites:
-  MULTI_CANDIDATE_PRE_RESOLVE = 1
+  CANDIDATE_FAILED = 1

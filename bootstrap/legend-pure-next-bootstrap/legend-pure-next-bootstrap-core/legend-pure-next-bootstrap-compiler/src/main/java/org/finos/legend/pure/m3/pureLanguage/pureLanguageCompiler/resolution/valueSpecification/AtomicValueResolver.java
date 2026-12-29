@@ -192,44 +192,63 @@ public class AtomicValueResolver
         {
             return null;
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append(si._sourceId() != null ? si._sourceId() : "?");
-        sb.append(':').append(si._startLine())
-          .append(':').append(si._startColumn())
-          .append('-').append(si._endLine())
-          .append(':').append(si._endColumn())
-          .append("||");
-        for (int i = 0; i < params.size(); i++)
+        return positionKey(si) + "||"
+                + params.collect(p -> typeKey(p._genericType()) + ":" + multiplicityKey(p._multiplicity())).makeString("|")
+                + openVariablesKey(openVars, plcc);
+    }
+
+    public static String positionKey(platform.pure.metamodel.SourceInformation si)
+    {
+        return (si._sourceId() != null ? si._sourceId() : "?") + ":" + si._startLine() + ":" + si._startColumn() + "-" + si._endLine() + ":" + si._endColumn();
+    }
+
+    /** The types the open variables of an expression have in the current scope. */
+    private static String openVariablesKey(@Nullable MutableList<VariableExpression> openVars, PureLanguageCompilerContext plcc)
+    {
+        return openVars == null || openVars.isEmpty() ? "" : "||" + openVars.toSortedListBy(VariableExpression::_name).collect(v ->
         {
-            if (i > 0) sb.append('|');
-            VariableExpression p = params.get(i);
-            sb.append(typeKey(p._genericType()));
-            sb.append(':');
-            sb.append(_Multiplicity.print(p._multiplicity()));
-        }
-        // Open-variable types: look each up in current scope, sort by name for determinism.
-        if (openVars != null && !openVars.isEmpty())
+            VariableExpression resolved = plcc.resolveVariable(v._name());
+            return v._name() + "=" + (resolved == null ? "?" : typeKey(resolved._genericType()) + ":" + multiplicityKey(resolved._multiplicity()));
+        }).makeString("|");
+    }
+
+    /**
+     * All that resolving a call depends on: what is known of it and of its arguments, and the types of its variables.
+     * Mirrors Pure callState.
+     */
+    public static String callState(FunctionExpression call, PureLanguageCompilerContext plcc)
+    {
+        MutableList<VariableExpression> openVars = Lists.mutable.empty();
+        collectOpenVariables(call, Sets.mutable.empty(), Sets.mutable.empty(), openVars);
+        return knownState(call) + openVariablesKey(openVars, plcc);
+    }
+
+    private static String knownState(ValueSpecification vs)
+    {
+        String type = typeKey(vs._genericType()) + ":" + multiplicityKey(vs._multiplicity());
+        if (vs instanceof FunctionExpression fe)
         {
-            sb.append("||");
-            MutableList<VariableExpression> sorted = Lists.mutable.withAll(openVars).sortThisBy(VariableExpression::_name);
-            for (int i = 0; i < sorted.size(); i++)
-            {
-                if (i > 0) sb.append('|');
-                String name = sorted.get(i)._name();
-                sb.append(name).append('=');
-                VariableExpression resolved = plcc.resolveVariable(name);
-                if (resolved != null)
-                {
-                    sb.append(typeKey(resolved._genericType())).append(':');
-                    sb.append(_Multiplicity.print(resolved._multiplicity()));
-                }
-                else
-                {
-                    sb.append('?');
-                }
-            }
+            return type + "<"
+                    + (fe._resolvedTypeParameters() == null ? "" : fe._resolvedTypeParameters().collect(r -> r._name() + "=" + typeKey(r._value())).makeString(","))
+                    + "|"
+                    + (fe._resolvedMultiplicityParameters() == null ? "" : fe._resolvedMultiplicityParameters().collect(r -> r._name() + "=" + multiplicityKey(r._value())).makeString(","))
+                    + ">(" + (fe._parametersValues() == null ? "" : fe._parametersValues().collect(AtomicValueResolver::knownState).makeString(",")) + ")";
         }
-        return sb.toString();
+        if (vs instanceof platform.pure.metamodel.valuespecification.Collection col && col._values() != null)
+        {
+            return type + "[" + col._values().collect(AtomicValueResolver::knownState).makeString(",") + "]";
+        }
+        if (vs instanceof AtomicValue av && av._value() instanceof LambdaFunction lambda && lambda._parameters() != null)
+        {
+            return type + "{" + lambda._parameters().collect(p -> typeKey(p._genericType()) + ":" + multiplicityKey(p._multiplicity())).makeString(",") + "}";
+        }
+        return type;
+    }
+
+    /** A multiplicity as the key tells it from another: a parameter by its owner too, as a type parameter is. */
+    private static String multiplicityKey(platform.pure.metamodel.multiplicity.@Nullable Multiplicity multiplicity)
+    {
+        return multiplicity instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter p ? _GenericType.scopeKey(p._owner(), p._name()) : _Multiplicity.print(multiplicity);
     }
 
     /**

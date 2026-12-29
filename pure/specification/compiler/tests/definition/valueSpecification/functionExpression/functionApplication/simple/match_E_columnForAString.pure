@@ -31,5 +31,5 @@ function x::usesIt(): String[1]
 inferenceRollbacks: 2
 candidateEvaluations: 3
 rollbackSites:
-PARAM_UNRESOLVED = 1
-REVERSE_MATCH_DISPATCH = 1
+  PARAM_UNRESOLVED = 1
+  REVERSE_MATCH_DISPATCH = 1

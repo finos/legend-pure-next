@@ -24,7 +24,9 @@ Primitive protocol::Varchar(x: Integer[1]) extends String
 native function _length(str:String[1]):Integer[1];
 
 ###CompilerStats
-inferenceRollbacks: 6
+inferenceRollbacks: 16
 candidateEvaluations: 6
 rollbackSites:
+  PARAM_UNRESOLVED = 10
+  CANDIDATE_FAILED = 5
   MULTI_CANDIDATE_PRE_RESOLVE = 1

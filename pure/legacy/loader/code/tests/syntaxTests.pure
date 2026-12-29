@@ -57,7 +57,7 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testOnlyPureSectionsAr
 {
    assertEquals('\nfunction {meta::pure::profiles::doc.doc = \'D\'} a::f(): String[1]\n{\n  \'x\'\n}\n###Diagram\nDiagram a::D\n(\n  \'\'\'not a doc\'\'\'\n)\n',
       '\'\'\'D\'\'\'\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n###Diagram\nDiagram a::D\n(\n  \'\'\'not a doc\'\'\'\n)\n'->asNextSyntax());
-   assertEquals('function a::f(): String[1]\n{\n  \'x\'\n}\n###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n\n\n\n###Pure\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n',
+   assertEquals('function a::f(): String[1]\n{\n  \'x\'\n}\n###Pure\n// legacy ###Mapping section set aside\n\n\n\n###Pure\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n',
       'function a::f(): String[1]\n{\n  \'x\'\n}\n###Mapping\nMapping a::M\n(\n  a::C: Pure { name: \'x\' }\n)\n###Pure\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n'->asNextSyntax());
    assertEquals('/* it\'s\n### no section\n*/\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n',
       '/* it\'s\n### no section\n*/\nfunction a::f(): String[1]\n{\n  \'x\'\n}\n'->asNextSyntax());

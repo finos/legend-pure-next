@@ -21,6 +21,7 @@ import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner;
 import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.valuespecification.AtomicValue;
+import platform.pure.metamodel.valuespecification.FunctionApplication;
 import platform.pure.metamodel.valuespecification.FunctionExpression;
 import platform.pure.metamodel.valuespecification.VariableExpression;
 import org.eclipse.collections.api.factory.Lists;
@@ -101,6 +102,26 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
     public MutableSet<String> lambdaFailureCache()
     {
         return lambdaFailureCache;
+    }
+
+    /**
+     * What trying to resolve a call led to when it could not be: what was known of it, what it was left as, and the
+     * errors.
+     */
+    public record UnresolvedCall(String state, FunctionApplication value, ImmutableList<CompilationError> errorsFired)
+    {
+    }
+
+    /**
+     * The calls which could not be resolved, by their position: a call given again with nothing more known of its
+     * arguments has the same outcome, and is not tried again (each of the calls around it would, for each of its
+     * candidates). Symmetric to the Pure compiler's unresolvedCalls.
+     */
+    private final MutableMap<String, MutableList<UnresolvedCall>> unresolvedCalls = Maps.mutable.empty();
+
+    public MutableMap<String, MutableList<UnresolvedCall>> unresolvedCalls()
+    {
+        return unresolvedCalls;
     }
 
     // ========================================================================

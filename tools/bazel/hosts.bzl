@@ -22,6 +22,7 @@ dependencies and testDependencies of the manifests; what runs it is the host des
 load("@pure_suites//:suites.bzl", "MODULES")
 load("//tools/bazel:modules_ahead.bzl", "on_the_legacy_layer", "on_truffle_only")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":module_closure.bzl", "closure")
 load(":pure.bzl", "pure_compile")
 
 _CORE = "//pure/specification"
@@ -88,29 +89,12 @@ def _javascript_cli_of(owner):
         return "//platforms/javascript:pure-js"
     return "//platforms/javascript:pure-js-" + owner
 
-def _closure(names):
-    """The modules 'names' need, dependencies first, each once (Starlark has no recursion: a fixed point)."""
-    order = []
-    pending = list(names)
-    for _ in range(100):
-        if not pending:
-            return order
-        name = pending[0]
-        deps = [d for d in (MODULES[name]["dependencies"] if name in MODULES else []) if d not in order]
-        if deps:
-            pending = deps + [p for p in pending if p not in deps]
-        else:
-            pending = pending[1:]
-            if name not in order:
-                order.append(name)
-    fail("module dependencies too deep (a cycle?): %s" % names)
-
 def _loads(owner, prelude, overrides = {}):
     """What a suite of 'owner' loads: the host prelude and the closure of the owner and its test dependencies, then
     the test PDBs (the owner and its '-tests' test dependencies), each after what it depends on."""
     manifest = MODULES[owner]
     test_deps = manifest["testDependencies"]
-    mains = _closure(prelude + [owner] + [d for d in test_deps if not d.endswith("-tests")])
+    mains = closure(prelude + [owner] + [d for d in test_deps if not d.endswith("-tests")])
     wanted = [owner + "-tests"] + [d for d in test_deps if d.endswith("-tests")]
     tests = [m + "-tests" for m in mains if m + "-tests" in wanted and m + "-tests" not in mains]
     loaded = []
@@ -208,12 +192,12 @@ def _truffle_first(owner):
 def _needs_javascript(owner):
     """Why a host that does not run JavaScript (its javascript::execute native is NOT_ON_THIS_PLATFORM) cannot run the
     suites of 'owner': those of the JavaScript translator run the JavaScript they translate."""
-    return "these tests run the JavaScript they translate, which only the JavaScript platform does" if "javascript-translation" in _closure([owner]) else None
+    return "these tests run the JavaScript they translate, which only the JavaScript platform does" if "javascript-translation" in closure([owner]) else None
 
 def _needs_java(owner):
     """Why a host with no Java compiler at run time (compileAndExecute) cannot run the suites of 'owner': those of the
     Java language model and of its translator compile and run Java."""
-    return "these tests compile and run Java, and this platform has no Java compiler" if "java" in _closure([owner]) else None
+    return "these tests compile and run Java, and this platform has no Java compiler" if "java" in closure([owner]) else None
 
 HOSTS = {
     "truffle": {
@@ -674,7 +658,7 @@ def _dependency_pdbs(module):
     """What a module is compiled against, from its manifest: its dependencies, then its test dependencies."""
     manifest = MODULES[module]
     tests = manifest["testDependencies"]
-    return [_pdb(m) for m in _closure(manifest["dependencies"] + [d for d in tests if not d.endswith("-tests")])] + \
+    return [_pdb(m) for m in closure(manifest["dependencies"] + [d for d in tests if not d.endswith("-tests")])] + \
            [_pdb(d) for d in tests if d.endswith("-tests")]
 
 def dependency_pdbs(module):

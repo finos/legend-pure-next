@@ -36,7 +36,5 @@ function test::tst():Integer[1]
 }
 
 ###CompilerStats
-inferenceRollbacks: 1
+inferenceRollbacks: 0
 candidateEvaluations: 1
-rollbackSites:
-  MULTI_CANDIDATE_PRE_RESOLVE = 1

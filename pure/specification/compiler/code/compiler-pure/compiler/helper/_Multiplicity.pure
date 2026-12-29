@@ -355,7 +355,7 @@ function platform::pure::compiler::helper::multiplicity::makeAsConcreteAsPossibl
 {
     $multiplicity->match([
         mp : MultiplicityParameter[1] |
-            let boundMuls = $bindings.multiplicityBindings->get($mp.name);
+            let boundMuls = $bindings->platform::pure::compiler::helper::parametersBinding::multiplicityBindingsOf($mp);
             if($boundMuls->isEmpty(),
                 | $multiplicity,
                 | $boundMuls->toOne().values->at(0)

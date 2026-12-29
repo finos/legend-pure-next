@@ -17,7 +17,8 @@
 // only where the legacy syntax means what it is rewritten for:
 //   - a documentation literal, '''…''' at top level before an element, is the element's doc tag, its text dedented;
 //     a '''…''' in code is a string;
-//   - a Measure, which next has no units for, is set aside, a comment in its place, and so is a ###Mapping section;
+//   - a Measure, which next has no units for, is set aside, a comment in its place, and so is a ###Mapping section when
+//     the loader has not its language (mapping/);
 //   - an expression whose operators legacy groups another way than next is given the parentheses legacy means (precedence.pure);
 //   - a #TDS … # literal is between braces, its quoted cells, '…' in legacy, next's "…", and its columns of days, which legacy
 //     takes as texts, typed so.
@@ -40,7 +41,14 @@ Class meta::pure::bridge::loader::Edit
 
 function meta::pure::bridge::loader::asNextSyntax(text: String[1]): String[1]
 {
+   $text->asNextSyntax([]);
+}
+
+// The sections of the languages are left for them to read.
+function meta::pure::bridge::loader::asNextSyntax(text: String[1], languages: String[*]): String[1]
+{
    $text->sections()->map(s | if([
+      pair(| $languages->exists(l | $s->matches('###' + $l + '\\b[\\s\\S]*')), | $s),
       pair(| $s->matches('###Mapping\\b[\\s\\S]*'), | $s->mappingSetAside()),
       pair(| $s->startsWith('###') && !$s->matches('###Pure\\b[\\s\\S]*'), | $s)
    ], | $s->sectionAsNextSyntax()))->joinStrings('');
@@ -57,7 +65,7 @@ function meta::pure::bridge::loader::sections(text: String[1]): String[*]
 
 function meta::pure::bridge::loader::mappingSetAside(section: String[1]): String[1]
 {
-   let note = '###Pure\n// legacy ###Mapping section set aside: next has no mapping language\n';
+   let note = '###Pure\n// legacy ###Mapping section set aside\n';
    $note + lineBreaks($section->newLines() - 2);
 }
 

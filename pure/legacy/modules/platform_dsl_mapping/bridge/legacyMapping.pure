@@ -1,0 +1,153 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Next's mappings as legacy's: the legacy mapping legacy code is given for one it names (the loader writes the call). What each
+// property holds is what legend-pure gives (//pure/legacy/loader/test: legacy_pure/mappings.pure).
+
+import meta::external::store::model::*;
+import meta::pure::bridge::m3::*;
+import meta::pure::mapping::bridge::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+// Memoized, as adapt() is: a mapping is always the same legacy object.
+function meta::pure::mapping::bridge::legacyMapping(mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::Mapping[1]
+{
+   memoize(meta::pure::mapping::bridge::newLegacyMapping_Mapping_1__Mapping_1_, $mapping);
+}
+
+// The enumeration mappings and the includes come first: the class mappings name them.
+function meta::pure::mapping::bridge::newLegacyMapping(mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::Mapping[1]
+{
+   ^meta::pure::mapping::Mapping(
+      _next               = $mapping,
+      includes            = $mapping.includes->map(i | ^meta::pure::mapping::MappingInclude(
+         owner              = ~.~,
+         included           = $i.mapping->legacyMapping(),
+         storeSubstitutions = $i.substitutions->map(s | fail('not bridged: MappingInclude.storeSubstitutions')->cast(@meta::pure::mapping::SubstituteStore)))),
+      enumerationMappings = $mapping.enumerationMappings->map(e | ^meta::pure::mapping::EnumerationMapping<Any>(
+         name              = $e->legacyName(),
+         parent            = ~.~,
+         enumeration       = adapt($e.enumeration)->cast(@meta::pure::metamodel::type::Enumeration<Any>),
+         enumValueMappings = $e.values->map(v | ^meta::pure::mapping::EnumValueMapping(enum = $e.enumeration->valueNamed($v.value), sourceValues = $v.sources->map(s | $s->legacySource()))))),
+      classMappings       = $mapping.classMappings->map(c | $c->cast(@PureClassMapping))->map(c | ^PureInstanceSetImplementation(
+         id                       = $c.id,
+         superSetImplementationId = $c.extends,
+         parent                   = ~.~,
+         root                     = $c.root,
+         class                    = adapt($c.class)->cast(@meta::pure::metamodel::type::Class<Any>),
+         srcClass                 = $c.source->map(s | adapt($s))->cast(@meta::pure::metamodel::type::Type),
+         filter                   = $c.filter->map(f | adapt($f))->cast(@meta::pure::metamodel::function::LambdaFunction<Any>),
+         mappingClass             = $c->mappingClass($mapping),
+         propertyMappings         = $c.properties->map(p | ^meta::external::store::model::PurePropertyMapping(
+            owner                            = ~.~,
+            sourceSetImplementationId        = $c.class->defaultId(),
+            targetSetImplementationId        = $p.targetId->orElse($c->mappedProperty($p, $mapping)->targetId()),
+            property                         = adapt($c->mappedProperty($p, $mapping))->cast(@meta::pure::metamodel::function::property::Property<Nil, Any|*>),
+            localMappingProperty             = $p.localType->isNotEmpty(),
+            localMappingPropertyType         = $p.localType->map(t | $t->rawType())->map(t | adapt($t))->cast(@meta::pure::metamodel::type::Type),
+            localMappingPropertyMultiplicity = $p.localMultiplicity->map(m | adapt($m))->cast(@meta::pure::metamodel::multiplicity::Multiplicity),
+            transform                        = adapt($p.expression)->cast(@meta::pure::metamodel::function::LambdaFunction<Any>),
+            transformer                      = $p.enumerationMapping->map(n | ~.~.~->meta::pure::mapping::enumerationMappingByName($mapping->legacyNameOf($n))),
+            explodeProperty                  = $p.explodes))))
+   );
+}
+
+function meta::pure::mapping::bridge::defaultId(element: PackageableElement[1]): String[1]
+{
+   $element->platform::pure::functions::meta::elementToPath()->replace('::', '_');
+}
+
+// ---- Enumeration mappings ----
+
+// One written with no name has next's default one, and legacy's: 'default'.
+function meta::pure::mapping::bridge::legacyName(mapping: platform::extensions::pure::mapping::metamodel::EnumerationMapping[1]): String[1]
+{
+   if($mapping.name == $mapping.enumeration->defaultId(), | 'default', | $mapping.name);
+}
+
+function meta::pure::mapping::bridge::legacyNameOf(mapping: platform::extensions::pure::mapping::metamodel::Mapping[1], name: String[1]): String[1]
+{
+   $mapping->platform::extensions::pure::mapping::metamodel::functions::enumerationMapping($name)->legacyName();
+}
+
+function meta::pure::mapping::bridge::legacySource(source: EnumSource[1]): Any[1]
+{
+   $source->match([
+      s: StringSource[1]    | $s.value,
+      i: IntegerSource[1]   | $i.value,
+      e: EnumValueSource[1] | $e.enumeration->valueNamed($e.value)
+   ]);
+}
+
+function meta::pure::mapping::bridge::valueNamed(enumeration: Enumeration<Any>[1], name: String[1]): Enum[1]
+{
+   $enumeration->platform::pure::functions::meta::enumValues()->cast(@Enum)->filter(e | $e.name == $name)->toOne();
+}
+
+// ---- Properties ----
+
+// What a property gives is mapped by the class mapping whose id is that of its class.
+function meta::pure::mapping::bridge::targetId(property: Property<Nil, Any|*>[1]): String[1]
+{
+   $property.genericType->rawType()->match([
+      c: Class<Any>[1] | $c->defaultId(),
+      a: Any[*]        | ''
+   ]);
+}
+
+// That of the class, or for a local one that of the class of the mapping.
+function meta::pure::mapping::bridge::mappedProperty(class: PureClassMapping[1], property: platform::extensions::pure::mapping::metamodel::PurePropertyMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): Property<Nil, Any|*>[1]
+{
+   if($property.localType->isEmpty(),
+      | $class->platform::extensions::pure::mappingInterface::property($property)->toOne(),
+      | $class->localClass($mapping).properties->filter(p | $p.name == $property.property)->toOne()->cast(@Property<Nil, Any|*>));
+}
+
+// The class of a class mapping with local properties, which has them as its own (legacy leaves localProperties empty): a
+// specialization of the class mapped, in no package.
+function meta::pure::mapping::bridge::mappingClass(class: PureClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::MappingClass<Any>[0..1]
+{
+   if($class.properties.localType->isEmpty(), | [], | ^meta::pure::mapping::MappingClass<Any>(
+      _next = $class->localClass($mapping),
+      class = adapt($class.class)->cast(@meta::pure::metamodel::type::Class<Any>)));
+}
+
+function meta::pure::mapping::bridge::localClass(class: PureClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): Class<Any>[1]
+{
+   memoize(meta::pure::mapping::bridge::newLocalClass_PureClassMapping_1__Mapping_1__Class_1_, $class, $mapping);
+}
+
+function meta::pure::mapping::bridge::newLocalClass(class: PureClassMapping[1], mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): Class<Any>[1]
+{
+   let local = $class.properties->filter(p | $p.localType->isNotEmpty());
+   ^Class<Any>(
+      name                  = $class.class.name->toOne() + '_' + $mapping.name->toOne() + '_' + $class.id,
+      classifierGenericType = ^UserDefinedGenericType(type = Class, typeArguments = ^UserDefinedGenericType(type = ~.~.~)),
+      generalizations       = ^Generalization(specific = ~.~, general = ^UserDefinedGenericType(type = $class.class)),
+      properties            = $local->map(p | let property = $p->newLocalProperty($class.class); ^$property(owner = ~.~);)->cast(@Property<Any, Any|*>));
+}
+
+function meta::pure::mapping::bridge::newLocalProperty(local: platform::extensions::pure::mapping::metamodel::PurePropertyMapping[1], class: Class<Any>[1]): Property<Nil, Any|*>[1]
+{
+   let owner = ^UserDefinedGenericType(type = $class);
+   meta::pure::functions::meta::newProperty($local.property, adapt($owner)->cast(@meta::pure::metamodel::type::generics::GenericType), adapt($local.localType->toOne())->cast(@meta::pure::metamodel::type::generics::GenericType),
+      adapt($local.localMultiplicity->toOne())->cast(@meta::pure::metamodel::multiplicity::Multiplicity))->unwrap()->cast(@Property<Nil, Any|*>);
+}

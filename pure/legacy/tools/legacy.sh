@@ -32,8 +32,8 @@ for tool in "$@"; do
     declare "${tool%%=*}=$PWD/${tool#*=}"
 done
 shared="$(dirname "${shared_core:-.}")"
-# What the Java platform, which runs the loader, reads below its --root: the root of the runfiles.
-java_root="$(dirname "$shared")"
+# The PDBs of the legacy modules the build compiles, below it (platform/build, modules/<module>/build).
+built_modules="$PWD/pure/legacy"
 # m3.pure and the protocol, which the build generates and load.mjs reads.
 export GENERATED_SPECIFICATION="$(dirname "${m3_pure:-.}")"
 
@@ -131,11 +131,11 @@ fetch() {
 base_pdbs() {
     printf -- '--base-pdb\n%s\n' "$shared/core.pdb"
     if [[ "${1:-}" == "with-tests" ]]; then printf -- '--base-pdb\n%s\n' "$shared/core-tests.pdb"; fi
-    printf -- '--base-pdb\n%s\n' "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$loader_pdb" "$legacy_pdb"
+    printf -- '--base-pdb\n%s\n' "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$mapping_interface_pdb" "$mapping_pdb" "$loader_pdb" "$legacy_pdb"
 }
 
 run_pdbs() {
-    printf -- '--pdb\n%s\n' "$shared/core.pdb" "$shared/core-tests.pdb" "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$loader_pdb" "$legacy_pdb"
+    printf -- '--pdb\n%s\n' "$shared/core.pdb" "$shared/core-tests.pdb" "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$mapping_interface_pdb" "$mapping_pdb" "$loader_pdb" "$legacy_pdb"
 }
 
 read_lines() {
@@ -165,16 +165,24 @@ case "$command" in
         fetch
         header legend-modules-load
         node "$legacy_root/tools/load.mjs" "$legend_pure_dir/platform/pure" "$legend_engine_dir" "$loaded_out" $load_modules
-        quiet "$loader" execute --root "$java_root" \
-            --pdb "$loader_pdb" \
-            --function "meta::pure::bridge::loader::load_String_1__String_1_" \
+        # On Truffle, as the build loads its modules: the Java platform would first be generated again for each change of the compiler.
+        quiet "$truffle" execute --pdb "$shared/core.pdb" --pdb "$shared/pdb.pdb" --pdb "$shared/pdb_writer.pdb" \
+            --pdb "$shared/compiler.pdb" --pdb "$shared/parser-mappings.pdb" --pdb "$loader_pdb" \
+            --pdb "$mapping_interface_pdb" --pdb "$mapping_pdb" --pdb "$loader_mapping_pdb" \
+            --function "meta::pure::bridge::loader::mapping::load_String_1__String_1_" \
             --args "$loaded_out/plan.txt"
-        # Each is compiled by compiler-pure on Truffle, as the build compiles every module.
+        # Those the build compiles are taken from it; each other is compiled by compiler-pure on Truffle, as the build does.
         # Each with its tests split out (<module>-tests.pdb), on next's and its dependencies' tests: test_legend_modules runs them.
         read_lines bases < <(base_pdbs with-tests)
         while read -r module _; do
-            echo "  compiling $module"
-            quiet "$truffle" compile "${bases[@]}" --source "$loaded_out/$module" --output-dir "$loaded_out" --tests split
+            built="$built_modules/modules/$module/build"
+            if [[ "$module" == "legacy_platform" ]]; then built="$built_modules/platform/build"; fi
+            if [[ -f "$built/$module.pdb" ]]; then
+                cp -f "$built/$module.pdb" "$built/$module-tests.pdb" "$loaded_out/"
+            else
+                echo "  compiling $module"
+                quiet "$truffle" compile "${bases[@]}" --source "$loaded_out/$module" --output-dir "$loaded_out" --tests split
+            fi
             bases+=(--base-pdb "$loaded_out/$module.pdb" --base-pdb "$loaded_out/$module-tests.pdb")
         done < "$loaded_out/modules.txt"
         ;;

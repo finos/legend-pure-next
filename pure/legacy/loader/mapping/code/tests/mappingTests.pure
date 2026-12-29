@@ -1,0 +1,96 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Mappings of legacy sources, made next's: what is written for next is what legacy means.
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::mapping::*;
+import meta::pure::bridge::loader::mapping::tests::*;
+import platform::pure::functions::asserts::*;
+import platform::pure::functions::collection::*;
+
+// The sections made of a source, their imports left out, in the context of the tests of the loader: a::Person is a class,
+// its `home` of a milestoned one, a::Kind an enumeration.
+function <<test.TestDependency>> meta::pure::bridge::loader::mapping::tests::mapped(source: String[1]): String[1]
+{
+   let base = meta::pure::bridge::loader::tests::context();
+   let languages = mappingLanguage();
+   let context = ^$base(languages = $languages, legacy = set($base.legacy->keyValues().first->concatenate(['a::Person', 'a::Kind', 'a::Src', 'a::M'])),
+      elementTypes = newMap($base.elementTypes->keyValues()->concatenate(pair('a::M', 'meta::pure::mapping::Mapping'))),
+      legacyProperties = newMap($base.legacyProperties->keyValues()->concatenate([pair('a::Person.name', 'String[1]'), pair('a::Person.homeAllVersions', 'a::Src[*]')])));
+   placed(platform::pure::functions::meta::parse('test', $source->asNextSyntax($languages.name)), $context)->printed($languages)
+      ->split('\n')->filter(l | $l != '' && !$l->startsWith('import '))->joinStrings('', '\n', '\n');
+}
+
+// The names are found as those of a legacy ###Pure section are, among its imports.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testNamesAreFoundThroughTheImportsOfTheSection(): Boolean[1]
+{
+   assertEquals('###Mapping\nMapping a::map\n(\n   include a::base\n   *a::Person[p]: Pure\n   {\n      ~src a::Src\n      ~filter $src.age > 1\n      name: $src.name,\n      kind: EnumerationMapping k: $src.code,\n      friends[p, q]*: $src.friends,\n      +extra: Integer[0..1]: 3\n   }\n   a::Kind: EnumerationMapping k\n   {\n      GOOD: \'g\',\n      BAD: [\'b\', \'it\\\'s\'],\n      OLD: 3,\n      SAME: a::Kind.GOOD\n   }\n)\n',
+      '###Mapping\nimport a::*;\nMapping a::map\n(\n  include a::base\n  // a comment\n  *Person[p] : Pure\n  {\n    ~src Src\n    ~filter $src.age > 1\n    name : $src.name, kind : EnumerationMapping k : $src.code,\n    friends[p,q]* : $src.friends,\n    +extra : Integer[0..1] : 3\n  }\n  Kind : EnumerationMapping k { GOOD : \'g\', BAD : [\'b\', \'it\\\'s\'], OLD: 3, SAME: Kind.GOOD }\n)\n'->mapped());
+}
+
+// An expression is made next's as one of a function is: its operators grouped as legacy groups them, the metamodel objects
+// it names legacy's.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testExpressionsAreMadeNextsAsThoseOfFunctions(): Boolean[1]
+{
+   let text = '###Mapping\nimport a::*;\nMapping a::map\n(\n  Person : Pure\n  {\n    ~src Src\n    same : !$src.name == \'x\',\n    is : $src.type == Person\n  }\n)\n'->mapped();
+   assert($text->contains('same: $src.name != \'x\''), | $text);
+   assert($text->contains('is: $src.type == meta::pure::bridge::m3::adapt(a::Person)->cast(@meta::pure::metamodel::type::Class<a::Person>)'), | $text);
+}
+
+// A mapping legacy code names is legacy's.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMappingNamedIsAdapted(): Boolean[1]
+{
+   let text = 'function a::ids(): String[*]\n{\n  a::M.classMappings.id\n}\n'->mapped();
+   assert($text->contains('meta::pure::mapping::bridge::legacyMapping(a::M)->cast(@meta::pure::mapping::Mapping).classMappings.id'), | $text);
+}
+
+// Next has the kinds `Pure` and those of enumerations: a mapping with another is refused whole, and so is one including it.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMappingNextHasNotAllTheKindsOfIsRefused(): Boolean[1]
+{
+   let source = '###Mapping\nimport a::*;\nMapping a::union\n(\n  *Person : Operation { meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(p, q) }\n  Person[p] : Pure { name : \'p\' }\n)\nMapping a::good\n(\n  Person : Pure { name : \'p\' }\n)\nMapping a::over\n(\n  include union\n)\n###Mapping\nMapping b::over\n(\n  include a::over\n)\n';
+   let sections = platform::pure::functions::meta::parse('test', $source->asNextSyntax('Mapping')).sections;
+   assertEquals(['a::union: the kind \'Operation\'', 'a::over: it includes \'a::union\'', 'b::over: it includes \'a::over\''],
+      mappingLanguage().refused->eval($sections)->map(r | $r.first + ': ' + $r.second));
+}
+
+// Legacy lets an expression end with a semicolon.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testASemicolonEndingAnExpressionIsLeftOut(): Boolean[1]
+{
+   assertEquals('###Mapping\nMapping a::map\n(\n   a::Person: Pure\n   {\n      name: \'a;\',\n      last: \'b\'\n   }\n)\n',
+      '###Mapping\nimport a::*;\nMapping a::map\n(\n  Person : Pure\n  {\n    name : \'a;\',\n    last : \'b\';\n  }\n)\n'->mapped());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMappingNextsParserCannotReadIsRefused(): Boolean[1]
+{
+   let sections = platform::pure::functions::meta::parse('test', '###Mapping\nMapping a::bad\n(\n  a::Person : Pure { name : (1 + ) }\n)\nMapping a::good\n(\n  a::Person : Pure { name : \'p\' }\n)\n').sections;
+   let refused = mappingLanguage().refused->eval($sections);
+   assertEquals(['a::bad'], $refused.first);
+   assert($refused.second->toOne()->startsWith('next\'s parser cannot read it: '), | $refused.second->toOne());
+}
+
+// One built into an object too.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMappingAnObjectIsBuiltWithIsAdapted(): Boolean[1]
+{
+   let text = 'function a::one(): Any[1]\n{\n  ^a::Src(map = a::M, name = \'a\')\n}\n'->mapped();
+   assert($text->contains('map=meta::pure::mapping::bridge::legacyMapping(a::M)->cast(@meta::pure::mapping::Mapping)'), | $text);
+   assert($text->contains('name=\'a\''), | $text);
+}
+
+// A property of a milestoned class is mapped by all its versions.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMilestonedPropertyIsMappedByAllItsVersions(): Boolean[1]
+{
+   assertEquals('###Mapping\nMapping a::map\n(\n   a::Person: Pure\n   {\n      ~src a::Src\n      name: $src.name,\n      homeAllVersions[h]: $src.home\n   }\n)\n',
+      '###Mapping\nimport a::*;\nMapping a::map\n(\n  Person : Pure\n  {\n    ~src Src\n    name : $src.name,\n    home[h] : $src.home\n  }\n)\n'->mapped());
+}

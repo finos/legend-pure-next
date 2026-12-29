@@ -198,6 +198,7 @@ _MODULE_STEPS = {
     srcs = [":module_%s_generated.srcjar" % module],
     runtime_deps = [":module_%s_positions" % module],
     deps = ([":legacy"] if on_the_legacy_layer(module) else []) + [":module_" + m for m in modules_in(module, _MODULES_AHEAD) if m != module] + [
+        ":mapping_interface",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
@@ -221,21 +222,6 @@ _MODULE_STEPS = {
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
     ],
 ) for module in _MODULE_STEPS.keys()]
-
-# The CLI with the loader of legacy sources, translated ahead: what the commands of pure/legacy/tools run.
-java_binary(
-    name = "pure-java-loader",
-    jvm_flags = [
-        "-Xmx4g",
-        "-Xss64m",
-    ],
-    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
-    visibility = ["//pure/legacy:__subpackages__"],
-    runtime_deps = [
-        ":module_legacy_loader",
-        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-interfaces/legend-pure-next-platform-java-cli:cli",
-    ],
-)
 
 # The tests of the PDB format, its writer, the compiler and the relational extension, for the CLI that runs the suites of the language.
 java_translation_srcjar(

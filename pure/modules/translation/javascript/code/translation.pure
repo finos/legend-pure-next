@@ -906,7 +906,8 @@ function platform::extensions::language::javascript::translation::translateExpre
          // Parent-reference chains. `~.~.~` (a chain of `~` DotApplications) →
          // `__ctorAt(depth)`; `<~-chain>.prop` → `__ctorAt(depth).prop`. The
          // construction-stack (pushed by newCoder/copyCoder) resolves these to
-         // the enclosing `^Class(...)` instance(s) at runtime.
+         // the enclosing `^Class(...)` instance(s) at runtime. A function called with one
+         // (`~->f()`) is a call as any other.
          let selfDepth  = $fe->parentRefDepth();
          let recvDepth  = if ($fe.parametersValues->isEmpty(), | []->cast(@Integer), | $fe.parametersValues->at(0)->parentRefDepth());
          // Property access (`$p.lastName`) shows up either as a
@@ -937,7 +938,7 @@ function platform::extensions::language::javascript::translation::translateExpre
          let classMeta = $fe->classMetadataAccess();
          if ($selfDepth->isNotEmpty(),
              | jsCall(jsId('__ctorAt'), [jsNumLit($selfDepth->toOne()->toString())]),
-             |if ($recvDepth->isNotEmpty(),
+             |if ($recvDepth->isNotEmpty() && $isProperty && !$isQpWithArgs,
              | jsAccess(jsCall(jsId('__ctorAt'), [jsNumLit($recvDepth->toOne()->toString())]), $fe.functionName),
              |if ($fe->isColumnRead(),
              | let given = translateExpression($fe->columnReadAsCall(), $conv);

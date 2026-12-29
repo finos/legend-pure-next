@@ -1,0 +1,29 @@
+# ©2026 JP Morgan Chase & Co. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The mappings of the legacy sources (###Mapping), as the loader reads them: a module of its own, for the loader, which the
+# bridge has at run time too, not to need the mapping language.
+
+load("//tools/bazel:pure.bzl", "pure_module")
+
+pure_module(
+    name = "legacy_loader_mapping",
+    base_pdbs = [
+        "//pure/specification:core-tests.pdb",
+        "//pure/legacy/loader:build/legacy_loader.pdb",
+        "//pure/legacy/loader:build/legacy_loader-tests.pdb",
+        "//pure/extensions/mapping-interface:build/mapping-interface.pdb",
+        "//pure/extensions/mapping:build/mapping.pdb",
+    ],
+)

@@ -53,6 +53,10 @@ public class FunctionDefinitionResolver
             MetadataAccess model,
             CompilationContext context)
     {
+        if (funcDef._expressionSequence().isEmpty())
+        {
+            return;
+        }
         context.debug("resolveAndValidate: %s '%s'", kind, declaredName);
         context.debugDepthInc();
         context.compilerContextExtensions(PureLanguageCompilerContext.class).pushScope(funcDef._parameters());

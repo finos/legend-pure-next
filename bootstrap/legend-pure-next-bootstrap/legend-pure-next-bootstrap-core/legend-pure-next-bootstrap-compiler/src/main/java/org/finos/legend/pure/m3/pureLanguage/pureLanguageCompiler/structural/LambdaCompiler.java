@@ -64,7 +64,7 @@ public final class LambdaCompiler
         MutableList<? extends platform.pure.protocol.grammar.valuespecification.ValueSpecification> grammarExprs = grammarLambda._expressionSequence();
         if (grammarExprs != null && grammarExprs.notEmpty())
         {
-            result._expressionSequence(grammarExprs.collect(ge -> ValueSpecificationCompiler.compile(ge, imports, model, context)));
+            result._expressionSequence(ValueSpecificationCompiler.compileSequence(grammarExprs, imports, model, context));
         }
 
         return result;
@@ -78,7 +78,7 @@ public final class LambdaCompiler
             cp._sourceInformation(SourceInformationCompiler.compile(gp._p_sourceInformation(), context.getSourceId(), model));
         }
         cp._genericType(gp._genericType() != null
-                ? GenericTypeCompiler.compile(gp._genericType(), imports, model, context)
+                ? GenericTypeCompiler.compileOrAny(gp._genericType(), imports, model, context)
                 : new CompilerNotSetGenericTypeImpl());
         cp._multiplicity(gp._multiplicity() != null
                 ? MultiplicityCompiler.compile(gp._multiplicity(), model)

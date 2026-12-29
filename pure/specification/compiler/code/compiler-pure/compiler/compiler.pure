@@ -88,13 +88,13 @@ function platform::pure::compiler::defaultFileImports():String[*]
     ]
 }
 
-// Compute the full imports list for a parsed file: defaults + file-declared imports
-// (with trailing '::*' stripped to match the package-path-only form used by
+// Compute the full imports list for the elements of a section: defaults + the imports it declares, not those of
+// the file's other sections, as Java's {@code TopLevelCompiler.resolveImports} (with trailing '::*' stripped to match the package-path-only form used by
 // {@link isElementVisible}).
-function platform::pure::compiler::computeAllImports(file:platform::pure::protocol::PureFile[1]):String[*]
+function platform::pure::compiler::computeAllImports(section:platform::pure::protocol::Section[1]):String[*]
 {
-    let fileImports = $file.sections.imports->map(i | if($i->endsWith('::*'), | $i->substring(0, $i->length() - 3), | $i));
-    defaultFileImports()->concatenate($fileImports)->removeDuplicates();
+    let sectionImports = $section.imports->map(i | if($i->endsWith('::*'), | $i->substring(0, $i->length() - 3), | $i));
+    defaultFileImports()->concatenate($sectionImports)->removeDuplicates();
 }
 
 // Walk every `.pure` under `dir`, read and parse each, return the list of
@@ -271,6 +271,7 @@ function platform::pure::compiler::newCompilerContext(debugMode:Boolean[1]):Comp
         linearizationCache = newMap([]->cast(@Pair<String, List<String>>)),
         lambdaResolutionCache = newMap([]->cast(@Pair<String, CachedLambdaOutcome>)),
         lambdaFailureCache = newMap([]->cast(@Pair<String, Boolean>)),
+        unresolvedCalls = newMap([]->cast(@Pair<String, List<UnresolvedCall>>)),
         inferenceRollbacks = 0,
         candidateEvaluations = 0,
         rollbackSites = newMap([]->cast(@Pair<String, Integer>)),
@@ -575,18 +576,20 @@ function platform::pure::compiler::compile(files:platform::pure::protocol::PureF
     // grammar form + its file context (sourceId, imports) so the 3 passes
     // iterate a flat list and re-apply per-entry scope on the way in.
     let entries = $files->fold({f, acc |
-        let fileImports = computeAllImports($f);
         // {@code PureFile.sourceId} is declared {@code String[0..1]}; in
         // practice both parser and test-constructed PureFiles always populate
         // it, so {@code toOne()} is safe and lets {@code IndexEntry.sourceId}
         // stay {@code String[1]}.
         let fileSourceId = $f.sourceId->toOne();
-        let fileEntries = $f.sections.elements->map(g | ^IndexEntry(
-            fullPath = elementPathFromGrammar($g),
-            grammarElement = $g,
-            sourceId = $fileSourceId,
-            imports = $fileImports
-        ));
+        let fileEntries = $f.sections->map(s |
+            let sectionImports = computeAllImports($s);
+            $s.elements->map(g | ^IndexEntry(
+                fullPath = elementPathFromGrammar($g),
+                grammarElement = $g,
+                sourceId = $fileSourceId,
+                imports = $sectionImports
+            ));
+        );
         $acc->concatenate($fileEntries);
     }, []->cast(@IndexEntry));
 

@@ -125,7 +125,7 @@ public class TopLevelCompiler
      * @param files   the parsed PureFiles to compile
      * @param model   the JavaCompiler for cross-module resolution
      * @param context the compilation context for error collection
-     * @return true if compilation completed all passes, false if stopped after second pass due to errors
+     * @return true if compilation completed all passes, false if there are errors
      */
     public boolean compile(SourceModule localModule, MutableList<PureFile> files, String packagePattern, MetadataAccess model, CompilationContext context)
     {
@@ -150,11 +150,7 @@ public class TopLevelCompiler
         secondPass(recordingModel, context);
         this.secondPassDurationNanos = System.nanoTime() - t0;
 
-        if (context.errors().notEmpty())
-        {
-            return false;
-        }
-
+        // An error of the second pass does not hide those of the third: only the bodies it is in are not resolved.
         updatePackageTree(recordingModel);
 
         t0 = System.nanoTime();

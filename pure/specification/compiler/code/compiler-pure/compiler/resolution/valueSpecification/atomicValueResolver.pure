@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::*;
 import platform::pure::metamodel::valuespecification::*;
 import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::type::generics::*;
@@ -83,21 +84,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                             if($cachedOutcome->isNotEmpty(),
                                 | debug($context, | 'resolveAtomicValue: LAMBDA cache hit ' + $cacheKey->toOne());
                                   let cached = $cachedOutcome->toOne();
-                                  // Replay errors AND reverse-index recordings so
-                                  // cache-hit lambdas contribute the same recordings
-                                  // as the original (uncached) resolution. Mirrors
-                                  // Java's RecordingMetadataAccess.getElement which
-                                  // fires unconditionally on every lookup — Pure's
-                                  // body cache would otherwise drop these silently.
-                                  let ctxWithErrors = ^$context(errors = $context.errors->concatenate($cached.errorsFired));
-                                  let ctxWithReplay = $cached.recordingsDelta->fold({p, c |
-                                      $p.second.values->fold({caller, cc |
-                                          let savedCaller = $cc.currentElementPath;
-                                          let scopedCc = ^$cc(currentElementPath = $caller);
-                                          let recordedCc = $scopedCc->recordReference($p.first);
-                                          ^$recordedCc(currentElementPath = $savedCaller);
-                                      }, $c)
-                                  }, $ctxWithErrors);
+                                  let ctxWithReplay = $context->replaying($cached.errorsFired, $cached.recordingsDelta);
                                   ^CompilerResult<ValueSpecification>(
                                       value = $cached.av,
                                       context = $ctxWithReplay
@@ -242,28 +229,60 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
     if($av.sourceInformation->isEmpty(),
         | [],
         | let si = $av.sourceInformation->toOne();
-          let sid = if($si.sourceId->isEmpty(), | '?', | $si.sourceId->toOne());
-          let sl = $si.startLine->toOne()->toString();
-          let sc = $si.startColumn->toOne()->toString();
-          let el = $si.endLine->toOne()->toString();
-          let ec = $si.endColumn->toOne()->toString();
           let paramsKey = $lambdaParams->map(p |
-              let gt = $p.genericType->toOne()->printGenericType();
-              let mul = $p.multiplicity->toOne()->printMultiplicity();
-              $gt + ':' + $mul;
+              $p.genericType->toOne()->typeKey() + ':' + $p.multiplicity->toOne()->multiplicityKey();
           )->joinStrings('|');
-          let sortedNames = $unresolvedOpenVars->map(v | $v.name->toOne())->sort();
-          let openVarPairs = $sortedNames->map(name |
-              let resolved = $scope->filter(s | $s.name == $name);
-              let typePart = if($resolved->isEmpty(),
-                  | '?',
-                  | $resolved->at(0).genericType->toOne()->printGenericType() + ':' + $resolved->at(0).multiplicity->toOne()->printMultiplicity()
-              );
-              $name + '=' + $typePart;
-          );
-          let openVarsKey = if($openVarPairs->isEmpty(), | '', | '||' + $openVarPairs->joinStrings('|'));
-          $sid + ':' + $sl + ':' + $sc + '-' + $el + ':' + $ec + '||' + $paramsKey + $openVarsKey;
+          $si->positionKey() + '||' + $paramsKey + $unresolvedOpenVars->openVariablesKey($scope);
     );
+}
+
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::positionKey(si:SourceInformation[1]):String[1]
+{
+    if($si.sourceId->isEmpty(), | '?', | $si.sourceId->toOne())
+        + ':' + $si.startLine->toOne()->toString() + ':' + $si.startColumn->toOne()->toString()
+        + '-' + $si.endLine->toOne()->toString() + ':' + $si.endColumn->toOne()->toString();
+}
+
+// A type as written, and whose its type parameters are: the T of a function is not the T of another. Mirrors Java typeKey.
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::typeKey(type:GenericType[1]):String[1]
+{
+    $type->printGenericType() + $type->collectReferencedTypeParameters()->filter(t | $t.owner->isNotEmpty())->map(t | '@' + scopeKey($t.owner, $t.name))->joinStrings('');
+}
+
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::multiplicityKey(multiplicity:Multiplicity[1]):String[1]
+{
+    $multiplicity->match([
+        p : MultiplicityParameter[1] | scopeKey($p.owner, $p.name),
+        m : Multiplicity[1]          | $m->printMultiplicity()
+    ]);
+}
+
+// The types the open variables of an expression have in `scope`.
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::openVariablesKey(openVars:VariableExpression[*], scope:VariableExpression[*]):String[1]
+{
+    let pairs = $openVars->map(v | $v.name->toOne())->sort()->map(name |
+        let resolved = $scope->filter(s | $s.name == $name);
+        let typePart = if($resolved->isEmpty(),
+            | '?',
+            | $resolved->at(0).genericType->toOne()->typeKey() + ':' + $resolved->at(0).multiplicity->toOne()->multiplicityKey()
+        );
+        $name + '=' + $typePart;
+    );
+    if($pairs->isEmpty(), | '', | '||' + $pairs->joinStrings('|'));
+}
+
+// `context` after an outcome kept is used again: the errors AND the references it had, so that using it leaves what
+// resolving again would.
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::replaying(context:CompilerContext[1], errors:String[*], references:Pair<String, List<String>>[*]):CompilerContext[1]
+{
+    $references->fold({p, c |
+        $p.second.values->fold({caller, cc |
+            let savedCaller = $cc.currentElementPath;
+            let scopedCc = ^$cc(currentElementPath = $caller);
+            let recordedCc = $scopedCc->recordReference($p.first);
+            ^$recordedCc(currentElementPath = $savedCaller);
+        }, $c)
+    }, ^$context(errors = $context.errors->concatenate($errors)));
 }
 
 // What a walk of expressions has bound with `let` so far, and the variables it read that nothing bound.

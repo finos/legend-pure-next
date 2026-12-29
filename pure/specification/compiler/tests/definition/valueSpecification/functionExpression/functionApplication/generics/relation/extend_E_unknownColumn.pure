@@ -28,9 +28,9 @@ native function myExtend<T,R>(r:Relation<T>[1], window:Window<T>[1], f:FuncColSp
 native function myLag<T>(w:Relation<T>[1],r:T[1]):T[0..1];
 
 ###CompilerStats
-inferenceRollbacks: 21
-candidateEvaluations: 8
+inferenceRollbacks: 13
+candidateEvaluations: 6
 rollbackSites:
-  PARAM_UNRESOLVED = 10
-  LAMBDA_DISPATCH = 8
+  PARAM_UNRESOLVED = 6
+  LAMBDA_DISPATCH = 4
   REVERSE_MATCH_DISPATCH = 3

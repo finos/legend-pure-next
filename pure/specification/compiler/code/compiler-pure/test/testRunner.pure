@@ -75,8 +75,10 @@ function <<test.TestDependency>> platform::pure::compiler::test::runCompiledGrap
 
 function <<test.TestDependency>> platform::pure::compiler::test::runCompiledGraphTestsWithReport(testDir:String[1], reportPath:String[0..1], extensions:platform::pure::compiler::extension::CompilerExtension[*], printers:Function<{platform::pure::metamodel::PackageableElement[1], platform::pure::compiler::CompilerContext[1]->String[0..1]}>[*]):String[1]
 {
-    let files = directoryTree($testDir)
-        ->filter(f | $f->endsWith('.pure'));
+    let tree = directoryTree($testDir);
+    let files = $tree->filter(f | $f->endsWith('.pure'));
+    // What the fixtures with no ###CompilerStats section take to compile, for a directory which lists it
+    let listedStats = $tree->filter(f | $f->endsWith('/compilerStats.txt'))->head()->map(f | readListedCompilerStats($f));
     let total = $files->size();
     startProgress('Running ' + $total->toString() + ' compiled-graph tests from ' + $testDir + '...');
 
@@ -94,7 +96,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::runCompiledGrap
         let name = substring($f, $prefixLen, $f->length() - 5);
         tickProgress($i + 1, $total, $name);
         let testStart = currentTimeMillis();
-        let result = tryEval(| platform::pure::compiler::test::assertCompiledGraph(readFile($f), $name, $extensions, $printers));
+        let result = tryEval(| platform::pure::compiler::test::assertCompiledGraph(readFile($f), $name, $extensions, $printers, $listedStats));
         ^platform::pure::compiler::test::CompiledGraphTestResult(name = $name, error = $result.failure, durationMs = currentTimeMillis() - $testStart);
     );
 
@@ -123,4 +125,13 @@ function <<test.TestDependency>> platform::pure::compiler::test::runCompiledGrap
         $results->map(r | ^platform::pure::test::report::TestCaseReport(id = $r.name, durationMs = $r.durationMs, error = $r.error))));
     assert($failed == 0, $summary);
     $summary;
+}
+
+// The lines '<fixture> <numbers>' of a compilerStats.txt, by fixture.
+function <<test.TestDependency>> platform::pure::compiler::test::readListedCompilerStats(path:String[1]):Map<String, String>[1]
+{
+    newMap(readFile($path)->split('\n')->map(l | $l->trim())->filter(l | $l != '' && !$l->startsWith('//'))->map(l |
+        let space = $l->indexOf(' ');
+        pair($l->substring(0, $space), $l->substring($space + 1, $l->length()));
+    ));
 }

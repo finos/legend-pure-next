@@ -1,0 +1,42 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Can't find property 'missing' in class 'test::A' (at valueSpecification/functionExpression/functionApplication/generics/lambda_E_errorInNestedLambdas:29c31-29c38)
+
+###Pure
+import test::*;
+
+Class test::A
+{
+  name: String[1];
+}
+
+// Each of the calls around the error has several candidates, or holds it in a lambda: what is wrong in the innermost
+// one is found once, not once for each candidate of each of those around it.
+function test::tst(a: A[1]): Any[*]
+{
+  [pair('a', {|[pair('b', {|$a.missing})]->concatenate([pair('c', {|1})])})]->concatenate([pair('d', {|2})])->toOneMany();
+}
+
+###CompilerStats
+inferenceRollbacks: 45
+candidateEvaluations: 11
+rollbackSites:
+  PARAM_UNRESOLVED = 17
+  LAMBDA_DISPATCH = 12
+  COLLECTION_DISPATCH = 4
+  POST_FINISH_COLLECTION_ROLLBACK = 4
+  REVERSE_MATCH_DISPATCH = 4
+  CANDIDATE_FAILED = 2
+  MULTI_CANDIDATE_PRE_RESOLVE = 2

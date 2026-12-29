@@ -1075,3 +1075,15 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesT
     // A copy of a key takes the lock of the one it copies
     assert($f->eval(|let key = ^RoundKey(lock = ^Lock()); ^$key().lock->is($key.lock);));
 }
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::new::valuePlus(node:LA_Node[1], more:Integer[1]):Integer[1]
+{
+    $node.value + $more;
+}
+
+// The object being made, and the one it is made in, are values a function is called with.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewCallsAFunctionWithTheObjectBeingMade<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(11, $f->eval(|^LA_Node(value=1, next=^LA_Node(value=~.~->valuePlus(10))).next.value));
+    assertEquals([11, 12], $f->eval(|^LA_Node(value=1, next=^LA_Node(value=[10, 11]->map(n | ~.~->valuePlus($n))->at(0), next=^LA_Node(value=~.~.~->valuePlus(11))))->map(n | [$n.next.value, $n.next.next.value])));
+}

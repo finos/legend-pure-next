@@ -1,0 +1,39 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Can't find property 'missing' in class 'test::A' (at valueSpecification/functionExpression/dot/property_E_unknownPropertyAtTheStartOfAChain:29c7-29c14)
+
+###Pure
+import test::*;
+
+Class test::A
+{
+    name: String[1];
+}
+
+// Each call of the chain has several candidates and an argument which has no type: what is not known of it must not be
+// looked for again by each of them, or the time to compile doubles (at least) with each call.
+function test::chain(a: A[1]): Any[*]
+{
+    $a.missing->cast(@Any)->toOne()->cast(@Any)->toOne()->cast(@Any)->toOne();
+}
+
+###CompilerStats
+inferenceRollbacks: 77
+candidateEvaluations: 24
+rollbackSites:
+  PARAM_UNRESOLVED = 39
+  REVERSE_MATCH_DISPATCH = 18
+  CANDIDATE_FAILED = 15
+  MULTI_CANDIDATE_PRE_RESOLVE = 5

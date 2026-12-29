@@ -135,21 +135,23 @@ function platform::pure::compiler::structural::constraintCompiler::resolveConstr
                       $ctx
                   );
                   let resolvedLambda = platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$lambda(expressionSequence = $result.resolvedSpecs->cast(@ValueSpecification)));
-                  let resolvedMsgFn = if($constraint.messageFunction->isEmpty(),
-                      | [],
+                  let resolvedMsg = if($constraint.messageFunction->isEmpty(),
+                      | ^CompilerResult<LambdaFunction<Any>>(context = $result.context),
                       | let msgLambda = $constraint.messageFunction->toOne()->cast(@LambdaFunction<Any>);
                         let msgResult = platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence(
                             $msgLambda.expressionSequence,
                             $msgLambda.parameters->cast(@VariableExpression),
                             $result.context
                         );
-                        platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$msgLambda(expressionSequence = $msgResult.resolvedSpecs->cast(@ValueSpecification)));
+                        ^CompilerResult<LambdaFunction<Any>>(
+                            value = platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$msgLambda(expressionSequence = $msgResult.resolvedSpecs->cast(@ValueSpecification))),
+                            context = $msgResult.context);
                   );
                   let resolvedConstraint = ^$constraint(
                       functionDefinition = $resolvedLambda,
-                      messageFunction = $resolvedMsgFn
+                      messageFunction = $resolvedMsg.value
                   );
-                  ^CompilerResult<Constraint>(value = $resolvedConstraint, context = $result.context);
+                  ^CompilerResult<Constraint>(value = $resolvedConstraint, context = $resolvedMsg.context);
               });
               ^$acc(values += $resolved.value, context = $resolved.context);
         );

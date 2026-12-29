@@ -47,9 +47,10 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // receiver, so without this rewrite the function resolver emits
     // "No matching function 'copy' found for argument types (T[0..1], ...)".
     let autoMapResult = platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::maybeRewriteCopyForCollection($fi, $scope, $deepCtx);
-    if($autoMapResult->isNotEmpty(),
-        | $autoMapResult->toOne(),
-        | platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::resolveFunctionExpressionStandard($fi, $scope, $context, $checkpoint, $deepCtx)
+    let lookedAt = $autoMapResult.context;
+    if($autoMapResult.value->isNotEmpty(),
+        | $autoMapResult,
+        | platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::resolveFunctionExpressionStandard($fi, $scope, ^$lookedAt(debugState = $context.debugState), $checkpoint, $lookedAt)
     );
 }
 
@@ -392,30 +393,25 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
 // If `fi` is a `copy(receiver, [keys])` call whose receiver's resolved multiplicity
 // is not exactly [1], rewrite it as `receiver->map(_automap | copy($_automap, [keys]))`
-// and return the resolved rewrite. Otherwise returns empty so the caller falls
-// through to standard resolution.
+// and return the resolved rewrite. Otherwise returns no value so the caller falls
+// through to standard resolution, from the context returned.
 //
 // The pre-resolution of the receiver here gets re-done by the standard path when
 // no rewrite fires — accepted as a small cost since the alternative (threading the
-// pre-resolved receiver through) would complicate every other code path.
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::maybeRewriteCopyForCollection(fi:FunctionExpression[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[0..1]
+// pre-resolved receiver through) would complicate every other code path. Its errors are
+// dropped here: they are those of the receiver resolved again, by either path.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::maybeRewriteCopyForCollection(fi:FunctionExpression[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
 {
     if($fi.functionName->isEmpty() || $fi.functionName->toOne() != 'copy' || $fi.parametersValues->isEmpty(),
-        | []->cast(@CompilerResult<ValueSpecification>),
-        | let receiver = $fi.parametersValues->at(0);
-          let receiverResult = resolveValueSpecification($receiver, $scope, $context);
-          if($receiverResult.value->isEmpty(),
-              | []->cast(@CompilerResult<ValueSpecification>),
-              | let resolvedReceiver = $receiverResult.value->toOne();
-                let receiverMul = $resolvedReceiver.multiplicity;
-                let isExactlyOne = $receiverMul->isNotEmpty()
-                                && !$receiverMul->toOne()->instanceOf(CompilerNotSetMultiplicity)
-                                && multiplicityLowerBound($receiverMul->toOne()) == 1
-                                && multiplicityUpperBound($receiverMul->toOne()) == 1;
-                if($isExactlyOne,
-                    | []->cast(@CompilerResult<ValueSpecification>),
-                    | platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::buildCopyAutomap($fi, $resolvedReceiver, $scope, $receiverResult.context)
-                );
+        | ^CompilerResult<ValueSpecification>(context = $context),
+        | let receiverResult = resolveValueSpecification($fi.parametersValues->at(0), $scope, $context);
+          let after = $receiverResult.context;
+          let droppedCtx = if($after.errors->size() == $context.errors->size(), | $after, | $after->rollbackErrors($context->errorCheckpoint(), 'COPY_RECEIVER'));
+          let isMany = $receiverResult.value.multiplicity->exists(m |
+              !$m->instanceOf(CompilerNotSetMultiplicity) && !(multiplicityLowerBound($m) == 1 && multiplicityUpperBound($m) == 1));
+          if($isMany,
+              | platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::buildCopyAutomap($fi, $receiverResult.value->toOne(), $scope, $droppedCtx),
+              | ^CompilerResult<ValueSpecification>(context = $droppedCtx)
           );
     );
 }

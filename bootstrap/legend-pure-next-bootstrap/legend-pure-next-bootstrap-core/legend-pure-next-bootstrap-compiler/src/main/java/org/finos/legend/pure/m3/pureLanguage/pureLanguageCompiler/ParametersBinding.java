@@ -57,6 +57,12 @@ public abstract class ParametersBinding
         return this.typeBindings.get(typeParam._name());
     }
 
+    /** What a multiplicity parameter is bound to: see {@link #typeBindingsOf}. */
+    public MutableList<Multiplicity> multiplicityBindingsOf(MultiplicityParameter mulParam)
+    {
+        return this.multiplicityBindings.get(mulParam._name());
+    }
+
     public MutableMap<String, MutableList<GenericType>> typeBindings()
     {
         return this.typeBindings;
@@ -101,6 +107,23 @@ public abstract class ParametersBinding
         return result;
     }
 
+    /** Goes back to the bindings as they were when copied. */
+    public void restore(ParametersBinding earlier)
+    {
+        clear();
+        earlier.typeBindings.forEachKeyValue((name, types) -> typeBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(types)));
+        earlier.multiplicityBindings.forEachKeyValue((name, multiplicities) -> multiplicityBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(multiplicities)));
+    }
+
+    /**
+     * Forgets the bindings: what one statement of an owner's body binds its parameters to is that
+     * statement's own, not the next one's.
+     */
+    public void clear()
+    {
+        typeBindings.clear();
+        multiplicityBindings.clear();
+    }
 
     @Override
     public String toString()

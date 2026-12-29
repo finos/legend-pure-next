@@ -1,0 +1,9 @@
+{
+  "name": "legacy_loader_mapping",
+  "packagePattern": "(meta::pure::bridge::loader::mapping)(::.*)?",
+  "dependencies": ["core", "legacy_loader", "mapping-interface", "mapping"],
+  "testDependencies": ["core-tests", "legacy_loader-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta::pure::bridge::loader::mapping::tests"}
+  ]
+}

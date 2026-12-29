@@ -28,6 +28,7 @@ import platform.pure.metamodel.valuespecification.ValueSpecification;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
+import org.finos.legend.pure.m3.module.sourceModule.topLevel.RollbackSite;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl;
 import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity;
@@ -175,7 +176,13 @@ public final class FunctionExpressionResolver
             return null;
         }
         ValueSpecification receiver = expr._parametersValues().getFirst();
+        int checkpoint = context.currentErrorCount();
         ValueSpecification resolvedReceiver = ValueSpecificationResolver.resolve(receiver, model, context);
+        if (context.currentErrorCount() != checkpoint)
+        {
+            // They are those of the receiver resolved again, by either path.
+            context.rollbackErrorsTo(checkpoint, RollbackSite.COPY_RECEIVER);
+        }
         if (resolvedReceiver == null) return null;
         Multiplicity mul = resolvedReceiver._multiplicity();
         if (mul == null || mul instanceof CompilerNotSetMultiplicity) return null;

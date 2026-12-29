@@ -38,7 +38,5 @@ x::new_String_1__Integer_1__String_1_:
   x::usesIt__String_1_
 
 ###CompilerStats
-inferenceRollbacks: 1
+inferenceRollbacks: 0
 candidateEvaluations: 1
-rollbackSites:
-MULTI_CANDIDATE_PRE_RESOLVE = 1

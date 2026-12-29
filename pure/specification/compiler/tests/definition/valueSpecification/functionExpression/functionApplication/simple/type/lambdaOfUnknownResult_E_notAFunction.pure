@@ -33,9 +33,8 @@ function pack::test(): String[1]
 }
 
 ###CompilerStats
-inferenceRollbacks: 7
+inferenceRollbacks: 6
 candidateEvaluations: 3
 rollbackSites:
   PARAM_UNRESOLVED = 5
   LAMBDA_DISPATCH = 1
-  MULTI_CANDIDATE_PRE_RESOLVE = 1

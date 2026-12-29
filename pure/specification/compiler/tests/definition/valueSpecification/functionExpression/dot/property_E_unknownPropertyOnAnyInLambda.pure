@@ -35,7 +35,10 @@ function test::tst():String[*]
 }
 
 ###CompilerStats
-inferenceRollbacks: 4
-candidateEvaluations: 3
+inferenceRollbacks: 16
+candidateEvaluations: 8
 rollbackSites:
+  PARAM_UNRESOLVED = 8
+  CANDIDATE_FAILED = 5
+  LAMBDA_DISPATCH = 2
   MULTI_CANDIDATE_PRE_RESOLVE = 1

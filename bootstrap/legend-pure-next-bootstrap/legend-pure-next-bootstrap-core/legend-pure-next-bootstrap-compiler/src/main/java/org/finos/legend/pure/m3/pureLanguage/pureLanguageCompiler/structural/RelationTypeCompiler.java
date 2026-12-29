@@ -54,7 +54,7 @@ public final class RelationTypeCompiler
                                                                     ownerGT,
                                                                     // a wildcard column of any type (?:?) is of an undefined type, which nothing
                                                                     // infers (a column spec's untyped column, ~[name], is left for inference)
-                                                                    col._genericType() != null ? GenericTypeCompiler.compile(col._genericType(), imports, model, context)
+                                                                    col._genericType() != null ? GenericTypeCompiler.compileOrAny(col._genericType(), imports, model, context)
                                                                             : Boolean.TRUE.equals(col._nameWildCard()) ? new platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl(model) : null,
                                                                     col._multiplicity() != null ? MultiplicityCompiler.compile(col._multiplicity(), model) : null,
                                                                     col._nameWildCard() != null && col._nameWildCard(),

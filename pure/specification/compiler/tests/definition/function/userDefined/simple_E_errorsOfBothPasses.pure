@@ -1,0 +1,40 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+The type 'Unknown' can't be found in function 'test::wrong__Any_MANY_' (at function/userDefined/simple_E_errorsOfBothPasses:29c22-29c28)
+Can't find property 'missing' in class 'test::A' (at function/userDefined/simple_E_errorsOfBothPasses:35c5-35c12)
+
+###Pure
+import test::*;
+
+Class test::A
+{
+  name: String[1];
+}
+
+// Only this body is not resolved: what is wrong in the others is reported with it.
+function test::wrong(): Any[*]
+{
+  let x = 'a'->cast(@Unknown);
+  $x.other;
+}
+
+function test::tst(a: A[1]): Any[*]
+{
+  $a.missing;
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

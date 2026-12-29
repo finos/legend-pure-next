@@ -17,15 +17,16 @@
 load("//tools/bazel:hosts.bzl", "dependency_pdbs")
 load("//tools/bazel:pure.bzl", "pure_module")
 
-def legacy_module(name):
+def legacy_module(name, bridge = []):
     """'build/<name>.pdb' and 'build/<name>-tests.pdb', on the PDBs its module.json says: not the tests of its dependencies,
-    so that a suite of the module, which runs every test it finds, runs its own alone."""
+    so that a suite of the module, which runs every test it finds, runs its own alone. 'bridge': sources of its own, written for
+    next below bridge/, giving legacy's objects for next's."""
     pure_module(
         name = name,
-        srcs = ["module.json"],
+        srcs = ["module.json"] + bridge,
         base_pdbs = dependency_pdbs(name),
         generated = {"//pure/legacy/modules:%s.zip" % name: "code/"},
-        sources = ["code"],
+        sources = ["code"] + (["bridge"] if bridge else []),
     )
 
     # What each PDB holds, a path a line, as its entries name it ('elements/a/b/f_String_1_.UserDefinedFunction' is

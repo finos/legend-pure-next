@@ -19,7 +19,9 @@ import org.finos.legend.pure.truffle.compiler.module.inMemoryModule.InMemoryModu
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The registry API every host shares: register and registerAll return the registry (so a host can build
@@ -58,5 +60,39 @@ public class ModuleRegistryApiTest
     {
         ModuleRegistry registry = new ModuleRegistry().register(new InMemoryModule("a", List.of()));
         Assertions.assertSame(registry, registry.validate());
+    }
+
+    /** The compiler looks each name up in every package imported: most lookups are of a path no module has. */
+    @Test
+    public void aPathNoModuleHasIsLookedUpOnce()
+    {
+        AtomicInteger lookups = new AtomicInteger();
+        ModuleRegistry registry = new ModuleRegistry().register(counting(new InMemoryModule("a", List.of()), lookups));
+        Assertions.assertNull(registry.getElement("a::Missing"));
+        Assertions.assertNull(registry.getElement("a::Missing"));
+        Assertions.assertEquals(1, lookups.get());
+    }
+
+    @Test
+    public void aPathLookedUpBeforeItsModuleIsRegisteredIsFoundAfter()
+    {
+        Object element = new Object();
+        ModuleRegistry registry = new ModuleRegistry().register(new InMemoryModule("a", List.of()));
+        Assertions.assertNull(registry.getElement("b::Late"));
+        registry.register((Module) Proxy.newProxyInstance(Module.class.getClassLoader(), new Class<?>[]{Module.class}, (proxy, method, args) ->
+                "getElement".equals(method.getName()) && "b::Late".equals(args[0]) ? element : method.invoke(new InMemoryModule("b", List.of()), args)));
+        Assertions.assertSame(element, registry.getElement("b::Late"));
+    }
+
+    private static Module counting(Module module, AtomicInteger lookups)
+    {
+        return (Module) Proxy.newProxyInstance(Module.class.getClassLoader(), new Class<?>[]{Module.class}, (proxy, method, args) ->
+        {
+            if ("getElement".equals(method.getName()))
+            {
+                lookups.incrementAndGet();
+            }
+            return method.invoke(module, args);
+        });
     }
 }
