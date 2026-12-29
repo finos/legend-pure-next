@@ -1,0 +1,88 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 3 of a class mapping of the kind `Operation`: the class mappings it names, and the function of `merge`.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::operation::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+
+function platform::extensions::pure::mapping::operation::resolveOperationClassMapping(m: OperationClassMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+{
+   let named = $ctx->checkIds($m.members, $m.sourceInformation, $scope);
+   let checked = $m.members->map(i | findClassMapping($scope, $i))->fold({member, c | checkMember($m, $member, $scope, $c)}, $named);
+   let condition = $m.condition->map(f | resolveCondition($m, $f, $scope, $checked));
+   ^CompilerResult<ClassMapping>(value = ^$m(condition = $condition.value), context = $condition.context->head()->orElse($checked));
+}
+
+// Its instances are of the class.
+function platform::extensions::pure::mapping::operation::checkMember(m: OperationClassMapping[1], member: ClassMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let known = 'The class mapping \'' + $m.id + '\' ';
+   if([
+      pair(| !isCompatibleGenericType(^InferredGenericType(type = $m.class), ^InferredGenericType(type = $member.class), $ctx),
+           | $ctx->compiledError($known + 'is of \'' + $m.class->elementToPath() + '\', the class mapping \'' + $member.id + '\' it takes of \'' + $member.class->elementToPath() + '\'', $m.sourceInformation)),
+      pair(| reaches($member, $m.id, [], $scope),
+           | $ctx->compiledError($known + 'takes itself, through \'' + $member.id + '\'', $m.sourceInformation))
+   ],
+      | $ctx);
+}
+
+// Whether the class mapping is that of the id, or an operation which takes it.
+function platform::extensions::pure::mapping::operation::reaches(from: ClassMapping[1], id: String[1], met: String[*], scope: MappingScope[1]): Boolean[1]
+{
+   if([
+      pair(| $from.id == $id, | true),
+      pair(| $met->contains($from.id) || !$from->instanceOf(OperationClassMapping), | false)
+   ],
+      | $from->cast(@OperationClassMapping).members->map(i | findClassMapping($scope, $i))->exists(n | reaches($n, $id, $met->concatenate($from.id), $scope)));
+}
+
+function platform::extensions::pure::mapping::operation::resolveCondition(m: OperationClassMapping[1], condition: LambdaFunction<Any>[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+{
+   let resolved = resolveMappingLambda($condition, $ctx);
+   let parameters = $condition.parameters->cast(@VariableExpression);
+   let type = typeOf($resolved.value->toOne());
+   if([
+      pair(| $parameters->size() != $m.members->size(),
+           | ^$resolved(context = $resolved.context->compiledError(
+                '\'merge\' takes ' + $m.members->size()->toString() + ' class mappings: its function needs as many parameters, and has ' + $parameters->size()->toString(), $condition.sourceInformation))),
+      pair(| $type->isNotEmpty() && !isCompatibleGenericType(^InferredGenericType(type = Boolean), $type->toOne(), $resolved.context),
+           | ^$resolved(context = $resolved.context->compiledError('The function of \'merge\' is of type ' + typeName($type->toOne()) + ', not Boolean', $condition.sourceInformation)))
+   ],
+      | ^$resolved(context = integerRange($parameters->size())->fold({i, c | checkParameter($parameters->at($i), findClassMapping($scope, $m.members->at($i)), $condition.sourceInformation, $c)}, $resolved.context)));
+}
+
+// A parameter stands for what its member is from. A member of another kind than `Pure` is not from the instances of a class.
+// `at` is where the function is: a parameter without a type has no position.
+function platform::extensions::pure::mapping::operation::checkParameter(p: VariableExpression[1], member: ClassMapping[0..1], at: SourceInformation[0..1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let source = $member->filter(x | $x->instanceOf(PureClassMapping))->cast(@PureClassMapping).source->map(s | ^InferredGenericType(type = $s))->head();
+   if([
+      pair(| $p.genericType->isEmpty() || $p.genericType->toOne()->rawType()->isEmpty(),
+           | $ctx->compiledError('The parameter \'' + $p.name + '\' has no type: write that of what its class mapping is from', $at)),
+      pair(| $source->isEmpty() || isCompatibleGenericType($p.genericType->toOne(), $source->toOne(), $ctx),
+           | $ctx)
+   ],
+      | $ctx->compiledError(
+           'The parameter \'' + $p.name + '\' is of type ' + typeName($p.genericType->toOne()) + ', the class mapping \'' + $member.id->toOne() + '\' it stands for is from ' + typeName($source->toOne()), $p.sourceInformation));
+}

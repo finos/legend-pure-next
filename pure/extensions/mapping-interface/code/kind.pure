@@ -60,6 +60,15 @@ Class platform::extensions::pure::mappingInterface::MappingScope
    complete      : Boolean[1];
    // The stores its includes replace.
    substitutions : SubstitutedStore[*];
+   // The classes of the class mappings which have local properties.
+   localClasses  : LocalClass[*];
+}
+
+// The class which has the local properties of a class mapping, those of the one it extends included: it extends the class mapped.
+Class platform::extensions::pure::mappingInterface::LocalClass
+{
+   classMapping : String[1];
+   class        : Class<Any>[1];
 }
 
 // In a class mapping of an include, a store stands for another.
@@ -87,13 +96,16 @@ Class platform::extensions::pure::mappingInterface::MappingKind
    // A syntax error is a failure, as that of any parser.
    parse              : Function<{MappingBlock[1] -> Any[1]}>[1];
    // Pass 2: from what was parsed. An error is added to the context, and there may then be no value.
-   compileClass       : Function<{Any[1], ClassMappingHead[1], CompilerContext[1] -> CompilerResult<ClassMapping>[1]}>[1];
+   // None for a kind which maps no class.
+   compileClass       : Function<{Any[1], ClassMappingHead[1], CompilerContext[1] -> CompilerResult<ClassMapping>[1]}>[0..1];
    // None for a kind which maps no association.
    compileAssociation : Function<{Any[1], AssociationMappingHead[1], CompilerContext[1] -> CompilerResult<AssociationMapping>[1]}>[0..1];
    // Pass 3, every element being complete: the names checked, and the mapping with its expressions resolved.
-   resolveClass       : Function<{ClassMapping[1], MappingScope[1], CompilerContext[1] -> CompilerResult<ClassMapping>[1]}>[1];
+   resolveClass       : Function<{ClassMapping[1], MappingScope[1], CompilerContext[1] -> CompilerResult<ClassMapping>[1]}>[0..1];
    resolveAssociation : Function<{AssociationMapping[1], MappingScope[1], CompilerContext[1] -> CompilerResult<AssociationMapping>[1]}>[0..1];
    // The text between the braces, not indented; the expressions print as the context says.
-   printClass         : Function<{ClassMapping[1], PrintContext[1] -> String[1]}>[1];
+   printClass         : Function<{ClassMapping[1], PrintContext[1] -> String[1]}>[0..1];
    printAssociation   : Function<{AssociationMapping[1], PrintContext[1] -> String[1]}>[0..1];
+   // The properties a class mapping maps. None for a kind whose class mappings hold none.
+   properties         : Function<{ClassMapping[1] -> PropertyMapping[*]}>[0..1];
 }

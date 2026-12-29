@@ -23,6 +23,8 @@ lexer grammar MappingLexer;
 
 PURE_BLOCK        : '###Pure' -> pushMode(PURE);
 ENUMERATION_BLOCK : '###EnumerationMapping' -> pushMode(ENUMERATION);
+OPERATION_BLOCK   : '###Operation' -> pushMode(PURE);
+XSTORE_BLOCK      : '###XStore' -> pushMode(PURE);
 
 MAPPING             : 'Mapping';
 INCLUDE             : 'include';
@@ -88,7 +90,7 @@ ENUMERATION_BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 ENUMERATION_WS            : [ \t\r\n]+ -> skip;
 ENUMERATION_INVALID       : . -> type(INVALID);
 
-// ---- What the kind `Pure` reads ----
+// ---- What the kinds which hold Pure read: `Pure`, `Operation`, `XStore` ----
 
 mode PURE;
 

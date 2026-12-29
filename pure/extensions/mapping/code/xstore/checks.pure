@@ -1,0 +1,99 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 3 of an association mapping of the kind `XStore`: the ends of each property found, then its expression resolved with an
+// instance of each.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::xstore::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+
+function platform::extensions::pure::mapping::xstore::resolveXStoreAssociationMapping(m: XStoreAssociationMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<AssociationMapping>[1]
+{
+   let association = $ctx->pathToElementInContext($m.association->elementToPath())->toOne()->cast(@Association);
+   let properties = integerRange($m.properties->size())->fold(
+      {i, r | resolveXStoreProperty($m.properties->at($i), $m.properties->take($i), $association, $scope, $r)},
+      ^CompilerListResult<XStorePropertyMapping>(context = $ctx));
+   ^CompilerResult<AssociationMapping>(value = ^$m(properties = $properties.values), context = $properties.context);
+}
+
+// The expression is looked at when both ends are known, with their local properties: without them, all it reads would be an error.
+function platform::extensions::pure::mapping::xstore::resolveXStoreProperty(
+   p: XStorePropertyMapping[1], before: XStorePropertyMapping[*], association: Association[1], scope: MappingScope[1], acc: CompilerListResult<XStorePropertyMapping>[1]): CompilerListResult<XStorePropertyMapping>[1]
+{
+   let checked = checkEnds($p, $before, $association, $scope, $acc.context);
+   let source = $p.sourceId->map(i | findClassMapping($scope, $i));
+   let target = $p.targetId->map(i | findClassMapping($scope, $i));
+   let expression = if($checked.errors->size() > $acc.context.errors->size() || $source->isEmpty() || $target->isEmpty() || $scope.failed->exists(f | $f == $p.sourceId || $f == $p.targetId),
+      | ^CompilerResult<LambdaFunction<Any>>(value = $p.expression, context = $checked),
+      | resolveComparison($p, $source->toOne(), $target->toOne(), $scope, $checked));
+   ^$acc(values += ^$p(expression = $expression.value->toOne()), context = $expression.context);
+}
+
+function platform::extensions::pure::mapping::xstore::checkEnds(p: XStorePropertyMapping[1], before: XStorePropertyMapping[*], association: Association[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerContext[1]
+{
+   let property = $association.properties->filter(x | $x.name == $p.property)->head();
+   let start = $association.properties->filter(x | $x.name != $p.property)->head().genericType;
+   if([
+      pair(| $property->isEmpty(),
+           | $ctx->compiledError('The association \'' + $association->elementToPath() + '\' has no property \'' + $p.property + '\'', $p.sourceInformation)),
+      pair(| $p.sourceId->isEmpty(),
+           | $ctx->compiledError('The property \'' + $p.property + '\' needs the ids of the two class mappings it goes between, as in \'' + $p.property + '[a, b]\'', $p.sourceInformation))
+   ],
+      | $ctx->checkMappedOnce($p, $before)
+           ->checkIds($p.sourceId->concatenate($p.targetId), $p.sourceInformation, $scope)
+           ->checkSource($p, $start, $scope)
+           ->checkTarget($p, $p.targetId, $property.genericType, $p.sourceInformation, $scope));
+}
+
+// What the property starts from maps the class at the other end, or one extending it.
+function platform::extensions::pure::mapping::xstore::checkSource(ctx: CompilerContext[1], p: XStorePropertyMapping[1], start: GenericType[0..1], scope: MappingScope[1]): CompilerContext[1]
+{
+   let source = $p.sourceId->map(i | findClassMapping($scope, $i));
+   if($start->isEmpty() || $source->isEmpty() || isCompatibleGenericType($start->toOne(), ^InferredGenericType(type = $source->toOne().class), $ctx),
+      | $ctx,
+      | $ctx->compiledError(
+           'The property \'' + $p.property + '\' starts from class ' + typeName($start->toOne()) + ', the class mapping \'' + $source->toOne().id + '\' is of \'' + $source->toOne().class->elementToPath() + '\'', $p.sourceInformation));
+}
+
+// ---- The expression ----
+
+function platform::extensions::pure::mapping::xstore::resolveComparison(p: XStorePropertyMapping[1], source: ClassMapping[1], target: ClassMapping[1], scope: MappingScope[1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+{
+   let ends = [end('this', $source, $scope), end('that', $target, $scope)];
+   let written = $p.expression;
+   let typed = ^$written(parameters = $ends);
+   let recorded = $ends->fold({e, c | $c->recordReference($e.genericType->toOne()->rawType()->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())}, $ctx);
+   let resolved = resolveMappingLambda($typed, $recorded);
+   let type = typeOf($resolved.value->toOne());
+   if($type->isEmpty() || isCompatibleGenericType(^InferredGenericType(type = Boolean), $type->toOne(), $resolved.context),
+      | $resolved,
+      | ^$resolved(context = $resolved.context->compiledError('The mapping of \'' + $p.property + '\' is of type ' + typeName($type->toOne()) + ', not Boolean', $p.sourceInformation)));
+}
+
+// `this` or `that`.
+function platform::extensions::pure::mapping::xstore::end(name: String[1], m: ClassMapping[1], scope: MappingScope[1]): VariableExpression[1]
+{
+   ^VariableExpression(name = $name, genericType = ^UserDefinedGenericType(type = $scope->classOf($m)), multiplicity = PureOne);
+}

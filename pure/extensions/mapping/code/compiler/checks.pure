@@ -36,14 +36,16 @@ Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::mapping
 function platform::extensions::pure::mapping::compiler::resolveMapping(mapping: Mapping[1], ctx: CompilerContext[1]): CompilerContext[1]
 {
    let find = {m: Mapping[1] | $ctx->pathToElementInContext($m->elementToPath())->toOne()->cast(@Mapping)};
-   let scope = scope($mapping, $find);
+   let local = localClasses($mapping, $find, $ctx->setCurrentElement($mapping->elementToPath()));
+   let base = scope($mapping, $find);
+   let scope = ^$base(localClasses = $local.classes, failed = $base.failed->concatenate($local.failed));
    let included = mappings($mapping, $find)->tail();
    let resolved = checksOfIncludes($mapping, $find)
       ->concatenate($mapping.classMappings->map(m | ^Step(at = $m.sourceInformation, run = {r: CompiledElements[1] | resolveClassMapping($m, $mapping, $included, $scope, $r)})))
       ->concatenate($mapping.associationMappings->map(m | ^Step(at = $m.sourceInformation, run = {r: CompiledElements[1] | resolveAssociationMapping($m, $mapping, $included, $scope, $r)})))
       ->concatenate($mapping.enumerationMappings->map(m | ^Step(at = $m.sourceInformation, run = {r: CompiledElements[1] | ^$r(context = checkEnumerationMapping($m, $mapping, $included, $r.context))})))
       ->sort({a, b | sourceKey($a.at) - sourceKey($b.at)})
-      ->fold({step, r | $step.run->eval($r)}, ^CompiledElements(context = $ctx->setCurrentElement($mapping->elementToPath())));
+      ->fold({step, r | $step.run->eval($r)}, ^CompiledElements(context = $local.context));
    let done = $resolved.context->clearCurrentElement();
    ^$done(elementMap = $done.elementMap->put($mapping->elementToPath(), ^$mapping(classMappings = $resolved.classMappings, associationMappings = $resolved.associationMappings)));
 }
@@ -101,7 +103,7 @@ function platform::extensions::pure::mapping::compiler::resolveClassMapping(m: C
    let before = $mapping.classMappings->take($mapping.classMappings->indexWhere(x | $x->is($m)));
    let unique = $acc.context->checkUnique('class mapping', $m.id, $before.id->concatenate($included.classMappings.id), $m.sourceInformation);
    let extended = $m.extends->fold({e, c | checkExtends($m, $e, $mapping, $scope, $c)}, $unique);
-   let resolved = kindOf($m, $extended).resolveClass->eval($m, $scope, $extended);
+   let resolved = kindOf($m, $extended).resolveClass->toOne()->eval($m, $scope, $extended);
    ^$acc(classMappings = $acc.classMappings->concatenate($resolved.value), context = $resolved.context);
 }
 

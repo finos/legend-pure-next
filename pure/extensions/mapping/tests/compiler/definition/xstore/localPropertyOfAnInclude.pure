@@ -1,0 +1,157 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person
+{
+   name : String[1];
+}
+
+Class my::Employee extends my::Person
+{
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Association my::Employment
+{
+   employees : my::Person[*];
+   firm      : my::Firm[1];
+}
+
+Class my::SPerson
+{
+   first : String[1];
+   code  : Integer[1];
+   works : String[1];
+}
+
+Class my::SOther
+{
+   id   : Integer[1];
+   nick : String[1];
+}
+
+###Mapping
+Mapping my::parts
+(
+   my::Person[a]: Pure
+   {
+      ~src my::SPerson
+      name: $src.first,
+      +firmName: String[1]: $src.works
+   }
+
+   my::Firm[f]: Pure
+   {
+      ~src my::SPerson
+      legalName: $src.works
+   }
+)
+
+Mapping my::map
+(
+   include my::parts
+
+   my::Employment: XStore
+   {
+      firm[a, f]: $this.firmName == $that.legalName
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-19:1
+property name :@String@[1]  ~Property<my::Person, @String@|1>
+
+class my::Employee extends my::Person  ~Class<my::Employee>  @21:1-23:1
+
+class my::Firm extends Any  ~Class<my::Firm>  @25:1-28:1
+property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+association my::Employment  ~@Association@  @30:1-34:1
+property employees :my::Person[*]  ~Property<my::Firm, my::Person|*>
+property firm :my::Firm[1]  ~Property<my::Person, my::Firm|1>
+
+class my::SPerson extends Any  ~Class<my::SPerson>  @36:1-41:1
+property first :@String@[1]  ~Property<my::SPerson, @String@|1>
+property code :@Integer@[1]  ~Property<my::SPerson, @Integer@|1>
+property works :@String@[1]  ~Property<my::SPerson, @String@|1>
+
+class my::SOther extends Any  ~Class<my::SOther>  @43:1-47:1
+property id :@Integer@[1]  ~Property<my::SOther, @Integer@|1>
+property nick :@String@[1]  ~Property<my::SOther, @String@|1>
+
+mapping my::parts  ~platform::extensions::pure::mapping::metamodel::Mapping  @50:1-64:1
+class [a] my::Person root : PureClassMapping  @52:4-57:4
+source my::SPerson
+property name[, ]  @55:7-55:22
+Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @55:17-55:22
+Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @55:13-55:16
+property firmName[, ] local String[1]  @56:7-56:38
+Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+DotApplication my::SPerson.works :#String##[1]#  ~@DotApplication@  @56:33-56:38
+Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @56:29-56:32
+class [f] my::Firm root : PureClassMapping  @59:4-63:4
+source my::SPerson
+property legalName[, ]  @62:7-62:27
+Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+DotApplication my::SPerson.works :#String##[1]#  ~@DotApplication@  @62:22-62:27
+Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @62:18-62:21
+
+class my::Person_parts_a extends my::Person  ~Class<my::Person_parts_a>  @52:4-57:4
+property firmName :@String@[1]  ~Property<my::Person_parts_a, @String@|1>
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @66:1-74:1
+include my::parts  @68:4-68:20
+association [my_Employment] my::Employment : XStoreAssociationMapping  @70:4-73:4
+property firm[a, f]  @72:7-72:51
+Lambda(this:my::Person_parts_a[1], that:my::Firm[1])  ~#LambdaFunction<#{my::Person_parts_a[1], my::Firm[1]->#Boolean##[1]#}#>#
+FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @72:24-72:51
+DotApplication my::Person_parts_a.firmName :#String##[1]#  ~@DotApplication@  @72:24-72:32
+Variable this :#my::Person_parts_a##[1]#  ~@VariableExpression@  @72:19-72:23
+DotApplication my::Firm.legalName :#String##[1]#  ~@DotApplication@  @72:42-72:51
+Variable that :#my::Firm##[1]#  ~@VariableExpression@  @72:37-72:41
+
+###ReverseIndex
+my::Employment:
+my::map
+my::Firm:
+my::Employment.firm
+my::map
+my::parts
+my::Firm.legalName:
+my::map
+my::Person:
+my::Employee
+my::Employment.employees
+my::Person_parts_a
+my::parts
+my::Person_parts_a:
+my::map
+my::Person_parts_a.firmName:
+my::map
+my::SPerson:
+my::parts
+my::SPerson.first:
+my::parts
+my::SPerson.works:
+my::parts
+my::parts:
+my::map
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+my::map

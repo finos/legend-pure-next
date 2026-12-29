@@ -59,6 +59,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       legacyTypes = newMap([pair('meta::pure::metamodel::type::Class', 'meta::pure::metamodel::type::Class<Any>'), pair('meta::pure::metamodel::Package', 'meta::pure::metamodel::Package')]),
       nextReturns = newMap([pair('genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'), pair('platform::pure::functions::meta::genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'),
          pair('generalizationsOf#1', 'meta::pure::metamodel::type::Class<Any>[*]')]),
+      functionProperties = set(['operation']),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('meta::pure::metamodel::type::Class.name', 'String[0..1]'), pair('a::Sub.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('a::Tree.class', 'meta::pure::metamodel::type::Class<{0}>[1]')]),
@@ -388,6 +389,14 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionValueRefl
    assert($printed->contains('x: platform::pure::metamodel::function::Function<{->Integer[1]}>[1]|meta::pure::bridge::m3::adapt($x)->cast(@meta::pure::metamodel::function::Function<Any>).name'), | $printed);
    assert($printed->contains(', y|$y.name,'), | $printed);
    assert($printed->contains('meta::pure::bridge::m3::adapt($h)->cast(@meta::pure::metamodel::function::LambdaFunction<Any>).parameters'), | $printed);
+}
+
+// What a property of a function type holds is next's: a property read on it is reflection too. Another class may have a property
+// of that name and of another type, so its type decides (meta::pure::bridge::m3::reflected).
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionHeldByAPropertyReflectedOnIsLegacy(): Boolean[1]
+{
+   let printed = placed('function a::f(x: a::Person[1]): Any[*]\n{\n  [$x.operation.name, $x.operation->eval(1), $x.other.name, [$x]->map(y|$y.operation.parameters.name)]\n}\n');
+   assert($printed->contains('[meta::pure::bridge::m3::reflected($x.operation).name, $x.operation->eval(1), $x.other.name, [$x]->map(y|meta::pure::bridge::m3::reflected($y.operation).parameters.name)]'), | $printed);
 }
 
 // Legacy's Any is next's: reading one of its properties in legacy code crosses into next's code, the bridge

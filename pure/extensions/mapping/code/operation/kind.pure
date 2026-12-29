@@ -1,0 +1,33 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The kind `Operation`: instances other class mappings make, put together.
+
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::operation::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::functions::printer::compiled::*;
+
+function platform::extensions::pure::mapping::operation::operationKind(): MappingKind[1]
+{
+   ^MappingKind(
+      name         = 'Operation',
+      owns         = m: Any[1] | $m->instanceOf(OperationClassMapping),
+      parse        = b: MappingBlock[1] | parseOperationBlock($b),
+      compileClass = {p: Any[1], h: ClassMappingHead[1], ctx: CompilerContext[1] | compileOperationBlock($p->cast(@OperationBlock), $h, $ctx)},
+      resolveClass = {m: ClassMapping[1], s: MappingScope[1], ctx: CompilerContext[1] | resolveOperationClassMapping($m->cast(@OperationClassMapping), $s, $ctx)},
+      printClass   = {m: ClassMapping[1], ctx: PrintContext[1] | printOperationClassMapping($m->cast(@OperationClassMapping), $ctx)});
+}

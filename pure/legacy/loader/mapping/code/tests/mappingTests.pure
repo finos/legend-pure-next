@@ -56,12 +56,12 @@ function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMappingN
    assert($text->contains('meta::pure::mapping::bridge::legacyMapping(a::M)->cast(@meta::pure::mapping::Mapping).classMappings.id'), | $text);
 }
 
-// Next has the kinds `Pure` and those of enumerations: a mapping with another is refused whole, and so is one including it.
+// A mapping with a kind next lacks is refused whole, and so is one including it.
 function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMappingNextHasNotAllTheKindsOfIsRefused(): Boolean[1]
 {
-   let source = '###Mapping\nimport a::*;\nMapping a::union\n(\n  *Person : Operation { meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(p, q) }\n  Person[p] : Pure { name : \'p\' }\n)\nMapping a::good\n(\n  Person : Pure { name : \'p\' }\n)\nMapping a::over\n(\n  include union\n)\n###Mapping\nMapping b::over\n(\n  include a::over\n)\n';
+   let source = '###Mapping\nimport a::*;\nMapping a::union\n(\n  *Person : AggregationAware { Views : [] }\n  Person[p] : Pure { name : \'p\' }\n)\nMapping a::good\n(\n  Person : Pure { name : \'p\' }\n)\nMapping a::over\n(\n  include union\n)\n###Mapping\nMapping b::over\n(\n  include a::over\n)\n';
    let sections = platform::pure::functions::meta::parse('test', $source->asNextSyntax('Mapping')).sections;
-   assertEquals(['a::union: the kind \'Operation\'', 'a::over: it includes \'a::union\'', 'b::over: it includes \'a::over\''],
+   assertEquals(['a::union: the kind \'AggregationAware\'', 'a::over: it includes \'a::union\'', 'b::over: it includes \'a::over\''],
       mappingLanguage().refused->eval($sections)->map(r | $r.first + ': ' + $r.second));
 }
 
@@ -93,4 +93,35 @@ function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAMileston
 {
    assertEquals('###Mapping\nMapping a::map\n(\n   a::Person: Pure\n   {\n      ~src a::Src\n      name: $src.name,\n      homeAllVersions[h]: $src.home\n   }\n)\n',
       '###Mapping\nimport a::*;\nMapping a::map\n(\n  Person : Pure\n  {\n    ~src Src\n    name : $src.name,\n    home[h] : $src.home\n  }\n)\n'->mapped());
+}
+
+// Legacy names the function of an operation, next the operation.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAnOperationIsNamedByItsShortName(): Boolean[1]
+{
+   assertEquals('###Mapping\nMapping a::map\n(\n   *a::Person: Operation\n   {\n      union(p, q)\n   }\n   a::Person[s]: Operation\n   {\n      special_union(p, q)\n   }\n   a::Person[i]: Operation\n   {\n      inheritance()\n   }\n)\n',
+      ('###Mapping\nimport a::*;\nMapping a::map\n(\n  *Person : Operation\n  {\n    meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(p,q)\n  }\n'
+         + '  Person[s] : Operation { special_union_OperationSetImplementation_1__SetImplementation_MANY_(p, q) }\n'
+         + '  Person[i] : Operation { meta::pure::router::operations::inheritance_OperationSetImplementation_1__SetImplementation_MANY_() }\n)\n')->mapped());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testTheFunctionOfAMergeIsMadeNexts(): Boolean[1]
+{
+   assertEquals('###Mapping\nMapping a::map\n(\n   *a::Person: Operation\n   {\n      merge([p, q], {x: a::Src[1], y: a::Src[1]|$x.code == $y.code && $x.name != \'a\'})\n   }\n)\n',
+      ('###Mapping\nimport a::*;\nMapping a::map\n(\n  *Person : Operation\n  {\n'
+         + '    meta::pure::router::operations::merge_OperationSetImplementation_1__SetImplementation_MANY_([p,q],{x:Src[1], y: Src[1] | $x.code == $y.code && !$x.name == \'a\'})\n  }\n)\n')->mapped());
+}
+
+// Legacy accepts a merge without its function, and fails when it plans; next asks for it.
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testAnOperationNextHasNotIsRefused(): Boolean[1]
+{
+   let source = '###Mapping\nMapping a::merged\n(\n  *a::Person : Operation { merge_OperationSetImplementation_1__SetImplementation_MANY_(p, q) }\n)\nMapping a::other\n(\n  *a::Person : Operation { a::first_OperationSetImplementation_1__SetImplementation_MANY_(p, q) }\n)\n';
+   assertEquals(['a::merged: a merge without the function next asks for', 'a::other: the operation \'a::first_OperationSetImplementation_1__SetImplementation_MANY_\''],
+      mappingLanguage().refused->eval(platform::pure::functions::meta::parse('test', $source->asNextSyntax('Mapping')).sections)->map(r | $r.first + ': ' + $r.second));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::mapping::tests::testACrossStoreAssociationIsMadeNexts(): Boolean[1]
+{
+   assertEquals('###Mapping\nMapping a::map\n(\n   a::Friends: XStore\n   {\n      left[p, q]: $this.name == $that.name && $this.kind != \'x\',\n      right[q, p]: $that.name == $this.name\n   }\n   a::Person[p]: Pure\n   {\n      name: \'p\'\n   }\n   a::Person[q]: Pure\n   {\n      name: \'q\'\n   }\n)\n',
+      ('###Mapping\nimport a::*;\nMapping a::map\n(\n  a::Friends : XStore\n  {\n    left[p, q] : $this.name == $that.name && !$this.kind == \'x\',\n    right[q, p] : $that.name == $this.name;\n  }\n'
+         + '  Person[p] : Pure { name : \'p\' }\n  Person[q] : Pure { name : \'q\' }\n)\n')->mapped());
 }

@@ -106,7 +106,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 {
    let section = '###' + 'Mapping';
    let mappings = mappingsOf($fixture, $name);
-   let kinds = [platform::extensions::pure::mapping::pure::pureKind(), platform::extensions::pure::relational::mapping::relationalKind()];
+   let kinds = platform::extensions::pure::mapping::compiler::mappingKinds()->concatenate(platform::extensions::pure::relational::mapping::relationalKind());
    let printed = $mappings->map(m | platform::extensions::pure::mapping::printer::printMapping($m, $kinds))->joinStrings('\n');
    let again = mappingsOf($fixture->substring(0, $fixture->indexOf($section)) + $section + '\n' + $printed, $name);
    assertEquals(withoutPositions($mappings->map(m | printMappingElement($m))->joinStrings('\n')), withoutPositions($again->map(m | printMappingElement($m))->joinStrings('\n')));

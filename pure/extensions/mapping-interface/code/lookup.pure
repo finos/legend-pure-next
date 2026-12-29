@@ -45,6 +45,12 @@ function platform::extensions::pure::mappingInterface::rootOf(scope: MappingScop
    $scope.classMappings->filter(m | $m.root && ($m.class->elementToPath() == $path))->head();
 }
 
+// The class of the instances a class mapping gives: that of its local properties, when it has some.
+function platform::extensions::pure::mappingInterface::classOf(scope: MappingScope[1], classMapping: ClassMapping[1]): Class<Any>[1]
+{
+   $scope.localClasses->filter(l | $l.classMapping == $classMapping.id).class->head()->orElse($classMapping.class);
+}
+
 // What a store named in the class mapping stands for: another, when an include replaces it.
 function platform::extensions::pure::mappingInterface::storeOf(scope: MappingScope[1], classMapping: String[1], store: PackageableElement[1]): PackageableElement[1]
 {

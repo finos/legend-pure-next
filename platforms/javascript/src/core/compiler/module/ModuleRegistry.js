@@ -64,6 +64,7 @@ function createRegistryState() {
     const nodeCache = new Map(); // insertion order = LRU order (refreshed on hit)
     const supersMemo = new Map();
     const classifierMemo = new Map();
+    const enumerationMemo = new Map(); // `class.property` -> the Enumeration it is of, or null
     const ancestorsMemo = new Map(); // path -> Set of itself and every supertype path
     let typesCache = null;
     let fnEntries = null;
@@ -94,7 +95,7 @@ function createRegistryState() {
     }
 
     function invalidate() {
-        nodeCache.clear(); supersMemo.clear(); classifierMemo.clear(); ancestorsMemo.clear();
+        nodeCache.clear(); supersMemo.clear(); classifierMemo.clear(); enumerationMemo.clear(); ancestorsMemo.clear();
         typesCache = null; fnEntries = null;
         globalThis.__forgetMetadataReads?.();
         for (const l of invalidationListeners) l(undefined);
@@ -240,6 +241,23 @@ function createRegistryState() {
         return cp ? subtypeOf(cp, typePath) : false;
     }
 
+    // The Enumeration a class declares a property of (itself or a superclass): null for any other type. A PDB holds an
+    // enum value as its name, and this says what it is a name of. Read off the tables, as the classifiers are.
+    const ENUMERATION = "platform::pure::metamodel::type::Enumeration";
+    function propertyEnumeration(classPath, property) {
+        const key = classPath + "." + property;
+        if (enumerationMemo.has(key)) return enumerationMemo.get(key);
+        const type = [...ancestorsOf(classPath)]
+            .map((path) => fbsNodeOrNull(resolve(path)))
+            .filter((node) => node && node.type === "ClassDef")
+            .flatMap((node) => readField(schema(), node, "properties"))
+            .filter((p) => readField(schema(), p, "name")[0] === property)
+            .map((p) => genericTypePath(readField(schema(), p, "generic_type")[0]))[0];
+        const res = type && classifierPath(type) === ENUMERATION ? type : null;
+        enumerationMemo.set(key, res);
+        return res;
+    }
+
     // findAllTypes(): every element whose classifier is a (subtype of) Type —
     // Class, Enumeration, PrimitiveType, etc. across all registered modules.
     const TYPE = "platform::pure::metamodel::type::Type";
@@ -333,7 +351,7 @@ function createRegistryState() {
         /** `l(path)` after one path changed; `l(undefined)` after everything did. */
         addInvalidationListener: (l) => invalidationListeners.push(l),
         has, allPaths, resolve, resolveAll,
-        subtypeOf, instanceOf, classifierPath, directSupers,
+        subtypeOf, instanceOf, classifierPath, propertyEnumeration, directSupers,
         allTypes, functionsByNameAndArity, functionsByName, invoke, allElementKinds,
         get elementCount() { return allPaths().size; },
     };
@@ -483,6 +501,7 @@ export class ModuleRegistry {
     subtypeOf(sub, sup) { return this.#state.subtypeOf(sub, sup); }
     instanceOf(valuePath, typePath) { return this.#state.instanceOf(valuePath, typePath); }
     classifierPath(path) { return this.#state.classifierPath(path); }
+    propertyEnumeration(classPath, property) { return this.#state.propertyEnumeration(classPath, property); }
     directSupers(path) { return this.#state.directSupers(path); }
     allTypes() { return this.#state.allTypes(); }
     functionsByNameAndArity(name, arity) { return this.#state.functionsByNameAndArity(name, arity); }

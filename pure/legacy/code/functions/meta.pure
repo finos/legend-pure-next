@@ -28,6 +28,28 @@ function meta::pure::functions::meta::evaluateAndDeactivate(var: platform::pure:
    meta::pure::bridge::m3::adapt($var)->cast(@meta::pure::metamodel::function::FunctionDefinition<Any>)
 }
 
+// What a property read is made on, when a legacy class has a property of a function type of that name (the loader writes the
+// call): a function is legacy's view of it, whose properties legacy code reads; any other value is itself.
+function meta::pure::bridge::m3::reflected<T|m>(value: T[m]): T[m]
+{
+   $value
+}
+
+function meta::pure::bridge::m3::reflected<|m>(function: platform::pure::metamodel::function::Function<Any>[m]): meta::pure::metamodel::function::Function<Any>[m]
+{
+   $function->map(f | meta::pure::bridge::m3::adapt($f))->cast(@meta::pure::metamodel::function::Function<Any>|m)
+}
+
+function meta::pure::bridge::m3::reflected<|m>(function: platform::pure::metamodel::function::FunctionDefinition<Any>[m]): meta::pure::metamodel::function::FunctionDefinition<Any>[m]
+{
+   $function->map(f | meta::pure::bridge::m3::adapt($f))->cast(@meta::pure::metamodel::function::FunctionDefinition<Any>|m)
+}
+
+function meta::pure::bridge::m3::reflected<|m>(function: platform::pure::metamodel::function::LambdaFunction<Any>[m]): meta::pure::metamodel::function::LambdaFunction<Any>[m]
+{
+   $function->map(f | meta::pure::bridge::m3::adapt($f))->cast(@meta::pure::metamodel::function::LambdaFunction<Any>|m)
+}
+
 // Whether a value is an instance of a type legacy code holds a view of: the next type it stands for answers.
 // The value is left as it is: a view is an instance of legacy's metamodel class, as in legacy.
 function meta::pure::functions::meta::instanceOf(instance: Any[1], type: meta::pure::metamodel::type::Type[1]): Boolean[1]

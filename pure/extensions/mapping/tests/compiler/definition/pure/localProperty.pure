@@ -97,13 +97,19 @@ mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @51:1
       Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#Nil#[0]}#>#
         Collection :#Nil#[0]  ~@Collection@  @57:32-57:33
 
+class my::Person_map_my_Person extends my::Person  ~Class<my::Person_map_my_Person>  @53:4-58:4
+  property code :@String@[1]  ~Property<my::Person_map_my_Person, @String@|1>
+  property origin :my::Firm[0..1]  ~Property<my::Person_map_my_Person, my::Firm|0..1>
+
 ###ReverseIndex
 my::Firm:
   my::Person.firm
+  my::Person_map_my_Person.origin
   my::map
 my::Kind:
   my::Person.kind
 my::Person:
+  my::Person_map_my_Person
   my::map
 my::Person.name:
   my::Person.nick_

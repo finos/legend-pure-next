@@ -40,7 +40,8 @@ public class RunLegacy
     public static void main(String[] args)
     {
         Path source = Paths.get(args[0]);
-        CodeRepository repository = GenericCodeRepository.build(args[1], args[1] + "(::.*)?", "platform", "platform_dsl_store", "platform_dsl_mapping", "platform_dsl_graph");
+        // The functions the operations of a mapping name are of one package, which the engine has: the tests have theirs.
+        CodeRepository repository = GenericCodeRepository.build(args[1], "(" + args[1] + "|meta::pure::router::operations)(::.*)?", "platform", "platform_dsl_store", "platform_dsl_mapping", "platform_dsl_graph");
         RichIterable<CodeRepository> platform = CodeRepositoryProviderHelper.findCodeRepositories();
         CompositeCodeStorage storage = new CompositeCodeStorage(new ClassLoaderCodeStorage(platform), new MutableFSCodeStorage(repository, source));
         FunctionExecutionInterpreted execution = new FunctionExecutionInterpreted();

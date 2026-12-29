@@ -1,0 +1,68 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Mapping my::map: The class of the local properties of 'p' is 'my::Person_map_p', the path of another element (at pure/localClassTaken_E_:47c4-52c4)
+
+###Pure
+Class my::Person
+{
+   name : String[1];
+}
+
+Class my::Person_map_p
+{
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Association my::Employment
+{
+   employees : my::Person[*];
+   firm      : my::Firm[1];
+}
+
+Class my::S
+{
+   first : String[1];
+   works : String[1];
+}
+
+###Mapping
+Mapping my::map
+(
+   my::Person[p]: Pure
+   {
+      ~src my::S
+      name: $src.first,
+      +firmName: String[1]: $src.works
+   }
+
+   my::Firm[f]: Pure
+   {
+      ~src my::S
+      legalName: $src.works
+   }
+
+   my::Employment: XStore
+   {
+      firm[p, f]: $this.firmName == $that.legalName
+   }
+)
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

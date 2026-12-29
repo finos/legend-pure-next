@@ -101,6 +101,8 @@ _TRANSLATED = {
     "extensions/mapping/grammar/protocol.js": ("platform::extensions::pure::mapping::protocol", _ALL),
     "extensions/mapping/pdb/gen.js": ("platform::extensions::pure::mapping::pdb::gen", _ALL),
     "extensions/mapping/pure.js": ("platform::extensions::pure::mapping::pure", _ALL),
+    "extensions/mapping/operation.js": ("platform::extensions::pure::mapping::operation", _ALL),
+    "extensions/mapping/xstore.js": ("platform::extensions::pure::mapping::xstore", _ALL),
     "extensions/mapping/grammar/parser.js": ("platform::extensions::pure::mapping::parser", _ALL),
     "extensions/mapping/compiler/compiler.js": ("platform::extensions::pure::mapping::compiler", _ALL),
     "extensions/mapping/printer/printer.js": ("platform::extensions::pure::mapping::printer", _ALL),

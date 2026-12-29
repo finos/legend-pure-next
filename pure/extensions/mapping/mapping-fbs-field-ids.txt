@@ -38,6 +38,16 @@ MappingIncludeDef.source_information=2
 MappingIncludeDef.mapping=3
 MappingIncludeDef.substitutions=4
 
+OperationClassMappingDef.classifier_generic_type=1
+OperationClassMappingDef.source_information=2
+OperationClassMappingDef.id=3
+OperationClassMappingDef.class=4
+OperationClassMappingDef.root=5
+OperationClassMappingDef.extends=6
+OperationClassMappingDef.operation=7
+OperationClassMappingDef.members=8
+OperationClassMappingDef.condition=9
+
 PureClassMappingDef.classifier_generic_type=1
 PureClassMappingDef.source_information=2
 PureClassMappingDef.id=3
@@ -67,4 +77,19 @@ StoreSubstitutionDef.replacement=4
 StringSourceDef.classifier_generic_type=1
 StringSourceDef.source_information=2
 StringSourceDef.value=3
+
+XStoreAssociationMappingDef.classifier_generic_type=1
+XStoreAssociationMappingDef.source_information=2
+XStoreAssociationMappingDef.id=3
+XStoreAssociationMappingDef.association=4
+XStoreAssociationMappingDef.properties=5
+
+XStorePropertyMappingDef.classifier_generic_type=1
+XStorePropertyMappingDef.source_information=2
+XStorePropertyMappingDef.property=3
+XStorePropertyMappingDef.source_id=4
+XStorePropertyMappingDef.target_id=5
+XStorePropertyMappingDef.local_type=7
+XStorePropertyMappingDef.local_multiplicity=9
+XStorePropertyMappingDef.expression=10
 

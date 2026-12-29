@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-Mapping my::map: Nothing maps 'Operation': the kinds of mapping are Pure (at mapping/unknownKind_E_:35c11-35c19)
+Mapping my::map: Nothing maps 'Gone': the kinds of mapping are Operation, Pure, XStore (at mapping/unknownKind_E_:35c11-35c14)
 
 ###Pure
 Class my::A
@@ -32,7 +32,7 @@ Class my::S
 ###Mapping
 Mapping my::map
 (
-   my::A: Operation { }
+   my::A: Gone { }
 )
 
 ###CompilerStats

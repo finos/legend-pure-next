@@ -89,6 +89,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
    ('mapping ' + $m->fullPath() + $m->classifierGT() + $m.sourceInformation->printSourceInfo())
       ->concatenate($m.includes->map(i | printInclude($i)))
       ->concatenate($m.classMappings->map(c | printClassMapping($c, $ctx)))
+      ->concatenate($m.associationMappings->map(a | printXStore($a->cast(@XStoreAssociationMapping), $ctx)))
       ->concatenate($m.enumerationMappings->map(e | printEnumerationMapping($e)))
       ->joinStrings('\n') + '\n';
 }
@@ -101,9 +102,28 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 
 function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printClassMapping(m: ClassMapping[1], ctx: CompilerContext[1]): String[*]
 {
-   let pure = $m->cast(@PureClassMapping);
-   ('  class [' + $m.id + '] ' + $m.class->fullPath() + if($m.root, | ' root', | '') + $m.extends->map(e | ' extends [' + $e + ']')->orElse('') + ' : PureClassMapping' + $m.sourceInformation->printSourceInfo())
-      ->concatenate($pure.source->map(s | '    source ' + $s->cast(@platform::pure::metamodel::PackageableElement)->fullPath()))
+   ('  class [' + $m.id + '] ' + $m.class->fullPath() + if($m.root, | ' root', | '') + $m.extends->map(e | ' extends [' + $e + ']')->orElse('') + ' : ' + $m->type()->cast(@Class<Any>).name + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m->match([
+         p: PureClassMapping[1]      | printPureContent($p, $ctx),
+         o: OperationClassMapping[1] | printOperationContent($o, $ctx)
+      ]));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printOperationContent(m: OperationClassMapping[1], ctx: CompilerContext[1]): String[*]
+{
+   ('    ' + $m.operation.name + ' [' + $m.members->joinStrings(', ') + ']')
+      ->concatenate($m.condition->map(c | '    condition' + $c.sourceInformation->printSourceInfo() + '\n' + printExpression($c, $ctx)));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printXStore(m: XStoreAssociationMapping[1], ctx: CompilerContext[1]): String[*]
+{
+   ('  association [' + $m.id + '] ' + $m.association->fullPath() + ' : XStoreAssociationMapping' + $m.sourceInformation->printSourceInfo())
+      ->concatenate($m.properties->map(p | '    property ' + $p.property + '[' + $p.sourceId->orElse('') + ', ' + $p.targetId->orElse('') + ']' + $p.sourceInformation->printSourceInfo() + '\n' + printExpression($p.expression, $ctx)));
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::mapping::tests::printPureContent(pure: PureClassMapping[1], ctx: CompilerContext[1]): String[*]
+{
+   $pure.source->map(s | '    source ' + $s->cast(@platform::pure::metamodel::PackageableElement)->fullPath())
       ->concatenate($pure.filter->map(f | '    filter' + $f.sourceInformation->printSourceInfo() + '\n' + printExpression($f, $ctx)))
       ->concatenate($pure.properties->map(p | printPureProperty($p, $ctx)));
 }
@@ -164,7 +184,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 {
    let section = '###' + 'Mapping';
    let mappings = mappingsOf($fixture, $name);
-   let printed = $mappings->map(m | platform::extensions::pure::mapping::printer::printMapping($m, platform::extensions::pure::mapping::pure::pureKind()))->joinStrings('\n');
+   let printed = $mappings->map(m | platform::extensions::pure::mapping::printer::printMapping($m, mappingKinds()))->joinStrings('\n');
    let again = mappingsOf($fixture->substring(0, $fixture->indexOf($section)) + $section + '\n' + $printed, $name);
    assertEquals(graphWithoutPositions($mappings), graphWithoutPositions($again));
 }

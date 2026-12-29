@@ -81,3 +81,50 @@ function <<platform::pure::profiles::test.Test>> platform::extensions::pure::map
       + ')\n';
    assertEquals($text, mappingsOf($model + $text, 'printed')->map(m | printMapping($m, pureKind()))->joinStrings(''));
 }
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testPrintsOperationsAndCrossStoreAssociationsAsTheyAreWritten(): Boolean[1]
+{
+   let model = '###' + 'Pure\n'
+      + 'Class my::Person { name: String[1]; }\n'
+      + 'Class my::Firm { name: String[1]; }\n'
+      + 'Association my::Employment { employees: my::Person[*]; firm: my::Firm[1]; }\n'
+      + 'Class my::S { a: String[1]; }\n'
+      + '###' + 'Mapping\n';
+   let text = 'Mapping my::map\n'
+      + '(\n'
+      + '   *my::Person[all]: Operation\n'
+      + '   {\n'
+      + '      union(p, \'the other\')\n'
+      + '   }\n'
+      + '   my::Person[merged]: Operation\n'
+      + '   {\n'
+      + '      merge([p, \'the other\'], {x:my::S[1], y:my::S[1]|$x.a == $y.a})\n'
+      + '   }\n'
+      + '   my::Person[p]: Pure\n'
+      + '   {\n'
+      + '      ~src my::S\n'
+      + '      name: $src.a,\n'
+      + '      +works: String[1]: $src.a\n'
+      + '   }\n'
+      + '   my::Person[\'the other\']: Pure\n'
+      + '   {\n'
+      + '      ~src my::S\n'
+      + '      name: $src.a\n'
+      + '   }\n'
+      + '   *my::Firm[f]: Pure\n'
+      + '   {\n'
+      + '      ~src my::S\n'
+      + '      name: $src.a\n'
+      + '   }\n'
+      + '   my::Firm[all_firms]: Operation\n'
+      + '   {\n'
+      + '      inheritance()\n'
+      + '   }\n'
+      + '   my::Employment[works]: XStore\n'
+      + '   {\n'
+      + '      firm[p, f]: $this.works == $that.name,\n'
+      + '      employees[f, p]: $that.works == $this.name\n'
+      + '   }\n'
+      + ')\n';
+   assertEquals($text, mappingsOf($model + $text, 'printed')->map(m | printMapping($m, mappingKinds()))->joinStrings(''));
+}

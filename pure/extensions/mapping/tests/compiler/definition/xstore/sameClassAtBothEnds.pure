@@ -1,0 +1,178 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Person
+{
+   name : String[1];
+}
+
+Class my::Employee extends my::Person
+{
+}
+
+Class my::Firm
+{
+   legalName : String[1];
+}
+
+Association my::Employment
+{
+   employees : my::Person[*];
+   firm      : my::Firm[1];
+}
+
+Association my::Friendship
+{
+   friends  : my::Person[*];
+   friendOf : my::Person[*];
+}
+
+Class my::SPerson
+{
+   first : String[1];
+   code  : Integer[1];
+   works : String[1];
+}
+
+Class my::SOther
+{
+   id   : Integer[1];
+   nick : String[1];
+}
+
+###Mapping
+Mapping my::map
+(
+   *my::Person[a]: Pure
+   {
+      ~src my::SPerson
+      name: $src.first,
+      +code: String[1]: $src.first
+   }
+
+   my::Person[b]: Pure
+   {
+      ~src my::SOther
+      name: $src.nick,
+      +nick: String[0..1]: $src.nick
+   }
+
+   my::Friendship: XStore
+   {
+      friends[a, b]: $this.code == $that.nick,
+      friendOf[b, a]: $this.nick == $that.code
+   }
+)
+
+###CompiledGraph
+class my::Person extends Any  ~Class<my::Person>  @16:1-19:1
+property name :@String@[1]  ~Property<my::Person, @String@|1>
+
+class my::Employee extends my::Person  ~Class<my::Employee>  @21:1-23:1
+
+class my::Firm extends Any  ~Class<my::Firm>  @25:1-28:1
+property legalName :@String@[1]  ~Property<my::Firm, @String@|1>
+
+association my::Employment  ~@Association@  @30:1-34:1
+property employees :my::Person[*]  ~Property<my::Firm, my::Person|*>
+property firm :my::Firm[1]  ~Property<my::Person, my::Firm|1>
+
+association my::Friendship  ~@Association@  @36:1-40:1
+property friends :my::Person[*]  ~Property<my::Person, my::Person|*>
+property friendOf :my::Person[*]  ~Property<my::Person, my::Person|*>
+
+class my::SPerson extends Any  ~Class<my::SPerson>  @42:1-47:1
+property first :@String@[1]  ~Property<my::SPerson, @String@|1>
+property code :@Integer@[1]  ~Property<my::SPerson, @Integer@|1>
+property works :@String@[1]  ~Property<my::SPerson, @String@|1>
+
+class my::SOther extends Any  ~Class<my::SOther>  @49:1-53:1
+property id :@Integer@[1]  ~Property<my::SOther, @Integer@|1>
+property nick :@String@[1]  ~Property<my::SOther, @String@|1>
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @56:1-77:1
+class [a] my::Person root : PureClassMapping  @58:4-63:4
+source my::SPerson
+property name[, ]  @61:7-61:22
+Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @61:17-61:22
+Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @61:13-61:16
+property code[, ] local String[1]  @62:7-62:34
+Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @62:29-62:34
+Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @62:25-62:28
+class [b] my::Person : PureClassMapping  @65:4-70:4
+source my::SOther
+property name[, ]  @68:7-68:21
+Lambda(src:my::SOther[1])  ~#LambdaFunction<#{my::SOther[1]->#String##[1]#}#>#
+DotApplication my::SOther.nick :#String##[1]#  ~@DotApplication@  @68:17-68:21
+Variable src :#my::SOther##[1]#  ~@VariableExpression@  @68:13-68:16
+property nick[, ] local String[0..1]  @69:7-69:36
+Lambda(src:my::SOther[1])  ~#LambdaFunction<#{my::SOther[1]->#String##[1]#}#>#
+DotApplication my::SOther.nick :#String##[1]#  ~@DotApplication@  @69:32-69:36
+Variable src :#my::SOther##[1]#  ~@VariableExpression@  @69:28-69:31
+association [my_Friendship] my::Friendship : XStoreAssociationMapping  @72:4-76:4
+property friends[a, b]  @74:7-74:45
+Lambda(this:my::Person_map_a[1], that:my::Person_map_b[1])  ~#LambdaFunction<#{my::Person_map_a[1], my::Person_map_b[1]->#Boolean##[1]#}#>#
+FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @74:27-74:45
+DotApplication my::Person_map_a.code :#String##[1]#  ~@DotApplication@  @74:27-74:31
+Variable this :#my::Person_map_a##[1]#  ~@VariableExpression@  @74:22-74:26
+DotApplication my::Person_map_b.nick :#String##[0..1]#  ~@DotApplication@  @74:41-74:45
+Variable that :#my::Person_map_b##[1]#  ~@VariableExpression@  @74:36-74:40
+property friendOf[b, a]  @75:7-75:46
+Lambda(this:my::Person_map_b[1], that:my::Person_map_a[1])  ~#LambdaFunction<#{my::Person_map_b[1], my::Person_map_a[1]->#Boolean##[1]#}#>#
+FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @75:28-75:46
+DotApplication my::Person_map_b.nick :#String##[0..1]#  ~@DotApplication@  @75:28-75:32
+Variable this :#my::Person_map_b##[1]#  ~@VariableExpression@  @75:23-75:27
+DotApplication my::Person_map_a.code :#String##[1]#  ~@DotApplication@  @75:42-75:46
+Variable that :#my::Person_map_a##[1]#  ~@VariableExpression@  @75:37-75:41
+
+class my::Person_map_a extends my::Person  ~Class<my::Person_map_a>  @58:4-63:4
+property code :@String@[1]  ~Property<my::Person_map_a, @String@|1>
+
+class my::Person_map_b extends my::Person  ~Class<my::Person_map_b>  @65:4-70:4
+property nick :@String@[0..1]  ~Property<my::Person_map_b, @String@|0..1>
+
+###ReverseIndex
+my::Firm:
+my::Employment.firm
+my::Friendship:
+my::map
+my::Person:
+my::Employee
+my::Employment.employees
+my::Friendship.friendOf
+my::Friendship.friends
+my::Person_map_a
+my::Person_map_b
+my::map
+my::Person_map_a:
+my::map
+my::Person_map_a.code:
+my::map
+my::Person_map_b:
+my::map
+my::Person_map_b.nick:
+my::map
+my::SOther:
+my::map
+my::SOther.nick:
+my::map
+my::SPerson:
+my::map
+my::SPerson.first:
+my::map
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+my::map

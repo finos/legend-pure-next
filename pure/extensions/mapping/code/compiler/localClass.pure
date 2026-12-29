@@ -1,0 +1,143 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The class of a class mapping which has local properties: an extension of the class it maps, which has them as its own.
+//
+//    my::Person[p]: Pure { +firmName: String[1]: … }        in the mapping my::map gives
+//    Class my::Person_map_p extends my::Person { firmName: String[1]; }
+//
+// It is an element like any other, in the package of the mapping. Pass 3 makes it, before the expressions are resolved: what a
+// class mapping extends may be in another mapping, complete by then.
+
+import platform::extensions::pure::mapping::compiler::*;
+import platform::extensions::pure::mapping::metamodel::*;
+import platform::extensions::pure::mapping::metamodel::functions::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::pointer::*;
+import platform::pure::compiler::helper::type::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+
+// The classes found or made so far, and the ids of the class mappings whose class has the path of another element.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::mapping::compiler::LocalClasses
+{
+   classes : LocalClass[*];
+   failed  : String[*];
+   context : CompilerContext[1];
+}
+
+// Those of the mapping and of the mappings it includes. Each is made once, by the first mapping which needs it; that a path is
+// taken is an error of the mapping the class mapping is in.
+function platform::extensions::pure::mapping::compiler::localClasses(mapping: Mapping[1], find: Function<{Mapping[1]->Mapping[1]}>[1], ctx: CompilerContext[1]): LocalClasses[1]
+{
+   mappings($mapping, $find)->fold(
+      {m, r | localClassesOf($m, scope($m, $find), $m->elementToPath() == $mapping->elementToPath(), $r)},
+      ^LocalClasses(context = $ctx));
+}
+
+function platform::extensions::pure::mapping::compiler::localClassesOf(mapping: Mapping[1], scope: MappingScope[1], report: Boolean[1], acc: LocalClasses[1]): LocalClasses[1]
+{
+   $mapping.classMappings->removeDuplicatesBy(m | $m.id)->fold({m, r |
+      let properties = localProperties($m, [], $scope, $r.context)->removeDuplicatesBy(p | $p.property);
+      if($properties->isEmpty(), | $r, | addLocalClass($m, $properties, $mapping, $report, $r));
+   }, $acc);
+}
+
+// The local properties of the class mapping, then those of the one it extends.
+function platform::extensions::pure::mapping::compiler::localProperties(m: ClassMapping[1], met: String[*], scope: MappingScope[1], ctx: CompilerContext[1]): PropertyMapping[*]
+{
+   if($met->contains($m.id),
+      | [],
+      | kindOf($m, $ctx).properties->map(f | $f->eval($m))->filter(p | $p.localType->isNotEmpty())
+           ->concatenate($m.extends->map(e | findClassMapping($scope, $e))->map(e | localProperties($e, $met->concatenate($m.id), $scope, $ctx))));
+}
+
+function platform::extensions::pure::mapping::compiler::addLocalClass(m: ClassMapping[1], properties: PropertyMapping[*], mapping: Mapping[1], report: Boolean[1], acc: LocalClasses[1]): LocalClasses[1]
+{
+   let path = localClassPath($mapping, $m);
+   let existing = $acc.context->pathToElementInContext($path);
+   if([
+      pair(| $existing->isEmpty(),
+           | let made = newLocalClass($m, $properties, $mapping, $acc.context);
+             ^$acc(classes += ^LocalClass(classMapping = $m.id, class = $made.value->toOne()), context = $made.context);),
+      pair(| isLocalClassOf($existing->toOne(), $m),
+           | ^$acc(classes += ^LocalClass(classMapping = $m.id, class = $existing->toOne()->cast(@Class<Any>)->toClassPointer()->cast(@Class<Any>))))
+   ],
+      | ^$acc(
+           failed  += $m.id,
+           context = if($report,
+              | $acc.context->compiledError('The class of the local properties of \'' + $m.id + '\' is \'' + $path + '\', the path of another element', $m.sourceInformation),
+              | $acc.context)));
+}
+
+// Whether the element was made for the class mapping: it is then where the class mapping is.
+function platform::extensions::pure::mapping::compiler::isLocalClassOf(element: PackageableElement[1], m: ClassMapping[1]): Boolean[1]
+{
+   $element->instanceOf(Class)
+      && $element.sourceInformation.sourceId == $m.sourceInformation.sourceId
+      && sourceKey($element.sourceInformation) == sourceKey($m.sourceInformation);
+}
+
+function platform::extensions::pure::mapping::compiler::newLocalClass(m: ClassMapping[1], properties: PropertyMapping[*], mapping: Mapping[1], ctx: CompilerContext[1]): CompilerResult<Class<Any>>[1]
+{
+   let path = localClassPath($mapping, $m);
+   let package = $path->split('::')->init()->joinStrings('::');
+   let owner = getOrCreatePackagePath($ctx, $package);
+   let shell = ^Class<Any>(
+      name              = $path->split('::')->last()->toOne(),
+      package           = $owner.value->toOne()->toPackagePointer()->cast(@Package),
+      sourceInformation = $m.sourceInformation);
+   let pointer = $shell->toClassPointer()->cast(@Class<Any>);
+   let self = ^UserDefinedGenericType(type = $pointer);
+   let made = ^$shell(
+      classifierGenericType = ^UserDefinedGenericType(type = Class, typeArguments = $self),
+      generalizations       = ^Generalization(specific = ~.~, general = ^UserDefinedGenericType(type = $m.class)),
+      properties            = $properties->map(p | let property = newLocalProperty($p, $self); ^$property(owner = ~.~);));
+   let placed = putElementUnderPackage($owner.context, $path, $package, $made);
+   // The compiler knows what the types extend before pass 3: it is told of this one.
+   let known = ^$placed(linearizationCache = $placed.linearizationCache->put($path, ^List<String>(values = $made->linearizeWalk($placed))));
+   ^CompilerResult<Class<Any>>(value = $pointer, context = $known->recordLocalClass($path, $m, $properties));
+}
+
+function platform::extensions::pure::mapping::compiler::newLocalProperty(p: PropertyMapping[1], owner: GenericType[1]): Property<Any, Any|*>[1]
+{
+   let type = $p.localType->toOne();
+   let multiplicity = $p.localMultiplicity->toOne();
+   let property = platform::pure::functions::lang::new(^UserDefinedGenericType(type = Property, typeArguments = [$owner, $type], multiplicityArguments = $multiplicity))->cast(@Property<Any, Any|*>);
+   ^$property(name = $p.property, aggregation = AggregationKind.None, genericType = $type, multiplicity = $multiplicity, sourceInformation = $p.sourceInformation);
+}
+
+// What the class refers to, for the reverse index, as for a class which is written.
+function platform::extensions::pure::mapping::compiler::recordLocalClass(ctx: CompilerContext[1], path: String[1], m: ClassMapping[1], properties: PropertyMapping[*]): CompilerContext[1]
+{
+   let current = $ctx.currentElementPath;
+   let extended = $ctx->setCurrentElement($path)->recordReference($m.class->elementToPath());
+   let recorded = $properties->fold({p, c |
+      typesIn($p.localType->toOne())->fold({t, x | $x->recordReference($t)}, $c->setCurrentElement($path + '.' + $p.property))
+   }, $extended);
+   ^$recorded(currentElementPath = $current, currentElementDescription = $ctx.currentElementDescription);
+}
+
+// The paths of the types a generic type names.
+function platform::extensions::pure::mapping::compiler::typesIn(type: GenericType[1]): String[*]
+{
+   $type->rawType()->filter(t | $t->instanceOf(PackageableElement))->map(t | $t->cast(@PackageableElement)->elementToPath())
+      ->concatenate($type->platform::pure::compiler::helper::genericType::genericTypeTypeArguments()->map(a | typesIn($a)));
+}
