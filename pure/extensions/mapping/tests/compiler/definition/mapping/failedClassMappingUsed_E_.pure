@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-Mapping my::map: Cannot find class 'my::Typo' (at mapping/failedClassMappingUsed_E_:29c29-29c36)
+Mapping my::map: Cannot find class or primitive type 'my::Typo' (at mapping/failedClassMappingUsed_E_:29c29-29c36)
 Mapping my::map: Cannot find class or association 'my::Typo' (at mapping/failedClassMappingUsed_E_:30c4-30c11)
 Mapping my::map: Cannot find class mapping 'missing' (at mapping/failedClassMappingUsed_E_:36c7-36c48)
 

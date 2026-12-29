@@ -28,6 +28,7 @@ java_library(
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-graph:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "@maven//:org_eclipse_collections_eclipse_collections",
         "@maven//:org_eclipse_collections_eclipse_collections_api",

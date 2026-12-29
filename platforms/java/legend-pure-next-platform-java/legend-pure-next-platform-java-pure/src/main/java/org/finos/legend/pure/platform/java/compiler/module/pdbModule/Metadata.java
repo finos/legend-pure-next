@@ -820,6 +820,26 @@ public final class Metadata
             return ((org.finos.legend.pure.platform.java.runtime.PureFunction3) function)
                     .apply(args.get(0), args.get(1), args.get(2));
         }
+        if (args.size() == 4)
+        {
+            return ((org.finos.legend.pure.platform.java.runtime.PureFunction4) function)
+                    .apply(args.get(0), args.get(1), args.get(2), args.get(3));
+        }
+        if (args.size() == 5)
+        {
+            return ((org.finos.legend.pure.platform.java.runtime.PureFunction5) function)
+                    .apply(args.get(0), args.get(1), args.get(2), args.get(3), args.get(4));
+        }
+        if (args.size() == 6)
+        {
+            return ((org.finos.legend.pure.platform.java.runtime.PureFunction6) function)
+                    .apply(args.get(0), args.get(1), args.get(2), args.get(3), args.get(4), args.get(5));
+        }
+        if (args.size() == 7)
+        {
+            return ((org.finos.legend.pure.platform.java.runtime.PureFunction7) function)
+                    .apply(args.get(0), args.get(1), args.get(2), args.get(3), args.get(4), args.get(5), args.get(6));
+        }
         throw new UnsupportedOperationException("Calling a function of " + args.size() + " arguments is not supported yet");
     }
 
@@ -892,6 +912,22 @@ public final class Metadata
         if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction3)
         {
             return 3;
+        }
+        if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction4)
+        {
+            return 4;
+        }
+        if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction5)
+        {
+            return 5;
+        }
+        if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction6)
+        {
+            return 6;
+        }
+        if (function instanceof org.finos.legend.pure.platform.java.runtime.PureFunction7)
+        {
+            return 7;
         }
         if (function instanceof PureObject column && "platform::pure::metamodel::relation::Column".equals(column._purePath()))
         {

@@ -1,0 +1,140 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Graph trees as legacy code reads them: legacy's metamodel of a tree, given to a function or found in the code of a lambda.
+// Expected values are legacy's answers, as legend-pure 5.110.0 itself gives them.
+
+import meta::pure::graphFetch::*;
+import usecases::graphs::*;
+
+Class usecases::graphs::Person
+{
+  name: String[1];
+  level: Level[1];
+  firm: Firm[0..1];
+  address: Address[0..1];
+  nameWith(title: String[1]){ $title + $this.name }: String[1];
+  nameAt(level: Level[1], ranks: Integer[*]){ $this.name }: String[1];
+  colleague(name: String[1]){ $this }: Person[1];
+}
+Class usecases::graphs::Firm { legal: String[1]; }
+Class usecases::graphs::Address { street: String[1]; }
+Class usecases::graphs::HomeAddress extends Address { floor: Integer[1]; }
+Enum usecases::graphs::Level { JUNIOR, SENIOR }
+
+// A tree legacy builds itself, of a class of its own.
+Class usecases::graphs::RoutedTree<T> extends RootGraphFetchTree<T> { ids: String[*]; }
+
+function usecases::graphs::describe(t: GraphFetchTree[1]): String[1]
+{
+  let subTrees = $t.subTrees->map(s | $s->describe())->joinStrings(',');
+  let name = $t->match([
+    r: RootGraphFetchTree<Any>[1] | $r.class.name->toOne(),
+    p: PropertyGraphFetchTree[1] | $p.alias->map(a | $a + ':')->joinStrings('') + $p.property.name->toOne() + $p.subType->map(s | '@' + $s.name->toOne())->joinStrings('')
+  ]);
+  $name + if($subTrees == '', | '', | '{' + $subTrees + '}');
+}
+
+function usecases::graphs::fetch<T>(values: T[*], tree: RootGraphFetchTree<T>[1]): T[*]
+{
+  $values
+}
+
+// The tree a query is written with, read in its code.
+function usecases::graphs::treeOf(f: FunctionDefinition<Any>[1]): RootGraphFetchTree<Any>[1]
+{
+  $f->treeValue().values->at(0)->cast(@RootGraphFetchTree<Any>);
+}
+
+function usecases::graphs::treeValue(f: FunctionDefinition<Any>[1]): InstanceValue[1]
+{
+  $f->evaluateAndDeactivate().expressionSequence->at(0)->cast(@SimpleFunctionExpression).parametersValues->at(1)->cast(@InstanceValue);
+}
+
+function <<test.Test>> usecases::graphs::testATreeGivenToAFunction(): Boolean[1]
+{
+  assertEquals('Person{name}', #{Person{name}}#->describe());
+  assertEquals('Person{name,firm{legal}}', #{Person{name, firm{legal}}}#->describe());
+  assertEquals('Person{who:name,address@HomeAddress{street,floor}}', #{Person{'who': name, address->subType(@HomeAddress){street, floor}}}#->describe());
+}
+
+function <<test.Test>> usecases::graphs::testATreeInAVariable(): Boolean[1]
+{
+  let tree = #{Person{name, firm{legal}}}#;
+  assertEquals(Person, $tree.class);
+  assertEquals(['name', 'firm'], $tree.subTrees->cast(@PropertyGraphFetchTree).property.name);
+  assertEquals(['name', 'firm'], $tree.propertyTrees().property.name);
+  assertEquals('Person{name,firm{legal}}', $tree->describe());
+  assertEquals(0, $tree.subTypeTrees->size());
+  assert($tree->instanceOf(RootGraphFetchTree));
+}
+
+function <<test.Test>> usecases::graphs::testThePropertiesOfATree(): Boolean[1]
+{
+  let tree = #{Person{name, level, firm{legal}, nameWith('Dr '), colleague('a'){name}}}#;
+  let trees = $tree.subTrees->cast(@PropertyGraphFetchTree);
+  assertEquals([true, true, false, true, false], $trees->map(t | $t.isPrimitive()));
+  assertEquals([false, false, false, true, true], $trees->map(t | $t.isQualifiedProperty()));
+  assertEquals([false, false, false, false, true], $trees->map(t | $t.isQualifiedProperty() && $t.subTrees->isNotEmpty()));
+  let name = Person.properties->filter(p | $p.name == 'name')->toOne();
+  assertEquals(1, $tree.propertyTreeForProperty($name)->size());
+  assertEquals($name, $trees->at(0).property);
+}
+
+function <<test.Test>> usecases::graphs::testTheParametersOfAProperty(): Boolean[1]
+{
+  let trees = #{Person{name, nameWith('Dr '), nameAt(Level.SENIOR, [1, 2])}}#->evaluateAndDeactivate().subTrees->cast(@PropertyGraphFetchTree);
+  assertEquals([0, 1, 2], $trees->map(t | $t.parameters->size()));
+  assertEquals('Dr ', $trees->at(1).parameters->toOne()->cast(@InstanceValue).values->toOne());
+  assertEquals(Level.SENIOR, $trees->at(2).parameters->at(0)->cast(@InstanceValue).values->toOne());
+  assertEquals([1, 2], $trees->at(2).parameters->at(1)->cast(@InstanceValue).values);
+  assertEquals([Level, Integer], $trees->at(2).parameters.genericType.rawType);
+}
+
+// A variable is held by an InstanceValue, as the other parameters are.
+function <<test.Test>> usecases::graphs::testAVariableAsAParameter(): Boolean[1]
+{
+  let query = {title: String[1] | []->cast(@Person)->fetch(#{Person{nameWith($title)}}#)};
+  let parameter = $query->treeOf().subTrees->cast(@PropertyGraphFetchTree).parameters->toOne()->cast(@InstanceValue);
+  assertEquals('title', $parameter.values->toOne()->cast(@VariableExpression).name);
+  assertEquals(String, $parameter.genericType.rawType->toOne());
+}
+
+function <<test.Test>> usecases::graphs::testATreeInTheCodeOfALambda(): Boolean[1]
+{
+  let query = {| []->cast(@Person)->fetch(#{Person{name, firm{legal}}}#)};
+  assertEquals('Person{name,firm{legal}}', $query->treeOf()->describe());
+  assertEquals(1, $query->treeValue().values->size());
+  assertEquals(RootGraphFetchTree, $query->treeValue().genericType.rawType->toOne());
+  assertEquals(Person, $query->treeValue().genericType.typeArguments.rawType->toOne());
+  assertEquals(PureOne, $query->treeValue().multiplicity);
+  assertEquals(0, $query->eval()->size());
+}
+
+function <<test.Test>> usecases::graphs::testATreeLegacyBuilds(): Boolean[1]
+{
+  let tree = #{Person{name, firm{legal}}}#;
+  let routed = ^RoutedTree<Person>(class = $tree.class, subTrees = $tree.subTrees->at(1), ids = 'x');
+  assertEquals('Person{firm{legal}}', $routed->describe());
+  let more = ^$tree(subTrees = $tree.subTrees->concatenate($routed.subTrees));
+  assertEquals('Person{name,firm{legal},firm{legal}}', $more->describe());
+}
+
+function <<test.Test>> usecases::graphs::testTreesInACollection(): Boolean[1]
+{
+  let trees = [#{Person{name}}#, #{Firm{legal}}#];
+  assertEquals(['Person{name}', 'Firm{legal}'], $trees->map(t | $t->describe()));
+  let named = pair('a', #{Firm{legal}}#);
+  assertEquals('Firm{legal}', $named.second->describe());
+}

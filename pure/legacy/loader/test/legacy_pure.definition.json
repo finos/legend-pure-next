@@ -1,1 +1,1 @@
-{"name":"legacy_pure","pattern":"(usecases)(::.*)?","dependencies":["platform","platform_dsl_store","platform_dsl_mapping"]}
+{"name":"legacy_pure","pattern":"(usecases)(::.*)?","dependencies":["platform","platform_dsl_store","platform_dsl_mapping", "platform_dsl_graph"]}

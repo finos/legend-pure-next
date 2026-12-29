@@ -1,0 +1,63 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Next's graph trees as legacy's: the legacy tree legacy code is given for one it writes (the loader writes the call). What each
+// property holds is what legend-pure gives (//pure/legacy/loader/test: legacy_pure/graphs.pure).
+
+import meta::pure::bridge::m3::*;
+import meta::pure::graphFetch::*;
+import meta::pure::graphFetch::bridge::*;
+import platform::extensions::pure::graph::metamodel::*;
+
+function <<meta::pure::bridge::element.legacyOfLiteral>> meta::pure::graphFetch::bridge::legacyGraph<T>(tree: RootGraphTree<T>[1]): RootGraphFetchTree<T>[1]
+{
+   ^RootGraphFetchTree<T>(
+      class    = adapt($tree.class)->cast(@meta::pure::metamodel::type::Class<T>),
+      subTrees = $tree.subTrees->map(t | $t->legacyPropertyTree()));
+}
+
+// `subTypeTrees` stays empty: no syntax of legend-pure 5.110 fills it.
+function meta::pure::graphFetch::bridge::legacyPropertyTree(tree: PropertyGraphTree[1]): PropertyGraphFetchTree[1]
+{
+   ^PropertyGraphFetchTree(
+      property   = adapt($tree.property)->cast(@meta::pure::metamodel::function::property::AbstractProperty<Any>),
+      parameters = $tree.parameters->map(p | $p->legacyParameter()),
+      alias      = $tree.alias,
+      subType    = $tree.subType->map(c | adapt($c))->cast(@meta::pure::metamodel::type::Class<Any>),
+      subTrees   = $tree.subTrees->map(t | $t->legacyPropertyTree()));
+}
+
+// Legacy holds every parameter in an InstanceValue: a variable, and an enumeration value, which next reads from its enumeration.
+function meta::pure::graphFetch::bridge::legacyParameter(parameter: platform::pure::metamodel::valuespecification::ValueSpecification[1]): meta::pure::metamodel::valuespecification::InstanceValue[1]
+{
+   $parameter->match([
+      v: platform::pure::metamodel::valuespecification::VariableExpression[1] | $v->heldValue(adapt($v)),
+      d: platform::pure::metamodel::valuespecification::DotApplication[1]     | $d->heldValue($d->enumValue()),
+      o: platform::pure::metamodel::valuespecification::ValueSpecification[1] | adapt($o)->cast(@meta::pure::metamodel::valuespecification::InstanceValue)
+   ]);
+}
+
+function meta::pure::graphFetch::bridge::heldValue(of: platform::pure::metamodel::valuespecification::ValueSpecification[1], value: Any[1]): meta::pure::metamodel::valuespecification::InstanceValue[1]
+{
+   ^meta::pure::metamodel::valuespecification::InstanceValue(
+      values       = $value,
+      genericType  = adapt($of.genericType)->cast(@meta::pure::metamodel::type::generics::GenericType),
+      multiplicity = adapt($of.multiplicity)->cast(@meta::pure::metamodel::multiplicity::Multiplicity));
+}
+
+function meta::pure::graphFetch::bridge::enumValue(read: platform::pure::metamodel::valuespecification::DotApplication[1]): Enum[1]
+{
+   $read.genericType->rawType()->cast(@platform::pure::metamodel::type::Enumeration<Any>)->toOne()
+      ->platform::pure::functions::meta::enumValues()->cast(@Enum)->filter(e | $e.name == $read.functionName)->toOne();
+}

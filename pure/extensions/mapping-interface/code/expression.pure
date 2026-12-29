@@ -53,7 +53,7 @@ function platform::extensions::pure::mappingInterface::compileLocalType(type: pl
 
 // Pass 2: the lambda `{src: source[1] | expression}`, or `{| expression}` with no source.
 function platform::extensions::pure::mappingInterface::compileMappingLambda(
-   expression: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], source: Class<Any>[0..1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
+   expression: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], source: Type[0..1], ctx: CompilerContext[1]): CompilerResult<LambdaFunction<Any>>[1]
 {
    let src = $source->map(s | ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
       name         = 'src',

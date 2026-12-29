@@ -52,6 +52,10 @@ _FBS_ID_REGISTRIES = {
         "//pure/extensions/relational:relational-fbs-field-ids.txt",
         "//pure/extensions/relational:generated/relational-fbs-field-ids.txt",
     ),
+    "graph": (
+        "//pure/extensions/pure/graph:graph-fbs-field-ids.txt",
+        "//pure/extensions/pure/graph:generated/graph-fbs-field-ids.txt",
+    ),
     "tds": (
         "//pure/extensions/pure/tds:tds-fbs-field-ids.txt",
         "//pure/extensions/pure/tds:generated/tds-fbs-field-ids.txt",
@@ -146,6 +150,14 @@ _PDB_GOLDENS = {
         "pure/extensions/relational/tests/compiler/definition",
         ".",
         "pure/extensions/relational/tests/compiler/pdb",
+    ),
+    "graph": (
+        _TRUFFLE_CLI,
+        _TRUFFLE_PRELUDE + ["//pure/extensions/pure/graph:build/graph.pdb", "//pure/extensions/pure/graph:build/graph-tests.pdb"],
+        "platform::extensions::pure::graph::tests::goldenHexOf_String_1__String_1__String_1_",
+        "pure/extensions/pure/graph/tests/compiler/definition",
+        ".",
+        "pure/extensions/pure/graph/tests/compiler/pdb",
     ),
     "tds": (
         _TRUFFLE_CLI,

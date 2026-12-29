@@ -59,8 +59,19 @@ function platform::pure::pdb::fbsgen::assignId(ids:platform::pure::pdb::fbsgen::
 {
    let existing = $ids->filter(i | ($i.table == $table) && ($i.field == $field))->head();
    if($existing->isNotEmpty(),
-      | ^platform::pure::pdb::fbsgen::IdAssignment(id = $existing->toOne().id, ids = $ids),
+      | if($isUnion, | platform::pure::pdb::fbsgen::checkTypeSlot($ids, $existing->toOne()), | true);
+        ^platform::pure::pdb::fbsgen::IdAssignment(id = $existing->toOne().id, ids = $ids);,
       | platform::pure::pdb::fbsgen::appendId($ids, $table, $field, $isUnion));
+}
+
+// A field which was no union keeps its id when it becomes one, and its type byte takes the id before: another field may have it.
+function platform::pure::pdb::fbsgen::checkTypeSlot(ids:platform::pure::pdb::fbsgen::FieldId[*], union:platform::pure::pdb::fbsgen::FieldId[1]):Boolean[1]
+{
+   let name  = $union.table + '.' + $union.field;
+   let taken = $ids->filter(i | ($i.table == $union.table) && ($i.id == $union.id - 1))->head();
+   assert($taken->isEmpty(),
+      | 'The union ' + $name + '=' + $union.id->toString() + ' needs the id ' + ($union.id - 1)->toString() + ' for its type, and '
+           + $union.table + '.' + $taken->toOne().field + ' has it: give ' + $name + ' another id');
 }
 
 function platform::pure::pdb::fbsgen::appendId(ids:platform::pure::pdb::fbsgen::FieldId[*], table:String[1], field:String[1], isUnion:Boolean[1]):platform::pure::pdb::fbsgen::IdAssignment[1]

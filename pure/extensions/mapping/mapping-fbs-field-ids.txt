@@ -44,9 +44,9 @@ PureClassMappingDef.id=3
 PureClassMappingDef.class=4
 PureClassMappingDef.root=5
 PureClassMappingDef.extends=6
-PureClassMappingDef.source=7
-PureClassMappingDef.filter=8
-PureClassMappingDef.properties=9
+PureClassMappingDef.source=8
+PureClassMappingDef.filter=9
+PureClassMappingDef.properties=10
 
 PurePropertyMappingDef.classifier_generic_type=1
 PurePropertyMappingDef.source_information=2

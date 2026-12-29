@@ -28,7 +28,7 @@ import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::type::generics::*;
 
 // Memoized, as adapt() is: a mapping is always the same legacy object.
-function meta::pure::mapping::bridge::legacyMapping(mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::Mapping[1]
+function <<meta::pure::bridge::element.legacyOfLiteral>> meta::pure::mapping::bridge::legacyMapping(mapping: platform::extensions::pure::mapping::metamodel::Mapping[1]): meta::pure::mapping::Mapping[1]
 {
    memoize(meta::pure::mapping::bridge::newLegacyMapping_Mapping_1__Mapping_1_, $mapping);
 }

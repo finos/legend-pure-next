@@ -1,0 +1,56 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Graph trees of legacy sources, made next's: what is written for next is what legacy means.
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::graph::*;
+import meta::pure::bridge::loader::graph::tests::*;
+import platform::pure::functions::asserts::*;
+import platform::pure::functions::collection::*;
+
+// A function of the expression given, made next's in the context of the tests of the loader: a::Person is a class, a::Kind an
+// enumeration.
+function <<test.TestDependency>> meta::pure::bridge::loader::graph::tests::placedExpression(expression: String[1]): String[1]
+{
+   let base = meta::pure::bridge::loader::tests::context();
+   let context = ^$base(islands = graphLanguage(), legacy = set($base.legacy->keyValues().first->concatenate(['a::Person', 'a::Home', 'a::Kind'])));
+   placed(platform::pure::functions::meta::parse('test', ('import a::*;\nfunction a::f(): Any[*]\n{\n  ' + $expression + '\n}\n')->asNextSyntax()), $context)->printed([])
+      ->split('\n')->map(l | $l->trim())->filter(l | $l->contains('#{'))->joinStrings('\n');
+}
+
+function <<test.Test>> meta::pure::bridge::loader::graph::tests::testTheNamesOfATreeArePlaced(): Boolean[1]
+{
+   assertEquals('meta::pure::graphFetch::bridge::legacyGraph(#{a::Person{name, home->subType(@a::Home){street}}}#)',
+      '#{Person{name, home->subType(@Home) { street }}}#'->placedExpression());
+}
+
+// A tree with no property, one in a property with none, and what a property may have.
+function <<test.Test>> meta::pure::bridge::loader::graph::tests::testATreeKeepsWhatItsPropertiesHave(): Boolean[1]
+{
+   assertEquals('meta::pure::graphFetch::bridge::legacyGraph(#{a::Person{}}#)', '#{Person{}}#'->placedExpression());
+   assertEquals('meta::pure::graphFetch::bridge::legacyGraph(#{a::Person{\'it\\\'s\' : named(\'x\', [1, 2], $title), home{}}}#)',
+      '#{Person{\'it\\\'s\' : named(\'x\', [1, 2], $title), home{}}}#'->placedExpression());
+}
+
+// The names in a parameter are placed as those of any expression, and an enumeration value stays one: nothing evaluates it.
+function <<test.Test>> meta::pure::bridge::loader::graph::tests::testAnEnumerationValueInATree(): Boolean[1]
+{
+   assertEquals('meta::pure::graphFetch::bridge::legacyGraph(#{a::Person{id(a::Kind.GOOD)}}#)', '#{Person{id(Kind.GOOD)}}#'->placedExpression());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::graph::tests::testATreeGivenToAFunctionIsLegacys(): Boolean[1]
+{
+   assertEquals('[]->a::fetch(meta::pure::graphFetch::bridge::legacyGraph(#{a::Person{name}}#))', '[]->a::fetch(#{Person{name}}#)'->placedExpression());
+}

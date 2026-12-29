@@ -157,10 +157,13 @@ _OWNER_RUNNERS = {
     ("relational", "grammar"): ("platform::extensions::pure::relational::tests::runGrammarTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("relational", "compiler"): ("platform::extensions::pure::relational::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("relational", "pdbGolden"): ("platform::extensions::pure::relational::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{mapping_fbs}", "{report}"]),
+    ("graph", "compiler"): ("platform::extensions::pure::graph::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("tds", "compiler"): ("platform::extensions::pure::tds::tests::runCompilerTests_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("mapping", "printerCompiled"): ("platform::extensions::pure::mapping::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("relational", "printerCompiled"): ("platform::extensions::pure::relational::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("graph", "printerCompiled"): ("platform::extensions::pure::graph::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
     ("tds", "printerCompiled"): ("platform::extensions::pure::tds::tests::runPrinterCorpus_String_1__String_1__String_1_", ["{target}", "{report}"]),
+    ("graph", "pdbGolden"): ("platform::extensions::pure::graph::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
     ("tds", "pdbGolden"): ("platform::extensions::pure::tds::tests::runPdbGoldenTests_String_1__String_1__String_1__String_1__String_1__String_1_", ["{target}", "{goldens}", "{m3_fbs}", "{owner_fbs}", "{report}"]),
 }
 
@@ -308,7 +311,7 @@ HOSTS = {
                 "command": ["execute", "--no-generate", "--root", "."],
                 "prelude": ["core-tests"],
                 # The PDBs it loads itself: the languages (language_*.json) and its own modules.
-                "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "tds", "mapping-interface", "mapping", "relational", "java", "translation-shared", "java-translation"],
+                "supplies": ["core", "parser-mappings", "pdb", "pdb_writer", "compiler", "diagram", "graph", "tds", "mapping-interface", "mapping", "relational", "java", "translation-shared", "java-translation"],
                 "data": ["//platforms/java:runtime_data"],
                 "cannot": lambda owner: _truffle_first(owner) or _needs_javascript(owner),
             },
@@ -572,6 +575,22 @@ _READ_BACKS = {
                 "joins",
                 "localProperty",
                 "otherwise",
+            ]
+        },
+    ),
+    "graph": (
+        "platform::extensions::pure::graph::tests::readBack_String_1__String_1__String_1_",
+        {
+            "graph/" + name: "my::tree%s__Any_MANY_" % ("_String_1" if name == "variable" else "")
+            for name in [
+                "alias",
+                "associationProperty",
+                "enumAndListParameters",
+                "inheritedProperty",
+                "nested",
+                "parameters",
+                "subType",
+                "variable",
             ]
         },
     ),

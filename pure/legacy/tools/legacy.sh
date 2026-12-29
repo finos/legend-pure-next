@@ -131,11 +131,11 @@ fetch() {
 base_pdbs() {
     printf -- '--base-pdb\n%s\n' "$shared/core.pdb"
     if [[ "${1:-}" == "with-tests" ]]; then printf -- '--base-pdb\n%s\n' "$shared/core-tests.pdb"; fi
-    printf -- '--base-pdb\n%s\n' "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$mapping_interface_pdb" "$mapping_pdb" "$loader_pdb" "$legacy_pdb"
+    printf -- '--base-pdb\n%s\n' "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$graph_pdb" "$mapping_interface_pdb" "$mapping_pdb" "$loader_pdb" "$legacy_pdb"
 }
 
 run_pdbs() {
-    printf -- '--pdb\n%s\n' "$shared/core.pdb" "$shared/core-tests.pdb" "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$mapping_interface_pdb" "$mapping_pdb" "$loader_pdb" "$legacy_pdb"
+    printf -- '--pdb\n%s\n' "$shared/core.pdb" "$shared/core-tests.pdb" "$shared/parser-mappings.pdb" "$shared/pdb.pdb" "$shared/pdb_writer.pdb" "$shared/compiler.pdb" "$tds_pdb" "$graph_pdb" "$mapping_interface_pdb" "$mapping_pdb" "$loader_pdb" "$legacy_pdb"
 }
 
 read_lines() {
@@ -169,7 +169,8 @@ case "$command" in
         quiet "$truffle" execute --pdb "$shared/core.pdb" --pdb "$shared/pdb.pdb" --pdb "$shared/pdb_writer.pdb" \
             --pdb "$shared/compiler.pdb" --pdb "$shared/parser-mappings.pdb" --pdb "$loader_pdb" \
             --pdb "$mapping_interface_pdb" --pdb "$mapping_pdb" --pdb "$loader_mapping_pdb" \
-            --function "meta::pure::bridge::loader::mapping::load_String_1__String_1_" \
+            --pdb "$graph_pdb" --pdb "$loader_graph_pdb" \
+            --function "meta::pure::bridge::loader::load_String_1__String_1_" \
             --args "$loaded_out/plan.txt"
         # Those the build compiles are taken from it; each other is compiled by compiler-pure on Truffle, as the build does.
         # Each with its tests split out (<module>-tests.pdb), on next's and its dependencies' tests: test_legend_modules runs them.

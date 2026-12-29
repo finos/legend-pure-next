@@ -76,6 +76,7 @@ junit5_test(
     data = [
         "//platforms/java:runtime_data",
         "//pure/extensions/diagram:compiler_pdb_goldens",
+        "//pure/extensions/pure/graph:test_data",
         "//pure/extensions/pure/tds:test_data",
         "//pure/specification:specification_files",
     ],

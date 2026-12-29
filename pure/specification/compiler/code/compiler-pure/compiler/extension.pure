@@ -96,8 +96,8 @@ Class platform::pure::compiler::extension::IslandHandler
    // Whether a compiled value is one this handler produced — how everything after pass 2 finds the handler.
    owns : platform::pure::metamodel::function::Function<{platform::pure::metamodel::valuespecification::ValueSpecification[1] -> Boolean[1]}>[0..1];
 
-   // Pass 3: resolution that must wait for the whole graph. Left empty, the value is kept as it is.
-   resolve : platform::pure::metamodel::function::Function<{platform::pure::metamodel::valuespecification::ValueSpecification[1], CompilerContext[1] -> platform::pure::compiler::CompilerResult<platform::pure::metamodel::valuespecification::ValueSpecification>[1]}>[0..1];
+   // Pass 3: resolution that must wait for the whole graph, with the variables in scope. Left empty, the value is kept as it is.
+   resolve : platform::pure::metamodel::function::Function<{platform::pure::metamodel::valuespecification::ValueSpecification[1], platform::pure::metamodel::valuespecification::VariableExpression[*], CompilerContext[1] -> platform::pure::compiler::CompilerResult<platform::pure::metamodel::valuespecification::ValueSpecification>[1]}>[0..1];
 
    // The value as source — the island it came from — so compiled code prints back as written.
    print : platform::pure::metamodel::function::Function<{platform::pure::metamodel::valuespecification::ValueSpecification[1] -> String[1]}>[0..1];

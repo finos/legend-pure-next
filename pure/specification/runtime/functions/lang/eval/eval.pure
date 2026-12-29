@@ -174,3 +174,47 @@ function <<test.Test>> platform::pure::functions::lang::tests::eval::testEvalOfA
     let failure = tryEval(| getAll_Class_1__T_MANY_->eval(platform::pure::functions::lang::tests::eval::MyClass)->size()).failure;
     assert($failure.message->toOne()->contains('platform::pure::functions::collection::getAll_Class_1__T_MANY_ is not implemented on'));
 }
+
+// A property found outside of the function run, which holds it as a value.
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfACapturedProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne();
+    assertEquals('name', $f->eval(|$prop.name));
+    assertEquals('TestName', $f->eval(|$prop->eval(^platform::pure::functions::lang::tests::eval::MyClass(name='TestName'))));
+    assertIs($prop, $f->eval(|$prop));
+}
+
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::joinFour(a:String[1], b:Integer[1], c:Any[*], d:String[1]):String[1]
+{
+    $a + $b->toString() + $c->size()->toString() + $d
+}
+
+// A function that is a value, not only called where it is written, whatever its number of parameters.
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldFunctionOfThreeToSevenParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(6, $f->eval(|
+        let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1], Integer[1], Integer[1]->Integer[1]}>(held = {a:Integer[1], b:Integer[1], c:Integer[1] | $a + $b + $c});
+        $h.held->eval(1, 2, 3);
+    ));
+    assertEquals('x12y', $f->eval(|
+        let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{String[1], Integer[1], Any[*], String[1]->String[1]}>(held = {a:String[1], b:Integer[1], c:Any[*], d:String[1] | $a + $b->toString() + $c->size()->toString() + $d});
+        $h.held->eval('x', 1, [3, 4], 'y');
+    ));
+    assertEquals('x12y', $f->eval(|
+        let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{String[1], Integer[1], Any[*], String[1]->String[1]}>(held = platform::pure::functions::lang::tests::eval::joinFour_String_1__Integer_1__Any_MANY__String_1__String_1_);
+        $h.held->eval('x', 1, [3, 4], 'y');
+    ));
+    assertEquals(15, $f->eval(|
+        let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1], Integer[1], Integer[1], Integer[1], Integer[1]->Integer[1]}>(held = {a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1], e:Integer[1] | $a + $b + $c + $d + $e});
+        $h.held->eval(1, 2, 3, 4, 5);
+    ));
+    assertEquals(21, $f->eval(|
+        let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1], Integer[1], Integer[1], Integer[1], Integer[1], Integer[1]->Integer[1]}>(held = {a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1], e:Integer[1], g:Integer[1] | $a + $b + $c + $d + $e + $g});
+        $h.held->eval(1, 2, 3, 4, 5, 6);
+    ));
+    assertEquals(28, $f->eval(|
+        let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1], Integer[1], Integer[1], Integer[1], Integer[1], Integer[1], Integer[1]->Integer[1]}>(held = {a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1], e:Integer[1], g:Integer[1], h:Integer[1] | $a + $b + $c + $d + $e + $g + $h});
+        $h.held->eval(1, 2, 3, 4, 5, 6, 7);
+    ));
+}

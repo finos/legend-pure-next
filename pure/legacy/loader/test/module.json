@@ -1,7 +1,7 @@
 {
   "name": "legacy_pure",
   "packagePattern": "(usecases)(::.*)?",
-  "dependencies": ["core", "compiler", "tds", "mapping-interface", "mapping", "legacy", "legacy_platform", "platform_dsl_store", "platform_dsl_mapping"],
+  "dependencies": ["core", "compiler", "tds", "graph", "mapping-interface", "mapping", "legacy", "legacy_platform", "platform_dsl_store", "platform_dsl_mapping", "platform_dsl_graph"],
   "testDependencies": ["core-tests"],
   "tests": [
     {"suite": "unit", "runner": "tests", "target": "usecases"}

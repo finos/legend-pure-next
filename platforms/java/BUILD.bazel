@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # The Java platform runtime, translated from Pure on the Truffle CLI: the engine (types, the
-# PDB reader, the translator, the functions, the tests), and the diagram, mapping, relational and TDS extensions.
+# PDB reader, the translator, the functions, the tests), and the diagram, graph, mapping, relational and TDS extensions.
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load(":translation.bzl", "java_translation_srcjar")
@@ -135,6 +135,15 @@ java_library(
         "org/finos/legend/pure/m3/platform/extensions/pure/relational/",
     ),
     (
+        "graph",
+        [],
+        "//pure/extensions/pure/graph:build/graph.pdb",
+        "//pure/extensions/pure/graph:build/graph-tests.pdb",
+        "platform::extensions::pure::graph",
+        "org.finos.legend.pure.m3.platform.extensions.pure.graph.GraphPdbTypes",
+        "org/finos/legend/pure/m3/platform/extensions/pure/graph/",
+    ),
+    (
         "tds",
         [],
         "//pure/extensions/pure/tds:build/tds.pdb",
@@ -184,6 +193,7 @@ _MODULE_STEPS = {
         ":mapping_interface_generated",
         ":mapping_generated",
         ":relational_generated",
+        ":graph_generated",
         ":tds_generated",
     ] + ([":legacy_generated"] if on_the_legacy_layer(module) else []) + [":module_%s_generated" % m for m in modules_in(module, _MODULES_AHEAD) if m != module],
 ) for module, steps in _MODULE_STEPS.items()]
@@ -202,6 +212,7 @@ _MODULE_STEPS = {
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-graph:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -268,6 +279,7 @@ java_library(
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-graph:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -295,6 +307,7 @@ java_translation_srcjar(
         ":mapping_interface_generated",
         ":mapping_generated",
         ":relational_generated",
+        ":graph_generated",
         ":tds_generated",
         ":module_legacy_loader_generated",
     ],
@@ -314,6 +327,7 @@ java_library(
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-diagram:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-mapping:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-relational:extension",
+        "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-graph:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-extensions/legend-pure-next-platform-java-extensions-tds:extension",
         "//platforms/java/legend-pure-next-platform-java/legend-pure-next-platform-java-pure:engine",
         "@maven//:org_eclipse_collections_eclipse_collections",
@@ -349,6 +363,8 @@ filegroup(
         "//pure/extensions/mapping:generated/mapping.fbs",
         "//pure/extensions/relational:build/relational.pdb",
         "//pure/extensions/relational:generated/relational.fbs",
+        "//pure/extensions/pure/graph:build/graph.pdb",
+        "//pure/extensions/pure/graph:generated/graph.fbs",
         "//pure/extensions/pure/tds:build/tds.pdb",
         "//pure/extensions/pure/tds:generated/tds.fbs",
         "//pure/modules/language/java:build/java.pdb",

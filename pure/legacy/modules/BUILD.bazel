@@ -75,6 +75,8 @@ _LOADER_PDBS = ["//pure/specification:%s.pdb" % name for name in ["core", "pdb",
     "//pure/extensions/mapping-interface:build/mapping-interface.pdb",
     "//pure/extensions/mapping:build/mapping.pdb",
     "//pure/legacy/loader/mapping:build/legacy_loader_mapping.pdb",
+    "//pure/extensions/pure/graph:build/graph.pdb",
+    "//pure/legacy/loader/graph:build/legacy_loader_graph.pdb",
 ]
 
 # What the staging tool (pure/legacy/tools/load.mjs) and the loader read, at the repository paths they read them at.
@@ -145,7 +147,7 @@ target_genrule(
         unzip -q $(execpath :staged.zip) -d $$T/out
         sed "s|@ROOT@|$$T|g" $$T/out/plan.txt > $$T/plan.txt
         $(execpath %s) execute %s \\
-            --function "meta::pure::bridge::loader::mapping::load_String_1__String_1_" --args $$T/plan.txt > $$T/log 2>&1 || { cat $$T/log >&2; exit 1; }
+            --function "meta::pure::bridge::loader::load_String_1__String_1_" --args $$T/plan.txt > $$T/log 2>&1 || { cat $$T/log >&2; exit 1; }
         OUT=$$(cd $$(dirname $(execpath legacy_platform.zip)) && pwd)
         ZIPPER=$$PWD/$(execpath @bazel_tools//tools/zip:zipper)
         for m in %s; do

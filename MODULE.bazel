@@ -76,6 +76,7 @@ maven.install(
 maven.install(
     name = "legend_pure_runner",
     artifacts = [
+        "org.finos.legend.pure:legend-pure-m2-dsl-graph-grammar:5.110.0",
         "org.finos.legend.pure:legend-pure-m2-dsl-mapping-grammar:5.110.0",
         "org.finos.legend.pure:legend-pure-m3-core:5.110.0",
         "org.finos.legend.pure:legend-pure-runtime-java-engine-interpreted:5.110.0",
@@ -359,6 +360,15 @@ pure_suites.module(
     report_dir = "spec/relational",
 )
 pure_suites.module(
+    data = ["//pure/extensions/pure/graph:test_data"],
+    manifest = "//pure/extensions/pure/graph:module.json",
+    source_dirs = ["code", "generated"],
+    generated = {
+        "//pure/extensions/pure/graph:generated/writer.pure": "generated/writer.pure",
+    },
+    report_dir = "spec/graph",
+)
+pure_suites.module(
     data = ["//pure/extensions/pure/tds:test_data"],
     manifest = "//pure/extensions/pure/tds:module.json",
     source_dirs = ["code", "generated"],
@@ -379,6 +389,10 @@ pure_suites.module(
 pure_suites.module(
     manifest = "//pure/legacy/loader/mapping:module.json",
     report_dir = "spec/legacy/loader_mapping",
+)
+pure_suites.module(
+    manifest = "//pure/legacy/loader/graph:module.json",
+    report_dir = "spec/legacy/loader_graph",
 )
 pure_suites.module(
     manifest = "//pure/legacy/platform:module.json",

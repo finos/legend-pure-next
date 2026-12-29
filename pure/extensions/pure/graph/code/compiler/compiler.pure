@@ -1,0 +1,139 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 2: the classes named found, the parameters compiled. The properties wait for pass 3, once every class has its own.
+
+import platform::extensions::pure::graph::compiler::*;
+import platform::extensions::pure::graph::metamodel::*;
+import platform::extensions::pure::graph::parser::*;
+import platform::extensions::pure::graph::protocol::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::extension::*;
+import platform::pure::compiler::helper::pointer::*;
+import platform::pure::compiler::structural::genericTypeCompiler::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::compiler::structural::valueSpecificationCompiler::*;
+import platform::pure::functions::lang::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+
+// A tree whose properties are not found yet, and which has no type for that: what has one is not resolved when it is given to a
+// function. None is left once compiled without an error.
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::graph::compiler::UnresolvedGraphTree<T> extends RootGraphTree<T>
+{
+   type       : GenericType[1];
+   unresolved : UnresolvedProperty[*];
+}
+
+Class <<ProtocolInfo.transientCompilerOnly>> platform::extensions::pure::graph::compiler::UnresolvedProperty
+{
+   name       : String[1];
+   alias      : String[0..1];
+   parameters : ValueSpecification[*];
+   subType    : Class<Any>[0..1];
+   subTypeAt  : SourceInformation[0..1];
+   braces     : Boolean[1];
+   unresolved : UnresolvedProperty[*];
+}
+
+function platform::extensions::pure::graph::compiler::compileGraph(
+   island: platform::pure::protocol::grammar::valuespecification::Island[1], ctx: CompilerContext[1], scope: VariableExpression[*]): ValueCompileResult[1]
+{
+   let parsed = tryEval(| parseGraph($island.text, $island.p_sourceInformation->toOne()));
+   if($parsed.failure->isNotEmpty(),
+      | syntaxError($parsed.failure->toOne().message, $ctx),
+      | compileParsed($parsed.value->toOne(), $island, $ctx, $scope));
+}
+
+// `Parse error in graph at line 20:5 - missing '}'`: what the parsers of all hosts say, their columns counting from 0. The reason, there.
+function platform::extensions::pure::graph::compiler::syntaxError(message: String[1], ctx: CompilerContext[1]): ValueCompileResult[1]
+{
+   let said = $message->substring($message->indexOf(' at line ') + ' at line '->length());
+   let dash = $said->indexOf(' - ');
+   let place = $said->substring(0, $dash)->split(':')->map(n | parseInteger($n));
+   let line = $place->at(0);
+   let column = $place->at(1) + 1;
+   islandErrorAt('The graph is not well formed: ' + $said->substring($dash + 3),
+      ^platform::pure::protocol::grammar::SourceInformation(startLine = $line, startColumn = $column, endLine = $line, endColumn = $column), $ctx);
+}
+
+function platform::extensions::pure::graph::compiler::compileParsed(
+   graph: Graph[1], island: platform::pure::protocol::grammar::valuespecification::Island[1], ctx: CompilerContext[1], scope: VariableExpression[*]): ValueCompileResult[1]
+{
+   let class = $graph.class->findClass($ctx);
+   let properties = $graph.properties->compileProperties($class.context, $scope);
+   if($properties.context.errors->size() > $ctx.errors->size(),
+      | ^ValueCompileResult(values = [], context = $properties.context),
+      | let type = compileGenericType(typeOfTree($class.value->toOne()->elementToPath()), $properties.context, '', []);
+        ^ValueCompileResult(
+           values  = ^UnresolvedGraphTree<Any>(
+                        class             = $class.value->toOne(),
+                        unresolved        = $properties.values,
+                        type              = $type.value->toOne(),
+                        genericType       = ^CompilerNotSetGenericType(),
+                        multiplicity      = PureOne,
+                        sourceInformation = compileSourceInformation($island.p_sourceInformation, $ctx)),
+           context = $type.context););
+}
+
+// RootGraphTree<the class>.
+function platform::extensions::pure::graph::compiler::typeOfTree(class: String[1]): platform::pure::protocol::grammar::type::generics::UserDefinedGenericType[1]
+{
+   ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
+      type          = ^platform::pure::protocol::grammar::type::Type_Pointer(value = 'platform::extensions::pure::graph::metamodel::RootGraphTree'),
+      typeArguments = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $class)));
+}
+
+function platform::extensions::pure::graph::compiler::findClass(name: Name[1], ctx: CompilerContext[1]): CompilerResult<Class<Any>>[1]
+{
+   let found = $ctx->resolveElementR($name.value);
+   if($found.value->isNotEmpty() && $found.value->toOne()->instanceOf(Class),
+      | ^CompilerResult<Class<Any>>(value = $found.value->toOne()->toElementPointer()->cast(@Class<Any>), context = $found.context),
+      | ^CompilerResult<Class<Any>>(context = $ctx->withError('Cannot find class \'' + $name.value + '\'', compileSourceInformation($name.at, $ctx))));
+}
+
+function platform::extensions::pure::graph::compiler::compileProperties(properties: GraphProperty[*], ctx: CompilerContext[1], scope: VariableExpression[*]): CompilerListResult<UnresolvedProperty>[1]
+{
+   $properties->fold({p, acc | compileProperty($p, $acc, $scope)}, ^CompilerListResult<UnresolvedProperty>(context = $ctx));
+}
+
+function platform::extensions::pure::graph::compiler::compileProperty(p: GraphProperty[1], acc: CompilerListResult<UnresolvedProperty>[1], scope: VariableExpression[*]): CompilerListResult<UnresolvedProperty>[1]
+{
+   let parameters = $p.parameters->fold(
+      {v, r | let compiled = compileValueSpecification($v, $r.context, $scope);
+              ^$r(values = $r.values->concatenate($compiled.values), context = $compiled.context->orElse($r.context));},
+      ^CompilerListResult<ValueSpecification>(context = $acc.context));
+   let subType = $p.subType->map(s | findClass($s, $parameters.context));
+   let below = $p.properties->compileProperties($subType.context->head()->orElse($parameters.context), $scope);
+   ^$acc(
+      values += ^UnresolvedProperty(
+         sourceInformation = compileSourceInformation($p.name.at, $acc.context),
+         name              = $p.name.value,
+         alias             = $p.alias,
+         parameters        = $parameters.values,
+         subType           = $subType.value,
+         subTypeAt         = $p.subType->map(s | compileSourceInformation($s.at, $acc.context)),
+         braces            = $p.braces,
+         unresolved        = $below.values),
+      context = $below.context);
+}
+
+// An error worded as those of the compiler are.
+function platform::extensions::pure::graph::compiler::withError(ctx: CompilerContext[1], message: String[1], at: SourceInformation[0..1]): CompilerContext[1]
+{
+   ^$ctx(errors += $message + formatMetamodelSourceInfo($at, $ctx));
+}

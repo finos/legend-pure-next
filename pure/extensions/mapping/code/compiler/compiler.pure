@@ -138,9 +138,10 @@ function platform::extensions::pure::mapping::compiler::elementPointer(element: 
    $element->toElementPointer()->cast(@PackageableElement);
 }
 
-function platform::extensions::pure::mapping::compiler::findClass(name: platform::extensions::pure::mapping::protocol::Name[1], ctx: CompilerContext[1]): CompilerResult<PackageableElement>[1]
+// What a class mapping of the kind `Pure` can be from.
+function platform::extensions::pure::mapping::compiler::findSource(name: platform::extensions::pure::mapping::protocol::Name[1], ctx: CompilerContext[1]): CompilerResult<PackageableElement>[1]
 {
-   findElement($name, 'class', {e: PackageableElement[1] | $e->instanceOf(Class)}, $ctx);
+   findElement($name, 'class or primitive type', {e: PackageableElement[1] | $e->instanceOf(Class) || $e->instanceOf(PrimitiveType)}, $ctx);
 }
 
 // ---- Includes ----

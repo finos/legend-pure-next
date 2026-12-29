@@ -1,0 +1,9 @@
+{
+  "name": "legacy_loader_graph",
+  "packagePattern": "(meta::pure::bridge::loader::graph)(::.*)?",
+  "dependencies": ["core", "legacy_loader", "graph"],
+  "testDependencies": ["core-tests", "legacy_loader-tests"],
+  "tests": [
+    {"suite": "unit", "runner": "tests", "target": "meta::pure::bridge::loader::graph::tests"}
+  ]
+}

@@ -110,6 +110,29 @@ function <<test.Test>> usecases::mappings::testWhatAMappingIncludes(): Boolean[1
   assertEquals('a', N->rootClassMappingByClass(Person)->toOne().id);
 }
 
+// The source is a type, not only a class.
+function <<test.Test>> usecases::mappings::testAPrimitiveSource(): Boolean[1]
+{
+  assertEquals([String], P->pure('usecases_mappings_Firm').srcClass);
+  let transform = P->property('usecases_mappings_Firm', 'legal')->evaluateAndDeactivate().transform;
+  assertEquals([String], $transform->functionType().parameters.genericType.rawType);
+}
+
+function usecases::mappings::on(values: Any[*], m: Mapping[1]): Any[*]
+{
+  $values
+}
+
+// A mapping named in the code of a lambda is a value there.
+function <<test.Test>> usecases::mappings::testAMappingInTheCodeOfALambda(): Boolean[1]
+{
+  let query = {| []->cast(@Person)->on(M)};
+  let given = $query->evaluateAndDeactivate().expressionSequence->at(0)->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression).parametersValues->at(1);
+  let value = $given->cast(@meta::pure::metamodel::valuespecification::InstanceValue).values->toOne()->cast(@Mapping);
+  assertEquals(['p', 'usecases_mappings_Firm'], $value.classMappings.id);
+  assert($value == M);
+}
+
 ###Mapping
 import usecases::mappings::*;
 
@@ -145,4 +168,13 @@ Mapping usecases::mappings::O
   Person[a]: Pure { ~src Src firm[a, f]: $src.firm }
   Firm[f]: Pure { ~src SrcFirm legal: $src.legal }
   Level: EnumerationMapping { JUNIOR: usecases::mappings::Grade.LOW, SENIOR: Grade.HIGH }
+)
+
+Mapping usecases::mappings::P
+(
+  Firm: Pure
+  {
+    ~src String
+    legal: $src
+  }
 )

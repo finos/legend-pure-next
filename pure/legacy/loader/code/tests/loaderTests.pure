@@ -60,7 +60,8 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       nextReturns = newMap([pair('genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'), pair('platform::pure::functions::meta::genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'),
          pair('generalizationsOf#1', 'meta::pure::metamodel::type::Class<Any>[*]')]),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
-         pair('meta::pure::metamodel::type::Class.name', 'String[0..1]'), pair('a::Sub.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]')]),
+         pair('meta::pure::metamodel::type::Class.name', 'String[0..1]'), pair('a::Sub.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
+         pair('a::Tree.class', 'meta::pure::metamodel::type::Class<{0}>[1]')]),
       wraps = newMap([pair('meta::pure::metamodel::type::Class', 'platform::pure::metamodel::type::Class'),
          pair('meta::pure::metamodel::function::Function', 'platform::pure::metamodel::function::Function'),
          pair('meta::pure::metamodel::PackageableElement', 'platform::pure::metamodel::PackageableElement'),
@@ -654,7 +655,9 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::propertyType
    let bridge = platform::pure::functions::meta::parse('bridge', 'Class meta::pure::metamodel::constraint::Constraint\n{\n}\nClass meta::pure::metamodel::function::Function<T>\n{\n}\n')->declared();
    let source = platform::pure::functions::meta::parse('source',
       '###Pure\nimport meta::pure::metamodel::constraint::*;\nClass b::Node\n{\n  rule: Constraint[*];\n}\n'
-      + '###Pure\nimport a::*;\nClass a::Constraint\n{\n}\nClass a::Node\n{\n  rule: Constraint[*];\n  run: Function<{String[1]->String[1]}>[1];\n  any: Function<Any>[1];\n}\nClass a::Sub extends Node\n{\n}\n');
+      + '###Pure\nimport a::*;\nClass a::Constraint\n{\n}\nClass a::Node\n{\n  rule: Constraint[*];\n  run: Function<{String[1]->String[1]}>[1];\n  any: Function<Any>[1];\n}\nClass a::Sub extends Node\n{\n}\n'
+      + 'Class a::Typed<T>\n{\n  of: Function<T>[1];\n}\nClass a::SubTyped<K, U> extends Typed<U>\n{\n}\nClass a::OfNode extends Typed<Node>\n{\n}\n'
+      + 'Class a::Both<T, U>\n{\n  first: Function<T>[1];\n  second: Function<U>[1];\n}\nClass a::Swapped<K, V> extends Both<V, K>\n{\n}\n');
    ['import meta::pure::metamodel::function', 'wraps meta::pure::metamodel::constraint::Constraint platform::pure::metamodel::constraint::Constraint',
       'wraps meta::pure::metamodel::function::Function platform::pure::metamodel::function::Function']
       ->context(^SourceFile(module = 'm', from = 'f', to = 't', path = 'source', file = $source), [], $bridge).legacyProperties->get($property);
@@ -676,4 +679,21 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertyOfAFuncti
 {
    assertEquals('?[1]', propertyType('a::Node.run'));
    assertEquals('meta::pure::metamodel::function::Function<Any>[1]', propertyType('a::Node.any'));
+}
+
+// A type parameter of the class is written as its position ('{0}'): a construction says what it is.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertysTypeKeepsTheTypeParametersOfItsClass(): Boolean[1]
+{
+   assertEquals('meta::pure::metamodel::function::Function<{0}>[1]', propertyType('a::Typed.of'));
+   assertEquals('meta::pure::metamodel::function::Function<{1}>[1]', propertyType('a::SubTyped.of'));
+   assertEquals('meta::pure::metamodel::function::Function<a::Node>[1]', propertyType('a::OfNode.of'));
+   assertEquals('meta::pure::metamodel::function::Function<{1}>[1]', propertyType('a::Swapped.first'));
+   assertEquals('meta::pure::metamodel::function::Function<{0}>[1]', propertyType('a::Swapped.second'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAValueOfAConstructionIsOfTheTypeArgumentsSaid(): Boolean[1]
+{
+   let printed = placed('function a::f(c: Any[1]): Any[*]\n{\n  [^a::Tree<a::Person>(class = $c), ^a::Tree(class = $c)]\n}\n');
+   assert($printed->contains('^a::Tree<a::Person>(class=meta::pure::bridge::m3::adapt($c)->cast(@meta::pure::metamodel::type::Class<a::Person>))'), | $printed);
+   assert($printed->contains('^a::Tree(class=meta::pure::bridge::m3::adapt($c)->cast(@meta::pure::metamodel::type::Class<Any>))'), | $printed);
 }

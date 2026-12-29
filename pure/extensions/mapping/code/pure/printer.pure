@@ -22,7 +22,7 @@ import platform::pure::metamodel::function::*;
 
 function platform::extensions::pure::mapping::pure::printPureClassMapping(m: PureClassMapping[1], ctx: PrintContext[1]): String[1]
 {
-   $m.source->map(s | '~src ' + $s->elementToPath())
+   $m.source->map(s | '~src ' + printType($s, $ctx))
       ->concatenate($m.filter->map(f | '~filter ' + printBody($f, $ctx)))
       ->concatenate(if($m.properties->isEmpty(), | [], | $m.properties->map(p | printPureProperty($p, $ctx))->joinStrings(',\n')))
       ->joinStrings('\n');

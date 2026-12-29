@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 /**
  * A Pure lambda VALUE on the Java platform: the translator emits one anonymous subclass of {@link PureLambda0} ..
- * {@link PureLambda3} for each lambda that anything may read (one stored, returned, or passed to a user function).
+ * {@link PureLambda7} for each lambda that anything may read (one stored, returned, or passed to a user function).
  *
  * <p>The object is the Java closure and nothing more: its only state is what the lambda captured, as javac keeps
  * it. Calling it is a virtual call on the subclass. It is also a {@code LambdaFunction}: every metamodel method

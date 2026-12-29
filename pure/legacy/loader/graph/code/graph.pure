@@ -1,0 +1,74 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The graph trees of the legacy sources (`#{Person{name}}#`), for the loader (IslandLanguage, loader.pure): next has them, each
+// name in one placed as any other. Legacy code is given legacy's tree for each.
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::graph::*;
+import platform::extensions::pure::graph::parser::*;
+import platform::extensions::pure::graph::protocol::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::functions::printer::protocol::*;
+
+function meta::pure::bridge::loader::graph::graphLanguage(): IslandLanguage[1]
+{
+   ^IslandLanguage(
+      claims  = t: String[1] | $t->startsWith('{'),
+      placed  = {t: String[1], at: platform::pure::protocol::grammar::SourceInformation[1], imports: String[*], c: Context[1] | parseGraph($t, $at)->placedGraph($imports, $c)->printedGraph()},
+      adapter = 'meta::pure::graphFetch::bridge::legacyGraph');
+}
+
+// ---- Made next's ----
+
+function meta::pure::bridge::loader::graph::placedGraph(graph: Graph[1], imports: String[*], context: Context[1]): Graph[1]
+{
+   ^$graph(class = $graph.class->placedName($imports, $context), properties = $graph.properties->map(p | $p->placedProperty($imports, $context)));
+}
+
+function meta::pure::bridge::loader::graph::placedProperty(property: GraphProperty[1], imports: String[*], context: Context[1]): GraphProperty[1]
+{
+   let name = $property.name;
+   ^$property(
+      name       = ^$name(value = $context.renamedProperties->get($name.value)->orElse($name.value)),
+      parameters = $property.parameters->map(p | rewrite($p, $imports->rewriteAmong($context))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)),
+      subType    = $property.subType->map(t | $t->placedName($imports, $context)),
+      properties = $property.properties->map(p | $p->placedProperty($imports, $context)));
+}
+
+function meta::pure::bridge::loader::graph::placedName(name: Name[1], imports: String[*], context: Context[1]): Name[1]
+{
+   ^$name(value = $name.value->referenced($imports, $context));
+}
+
+// ---- Printed ----
+
+function meta::pure::bridge::loader::graph::printedGraph(graph: Graph[1]): String[1]
+{
+   '{' + $graph.class.value + $graph.properties->printedProperties() + '}';
+}
+
+function meta::pure::bridge::loader::graph::printedProperties(properties: GraphProperty[*]): String[1]
+{
+   '{' + $properties->map(p | $p->printedProperty())->joinStrings(', ') + '}';
+}
+
+function meta::pure::bridge::loader::graph::printedProperty(property: GraphProperty[1]): String[1]
+{
+   $property.alias->map(a | '\'' + escapeStringLiteral($a) + '\' : ')->orElse('')
+      + $property.name.value
+      + if($property.parameters->isEmpty(), | '', | $property.parameters->map(p | $p->printValueSpec())->joinStrings('(', ', ', ')'))
+      + $property.subType->map(t | '->subType(@' + $t.value + ')')->orElse('')
+      + if($property.braces, | $property.properties->printedProperties(), | '');
+}

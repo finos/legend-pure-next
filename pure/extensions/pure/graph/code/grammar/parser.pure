@@ -1,0 +1,66 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The text of a graph tree, read by the grammar of this extension, its parameters by the parser of Pure. Every position is that
+// of the file.
+
+import platform::extensions::pure::graph::parser::*;
+import platform::extensions::pure::graph::protocol::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::parser::mappings::*;
+
+// The text of an island whose `#` is at `at`, on lines of its own: the first at its column.
+function platform::extensions::pure::graph::parser::parseGraph(text: String[1], at: platform::pure::protocol::grammar::SourceInformation[1]): Graph[1]
+{
+   let source = platform::pure::compiler::repeatString(' ', $at.startColumn->toOne()) + $text;
+   let lineOffset = $at.startLine->toOne() - 1;
+   let graph = parseAntlr($source, 'GraphParser', 'graph', $lineOffset);
+   ^Graph(
+      class      = nameAt($graph->getChild('qualifiedName')->toOne(), $lineOffset),
+      properties = $graph->getChild('properties')->buildProperties($source, $lineOffset));
+}
+
+function platform::extensions::pure::graph::parser::buildProperties(properties: AntlrContext[0..1], source: String[1], lineOffset: Integer[1]): GraphProperty[*]
+{
+   $properties->map(p | $p->getChildren('property'))->map(p | ^GraphProperty(
+      name       = nameAt($p->getChild('propertyName')->toOne(), $lineOffset),
+      alias      = $p->getChild('alias')->map(a | $a->getTokenText('STRING'))->map(s | platform::pure::compiler::structural::valueSpecificationCompiler::unescapePureString(stripQuotes($s))),
+      parameters = $p->getChild('parameters')->map(l | $l->getChildren('parameter'))->map(v | parseParameter($v, $source, $lineOffset)),
+      subType    = $p->getChild('subType')->map(t | nameAt($t->getChild('qualifiedName')->toOne(), $lineOffset)),
+      braces     = $p->getChild('properties')->isNotEmpty(),
+      properties = $p->getChild('properties')->buildProperties($source, $lineOffset)));
+}
+
+function platform::extensions::pure::graph::parser::nameAt(ctx: AntlrContext[1], lineOffset: Integer[1]): Name[1]
+{
+   ^Name(value = $ctx->getText(), at = buildSourceInfo($ctx, $lineOffset));
+}
+
+// In a function whose body is where the parameter is in the file: what opens it is on the line above, or on the same one when
+// there is none, where what holds the tree is always longer.
+function platform::extensions::pure::graph::parser::parseParameter(parameter: AntlrContext[1], source: String[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let at = buildSourceInfo($parameter, $lineOffset);
+   let line = $at.startLine->toOne();
+   let written = $source->split('\n')->slice($line - $lineOffset - 1, $at.endLine->toOne() - $lineOffset);
+   let last = $written->size() - 1;
+   let ended = $written->take($last)->concatenate($written->at($last)->substring(0, $at.endColumn->toOne()))->joinStrings('\n');
+   let column = $at.startColumn->toOne() - 1;
+   let opening = 'function g():Any[*]{';
+   let before = if($line == 1,
+      | $opening + platform::pure::compiler::repeatString(' ', $column - $opening->length()),
+      | platform::pure::compiler::repeatString('\n', $line - 2) + $opening + '\n' + platform::pure::compiler::repeatString(' ', $column));
+   platform::pure::functions::meta::parse('graph', $before + $ended->substring($column) + '\n}').sections.elements->toOne()
+      ->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction).expressionSequence->toOne();
+}
