@@ -103,7 +103,7 @@ function <<platform::pure::profiles::test.TestDependency>> platform::extensions:
 {
    let pure = $m->cast(@PureClassMapping);
    ('  class [' + $m.id + '] ' + $m.class->fullPath() + if($m.root, | ' root', | '') + $m.extends->map(e | ' extends [' + $e + ']')->orElse('') + ' : PureClassMapping' + $m.sourceInformation->printSourceInfo())
-      ->concatenate($pure.source->map(s | '    source ' + $s->fullPath()))
+      ->concatenate($pure.source->map(s | '    source ' + $s->cast(@platform::pure::metamodel::PackageableElement)->fullPath()))
       ->concatenate($pure.filter->map(f | '    filter' + $f.sourceInformation->printSourceInfo() + '\n' + printExpression($f, $ctx)))
       ->concatenate($pure.properties->map(p | printPureProperty($p, $ctx)));
 }

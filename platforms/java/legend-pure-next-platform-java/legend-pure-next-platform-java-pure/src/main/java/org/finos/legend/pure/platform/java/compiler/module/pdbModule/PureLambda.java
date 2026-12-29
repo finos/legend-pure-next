@@ -62,8 +62,28 @@ public final class PureLambda
         }
     }
 
+    /** What a function of more than one parameter is called through, one for each arity {@code eval} has. */
+    private static final List<Class<?>> BY_ARITY = List.of(BiFunction.class,
+            org.finos.legend.pure.platform.java.runtime.PureFunction3.class,
+            org.finos.legend.pure.platform.java.runtime.PureFunction4.class,
+            org.finos.legend.pure.platform.java.runtime.PureFunction5.class,
+            org.finos.legend.pure.platform.java.runtime.PureFunction6.class,
+            org.finos.legend.pure.platform.java.runtime.PureFunction7.class);
+
     private PureLambda()
     {
+    }
+
+    private static Class<?> byArity(Object callable)
+    {
+        for (Class<?> type : BY_ARITY)
+        {
+            if (type.isInstance(callable))
+            {
+                return type;
+            }
+        }
+        return Function.class;
     }
 
     /** `callable` as a value that is also the lambda's metadata. */
@@ -84,9 +104,7 @@ public final class PureLambda
         // Supplier as well as the arity's interface, so a value can be called
         // however the caller expects. Function and BiFunction cannot both be
         // implemented (their andThen methods clash), so the arity picks one.
-        Class<?> byArity = callable instanceof org.finos.legend.pure.platform.java.runtime.PureFunction3
-                ? org.finos.legend.pure.platform.java.runtime.PureFunction3.class
-                : callable instanceof BiFunction ? BiFunction.class : Function.class;
+        Class<?> byArity = byArity(callable);
         Class<?>[] interfaces = new Class<?>[]{lambdaFunction, Supplier.class, byArity};
         return Proxy.newProxyInstance(PureLambda.class.getClassLoader(), interfaces, new Handler(callable, owner, index, captures));
     }
@@ -104,9 +122,7 @@ public final class PureLambda
         {
             return callable;
         }
-        Class<?> byArity = callable instanceof org.finos.legend.pure.platform.java.runtime.PureFunction3
-                ? org.finos.legend.pure.platform.java.runtime.PureFunction3.class
-                : callable instanceof BiFunction ? BiFunction.class : Function.class;
+        Class<?> byArity = byArity(callable);
         Class<?>[] interfaces = elementInterfaces(elementPath, lambdaFunction, byArity);
         return Proxy.newProxyInstance(PureLambda.class.getClassLoader(), interfaces,
                 new Handler(callable, elementPath, -1, java.util.Collections.emptyMap()));

@@ -50,6 +50,8 @@ _LOADER_PDB = "//pure/legacy/loader:build/legacy_loader.pdb"
 _MAPPING_PDB = "//pure/extensions/mapping:build/mapping.pdb"
 _MAPPING_INTERFACE_PDB = "//pure/extensions/mapping-interface:build/mapping-interface.pdb"
 _LOADER_MAPPING_PDB = "//pure/legacy/loader/mapping:build/legacy_loader_mapping.pdb"
+_GRAPH_PDB = "//pure/extensions/pure/graph:build/graph.pdb"
+_LOADER_GRAPH_PDB = "//pure/legacy/loader/graph:build/legacy_loader_graph.pdb"
 _GENERATORS = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-generators"
 _RUNNER = "//pure/legacy/tools/legacy-pure-runner"
 
@@ -60,8 +62,10 @@ _TOOLS = {
     "m3_protocol": _GENERATORS + ":generated-specification/protocol/m3_protocol.pure",
     "truffle": _CLI_TRUFFLE,
     "tds_pdb": _TDS_PDB,
+    "graph_pdb": _GRAPH_PDB,
     "legacy_pdb": _LEGACY_PDB,
     "loader_pdb": _LOADER_PDB,
+    "loader_graph_pdb": _LOADER_GRAPH_PDB,
     "loader_mapping_pdb": _LOADER_MAPPING_PDB,
     "mapping_interface_pdb": _MAPPING_INTERFACE_PDB,
     "mapping_pdb": _MAPPING_PDB,
@@ -91,8 +95,8 @@ _BUILT_PDBS = ["//pure/legacy/%s:build/%s.pdb" % (directory, name + tests) for d
 _COMMANDS = {
     "legend_sources_fetch": ([], False),
     "bridge_generate": (["m3_pure"], False),
-    "legend_modules_load": (["m3_pure", "m3_protocol", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb", "loader_mapping_pdb", "mapping_interface_pdb", "mapping_pdb"], True),
-    "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb", "loader_pdb", "mapping_interface_pdb", "mapping_pdb"], True),
+    "legend_modules_load": (["m3_pure", "m3_protocol", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb", "loader_mapping_pdb", "loader_graph_pdb", "graph_pdb", "mapping_interface_pdb", "mapping_pdb"], True),
+    "test_legend_modules": (["truffle", "tds_pdb", "graph_pdb", "legacy_pdb", "loader_pdb", "mapping_interface_pdb", "mapping_pdb"], True),
     "test_legacy_pure_on_legend_pure": (["runner"], False),
 }
 

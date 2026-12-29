@@ -1,0 +1,35 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// `#{Person{name, firm{legalName}}}#`: what the compiler asks of this extension.
+
+import platform::extensions::pure::graph::compiler::*;
+import platform::extensions::pure::graph::metamodel::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::extension::*;
+import platform::pure::metamodel::valuespecification::*;
+
+function platform::extensions::pure::graph::compiler::graphExtension(): CompilerExtension[1]
+{
+   ^CompilerExtension(
+      name    = 'graph',
+      handles = e: platform::pure::protocol::grammar::PackageableElement[1] | false,
+      islands = ^IslandHandler(
+         name    = 'graph',
+         claims  = t: String[1] | $t->startsWith('{') && $t->endsWith('}'),
+         compile = {i: platform::pure::protocol::grammar::valuespecification::Island[1], ctx: CompilerContext[1], scope: VariableExpression[*] | compileGraph($i, $ctx, $scope)},
+         owns    = v: ValueSpecification[1] | $v->instanceOf(RootGraphTree),
+         resolve = {v: ValueSpecification[1], scope: VariableExpression[*], ctx: CompilerContext[1] | resolveGraph($v, $scope, $ctx)},
+         print   = v: ValueSpecification[1] | printGraph($v->cast(@RootGraphTree<Any>))));
+}

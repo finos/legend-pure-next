@@ -1,0 +1,105 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Graph trees are tested the way the specification is: compiler fixtures (tests/compiler/definition/graph/<case>.pure with
+// ###CompiledGraph + ###ReverseIndex, or ###Error + ###CompilerStats), run by the specification's own runner with the graph
+// extension.
+
+import platform::extensions::pure::graph::compiler::*;
+import platform::extensions::pure::graph::metamodel::*;
+import platform::extensions::pure::graph::tests::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::extension::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::pointer::*;
+import platform::pure::metamodel::valuespecification::*;
+
+// The extension, with how a tree prints in ###CompiledGraph: a test printer, as those of the specification are.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::graphTestExtension(): CompilerExtension[1]
+{
+   let extension = graphExtension();
+   ^$extension(islands = $extension.islands->map(h | ^$h(printGraph = {v: ValueSpecification[1], indent: String[1], ctx: CompilerContext[1] |
+      printTree($v->cast(@RootGraphTree<Any>), $indent, $ctx)})));
+}
+
+// `GraphTree` with the type of the value and its class, then a line for each property.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::printTree(tree: RootGraphTree<Any>[1], indent: String[1], ctx: CompilerContext[1]): String[1]
+{
+   $indent + 'GraphTree' + platform::pure::compiler::test::islandGraphSuffix($tree, $ctx) + '  class=' + $tree.class->pathOf()
+      + $tree->printTreeProperties($indent + '  ', $ctx);
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::printTreeProperties(tree: GraphTree[1], indent: String[1], ctx: CompilerContext[1]): String[1]
+{
+   $tree.subTrees->map(p | '\n' + $indent + printTreeProperty($p, $indent, $ctx))->joinStrings('');
+}
+
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::ownerOf(property: AbstractProperty<Any>[1]): String[1]
+{
+   $property->match([
+      p: TempCompilerPointer[1]   | $p.path,
+      p: AbstractProperty<Any>[1] | $p.owner->toOne()->cast(@PackageableElement)->elementToPath()
+   ]);
+}
+
+// The class the property is found in tells an inherited one, or one of an association, from another.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::printTreeProperty(p: PropertyGraphTree[1], indent: String[1], ctx: CompilerContext[1]): String[1]
+{
+   'property ' + $p.name + ' of ' + ownerOf($p.property)
+      + $p.alias->map(a | '  alias=\'' + $a + '\'')->orElse('')
+      + $p.subType->map(s | '  subType=' + $s->pathOf())->orElse('')
+      + platform::pure::compiler::test::printer::printSourceInfo($p.sourceInformation)
+      + $p.parameters->map(v | '\n' + platform::pure::compiler::test::printer::printVS($v, $indent + '  ', $ctx))->joinStrings('')
+      + $p->printTreeProperties($indent + '  ', $ctx);
+}
+// Every tests/compiler/definition/**/*.pure compiles to its ###CompiledGraph / ###Error, with the graph extension.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::runCompilerTests(testDir: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::runCompiledGraphTests($testDir, $reportPath, platform::extensions::pure::graph::tests::graphTestExtension(), []);
+}
+
+// Every success fixture under tests/compiler/definition prints back as written: its trees through the graph
+// handler's printer.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::runPrinterCorpus(testDir: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::printer::runCompiledPrinterCorpus($testDir, $reportPath, graphExtension());
+}
+
+// Every tests/compiler/pdb/<area>/<case>.pdb is what tests/compiler/definition/<area>/<case>.pure writes,
+// table by table — the specification's golden runner with the graph extension and its schema fragment.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::runPdbGoldenTests(testDir: String[1], goldenDir: String[1], m3Fbs: String[1], graphFbs: String[1], reportPath: String[1]): String[1]
+{
+   platform::pure::compiler::test::pdb::runPdbGoldenTests($testDir, $goldenDir, [$m3Fbs, $graphFbs], $reportPath, graphExtension());
+}
+
+// The archive a compiler fixture writes, as hex — how a golden is (re)generated (`xxd -r -p`), then
+// inspected before it is kept.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::goldenHexOf(testDir: String[1], name: String[1]): String[1]
+{
+   platform::pure::compiler::test::pdb::writeFixture(readFile($testDir + '/' + $name + '.pure'), $name, graphExtension())->platform::pure::functions::binary::binaryToHex();
+}
+
+// A host reads a golden back with its own decoder: the tree in the body of `functionPath`, decoded from the loaded archive,
+// prints as in the ###CompiledGraph of its fixture. The golden runner compares archives with the reader written in Pure.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::readBack(fixtureFile: String[1], functionPath: String[1]): String[1]
+{
+   let source = readFile($fixtureFile)->split('###Pure')->at(1)->split('###')->at(0);
+   let written = '#{' + $source->split('#{')->at(1)->split('}#')->at(0) + '}#';
+   let tree = platform::pure::functions::meta::pathToElement($functionPath)
+                 ->cast(@platform::pure::metamodel::function::UserDefinedFunction<Any>).expressionSequence->at(0)
+                 ->cast(@RootGraphTree<Any>);
+   assertEquals($written, printGraph($tree));
+   'READ BACK ' + $functionPath + ': the tree of its fixture';
+}

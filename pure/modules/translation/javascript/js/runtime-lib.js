@@ -1411,6 +1411,12 @@ function __qpsOf(path) {
     return q;
   });
 }
+// The property of a class or an association a value holds: a qualified one by its id, another by its name.
+function __propertyOf(owner, member, qualified) {
+  if (qualified) return __qpsOf(owner).find((q) => __eq(q.id, member));
+  const element = __pureResolve(owner);
+  return [...__asArr(element.properties), ...__asArr(element.propertiesFromAssociations)].find((p) => __eq(p.name, member));
+}
 // Qualified-property call dispatched on the receiver's RUNTIME class: walk from
 // its class up the generalizations (breadth-first) to the first class
 // declaring the qualified property — `name` is its id (name and parameters, a class holding

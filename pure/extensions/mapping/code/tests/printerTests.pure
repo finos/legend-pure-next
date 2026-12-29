@@ -65,3 +65,19 @@ function <<platform::pure::profiles::test.Test>> platform::extensions::pure::map
       + ')\n';
    assertEquals($base + $text, mappingsOf($model + $base + $text, 'printed')->map(m | printMapping($m, pureKind()))->joinStrings(''));
 }
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::mapping::tests::testPrintsAPrimitiveSourceByItsName(): Boolean[1]
+{
+   let model = '###' + 'Pure\n'
+      + 'Class my::Name { text: String[1]; }\n'
+      + '###' + 'Mapping\n';
+   let text = 'Mapping my::map\n'
+      + '(\n'
+      + '   my::Name: Pure\n'
+      + '   {\n'
+      + '      ~src String\n'
+      + '      text: $src\n'
+      + '   }\n'
+      + ')\n';
+   assertEquals($text, mappingsOf($model + $text, 'printed')->map(m | printMapping($m, pureKind()))->joinStrings(''));
+}

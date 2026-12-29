@@ -62,3 +62,13 @@ function <<test.Test>> platform::pure::pdb::fbsgen::tests::testDeprecatedFields(
    let ids = parseFieldIds('PointDef.x=0\nPointDef.y=1\nPointDef.old=2\n');
    assertEquals(['old'], deprecatedFields($ids, 'PointDef', ['x', 'y']).field);
 }
+
+// Its type byte would be written over the field before it.
+function <<test.Test>> platform::pure::pdb::fbsgen::tests::testAssignIdRefusesAUnionWithoutASlotForItsType():Boolean[1]
+{
+   let ids = parseFieldIds('BoxDef.id=0\nBoxDef.source=1\nBoxDef.type=3\n');
+   assertEquals(3, assignId($ids, 'BoxDef', 'type', true).id);
+   assertEquals(1, assignId($ids, 'BoxDef', 'source', false).id);
+   let refused = platform::pure::functions::lang::tryEval(| assignId($ids, 'BoxDef', 'source', true));
+   assertEquals('The union BoxDef.source=1 needs the id 0 for its type, and BoxDef.id has it: give BoxDef.source another id', $refused.failure->toOne().message);
+}

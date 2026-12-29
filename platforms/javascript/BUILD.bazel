@@ -55,6 +55,8 @@ _EMIT_PDBS = [
     "//pure/extensions/mapping:build/mapping-tests.pdb",
     "//pure/extensions/relational:build/relational.pdb",
     "//pure/extensions/relational:build/relational-tests.pdb",
+    "//pure/extensions/pure/graph:build/graph.pdb",
+    "//pure/extensions/pure/graph:build/graph-tests.pdb",
     "//pure/extensions/pure/tds:build/tds.pdb",
     "//pure/extensions/pure/tds:build/tds-tests.pdb",
 ]
@@ -111,6 +113,12 @@ _TRANSLATED = {
     "extensions/relational/printer/printer.js": ("platform::extensions::pure::relational::printer", _ALL),
     "extensions/relational/mapping.js": ("platform::extensions::pure::relational::mapping", _ALL),
     "extensions/relational/tests.js": ("platform::extensions::pure::relational::tests", _ALL),
+    "extensions/pure/graph/compiler/metamodel.js": ("platform::extensions::pure::graph::metamodel", _ALL),
+    "extensions/pure/graph/compiler/compiler.js": ("platform::extensions::pure::graph::compiler", _ALL),
+    "extensions/pure/graph/grammar/protocol.js": ("platform::extensions::pure::graph::protocol", _ALL),
+    "extensions/pure/graph/grammar/parser.js": ("platform::extensions::pure::graph::parser", _ALL),
+    "extensions/pure/graph/pdb/gen.js": ("platform::extensions::pure::graph::pdb::gen", _ALL),
+    "extensions/pure/graph/tests.js": ("platform::extensions::pure::graph::tests", _ALL),
     "extensions/pure/tds/compiler/metamodel.js": ("platform::extensions::pure::tds::metamodel", _ALL),
     "extensions/pure/tds/compiler/compiler.js": ("platform::extensions::pure::tds::compiler", _ALL),
     "extensions/pure/tds/pdb/gen.js": ("platform::extensions::pure::tds::pdb::gen", _ALL),
@@ -203,12 +211,14 @@ _LANGUAGE_INPUTS = {
     "pure/extensions/diagram/language_diagram.json": "//pure/extensions/diagram:language_diagram.json",
     "pure/extensions/mapping/language_mapping.json": "//pure/extensions/mapping:language_mapping.json",
     "pure/extensions/relational/language_relational.json": "//pure/extensions/relational:language_relational.json",
+    "pure/extensions/pure/graph/language_graph.json": "//pure/extensions/pure/graph:language_graph.json",
     "pure/extensions/pure/tds/language_tds.json": "//pure/extensions/pure/tds:language_tds.json",
     "shared/specification/m3.fbs": "//:shared/specification/m3.fbs",
     "shared/specification/islandTest.fbs": "//:shared/specification/islandTest.fbs",
     "pure/extensions/diagram/generated/diagram.fbs": "//pure/extensions/diagram:generated/diagram.fbs",
     "pure/extensions/mapping/generated/mapping.fbs": "//pure/extensions/mapping:generated/mapping.fbs",
     "pure/extensions/relational/generated/relational.fbs": "//pure/extensions/relational:generated/relational.fbs",
+    "pure/extensions/pure/graph/generated/graph.fbs": "//pure/extensions/pure/graph:generated/graph.fbs",
     "pure/extensions/pure/tds/generated/tds.fbs": "//pure/extensions/pure/tds:generated/tds.fbs",
 }
 
@@ -220,6 +230,7 @@ _LANGUAGE_OUTPUTS = [
     "generated/extensions/diagram/language_diagram.js",
     "generated/extensions/mapping/language_mapping.js",
     "generated/extensions/relational/language_relational.js",
+    "generated/extensions/pure/graph/language_graph.js",
     "generated/extensions/pure/tds/language_tds.js",
 ]
 
@@ -247,6 +258,7 @@ _PARSERS = {
     "pure/specification/grammar/antlr": ("generated/pure/grammar/antlr", ["TopLexer", "TopParser"]),
     "pure/specification/grammar/antlr/m3": ("generated/pure/grammar/antlr", ["M3Lexer", "M3Parser"]),
     "pure/extensions/diagram/code/grammar/antlr": ("generated/extensions/diagram/grammar/antlr", ["DiagramLexer", "DiagramParser"]),
+    "pure/extensions/pure/graph/code/grammar/antlr": ("generated/extensions/pure/graph/grammar/antlr", ["GraphLexer", "GraphParser"]),
     "pure/extensions/mapping/code/grammar/antlr": ("generated/extensions/mapping/grammar/antlr", ["MappingLexer", "MappingParser"]),
     "pure/extensions/relational/code/grammar/antlr": ("generated/extensions/relational/grammar/antlr", ["RelationalLexer", "RelationalParser"]),
 }
@@ -257,6 +269,7 @@ genrule(
         "//platforms/javascript/node:node_modules/antlr4ng-cli/dir",
         "//pure/extensions/diagram:grammar_antlr",
         "//pure/extensions/mapping:grammar_antlr",
+        "//pure/extensions/pure/graph:grammar_antlr",
         "//pure/extensions/relational:grammar_antlr",
         "//pure/specification:grammar_sources",
     ],
@@ -344,6 +357,7 @@ _TEST_DATA = _RUNTIME_SOURCES + [
     "//pure/extensions/diagram:test_data_in_bin",
     "//pure/extensions/mapping:test_data_in_bin",
     "//pure/extensions/relational:test_data_in_bin",
+    "//pure/extensions/pure/graph:test_data_in_bin",
     "//pure/extensions/pure/tds:test_data_in_bin",
     "//pure/specification:specification_files_in_bin",
 ] + [pdb for pdb in _EMIT_PDBS if pdb not in _RUNTIME_SOURCES]
@@ -435,6 +449,7 @@ copy_to_directory(
         "//pure/extensions/mapping-interface:build/mapping-interface.pdb",
         "//pure/extensions/mapping:build/mapping.pdb",
         "//pure/extensions/relational:build/relational.pdb",
+        "//pure/extensions/pure/graph:build/graph.pdb",
         "//pure/extensions/pure/tds:build/tds.pdb",
         "//pure/modules/language/javascript:build/javascript.pdb",
         "//pure/modules/translation/javascript:build/javascript-translation.pdb",

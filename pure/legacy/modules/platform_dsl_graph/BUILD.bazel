@@ -14,4 +14,7 @@
 
 load("//pure/legacy/modules:legacy_module.bzl", "legacy_module")
 
-legacy_module(name = "platform_dsl_graph")
+legacy_module(
+    name = "platform_dsl_graph",
+    bridge = glob(["bridge/*.pure"]),
+)

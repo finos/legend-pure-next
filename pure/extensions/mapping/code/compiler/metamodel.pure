@@ -87,10 +87,10 @@ Class platform::extensions::pure::mapping::metamodel::EnumValueSource extends En
 
 // ---- The kind `Pure` ----
 
-// The instances of the source which the filter keeps. Each lambda takes one, `src`; without a source, none.
+// The instances of the source, a class or a primitive type, which the filter keeps. Each lambda takes one, `src`; without a source, none.
 Class platform::extensions::pure::mapping::metamodel::PureClassMapping extends ClassMapping
 {
-   <<ProtocolInfo.pointer>> source : Class<Any>[0..1];
+   <<ProtocolInfo.pointer>> source : Type[0..1];
    filter     : LambdaFunction<Any>[0..1];
    properties : PurePropertyMapping[*];
 }

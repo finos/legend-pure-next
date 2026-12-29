@@ -1,0 +1,103 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::extensions::pure::graph::metamodel::*;
+import platform::extensions::pure::graph::tests::*;
+import platform::pure::metamodel::function::*;
+
+Class <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::Person
+{
+   name: String[1];
+   firm: Firm[0..1];
+   called(as: String[1]) { $as }: String[1];
+   called(times: Integer[1]) { $this.name }: String[1];
+   ranked(rank: Rank[1], years: Integer[*]) { $this.name }: String[1];
+}
+
+Enum <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::Rank
+{
+   JUNIOR, SENIOR
+}
+
+Class <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::Firm
+{
+   legalName: String[1];
+}
+
+Association <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::Employment
+{
+   employer: Firm[0..1];
+   employees: Person[*];
+}
+
+// A function of no parameter, compiled at run time with the languages of the runtime, so with this one, and evaluated.
+function <<platform::pure::profiles::test.TestDependency>> platform::extensions::pure::graph::tests::evaluateGraph(tree: String[1], path: String[1]): RootGraphTree<Any>[1]
+{
+   let source = 'import platform::extensions::pure::graph::tests::*;\nfunction <<platform::pure::profiles::test.TestDependency>> ' + $path + '::tree(): Any[1] { ' + $tree + ' }';
+   let result = platform::pure::functions::meta::compileSource($path, $source, ['core', 'compiler', 'graph']);
+   assert($result.errors->isEmpty(), | $result.errors->joinStrings('\n'));
+   $result.elements->filter(e | $e->instanceOf(PackageableFunction))->cast(@PackageableFunction<Any>)->toOne()->evaluate([])
+      ->toOne()->cast(@RootGraphTree<Any>);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::graph::tests::testATreeEvaluatesToItself(): Boolean[1]
+{
+   let tree = evaluateGraph('#{Person{name, firm{legalName}}}#', 'cg::itself');
+   assertEquals('Person', $tree.class.name);
+   assertEquals(['name', 'firm'], $tree.subTrees.name);
+   assertEquals(['name', 'firm'], $tree.subTrees.property.name);
+   assertEquals('legalName', $tree.subTrees->at(1).subTrees.property.name);
+}
+
+// Each property is the one its class has.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::graph::tests::testTheFunctionsOfATreeAreThoseOfTheClasses(): Boolean[1]
+{
+   let trees = evaluateGraph('#{Person{name, employer{legalName}, called(1)}}#', 'cg::functions').subTrees;
+   let name = Person.properties->filter(p | $p.name == 'name')->toOne();
+   assertEquals($name, $trees->at(0).property);
+   assertEquals('Ada', $trees->at(0).property->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|*>)->eval(^Person(name = 'Ada')));
+   assertEquals(Employment.properties->filter(p | $p.name == 'employer')->toOne(), $trees->at(1).property);
+   assertEquals('called_Integer_1_', $trees->at(2).property->cast(@platform::pure::metamodel::function::property::QualifiedProperty<Any>).id);
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::graph::tests::testATreeCarriesTheParametersAndTheAlias(): Boolean[1]
+{
+   let property = evaluateGraph('#{Person{\'the \\\'name\\\'\' : called(\'Dr\')}}#', 'cg::parameters').subTrees->toOne();
+   assertEquals('the \'name\'', $property.alias);
+   assertEquals('Dr', $property.parameters->toOne()->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value);
+}
+
+// An enumeration value stays the read it is written as, and a list a collection.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::graph::tests::testATreeCarriesAnEnumerationValueAndAList(): Boolean[1]
+{
+   let parameters = evaluateGraph('#{Person{ranked(Rank.SENIOR, [1, 2])}}#', 'cg::values').subTrees->toOne().parameters;
+   assertEquals('SENIOR', $parameters->at(0)->cast(@platform::pure::metamodel::valuespecification::FunctionExpression).functionName);
+   assertEquals(Rank, $parameters->at(0).genericType->rawType()->toOne());
+   assertEquals(2, $parameters->at(1)->cast(@platform::pure::metamodel::valuespecification::Collection).values->size());
+}
+
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::graph::tests::testTheTreeHasABlobWriter(): Boolean[1]
+{
+   assert(platform::pure::functions::meta::pathToElement('platform::extensions::pure::graph::metamodel::RootGraphTree_pdbValueBlob_Any_1__Binary_1_')->isNotEmpty());
+}
+
+// A parameter is parsed apart, in a function put above it: on the first line there is no line above.
+function <<platform::pure::profiles::test.Test>> platform::extensions::pure::graph::tests::testAParameterOnTheFirstLineIsWhereItIsWritten(): Boolean[1]
+{
+   let before = 'Class cg::first::A { f(s: String[1]) { $s }: String[1]; } function cg::first::tree(): Any[1] { #{cg::first::A{f(';
+   let result = platform::pure::functions::meta::compileSource('cgFirst', $before + '$nobody)}}# }', ['core', 'compiler', 'graph']);
+   let from = ($before->length() + 1)->toString();
+   let to = ($before->length() + 7)->toString();
+   assertEquals('The variable \'nobody\' is unknown! (at cgFirst:1c' + $from + '-1c' + $to + ')', $result.errors->joinStrings('\n'));
+}

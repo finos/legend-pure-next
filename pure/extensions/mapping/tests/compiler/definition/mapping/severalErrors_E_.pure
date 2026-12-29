@@ -14,7 +14,7 @@
 ###Error
 Mapping my::map: Cannot find mapping 'my::gone' (at mapping/severalErrors_E_:38c12-38c19)
 Mapping my::map: Cannot find class or association 'my::Gone' (at mapping/severalErrors_E_:39c4-39c11)
-Mapping my::map: Cannot find class 'my::Missing' (at mapping/severalErrors_E_:40c23-40c33)
+Mapping my::map: Cannot find class or primitive type 'my::Missing' (at mapping/severalErrors_E_:40c23-40c33)
 Mapping my::map: Cannot find enumeration 'my::E' (at mapping/severalErrors_E_:41c4-41c8)
 
 ###Pure

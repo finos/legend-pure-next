@@ -1,0 +1,27 @@
+{
+  "name": "graph",
+  "sections": [],
+  "module": "graph",
+  "grammar": {
+    "lexer": "GraphLexer",
+    "parser": "GraphParser",
+    "entryRule": "graph"
+  },
+  "pure": {
+    "compilerExtension": "platform::extensions::pure::graph::compiler::graphExtension__CompilerExtension_1_"
+  },
+  "pdbs": [
+    "pure/extensions/pure/graph/build/graph.pdb"
+  ],
+  "fbs": "pure/extensions/pure/graph/generated/graph.fbs",
+  "packages": [
+    "platform::extensions::pure::graph::metamodel",
+    "platform::extensions::pure::graph::protocol",
+    "platform::extensions::pure::graph::parser",
+    "platform::extensions::pure::graph::compiler",
+    "platform::extensions::pure::graph::pdb::gen"
+  ],
+  "testPackages": [
+    "platform::extensions::pure::graph::tests"
+  ]
+}

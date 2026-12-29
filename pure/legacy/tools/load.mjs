@@ -113,6 +113,8 @@ const plan = [
    `next ${path.join(repo, 'pure/specification/runtime')}`,
    `next ${process.env.GENERATED_SPECIFICATION ?? path.join(repo, 'shared/specification')}`,
    `bridge ${path.join(root, 'code')}`,
+   'sections meta::pure::bridge::loader::mapping::mappingLanguage__Language_1_',
+   'islands meta::pure::bridge::loader::graph::graphLanguage__IslandLanguage_1_',
    ...planConstants(read(path.join(legacyDir, 'grammar', 'm3.pure'))),
    ...bootstrapElements(),
 ];
@@ -130,7 +132,7 @@ for (const m of order)
    }
    fs.mkdirSync(dir, { recursive: true });
    fs.writeFileSync(path.join(dir, 'module.json'),
-      `${JSON.stringify({ name: m.name, packagePattern: m.pattern, dependencies: ['core', 'compiler', 'tds', 'mapping-interface', 'mapping', 'legacy', ...m.dependencies],
+      `${JSON.stringify({ name: m.name, packagePattern: m.pattern, dependencies: ['core', 'compiler', 'tds', 'graph', 'mapping-interface', 'mapping', 'legacy', ...m.dependencies],
          testDependencies: ['core-tests', ...m.dependencies.map((d) => `${d}-tests`)] }, null, 2)}\n`);
    plan.push(`module ${m.name} ${staged} ${path.join(dir, 'code')}`);
    plan.push(`visible ${visible(m.name).join(' ')}`);

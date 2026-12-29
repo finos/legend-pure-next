@@ -1431,9 +1431,7 @@ function <<access.private>> platform::extensions::language::java::translation::m
 // `$lambda->eval(args...)` — invoke a Pure lambda. The lambda was translated
 // via translateLambdaValue into a Java lambda expression; cast it to the
 // arity-matched functional interface (Supplier/Function/BiFunction) and
-// dispatch through `.get()`/`.apply(...)`. Arities > 2 are uncommon in PCT
-// and fall through with a clear diagnostic — Java doesn't ship a built-in
-// TriFunction so each would need its own ad-hoc interface.
+// dispatch through `.get()`/`.apply(...)`.
 function <<access.private>> platform::extensions::language::java::translation::evalCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
 {
    assert($fe.parametersValues->size() >= 1, | 'evalCoder expects at least 1 argument (the lambda)');
@@ -1525,9 +1523,9 @@ function <<access.private>> platform::extensions::language::java::translation::e
             | $lambdaCode->j_cast(javaFunction(javaObject(), javaObject()))->j_invoke('apply', $evalArgs, javaObject()),
             |if ($evalArgs->size() == 2,
                  | $lambdaCode->j_cast(javaBiFunction(javaObject(), javaObject(), javaObject()))->j_invoke('apply', $evalArgs, javaObject()),
-            |if ($evalArgs->size() == 3,
-                 | $lambdaCode->j_cast(javaClass(platform::extensions::language::java::translation::pureFunction3Class()))->j_invoke('apply', $evalArgs, javaObject()),
-                 | fail('evalCoder: arities > 3 not yet supported, got ' + $evalArgs->size()->toString()); j_null();
+            |if ($evalArgs->size() <= 7,
+                 | $lambdaCode->j_cast(platform::extensions::language::java::translation::functionalInterface($evalArgs->size()))->j_invoke('apply', $evalArgs, javaObject()),
+                 | fail('evalCoder: arities > 7 not supported, got ' + $evalArgs->size()->toString()); j_null();
              ))
         )
    )));
@@ -1608,10 +1606,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 // interface is expected; an arity the platform cannot call stays a plain lambda.
 function <<access.private>> platform::extensions::language::java::translation::withElementIdentity(conv: Conventions[1], code: Code[1], fn: platform::pure::metamodel::function::PackageableFunction<Any>[1], arity: Integer[1]): Code[1]
 {
-   let type = if ($arity == 0, | [javaClass('java.util.function.Supplier')],
-              |if ($arity == 1, | [javaClass('java.util.function.Function')],
-              |if ($arity == 2, | [javaClass('java.util.function.BiFunction')],
-                                | []->cast(@platform::extensions::language::java::metamodel::Type))));
+   let type = if ($arity <= 7, | [platform::extensions::language::java::translation::functionalInterface($arity)], | []->cast(@platform::extensions::language::java::metamodel::Type));
    if (!$conv.metadataElements || $type->isEmpty(),
       | $code,
       | j_invoke(javaClass($conv->pdbClass('PureLambda')), 'ofElement',
@@ -5058,9 +5053,17 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let type = $v->platform::pure::functions::meta::genericType()->rawType()->toOne();
    if([pair(| $v->instanceOf(platform::pure::metamodel::PackageableElement),
             | j_invoke(javaClass($conv->pdbClass('Metadata')), 'element', [j_string($v->cast(@platform::pure::metamodel::PackageableElement)->elementToPath())], javaObject())),
+       pair(| $v->instanceOf(AbstractProperty), | $conv->propertyElement($v->cast(@AbstractProperty<Any>))),
        pair(| !$type->instanceOf(platform::pure::metamodel::type::Class),
             | $conv->translateScalarAtomicValue($v))],
       | $conv->translateMetamodelInstance($v, $type->cast(@platform::pure::metamodel::type::Class<Any>)));
+}
+
+// A property of a class as the platform's metadata element, addressed as `Owner.member`.
+function <<access.private>> platform::extensions::language::java::translation::propertyElement(conv: Conventions[1], p: AbstractProperty<Any>[1]): Code[1]
+{
+   j_invoke(javaClass($conv->pdbClass('Metadata')), 'element',
+      [j_string($p->platform::extensions::pure::translation::propertyOwner() + '.' + $p->platform::extensions::pure::translation::propertyMember())], javaObject());
 }
 
 function <<access.private>> platform::extensions::language::java::translation::translateMetamodelInstance(conv: Conventions[1], v: Any[1], cls: platform::pure::metamodel::type::Class<Any>[1]): Code[1]
@@ -6212,11 +6215,14 @@ function <<access.private>> platform::extensions::language::java::translation::c
 // Function, BiFunction), the ones evaluate applies, so it can sit where Java
 // infers nothing from the target (`Map.entry("plus", (a, b) -> ...)`); any
 // other code as is.
-// Pure lambdas of three parameters have no JDK functional interface; the
-// platform carries one (the JDK stops at BiFunction).
-function <<access.private>> platform::extensions::language::java::translation::pureFunction3Class(): String[1]
+// The raw functional interface of an arity, up to the seven parameters eval
+// takes. The JDK stops at BiFunction: the platform carries the others.
+function <<access.private>> platform::extensions::language::java::translation::functionalInterface(arity: Integer[1]): platform::extensions::language::java::metamodel::Type[1]
 {
-   'org.finos.legend.pure.platform.java.runtime.PureFunction3'
+   if ($arity == 0, | javaClass('java.util.function.Supplier'),
+   |if ($arity == 1, | javaClass('java.util.function.Function'),
+   |if ($arity == 2, | javaClass('java.util.function.BiFunction'),
+                     | javaClass('org.finos.legend.pure.platform.java.runtime.PureFunction' + $arity->toString()))));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::typedFunctionValue(code: Code[1]): Code[1]
@@ -6225,7 +6231,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    if ($arity == 0, | $code->j_castWithoutChecks(javaSupplier(javaObject())),
    |if ($arity == 1, | $code->j_castWithoutChecks(javaFunction(javaObject(), javaObject())),
    |if ($arity == 2, | $code->j_castWithoutChecks(javaBiFunction(javaObject(), javaObject(), javaObject())),
-   |if ($arity == 3, | $code->j_castWithoutChecks(javaClass(platform::extensions::language::java::translation::pureFunction3Class())),
+   |if ($arity >= 3 && $arity <= 7, | $code->j_castWithoutChecks(platform::extensions::language::java::translation::functionalInterface($arity)),
                      | $code))));
 }
 
@@ -6545,6 +6551,9 @@ function <<access.private>> platform::extensions::language::java::translation::t
       m:    platform::pure::metamodel::multiplicity::Multiplicity[1] | if ($conv.metadataElements && $m->instanceOf(platform::pure::metamodel::PackageableElement),
                                                                     | $conv->metadataElement($m->cast(@platform::pure::metamodel::PackageableElement)),
                                                                     | j_string(platform::pure::functions::printer::compiled::printMultiplicity($m))),
+      // A property, and an expression, held by a language extension's value (a graph tree).
+      ap: AbstractProperty<Any>[1] | $conv->propertyElement($ap),
+      vs: ValueSpecification[1]    | $conv->translateMetamodelValue($vs),
       // Any other element named in the source (a Profile, a Package, ...) is the
       // metamodel object the platform has.
       pe: platform::pure::metamodel::PackageableElement[1] | if ($conv.metadataElements,
@@ -6990,7 +6999,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
                                                    ->concatenate($conv.updatableInPlaceFlags->filter(f | !$params.name->contains($f.first))));
    // On the Java platform a lambda that is a VALUE (anything may read it) is a class of its own, which says where it
    // was written (lambdaValueObject). Anywhere else, and for a lambda that is only called, a Java lambda.
-   let address = if ($conv->platform::extensions::language::java::translation::hasLambdaValueClasses() && $params->size() <= 3, | $conv->lambdaAddress($lambda), | []);
+   let address = if ($conv->platform::extensions::language::java::translation::hasLambdaValueClasses() && $params->size() <= 7, | $conv->lambdaAddress($lambda), | []);
    // A parameter of ONE value of a class is the Java lambda's own, by its name and of its type — `(Point p) -> ...`:
    // the cast to the functional interface names the type (j_castWithoutChecks). Java has every parameter typed or
    // none, so the others are then Objects, re-bound as above.
@@ -7052,10 +7061,7 @@ function <<access.private>> platform::extensions::language::java::translation::l
    let captures = if ($captured->isEmpty(),
                      | []->cast(@Code),
                      | j_method(['public'], javaClass('java.util.Map'), '_captures', [], j_return($lambda->capturesCode($scope, $conv))));
-   let type     = if ($arity == 0, | javaClass('java.util.function.Supplier'),
-                  |if ($arity == 1, | javaClass('java.util.function.Function'),
-                  |if ($arity == 2, | javaClass('java.util.function.BiFunction'),
-                                    | javaClass(platform::extensions::language::java::translation::pureFunction3Class()))));
+   let type     = platform::extensions::language::java::translation::functionalInterface($arity);
    // The cast is written though a PureLambda<arity> is one of these already: it is ALSO a metamodel object (a
    // LambdaFunction), and the cast is what has an overloaded helper take it as something to call. (Measured:
    // without it everything compiles, and the grammar suite goes 0 / 72.)
@@ -7079,18 +7085,14 @@ function <<access.private>> platform::extensions::language::java::translation::w
    // and a lambda without a source position is left unwrapped.
    let index = integerRange($all->size())->filter(i | $all->at($i)->atSamePosition($lambda));
    // The wrapper keeps the lambda's Java type, so it still fits where a
-   // functional interface is expected (`.map(f)`); arities the platform cannot
-   // call (four parameters and more) are left as plain lambdas.
+   // functional interface is expected (`.map(f)`); an arity the platform cannot
+   // call (eight parameters and more) is left as a plain lambda.
    let arity = $lambda.parameters->size();
    // Raw interfaces: a cast between two parameterizations of Function is illegal,
    // and the call site casts the value to the shape it expects. Three parameters
-   // is the platform's PureFunction3 (an island handler's compile), which
-   // PureLambda proxies like the JDK's two.
-   let type  = if ($arity == 0, | [javaClass('java.util.function.Supplier')],
-               |if ($arity == 1, | [javaClass('java.util.function.Function')],
-               |if ($arity == 2, | [javaClass('java.util.function.BiFunction')],
-               |if ($arity == 3, | [javaClass(platform::extensions::language::java::translation::pureFunction3Class())],
-                                 | []->cast(@platform::extensions::language::java::metamodel::Type)))));
+   // and more are the platform's (functionalInterface()), which PureLambda
+   // proxies like the JDK's two.
+   let type  = if ($arity <= 7, | [platform::extensions::language::java::translation::functionalInterface($arity)], | []->cast(@platform::extensions::language::java::metamodel::Type));
    if ($index->isEmpty() || $type->isEmpty(),
       | $code,
       | j_invoke(javaClass($conv->pdbClass('PureLambda')), 'of',
@@ -7256,13 +7258,13 @@ function <<access.private>> platform::extensions::language::java::translation::t
 // A function VALUE called through a lambda in the slot's shape: `(a0, a1) -> list(Metadata.invoke(f, [a0, first(a1)]))`.
 function <<access.private>> platform::extensions::language::java::translation::functionValueForSlot(conv: Conventions[1], vs: ValueSpecification[1], arity: Integer[1], params: Integer[*], result: Boolean[1]): Code[1]
 {
-   assert($conv.metadataElements && $arity <= 3, | 'A function value passed where its type has a multiplicity parameter is only supported with metadata, up to 3 parameters');
+   assert($conv.metadataElements && $arity <= 7, | 'A function value passed where its type has a multiplicity parameter is only supported with metadata, up to 7 parameters');
    let names = integerRange($arity)->map(i | j_parameter(javaObject(), 'pureSlotArg' + $i->toString()));
    let args  = integerRange($arity)->map(i | if ($params->contains($i),
                                          | j_variable(javaObject(), 'pureSlotArg' + $i->toString())->asRawIterable()->singleValueOf($conv),
                                          | j_variable(javaObject(), 'pureSlotArg' + $i->toString())));
    let call  = j_invoke(javaClass($conv->pdbClass('Metadata')), 'invoke', [$conv->translateExpression($vs)->typedFunctionValue()->toObjectCode(), newPureList($args, javaPureList())], javaObject());
-   let type  = if ($arity == 0, | javaClass('java.util.function.Supplier'), |if ($arity == 1, | javaClass('java.util.function.Function'), |if ($arity == 2, | javaClass('java.util.function.BiFunction'), | javaClass(platform::extensions::language::java::translation::pureFunction3Class()))));
+   let type  = platform::extensions::language::java::translation::functionalInterface($arity);
    j_lambda($names, j_block([j_return(if ($result, | $call->asCollectionOfAny($conv)->toObjectCode(), | $call))]))->j_castWithoutChecks($type);
 }
 

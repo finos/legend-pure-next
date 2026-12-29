@@ -47,7 +47,7 @@ function platform::pure::compiler::resolution::valueSpecification::valueSpecific
             let h = platform::pure::compiler::extension::islandHandlerOwning($deepCtx, $v);
             if($h->isEmpty() || $h.resolve->isEmpty(),
                | ^CompilerResult<ValueSpecification>(value = $v, context = $deepCtx),
-               | $h.resolve->toOne()->eval($v, $deepCtx));,
+               | $h.resolve->toOne()->eval($v, $scope, $deepCtx));,
         a:Any[1] | ^CompilerResult<ValueSpecification>(context = $deepCtx)
     ]);
     // Restore debug space on returned context so sibling calls in folds stay at the right level

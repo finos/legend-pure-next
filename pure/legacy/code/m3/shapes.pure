@@ -20,6 +20,7 @@ function meta::pure::bridge::m3::shapes::legacyShape(x: Any[1]): Any[0..1]
 {
    $x->match([
       d: platform::pure::metamodel::valuespecification::DotApplication[1] | $d->meta::pure::bridge::m3::shapes::enumLiteral(),
+      f: platform::pure::metamodel::valuespecification::FunctionApplication[1] | $f->meta::pure::bridge::m3::shapes::literalOfALanguage(),
       c: platform::pure::metamodel::type::Class<Any>[1] | $c->meta::pure::bridge::m3::shapes::metamodelClass(),
       m: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $m->meta::pure::bridge::m3::shapes::packagedMultiplicity(),
       a: Any[1] | []
@@ -74,5 +75,25 @@ function meta::pure::bridge::m3::shapes::enumLiteral(d: platform::pure::metamode
                  genericType = ^meta::pure::metamodel::type::generics::GenericType(rawType = meta::pure::bridge::m3::adapt(String)->cast(@meta::pure::metamodel::type::Type)), multiplicity = $one)],
            genericType = meta::pure::bridge::m3::adapt($d.genericType)->cast(@meta::pure::metamodel::type::generics::GenericType),
            multiplicity = $one);
+   );
+}
+
+// `legacyMapping(a::M)->cast(@Mapping)`, `legacyGraph(#{…}#)` — next: what the loader writes for the literal legacy has there;
+// legacy: that value.
+function meta::pure::bridge::m3::shapes::literalOfALanguage(f: platform::pure::metamodel::valuespecification::FunctionApplication[1]): Any[0..1]
+{
+   let given = if($f.functionName == 'cast' || $f.functionName == 'platform::pure::functions::lang::cast', | $f.parametersValues->at(0), | $f);
+   let call = $given->match([a: platform::pure::metamodel::valuespecification::FunctionApplication[1] | $a, o: Any[1] | []]);
+   let adapter = $call.func->match([
+      u: platform::pure::metamodel::function::UserDefinedFunction<Any>[1] | if($u.stereotypes->exists(s | $s.value == 'legacyOfLiteral' && $s.profile == meta::pure::bridge::element), | $u, | []),
+      o: Any[*] | []
+   ]);
+   if($adapter->isEmpty(),
+      | [],
+      | let literal = $call.parametersValues->toOne()->match([a: platform::pure::metamodel::valuespecification::AtomicValue[1] | $a.value, o: Any[1] | $o]);
+        ^meta::pure::metamodel::valuespecification::InstanceValue(
+           values = $adapter->toOne()->evaluate(^List<Any>(values = $literal)),
+           genericType = meta::pure::bridge::m3::adapt($f.genericType)->cast(@meta::pure::metamodel::type::generics::GenericType),
+           multiplicity = meta::pure::bridge::m3::adapt($f.multiplicity)->cast(@meta::pure::metamodel::multiplicity::Multiplicity));
    );
 }

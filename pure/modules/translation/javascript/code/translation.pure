@@ -4682,7 +4682,12 @@ function platform::extensions::language::javascript::translation::translatePureV
    // any subtype (PackageableFunction → NativeFunction / ConcreteFunctionDefinition).
    let isFunctionRef = !$isLambda
                        && $v->instanceOf(platform::pure::metamodel::function::Function);
-   if ($isLambda,
+   // A property held by a language extension's value (a graph tree) is that of its class, not a function to call.
+   if ($v->instanceOf(AbstractProperty),
+      | let property = $v->cast(@AbstractProperty<Any>);
+        jsCall(jsId('__propertyOf'), [jsStrLit($property->platform::extensions::pure::translation::propertyOwner()),
+           jsStrLit($property->platform::extensions::pure::translation::propertyMember()), jsBoolLit($property->instanceOf(platform::pure::metamodel::function::property::QualifiedProperty))]);,
+   |if ($isLambda,
       | let lam = $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>);
         wrapLambdaWithAst($lam->lambdaArrow($conv), $lam, $conv);,
    |if ($isFunctionRef,
@@ -4704,7 +4709,7 @@ function platform::extensions::language::javascript::translation::translatePureV
            // would walk up to Any.properties and recurse into metamodel slots).
            x:   Any[1]     | $x->classInstanceToObjectLiteral()
         ])
-   ));
+   )));
 }
 
 // Build an arrow expression wrapping a Pure native/user function reference.

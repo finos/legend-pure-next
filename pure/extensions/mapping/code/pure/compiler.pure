@@ -30,14 +30,14 @@ import platform::pure::metamodel::type::generics::*;
 // With a source which cannot be found, that is the only error: every expression would have one.
 function platform::extensions::pure::mapping::pure::compilePureBlock(parsed: PureBlock[1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
 {
-   let found = $parsed.source->map(s | findClass($s, $ctx));
+   let found = $parsed.source->map(s | findSource($s, $ctx));
    let sourceContext = $found.context->head()->orElse($ctx);
    if($parsed.source->isNotEmpty() && $found.value->isEmpty(),
       | ^CompilerResult<ClassMapping>(context = $sourceContext),
-      | compilePureContent($parsed, $found.value->cast(@Class<Any>), $head, $sourceContext));
+      | compilePureContent($parsed, $found.value->cast(@Type), $head, $sourceContext));
 }
 
-function platform::extensions::pure::mapping::pure::compilePureContent(parsed: PureBlock[1], source: Class<Any>[0..1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
+function platform::extensions::pure::mapping::pure::compilePureContent(parsed: PureBlock[1], source: Type[0..1], head: ClassMappingHead[1], ctx: CompilerContext[1]): CompilerResult<ClassMapping>[1]
 {
    let filter = $parsed.filter->map(f | compileMappingLambda($f, $source, $ctx));
    let properties = $parsed.properties->fold(
@@ -57,7 +57,7 @@ function platform::extensions::pure::mapping::pure::compilePureContent(parsed: P
 }
 
 // A property whose expression does not compile is left out: the error is enough.
-function platform::extensions::pure::mapping::pure::compilePureProperty(p: PureProperty[1], source: Class<Any>[0..1], acc: CompilerListResult<PurePropertyMapping>[1]): CompilerListResult<PurePropertyMapping>[1]
+function platform::extensions::pure::mapping::pure::compilePureProperty(p: PureProperty[1], source: Type[0..1], acc: CompilerListResult<PurePropertyMapping>[1]): CompilerListResult<PurePropertyMapping>[1]
 {
    let type = $p.localType->map(t | compileLocalType($t, $acc.context));
    let expression = compileMappingLambda($p.expression, $source, $type.context->head()->orElse($acc.context));

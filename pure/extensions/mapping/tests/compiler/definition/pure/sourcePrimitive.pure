@@ -1,0 +1,98 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class my::Name
+{
+   text   : String[1];
+   length : Integer[0..1];
+}
+
+Class my::Person
+{
+   name : my::Name[1];
+}
+
+Class my::SPerson
+{
+   first : String[1];
+}
+
+###Mapping
+Mapping my::map
+(
+   my::Name: Pure
+   {
+      ~src String
+      ~filter $src != ''
+      text: $src,
+      length: $src->length()
+   }
+   my::Person: Pure
+   {
+      ~src my::SPerson
+      name: $src.first
+   }
+)
+
+###CompiledGraph
+class my::Name extends Any  ~Class<my::Name>  @16:1-20:1
+  property text :@String@[1]  ~Property<my::Name, @String@|1>
+  property length :@Integer@[0..1]  ~Property<my::Name, @Integer@|0..1>
+
+class my::Person extends Any  ~Class<my::Person>  @22:1-25:1
+  property name :my::Name[1]  ~Property<my::Person, my::Name|1>
+
+class my::SPerson extends Any  ~Class<my::SPerson>  @27:1-30:1
+  property first :@String@[1]  ~Property<my::SPerson, @String@|1>
+
+mapping my::map  ~platform::extensions::pure::mapping::metamodel::Mapping  @33:1-47:1
+  class [my_Name] my::Name root : PureClassMapping  @35:4-41:4
+    source platform::pure::metamodel::type::primitives::String
+    filter  @38:15-38:24
+      Lambda(src:@String@[1])  ~#LambdaFunction<#{@String@[1]->#Boolean##[1]#}#>#
+        FunctionInvocation not_Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @38:15-38:24
+          FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @38:15-38:24
+            Variable src :#String##[1]#  ~@VariableExpression@  @38:15-38:18
+            AtomicValue  '' :@String@[1]  ~@AtomicValue@  @38:23-38:24
+    property text[, ]  @39:7-39:16
+      Lambda(src:@String@[1])  ~#LambdaFunction<#{@String@[1]->#String##[1]#}#>#
+        Variable src :#String##[1]#  ~@VariableExpression@  @39:13-39:16
+    property length[, ]  @40:7-40:28
+      Lambda(src:@String@[1])  ~#LambdaFunction<#{@String@[1]->#Integer##[1]#}#>#
+        ArrowInvocation length_String_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @40:19-40:28
+          Variable src :#String##[1]#  ~@VariableExpression@  @40:15-40:18
+  class [my_Person] my::Person root : PureClassMapping  @42:4-46:4
+    source my::SPerson
+    property name[, ]  @45:7-45:22
+      Lambda(src:my::SPerson[1])  ~#LambdaFunction<#{my::SPerson[1]->#String##[1]#}#>#
+        DotApplication my::SPerson.first :#String##[1]#  ~@DotApplication@  @45:17-45:22
+          Variable src :#my::SPerson##[1]#  ~@VariableExpression@  @45:13-45:16
+
+###ReverseIndex
+my::Name:
+  my::Person.name
+  my::map
+my::Person:
+  my::map
+my::SPerson:
+  my::map
+my::SPerson.first:
+  my::map
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+  my::map
+platform::pure::functions::boolean::not_Boolean_1__Boolean_1_:
+  my::map
+platform::pure::functions::string::length_String_1__Integer_1_:
+  my::map

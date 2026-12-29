@@ -24,6 +24,7 @@ java_library(
         "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-extensions/legend-pure-next-platform-truffle-extensions-diagram:extension",
         "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-extensions/legend-pure-next-platform-truffle-extensions-mapping:extension",
         "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-extensions/legend-pure-next-platform-truffle-extensions-relational:extension",
+        "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-extensions/legend-pure-next-platform-truffle-extensions-graph:extension",
         "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-extensions/legend-pure-next-platform-truffle-extensions-tds:extension",
         "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-pure:truffle-pure",
         "@maven//:org_eclipse_collections_eclipse_collections",

@@ -87,7 +87,7 @@ function platform::extensions::pure::mapping::pure::checkInstance(p: PurePropert
       | $ctx,
       | $ctx->compiledError(
            'The property \'' + $p.property + '\' is of type ' + typeName($declared) + ', whose class mapping \'' + $target.id->toOne()
-              + '\' is from \'' + $source->toOne()->elementToPath() + '\', its mapping of type ' + typeName($actual),
+              + '\' is from ' + typeName(^InferredGenericType(type = $source->toOne())) + ', its mapping of type ' + typeName($actual),
            $p.sourceInformation));
 }
 

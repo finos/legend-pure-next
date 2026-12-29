@@ -1,0 +1,126 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Pass 3: each property found as `$x.property(…)` is, by the compiler itself: the same overloads, inherited properties and
+// those of associations, the same checks of the parameters and the same errors.
+
+import platform::extensions::pure::graph::compiler::*;
+import platform::extensions::pure::graph::metamodel::*;
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::class::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::multiplicity::*;
+import platform::pure::compiler::helper::parametersBinding::*;
+import platform::pure::compiler::helper::pointer::*;
+import platform::pure::compiler::helper::type::*;
+import platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::*;
+import platform::pure::compiler::resolution::valueSpecification::valueSpecificationResolver::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::pointer::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+
+// Expressions are resolved more than once: a tree which is stays as it is.
+function platform::extensions::pure::graph::compiler::resolveGraph(v: ValueSpecification[1], scope: VariableExpression[*], ctx: CompilerContext[1]): CompilerResult<ValueSpecification>[1]
+{
+   $v->match([
+      u: UnresolvedGraphTree<Any>[1] | resolveTree($u, $scope, $ctx),
+      r: ValueSpecification[1]       | ^CompilerResult<ValueSpecification>(value = $r, context = $ctx)
+   ]);
+}
+
+// With an error the tree stays as it is, without a type: what it is given to resolves it again, and the error is not lost.
+function platform::extensions::pure::graph::compiler::resolveTree(tree: UnresolvedGraphTree<Any>[1], scope: VariableExpression[*], ctx: CompilerContext[1]): CompilerResult<ValueSpecification>[1]
+{
+   let found = $tree.unresolved->resolveProperties(^InferredGenericType(type = $tree.class), $scope, $ctx);
+   let resolved = if($found.context.errors->size() > $ctx.errors->size(),
+      | $tree,
+      | ^RootGraphTree<Any>(
+           class             = $tree.class,
+           subTrees          = $found.values,
+           genericType       = $tree.type,
+           multiplicity      = $tree.multiplicity,
+           sourceInformation = $tree.sourceInformation));
+   ^CompilerResult<ValueSpecification>(value = $resolved, context = $found.context);
+}
+
+function platform::extensions::pure::graph::compiler::resolveProperties(
+   properties: UnresolvedProperty[*], owner: GenericType[1], scope: VariableExpression[*], ctx: CompilerContext[1]): CompilerListResult<PropertyGraphTree>[1]
+{
+   $properties->fold({p, acc | resolveProperty($p, $owner, $scope, $acc)}, ^CompilerListResult<PropertyGraphTree>(context = $ctx));
+}
+
+// With an error, what is below is not looked at: the owner is not known.
+function platform::extensions::pure::graph::compiler::resolveProperty(
+   p: UnresolvedProperty[1], owner: GenericType[1], scope: VariableExpression[*], acc: CompilerListResult<PropertyGraphTree>[1]): CompilerListResult<PropertyGraphTree>[1]
+{
+   let object = ^VariableExpression(name = 'graph_object', genericType = $owner, multiplicity = PureOne);
+   let read = ^DotApplication(
+      functionName      = $p.name,
+      parametersValues  = ^$object(genericType = ^CompilerNotSetGenericType(), multiplicity = ^CompilerNotSetMultiplicity())->concatenate($p.parameters),
+      genericType       = ^CompilerNotSetGenericType(),
+      multiplicity      = ^CompilerNotSetMultiplicity(),
+      sourceInformation = $p.sourceInformation);
+   let resolved = resolveValueSpecification($read, $scope->concatenate($object), $acc.context);
+   if($resolved.context.errors->size() > $acc.context.errors->size(),
+      | ^$acc(context = $resolved.context),
+      | resolveBelow($p, $resolved.value->toOne()->cast(@DotApplication), $scope, ^$acc(context = $resolved.context)));
+}
+
+function platform::extensions::pure::graph::compiler::resolveBelow(
+   p: UnresolvedProperty[1], read: DotApplication[1], scope: VariableExpression[*], acc: CompilerListResult<PropertyGraphTree>[1]): CompilerListResult<PropertyGraphTree>[1]
+{
+   let type = $read.genericType->toOne();
+   let recorded = $acc.context.currentElementPath->fold({e, c | $read->walkVS($e, $c)}, $acc.context);
+   let subType = $p.subType->map(s | ^InferredGenericType(type = $s));
+   let checked = if([
+      pair(| !$read->acceptsItsParameters($recorded),
+           | $recorded->withError('The parameters of \'' + $p.name + '\' are (' + $read.parametersValues->tail()->map(v | printGenericType($v.genericType->toOne()) + printMultiplicity($v.multiplicity->toOne()))->joinStrings(', ') + '), which it does not accept', $p.sourceInformation)),
+      pair(| $subType->isNotEmpty() && !isCompatibleGenericType($type, $subType->toOne(), $recorded),
+           | $recorded->withError('The class \'' + $p.subType->toOne()->pathOf() + '\' is not a subtype of \'' + printGenericType($type) + '\'', $p.subTypeAt)),
+      pair(| $p.braces && $type->rawType()->derefTypeIfPointer($recorded)->filter(t | $t->instanceOf(Class))->isEmpty(),
+           | $recorded->withError('The property \'' + $p.name + '\' is of type ' + printGenericType($type) + ', which has no properties', $p.sourceInformation))
+   ],
+      | $recorded);
+   let below = if($checked.errors->size() > $recorded.errors->size(),
+      | ^CompilerListResult<PropertyGraphTree>(context = $checked),
+      | $p.unresolved->resolveProperties($subType->concatenate($type)->toOneMany()->at(0), $scope, $checked));
+   ^$acc(
+      values += ^PropertyGraphTree(
+         sourceInformation = $p.sourceInformation,
+         name              = $p.name,
+         property          = $read.func->toOne()->cast(@AbstractProperty<Any>),
+         parameters        = $read.parametersValues->tail(),
+         alias             = $p.alias,
+         subType           = $p.subType,
+         subTrees          = $below.values),
+      context = $below.context);
+}
+
+// Of several qualified properties the compiler has chosen by the parameters; of one it takes any.
+function platform::extensions::pure::graph::compiler::acceptsItsParameters(read: DotApplication[1], ctx: CompilerContext[1]): Boolean[1]
+{
+   $read.func->toOne()->match([
+      q: QualifiedPropertyPointer<Any>[1] |
+         let owner = $read.parametersValues->at(0).genericType->toOne();
+         let class = $owner->rawType()->derefTypeIfPointer($ctx)->toOne()->cast(@Class<Any>);
+         $q->dereferencePointer($ctx)->cast(@QualifiedProperty<Any>)->acceptsArguments($read.parametersValues, $class->buildBindingsFromGenericType($owner), $ctx);,
+      f: Function<Any>[1]                 | true
+   ]);
+}

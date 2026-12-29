@@ -27,11 +27,6 @@ import platform::pure::functions::meta::antlr::*;
 import platform::pure::functions::printer::compiled::*;
 import platform::pure::parser::mappings::*;
 
-function meta::pure::bridge::loader::mapping::load(plan: String[1]): String[1]
-{
-   $plan->meta::pure::bridge::loader::load(mappingLanguage());
-}
-
 function meta::pure::bridge::loader::mapping::mappingLanguage(): Language[1]
 {
    ^Language(

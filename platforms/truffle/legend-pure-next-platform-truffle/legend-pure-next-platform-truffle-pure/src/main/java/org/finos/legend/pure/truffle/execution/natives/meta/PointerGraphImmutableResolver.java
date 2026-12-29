@@ -195,6 +195,8 @@ public final class PointerGraphImmutableResolver
         String ptrPath = _PackageableElement.pointerPath(value);
         if (ptrPath != null)
         {
+            Object shared = memberOfDependency(value, ptrPath, ctx);
+            if (shared != null) return shared;
             Object live = resolvePointerToOriginal(value, ptrPath, ctx);
             if (live == null)
             {
@@ -331,18 +333,8 @@ public final class PointerGraphImmutableResolver
         Object elementObj = _Any.readBySlot(ptr, SLOT_ELEMENT);
         if (elementObj instanceof String elementName && !elementName.isEmpty())
         {
-            Object local = ctx.byPath.get(path);
-            // A member of an element a dependency also owns, from outside it: the dependency's, as the element is,
-            // unless only what is compiled has it (a member added since that PDB was built).
-            if (local != null && local != ctx.root && shadowsDep(local, path, ctx))
-            {
-                Object member = memberOf(ptr, ctx.resolver.getElement(path), elementName);
-                if (member != null) return member;
-            }
-            Object owner = local;
-            if (owner == null && ctx.resolver != null) owner = ctx.resolver.getElement(path);
-            if (owner == null) return null;
-            return memberOf(ptr, owner, elementName);
+            Object owner = ctx.byPath.get(path);
+            return owner == null ? null : memberOf(ptr, owner, elementName);
         }
         Object live = ctx.byPath.get(path);
         if (live == null && ctx.resolver != null) live = ctx.resolver.getElement(path);
@@ -353,6 +345,21 @@ public final class PointerGraphImmutableResolver
             live = ctx.resolver.getElement("::");
         }
         return live;
+    }
+
+    /**
+     * The member (a property, a stereotype) {@code ptr} names in an element of a dependency: shared as that element is, never
+     * copied, so that it is the one read from the element. Null for a pointer to an element, or to a member of what is compiled:
+     * an element a dependency also owns is, from outside it, the dependency's, unless only what is compiled has the member (one
+     * added since that PDB was built).
+     */
+    private static Object memberOfDependency(Object ptr, String path, Context ctx)
+    {
+        if (ctx.resolver == null || !(_Any.readBySlot(ptr, SLOT_ELEMENT) instanceof String elementName) || elementName.isEmpty()) return null;
+        Object local = ctx.byPath.get(path);
+        if (local != null && (local == ctx.root || !shadowsDep(local, path, ctx))) return null;
+        Object owner = ctx.resolver.getElement(path);
+        return owner == null ? null : memberOf(ptr, owner, elementName);
     }
 
     /** The member {@code ptr} names in {@code owner}, by the kind of pointer; the owner itself for any other kind. */
