@@ -1,0 +1,148 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Mappings as legacy code reads them: legacy's metamodel of a mapping (its class mappings, their properties, its enumeration
+// mappings, what it includes). Expected values are legacy's answers, as legend-pure 5.110.0 itself gives them.
+
+import meta::external::store::model::*;
+import meta::pure::mapping::*;
+import usecases::mappings::*;
+
+Class usecases::mappings::Src { name: String[1]; code: String[1]; aliases: String[*]; firm: SrcFirm[0..1]; }
+Class usecases::mappings::SrcFirm { legal: String[1]; }
+Class usecases::mappings::Person { name: String[1]; level: Level[1]; alias: String[*]; firm: Firm[0..1]; }
+Class usecases::mappings::Firm { legal: String[1]; }
+Enum usecases::mappings::Level { JUNIOR, SENIOR }
+Enum usecases::mappings::Grade { LOW, HIGH }
+
+function usecases::mappings::pure(m: Mapping[1], id: String[1]): PureInstanceSetImplementation[1]
+{
+  $m->classMappingById($id)->toOne()->cast(@PureInstanceSetImplementation)
+}
+
+function usecases::mappings::property(m: Mapping[1], id: String[1], name: String[1]): meta::external::store::model::PurePropertyMapping[1]
+{
+  $m->pure($id)->propertyMappingsByPropertyName($name)->toOne()->cast(@meta::external::store::model::PurePropertyMapping)
+}
+
+function <<test.Test>> usecases::mappings::testTheClassMappingsOfAMapping(): Boolean[1]
+{
+  assertEquals('usecases::mappings::M', M->elementToPath());
+  assertEquals(['p', 'usecases_mappings_Firm'], M.classMappings.id);
+  assertEquals([Person, Firm], M.classMappings.class);
+  assertEquals([Person], M.classMappings->filter(c | $c.class == Person).class);
+  assertEquals([true, true], M.classMappings.root);
+  assert(M.classMappings->forAll(c | $c.parent == M));
+  assertEquals([Src, SrcFirm], M.classMappings->cast(@PureInstanceSetImplementation).srcClass);
+  assertEquals(1, M->pure('p')->evaluateAndDeactivate().filter->size());
+  assertEquals(0, M->pure('usecases_mappings_Firm')->evaluateAndDeactivate().filter->size());
+  assertEquals(0, M->pure('p').stores->size());
+}
+
+// The id a property is mapped from is that of its class, whatever that of the class mapping or the one written; the one it is
+// mapped to is the one written, else that of its class when it is of one.
+function <<test.Test>> usecases::mappings::testThePropertiesOfAClassMapping(): Boolean[1]
+{
+  assertEquals(['name', 'level', 'alias', 'firm', 'extra'], M->pure('p').propertyMappings.property.name);
+  assert(M->pure('p').propertyMappings->forAll(q | $q.owner == M->pure('p')));
+  assertEquals('usecases_mappings_Person', M->property('p', 'name').sourceSetImplementationId);
+  assertEquals('', M->property('p', 'name').targetSetImplementationId);
+  assertEquals('usecases_mappings_Firm', M->property('p', 'firm').targetSetImplementationId);
+  assertEquals('usecases_mappings_Person', O->property('a', 'firm').sourceSetImplementationId);
+  assertEquals('f', O->property('a', 'firm').targetSetImplementationId);
+  assertEquals([false, false, true, false, false], M->pure('p').propertyMappings->cast(@meta::external::store::model::PurePropertyMapping).explodeProperty);
+}
+
+function <<test.Test>> usecases::mappings::testTheExpressionOfAProperty(): Boolean[1]
+{
+  let transform = M->property('p', 'name')->evaluateAndDeactivate().transform;
+  assertEquals('name', $transform.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression).func.name);
+  assertEquals(['src'], $transform->functionType().parameters.name);
+  assertEquals([Src], $transform->functionType().parameters.genericType.rawType);
+  assertEquals([], N->property('a', 'name')->evaluateAndDeactivate().transform->functionType().parameters.name);
+}
+
+function <<test.Test>> usecases::mappings::testALocalPropertyIsOfTheClassOfTheMapping(): Boolean[1]
+{
+  let class = M->pure('p').mappingClass->toOne();
+  assertEquals('Person_M_p', $class.name->toOne());
+  assertEquals([Person], $class.generalizations.general.rawType);
+  assertEquals(['extra'], $class.properties.name);
+  assertEquals(0, $class.localProperties->size());
+  assertEquals('Person_M_p', M->property('p', 'extra').property.owner->cast(@Class<Any>).name->toOne());
+  assertEquals(true, M->property('p', 'extra').localMappingProperty->toOne());
+  assertEquals(Integer, M->property('p', 'extra').localMappingPropertyType->toOne());
+  assertEquals(false, M->property('p', 'name').localMappingProperty->toOne());
+  assertEquals(0, M->pure('usecases_mappings_Firm').mappingClass->size());
+}
+
+function <<test.Test>> usecases::mappings::testAnEnumerationMapping(): Boolean[1]
+{
+  let mapping = M.enumerationMappings->toOne();
+  assertEquals('L', $mapping.name);
+  assert($mapping.parent == M);
+  assertEquals(Level, $mapping.enumeration);
+  assertEquals([Level.JUNIOR, Level.SENIOR], $mapping.enumValueMappings.enum);
+  assertEquals(['J', 'jun', 'S'], $mapping.enumValueMappings.sourceValues);
+  assertEquals(Level.JUNIOR, $mapping->toDomainValue('jun'));
+  assert(M->property('p', 'level').transformer->toOne() == $mapping);
+  assertEquals(['default'], O.enumerationMappings.name);
+  assertEquals([Grade.LOW, Grade.HIGH], O.enumerationMappings.enumValueMappings.sourceValues);
+}
+
+function <<test.Test>> usecases::mappings::testWhatAMappingIncludes(): Boolean[1]
+{
+  assert(N.includes->toOne().included == M);
+  assert(N.includes->toOne().owner == N);
+  assertEquals('p', N->classMappingById('p')->toOne().id);
+  assert(N->property('b', 'level').transformer->toOne() == M.enumerationMappings->toOne());
+  assertEquals('a', N->rootClassMappingByClass(Person)->toOne().id);
+}
+
+###Mapping
+import usecases::mappings::*;
+
+Mapping usecases::mappings::M
+(
+  Person[p]: Pure
+  {
+    ~src Src
+    ~filter $src.name != 'x'
+    name: $src.name,
+    level: EnumerationMapping L: $src.code,
+    alias*: $src.aliases,
+    firm: $src.firm,
+    +extra: Integer[0..1]: 3
+  }
+  Firm: Pure
+  {
+    ~src SrcFirm
+    legal: $src.legal
+  }
+  Level: EnumerationMapping L { JUNIOR: ['J', 'jun'], SENIOR: 'S' }
+)
+
+Mapping usecases::mappings::N
+(
+  include usecases::mappings::M
+  *Person[a]: Pure { name: 'x' }
+  Person[b]: Pure { ~src Src name: $src.name, level: EnumerationMapping L: $src.code }
+)
+
+Mapping usecases::mappings::O
+(
+  Person[a]: Pure { ~src Src firm[a, f]: $src.firm }
+  Firm[f]: Pure { ~src SrcFirm legal: $src.legal }
+  Level: EnumerationMapping { JUNIOR: usecases::mappings::Grade.LOW, SENIOR: Grade.HIGH }
+)

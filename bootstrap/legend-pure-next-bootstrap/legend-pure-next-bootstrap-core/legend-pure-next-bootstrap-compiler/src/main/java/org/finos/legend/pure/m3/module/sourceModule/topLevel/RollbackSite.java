@@ -1,4 +1,5 @@
 // Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -40,6 +41,9 @@ public final class RollbackSite
 
     /** Collection dispatch in {@code resolveParameterValue} — strip pre-resolve errors before per-element walk. */
     public static final String COLLECTION_DISPATCH = "COLLECTION_DISPATCH";
+
+    /** The receiver of a copy, resolved to know whether there are many — dropped, since it is resolved again with the copy. */
+    public static final String COPY_RECEIVER = "COPY_RECEIVER";
 
     /** Post-finishProcessing rollback in the collection branch — discards errors that {@code VSR.resolve} re-produced for already-processed elements. */
     public static final String POST_FINISH_COLLECTION_ROLLBACK = "POST_FINISH_COLLECTION_ROLLBACK";

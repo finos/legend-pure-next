@@ -1,0 +1,63 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// How the work to resolve calls grows with the calls: as many more candidates are tried for each call added, whether the
+// expression compiles or not. Trying again the calls inside another for each of its candidates would multiply them.
+
+import platform::pure::compiler::test::*;
+
+function <<test.Test>> platform::pure::compiler::test::testCandidatesOfAChainWithAnError(): Boolean[1]
+{
+   assertConstantGrowth({n | '$a.missing' + repeated('->cast(@Any)->toOne()', $n)}, 1);
+   assertConstantGrowth({n | '$a.missing' + repeated('->concatenate([1])', $n)}, 1);
+   assertConstantGrowth({n | '[1]->map(i | $a.missing)' + repeated('->concatenate([1])->toOneMany()', $n)}, 1);
+}
+
+function <<test.Test>> platform::pure::compiler::test::testCandidatesOfAChainWithoutError(): Boolean[1]
+{
+   assertConstantGrowth({n | '$a.name' + repeated('->cast(@String)->toOne()', $n)}, 0);
+   assertConstantGrowth({n | '[1, 2]' + repeated('->concatenate([1])->filter(x | $x > 0)', $n)}, 0);
+}
+
+function <<test.Test>> platform::pure::compiler::test::testCandidatesOfNestedCalls(): Boolean[1]
+{
+   assertConstantGrowth({n | repeated('concatenate([1], ', $n) + '$a.missing' + repeated(')', $n)}, 1);
+   assertConstantGrowth({n | repeated('concatenate([1], ', $n) + '[2]' + repeated(')', $n)}, 0);
+}
+
+function <<test.Test>> platform::pure::compiler::test::testCandidatesOfNestedLambdas(): Boolean[1]
+{
+   assertConstantGrowth({n | repeated('[pair(1, {|', $n) + '$a.missing' + repeated('})]->concatenate([])', $n)}, 1);
+   assertConstantGrowth({n | repeated('[pair(1, {|', $n) + '$a.name' + repeated('})]->concatenate([])', $n)}, 0);
+}
+
+function <<test.TestDependency>> platform::pure::compiler::test::repeated(text: String[1], times: Integer[1]): String[1]
+{
+   integerRange(0, $times)->map(i | $text)->joinStrings('');
+}
+
+// The candidates tried for an expression of 1, 2 and 3 levels: each level adds what the one before it did.
+function <<test.TestDependency>> platform::pure::compiler::test::assertConstantGrowth(expression: Function<{Integer[1]->String[1]}>[1], errors: Integer[1]): Boolean[1]
+{
+   let counts = [1, 2, 3]->map(n | candidatesTried($expression->eval($n), $errors));
+   assertEquals($counts->at(1) - $counts->at(0), $counts->at(2) - $counts->at(1));
+}
+
+function <<test.TestDependency>> platform::pure::compiler::test::candidatesTried(expression: String[1], errors: Integer[1]): Integer[1]
+{
+   let file = platform::pure::functions::meta::parse('calls', '###Pure\nClass a::A { name: String[1]; }\nfunction a::f(a: a::A[1]): Any[*] { ' + $expression + ' }\n');
+   let result = platform::pure::compiler::compile($file, [], true);
+   assertEquals($errors, $result.errors->size(), | $expression + ': ' + $result.errors->joinStrings('\n'));
+   $result.statistics->toOne().candidateEvaluationCount;
+}

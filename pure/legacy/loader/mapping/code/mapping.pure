@@ -1,0 +1,250 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The mappings of the legacy sources, for the loader (Language, loader.pure): legacy's ###Mapping, which next's parser reads, made
+// next's, and printed for next to compile. Next has the kind `Pure` and the mappings of enumerations: a mapping with another kind
+// is refused.
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::mapping::*;
+import platform::extensions::pure::mapping::parser::*;
+import platform::extensions::pure::mapping::protocol::*;
+import platform::extensions::pure::mapping::pure::*;
+import platform::extensions::pure::mappingInterface::*;
+import platform::pure::functions::collection::*;
+import platform::pure::functions::meta::antlr::*;
+import platform::pure::functions::printer::compiled::*;
+import platform::pure::parser::mappings::*;
+
+function meta::pure::bridge::loader::mapping::load(plan: String[1]): String[1]
+{
+   $plan->meta::pure::bridge::loader::load(mappingLanguage());
+}
+
+function meta::pure::bridge::loader::mapping::mappingLanguage(): Language[1]
+{
+   ^Language(
+      name        = 'Mapping',
+      refused     = s: platform::pure::protocol::Section[*] | $s->refusedMappings(),
+      placed      = {e: platform::pure::protocol::grammar::PackageableElement[1], imports: String[*], c: Context[1] | $e->cast(@Mapping)->placedMapping($imports, $c)},
+      printed     = e: platform::pure::protocol::grammar::PackageableElement[1] | $e->cast(@Mapping)->printedMapping(),
+      legacyClass = 'meta::pure::mapping::Mapping',
+      adapter     = 'meta::pure::mapping::bridge::legacyMapping');
+}
+
+// ---- What next cannot have ----
+
+// A mapping by its path, why next cannot have it when it is for what it holds, and the paths each of its includes may mean.
+Class meta::pure::bridge::loader::mapping::Included
+{
+   path: String[1];
+   refusal: String[0..1];
+   includes: List<String>[*];
+}
+
+function meta::pure::bridge::loader::mapping::refusedMappings(sections: platform::pure::protocol::Section[*]): Pair<String, String>[*]
+{
+   let mappings = $sections->map(s | $s.elements->cast(@Mapping)->map(m | ^Included(path = $m->path(), refusal = $m->refusal(), includes = $m.includes->map(i | $i.mapping.value->pathsOf($s)))));
+   $mappings->map(m | $m.refusal->map(r | pair($m.path, $r)))->withThoseIncluding($mappings);
+}
+
+// It has a kind next lacks, else a block next's parser cannot read.
+function meta::pure::bridge::loader::mapping::refusal(mapping: Mapping[1]): String[0..1]
+{
+   let kinds = $mapping.elements->filter(e | $e->instanceOf(KindElement))->cast(@KindElement);
+   let lacked = $kinds.kind.value->filter(k | $k != 'Pure')->removeDuplicates();
+   if($lacked->isNotEmpty(),
+      | 'the kind \'' + $lacked->joinStrings('\', \'') + '\'',
+      | $kinds->map(k | tryEval(| $k->mappingBlock()->legacyPureBlock()).failure.message)->head()->map(m | 'next\'s parser cannot read it: ' + $m->split('\n')->last()->toOne()));
+}
+
+function meta::pure::bridge::loader::mapping::pathsOf(name: String[1], section: platform::pure::protocol::Section[1]): List<String>[1]
+{
+   ^List<String>(values = if($name->contains('::'), | $name, | $section->importsAmong([])->map(i | $i + '::' + $name)));
+}
+
+// Those refused, then the mappings including one of them, and so on.
+function meta::pure::bridge::loader::mapping::withThoseIncluding(refused: Pair<String, String>[*], mappings: Included[*]): Pair<String, String>[*]
+{
+   let more = $mappings->filter(m | !$refused.first->contains($m.path))
+      ->map(m | $m.includes.values->filter(i | $refused.first->contains($i))->head()->map(i | pair($m.path, 'it includes \'' + $i + '\'')));
+   if($more->isEmpty(), | $refused, | $refused->concatenate($more)->withThoseIncluding($mappings));
+}
+
+// ---- Made next's ----
+
+function meta::pure::bridge::loader::mapping::placedMapping(mapping: Mapping[1], imports: String[*], context: Context[1]): Mapping[1]
+{
+   ^$mapping(
+      includes = $mapping.includes->map(i | ^$i(
+         mapping       = $i.mapping->placedName($imports, $context),
+         substitutions = $i.substitutions->map(s | ^$s(original = $s.original->placedName($imports, $context), replacement = $s.replacement->placedName($imports, $context))))),
+      elements = $mapping.elements->map(e | $e->match([
+         k: KindElement[1]        | $k->placedKind($imports, $context),
+         n: EnumerationElement[1] | $n->placedEnumeration($imports, $context)
+      ])));
+}
+
+function meta::pure::bridge::loader::mapping::placedName(name: Name[1], imports: String[*], context: Context[1]): Name[1]
+{
+   ^$name(value = $name.value->referenced($imports, $context));
+}
+
+function meta::pure::bridge::loader::mapping::placedEnumeration(element: EnumerationElement[1], imports: String[*], context: Context[1]): EnumerationElement[1]
+{
+   ^$element(
+      element = $element.element->placedName($imports, $context),
+      values  = $element.values->map(v | ^$v(sources = $v.sources->map(s | $s->match([
+         e: EnumValueSource[1]   | ^$e(enumeration = $e.enumeration->placedName($imports, $context)),
+         o: EnumerationSource[1] | $o
+      ]))->toOneMany())));
+}
+
+// The block of the kind `Pure` is read, and what is made of it is its text.
+function meta::pure::bridge::loader::mapping::placedKind(element: KindElement[1], imports: String[*], context: Context[1]): KindElement[1]
+{
+   let block = $element.block;
+   let class = $element.element->placedName($imports, $context);
+   ^$element(
+      element = $class,
+      block   = ^$block(text = $element->mappingBlock()->legacyPureBlock()->placedPureBlock($class.value, $imports, $context)->printedPureBlock()->laidOut()));
+}
+
+function meta::pure::bridge::loader::mapping::placedPureBlock(block: PureBlock[1], class: String[1], imports: String[*], context: Context[1]): PureBlock[1]
+{
+   let source = $block.source->map(s | $s->placedName($imports, $context));
+   let src = $block.source->map(s | ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
+      name         = 'src',
+      genericType  = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $s.value)),
+      multiplicity = ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
+         lowerBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1),
+         upperBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = 1))));
+   ^$block(
+      source     = $source,
+      filter     = $block.filter->map(f | $f->placedExpression($src, $imports, $context)),
+      properties = $block.properties->map(p | ^$p(
+         name       = $p.name->mappedName($class, $context),
+         localType  = $p.localType->map(t | rewrite($t, $imports->rewriteAmong($context))->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)),
+         expression = $p.expression->placedExpression($src, $imports, $context))));
+}
+
+// The property of a class a mapping of it names: when it is of a milestoned class, legacy maps all its versions.
+function meta::pure::bridge::loader::mapping::mappedName(property: String[1], class: String[1], context: Context[1]): String[1]
+{
+   let all = $property + 'AllVersions';
+   if($context.legacyProperties->get($class + '.' + $property)->isEmpty() && $context.legacyProperties->get($class + '.' + $all)->isNotEmpty(), | $all, | $property);
+}
+
+// ---- Read ----
+
+function meta::pure::bridge::loader::mapping::mappingBlock(element: KindElement[1]): MappingBlock[1]
+{
+   ^MappingBlock(text = $element.block.text, sourceId = $element.element.value, line = $element.block.line, column = $element.block.column);
+}
+
+// The text without the semicolons legacy lets an expression end with, a space for each: those in no bracket.
+function meta::pure::bridge::loader::mapping::withoutSemicolons(text: String[1]): String[1]
+{
+   $text->tokens()->fold({t, r | $r->withToken($t)}, pair(0, '')).second;
+}
+
+// How many brackets are open, and the text so far.
+function meta::pure::bridge::loader::mapping::withToken(read: Pair<Integer, String>[1], token: String[1]): Pair<Integer, String>[1]
+{
+   let open = $read.first + if([pair(| ['(', '[', '{']->contains($token), | 1), pair(| [')', ']', '}']->contains($token), | -1)], | 0);
+   pair($open, $read.second + if($token == ';' && $open == 0, | ' ', | $token));
+}
+
+// As the kind reads it (parsePureBlock()), each expression in legacy's syntax.
+function meta::pure::bridge::loader::mapping::legacyPureBlock(written: MappingBlock[1]): PureBlock[1]
+{
+   let block = ^$written(text = $written.text->withoutSemicolons());
+   let ctx = parseBlock('MappingParser', 'Pure', $block)->getChild('pureBlock')->toOne();
+   ^PureBlock(
+      source     = $ctx->writtenOnce('pureSource', '~src', $block)->map(s | nameAt($s->getChild('qualifiedName')->toOne(), offsetOf($block))),
+      filter     = $ctx->writtenOnce('pureFilter', '~filter', $block)->map(f | $f->legacyExpression($block)),
+      properties = $ctx->getChildren('pureProperty')->map(p | let read = buildPureProperty($p, $block); ^$read(expression = $p->legacyExpression($block));));
+}
+
+function meta::pure::bridge::loader::mapping::legacyExpression(ctx: AntlrContext[1], block: MappingBlock[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let text = partOf($block, $ctx->getChild('expression')->toOne()).text;
+   platform::pure::functions::meta::parse($block.sourceId, ('function mapping::expression(): Any[*]\n{\n' + $text + '\n}\n')->asNextSyntax())
+      ->declared()->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction).expressionSequence->toOne();
+}
+
+// ---- Printed ----
+
+function meta::pure::bridge::loader::mapping::printedMapping(mapping: Mapping[1]): String[1]
+{
+   let parts = $mapping.includes->map(i | $i->printedInclude())->concatenate($mapping.elements->map(e | $e->match([
+      k: KindElement[1]        | $k->printedKind(),
+      n: EnumerationElement[1] | $n->printedEnumeration()
+   ])));
+   'Mapping ' + $mapping->path() + '\n(\n' + $parts->map(p | '   ' + $p + '\n')->joinStrings('') + ')\n';
+}
+
+// What is between the braces of an element of a mapping, on lines of its own.
+function meta::pure::bridge::loader::mapping::laidOut(text: String[1]): String[1]
+{
+   '\n' + $text->split('\n')->map(l | '      ' + $l + '\n')->joinStrings('') + '   ';
+}
+
+function meta::pure::bridge::loader::mapping::printedInclude(include: Include[1]): String[1]
+{
+   let substitutions = $include.substitutions->map(s | $s.original.value + ' -> ' + $s.replacement.value);
+   'include ' + $include.mapping.value + if($substitutions->isEmpty(), | '', | $substitutions->joinStrings('[', ', ', ']'));
+}
+
+function meta::pure::bridge::loader::mapping::printedKind(element: KindElement[1]): String[1]
+{
+   if($element.root, | '*', | '') + $element.element.value + $element.id->map(i | '[' + $i->printName() + ']')->orElse('')
+      + $element.extends->map(e | ' extends [' + $e->printName() + ']')->orElse('')
+      + ': ' + $element.kind.value + '\n   {' + $element.block.text + '}';
+}
+
+function meta::pure::bridge::loader::mapping::printedPureBlock(block: PureBlock[1]): String[1]
+{
+   $block.source->map(s | '~src ' + $s.value)
+      ->concatenate($block.filter->map(f | '~filter ' + $f->platform::pure::functions::printer::protocol::printValueSpec()))
+      ->concatenate(if($block.properties->isEmpty(), | [], | $block.properties->map(p | $p->printedProperty())->joinStrings(',\n')))
+      ->joinStrings('\n');
+}
+
+function meta::pure::bridge::loader::mapping::printedProperty(property: PureProperty[1]): String[1]
+{
+   let ids = $property.sourceId->concatenate($property.targetId)->map(i | $i->printName());
+   if($property.localType->isEmpty(),
+         | $property.name + if($ids->isEmpty(), | '', | $ids->joinStrings('[', ', ', ']')),
+         | '+' + $property.name + ': ' + $property.localType->toOne()->platform::pure::functions::printer::protocol::printGenericType()
+              + $property.localMultiplicity->toOne()->platform::pure::functions::printer::protocol::printMultiplicity())
+      + if($property.explodes, | '*', | '') + ': ' + $property.enumerationMapping->map(e | 'EnumerationMapping ' + $e->printName() + ': ')->orElse('')
+      + $property.expression->platform::pure::functions::printer::protocol::printValueSpec();
+}
+
+function meta::pure::bridge::loader::mapping::printedEnumeration(element: EnumerationElement[1]): String[1]
+{
+   $element.element.value + ': EnumerationMapping' + $element.name->map(n | ' ' + $n->printName())->orElse('') + '\n   {'
+      + $element.values->map(v | $v->printedValue())->joinStrings(',\n')->laidOut() + '}';
+}
+
+function meta::pure::bridge::loader::mapping::printedValue(value: EnumerationValue[1]): String[1]
+{
+   let sources = $value.sources->map(s | $s->match([
+      t: StringSource[1]    | '\'' + escapeStringLiteral($t.value) + '\'',
+      i: IntegerSource[1]   | $i.value->toString(),
+      e: EnumValueSource[1] | $e.enumeration.value + '.' + $e.value
+   ]));
+   $value.value + ': ' + if($sources->size() == 1, | $sources->toOne(), | $sources->joinStrings('[', ', ', ']'));
+}

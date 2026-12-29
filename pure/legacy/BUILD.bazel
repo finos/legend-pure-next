@@ -43,35 +43,56 @@ filegroup(
     visibility = ["//pure/legacy:__subpackages__"],
 )
 
-# The loader on the Java platform, translated ahead; what that platform reads below its root comes with it.
-_CLI_LOADER = "//platforms/java:pure-java-loader"
-_JAVA_DATA = "//platforms/java:runtime_data"
 _CLI_TRUFFLE = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle"
 _TDS_PDB = "//pure/extensions/pure/tds:build/tds.pdb"
 _LEGACY_PDB = ":build/legacy.pdb"
 _LOADER_PDB = "//pure/legacy/loader:build/legacy_loader.pdb"
+_MAPPING_PDB = "//pure/extensions/mapping:build/mapping.pdb"
+_MAPPING_INTERFACE_PDB = "//pure/extensions/mapping-interface:build/mapping-interface.pdb"
+_LOADER_MAPPING_PDB = "//pure/legacy/loader/mapping:build/legacy_loader_mapping.pdb"
 _GENERATORS = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-generators"
 _RUNNER = "//pure/legacy/tools/legacy-pure-runner"
 
 # What the commands of tools/legacy.sh read, as tool names: the PDBs of 'shared', which they find beside core.pdb.
 _SHARED_PDBS = ["//:shared/%s.pdb" % name for name in ["core", "core-tests", "parser-mappings", "pdb", "pdb_writer", "compiler"]]
 _TOOLS = {
-    "loader": _CLI_LOADER,
     "m3_pure": _GENERATORS + ":generated-specification/m3.pure",
     "m3_protocol": _GENERATORS + ":generated-specification/protocol/m3_protocol.pure",
     "truffle": _CLI_TRUFFLE,
     "tds_pdb": _TDS_PDB,
     "legacy_pdb": _LEGACY_PDB,
     "loader_pdb": _LOADER_PDB,
+    "loader_mapping_pdb": _LOADER_MAPPING_PDB,
+    "mapping_interface_pdb": _MAPPING_INTERFACE_PDB,
+    "mapping_pdb": _MAPPING_PDB,
     "runner": _RUNNER,
 }
+
+# The legacy modules the build compiles (//pure/legacy/modules), which 'legend_modules_load' takes as they are: it compiles
+# only those after them (legend-engine's core).
+_BUILT_MODULES = [
+    "core_functions_json",
+    "core_functions_relation",
+    "core_functions_standard",
+    "core_functions_unclassified",
+    "core_functions_variant",
+    "platform_dsl_diagram",
+    "platform_dsl_graph",
+    "platform_dsl_mapping",
+    "platform_dsl_path",
+    "platform_dsl_store",
+    "platform_dsl_tds",
+    "platform_precise_primitives",
+    "platform_store_relational",
+]
+_BUILT_PDBS = ["//pure/legacy/%s:build/%s.pdb" % (directory, name + tests) for directory, name in [("platform", "legacy_platform")] + [("modules/" + m, m) for m in _BUILT_MODULES] for tests in ["", "-tests"]]
 
 # {command: the tools it runs or reads, and whether it reads 'shared'}.
 _COMMANDS = {
     "legend_sources_fetch": ([], False),
     "bridge_generate": (["m3_pure"], False),
-    "legend_modules_load": (["m3_pure", "m3_protocol", "loader", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
-    "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb", "loader_pdb"], True),
+    "legend_modules_load": (["m3_pure", "m3_protocol", "truffle", "tds_pdb", "legacy_pdb", "loader_pdb", "loader_mapping_pdb", "mapping_interface_pdb", "mapping_pdb"], True),
+    "test_legend_modules": (["truffle", "tds_pdb", "legacy_pdb", "loader_pdb", "mapping_interface_pdb", "mapping_pdb"], True),
     "test_legacy_pure_on_legend_pure": (["runner"], False),
 }
 
@@ -79,7 +100,7 @@ _COMMANDS = {
     name = command,
     srcs = ["tools/legacy.sh"],
     args = [command] + ["%s=$(rootpath %s)" % (tool, _TOOLS[tool]) for tool in tools] + (["shared_core=$(rootpath //:shared/core.pdb)"] if shared else []),
-    data = [_TOOLS[tool] for tool in tools] + (_SHARED_PDBS if shared else []) + ([_JAVA_DATA] if "loader" in tools else []),
+    data = [_TOOLS[tool] for tool in tools] + (_SHARED_PDBS if shared else []) + (_BUILT_PDBS if command == "legend_modules_load" else []),
     tags = ["manual"],
 ) for command, (tools, shared) in _COMMANDS.items()]
 

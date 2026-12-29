@@ -66,7 +66,7 @@ function platform::pure::compiler::helper::parametersBinding::addTypeBinding(pb:
                       enclosingOwner = $fcpb.enclosingOwner->toOne()->addTypeBinding($typeParam, $argGT)->cast(@EnclosingOwnerParametersBinding)
                   ),
                 | // Add locally
-                  ^$fcpb(typeBindings = $fcpb.typeBindings->putMapList($typeParam.name, $argGT))
+                  ^$fcpb(typeBindings = $fcpb.typeBindings->putMapList($fcpb->bindingKey($typeParam.owner, $typeParam.name), $argGT))
             ),
         other : ParametersBinding[1] |
             ^$other(typeBindings = $other.typeBindings->putMapList($typeParam.name, $argGT))
@@ -102,10 +102,27 @@ function platform::pure::compiler::helper::parametersBinding::addMultiplicityBin
         fcpb : FunctionCallParametersBinding[1] |
             if($fcpb->isEnclosingOwners($mulParam.owner),
                 | ^$fcpb(enclosingOwner = $fcpb.enclosingOwner->toOne()->addMultiplicityBinding($mulParam, $argMul)->cast(@EnclosingOwnerParametersBinding)),
-                | ^$fcpb(multiplicityBindings = $fcpb.multiplicityBindings->putMapList($mulParam.name, $argMul))
+                | ^$fcpb(multiplicityBindings = $fcpb.multiplicityBindings->putMapList($fcpb->bindingKey($mulParam.owner, $mulParam.name), $argMul))
             ),
         other : ParametersBinding[1] |
             ^$other(multiplicityBindings = $other.multiplicityBindings->putMapList($mulParam.name, $argMul))
+    ])
+}
+
+// The key a parameter is bound by in a call: its name for one of the function called, its owner and its name for one of
+// another function: the K of groupBy, which gives aggColSpec the type it expects, is not the K of aggColSpec — mirrors
+// Java FunctionCallParametersBinding.bindingKey.
+function platform::pure::compiler::helper::parametersBinding::bindingKey(fcpb:FunctionCallParametersBinding[1], owner:Any[0..1], name:String[1]):String[1]
+{
+    if($owner->isEmpty() || $fcpb.function->isEmpty() || ownersMatch($owner->toOne(), $fcpb.function->toOne()), | $name, | scopeKey($owner, $name));
+}
+
+// What a multiplicity parameter is bound to, where it lives: see typeBindingsOf.
+function platform::pure::compiler::helper::parametersBinding::multiplicityBindingsOf(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):List<Multiplicity>[0..1]
+{
+    $pb->match([
+        fcpb : FunctionCallParametersBinding[1] | $fcpb.multiplicityBindings->get($fcpb->bindingKey($mulParam.owner, $mulParam.name)),
+        other : ParametersBinding[1] | $other.multiplicityBindings->get($mulParam.name)
     ])
 }
 
@@ -124,7 +141,7 @@ function platform::pure::compiler::helper::parametersBinding::typeBindingsOf(pb:
         fcpb : FunctionCallParametersBinding[1] |
             if($fcpb->isEnclosingOwners($typeParam.owner),
                 | $fcpb.enclosingOwner->toOne().typeBindings->get($typeParam.name),
-                | $fcpb.typeBindings->get($typeParam.name)
+                | $fcpb.typeBindings->get($fcpb->bindingKey($typeParam.owner, $typeParam.name))
             ),
         other : ParametersBinding[1] | $other.typeBindings->get($typeParam.name)
     ])
@@ -171,7 +188,7 @@ function platform::pure::compiler::helper::parametersBinding::unify_step2_transi
                           let targetName = $tp.name;
                           let targetBinding = if($tb->isEnclosingOwners($tp.owner),
                               | $tb.enclosingOwner->toOne().typeBindings->get($targetName),
-                              | $tb.typeBindings->get($targetName)
+                              | $tb.typeBindings->get($tb->bindingKey($tp.owner, $targetName))
                           );
 
                           if($targetBinding->isNotEmpty() && $targetBinding->toOne().values->size() == 1,
@@ -222,7 +239,7 @@ function platform::pure::compiler::helper::parametersBinding::unify_step3_transi
             let targetName = $mp.name;
             let targetBinding = if($tb->isEnclosingOwners($mp.owner),
                 | $tb.enclosingOwner->toOne().multiplicityBindings->get($targetName),
-                | $tb.multiplicityBindings->get($targetName)
+                | $tb.multiplicityBindings->get($tb->bindingKey($mp.owner, $targetName))
             );
             if($targetBinding->isNotEmpty() && $targetBinding->toOne().values->size() == 1,
                 | let resolved = $targetBinding->toOne().values->at(0);

@@ -23,6 +23,8 @@ java_binary(
     main_class = "RunLegacy",
     tags = ["manual"],
     visibility = ["//pure/legacy:__pkg__"],
+    # The languages of legend-pure beyond Pure it finds on its classpath, and their Pure.
+    runtime_deps = ["@legend_pure_runner//:org_finos_legend_pure_legend_pure_m2_dsl_mapping_grammar"],
     deps = [
         "@legend_pure_runner//:org_eclipse_collections_eclipse_collections",
         "@legend_pure_runner//:org_eclipse_collections_eclipse_collections_api",

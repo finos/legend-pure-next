@@ -612,7 +612,7 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAnExpectedPosition
       ->replace('assertErrorAt', 'meta::pure::bridge::functions::assertErrorAt');
    let printed = platform::pure::functions::meta::parse('test', $source->replace(', 6, 30)', ', 6, ' + (30 + 'meta::pure::bridge::functions::'->length())->toString() + ')')
          ->replace('[], 23)', '[], ' + (23 + 'meta::pure::bridge::functions::'->length())->toString() + ')'))
-      ->repositioned()->platform::pure::functions::printer::protocol::printProtocolFile();
+      ->repositioned([])->platform::pure::functions::printer::protocol::printProtocolFile();
    let lines = $printed->split('\n');
    let first = integerRange(0, $lines->size())->filter(i | $lines->at($i)->contains('->at(3)'))->at(0);
    assert($lines->at($first)->endsWith('\'m\', ' + ($first + 1)->toString() + ', ' + ($lines->at($first)->indexOf('->at(3)') + 1)->toString() + ');'), | $printed);
@@ -645,4 +645,35 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAllOfALegacyMetamo
    let printed = placed('function a::f(): Any[*]\n{\n  [meta::pure::metamodel::type::Class.all(), meta::pure::metamodel::Package.all()]\n}\n');
    assert($printed->contains('->cast(@meta::pure::metamodel::type::Class<Any>), '), | $printed);
    assert($printed->contains('->cast(@meta::pure::metamodel::Package)]'), | $printed);
+}
+
+// The properties of a legacy source's classes: 'a::Constraint' is imported where a::Node is declared, and next's metamodel
+// has a Constraint too; b::Node is another class of a::Sub's superclass's name.
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::propertyType(property: String[1]): String[0..1]
+{
+   let bridge = platform::pure::functions::meta::parse('bridge', 'Class meta::pure::metamodel::constraint::Constraint\n{\n}\nClass meta::pure::metamodel::function::Function<T>\n{\n}\n')->declared();
+   let source = platform::pure::functions::meta::parse('source',
+      '###Pure\nimport meta::pure::metamodel::constraint::*;\nClass b::Node\n{\n  rule: Constraint[*];\n}\n'
+      + '###Pure\nimport a::*;\nClass a::Constraint\n{\n}\nClass a::Node\n{\n  rule: Constraint[*];\n  run: Function<{String[1]->String[1]}>[1];\n  any: Function<Any>[1];\n}\nClass a::Sub extends Node\n{\n}\n');
+   ['import meta::pure::metamodel::function', 'wraps meta::pure::metamodel::constraint::Constraint platform::pure::metamodel::constraint::Constraint',
+      'wraps meta::pure::metamodel::function::Function platform::pure::metamodel::function::Function']
+      ->context(^SourceFile(module = 'm', from = 'f', to = 't', path = 'source', file = $source), [], $bridge).legacyProperties->get($property);
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertysTypeIsWhatTheImportsOfItsClassFind(): Boolean[1]
+{
+   assertEquals('a::Constraint[*]', propertyType('a::Node.rule'));
+   assertEquals('meta::pure::metamodel::constraint::Constraint[*]', propertyType('b::Node.rule'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnInheritedPropertysTypeIsWhatTheImportsOfTheClassDeclaringItFind(): Boolean[1]
+{
+   assertEquals('a::Constraint[*]', propertyType('a::Sub.rule'));
+}
+
+// A function type is next's: a value given to such a property is not adapted.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertyOfAFunctionTypeIsNotOfALegacyClass(): Boolean[1]
+{
+   assertEquals('?[1]', propertyType('a::Node.run'));
+   assertEquals('meta::pure::metamodel::function::Function<Any>[1]', propertyType('a::Node.any'));
 }

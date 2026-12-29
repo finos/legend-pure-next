@@ -64,21 +64,4 @@ public class EnclosingOwnerParametersBinding extends ParametersBinding
         result.restore(this);
         return result;
     }
-
-    public void restore(EnclosingOwnerParametersBinding earlier)
-    {
-        clear();
-        earlier.typeBindings.forEachKeyValue((name, types) -> typeBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(types)));
-        earlier.multiplicityBindings.forEachKeyValue((name, multiplicities) -> multiplicityBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(multiplicities)));
-    }
-
-    /**
-     * Forgets the bindings: what one statement of the owner's body binds its parameters to is that
-     * statement's own, not the next one's.
-     */
-    public void clear()
-    {
-        typeBindings.clear();
-        multiplicityBindings.clear();
-    }
 }

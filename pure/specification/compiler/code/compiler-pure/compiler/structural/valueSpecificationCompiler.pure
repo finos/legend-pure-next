@@ -57,6 +57,7 @@ Class platform::pure::compiler::structural::valueSpecificationCompiler::ValueCom
 // Expression sequence compilation
 // ============================================================================
 
+// A body in which something is wrong has no expression left: it is not resolved, which would only report again what is.
 function platform::pure::compiler::structural::valueSpecificationCompiler::compileExpressionSequence(expressions:platform::pure::protocol::grammar::valuespecification::ValueSpecification[*], ctx:CompilerContext[1], scope:VariableExpression[*]): SequenceCompileResult[1]
 {
     let result = fold($expressions, {expr, acc |
@@ -95,7 +96,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               );
         );
     }, ^SequenceCompileResult(specs=[], scope=$scope));
-    $result;
+    if($result.context->exists(c | $c.errors->size() > $ctx.errors->size()), | ^$result(specs = []), | $result);
 }
 
 // ============================================================================

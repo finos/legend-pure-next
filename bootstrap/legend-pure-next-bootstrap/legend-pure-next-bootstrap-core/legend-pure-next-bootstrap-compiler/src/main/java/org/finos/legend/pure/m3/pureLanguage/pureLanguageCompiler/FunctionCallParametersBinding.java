@@ -115,7 +115,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
                 return;
             }
         }
-        typeBindings.computeIfAbsent(typeParam._name(),
+        typeBindings.computeIfAbsent(bindingKey(typeParam._owner(), typeParam._name()),
                 k -> org.eclipse.collections.impl.factory.Lists.mutable.empty()).add(argGT);
     }
 
@@ -132,7 +132,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
             enclosingOwner.addMultiplicityBinding(mulParam, argMul);
             return;
         }
-        super.addMultiplicityBinding(mulParam, argMul);
+        multiplicityBindings.getIfAbsentPut(bindingKey(mulParam._owner(), mulParam._name()), Lists.mutable::empty).add(argMul);
     }
 
     /**
@@ -143,7 +143,23 @@ public class FunctionCallParametersBinding extends ParametersBinding
     @Override
     public MutableList<GenericType> typeBindingsOf(TypeParameter typeParam)
     {
-        return isEnclosingOwners(typeParam._owner()) ? enclosingOwner.typeBindings().get(typeParam._name()) : super.typeBindingsOf(typeParam);
+        return isEnclosingOwners(typeParam._owner()) ? enclosingOwner.typeBindings().get(typeParam._name()) : typeBindings.get(bindingKey(typeParam._owner(), typeParam._name()));
+    }
+
+    @Override
+    public MutableList<Multiplicity> multiplicityBindingsOf(MultiplicityParameter mulParam)
+    {
+        return multiplicityBindings.get(bindingKey(mulParam._owner(), mulParam._name()));
+    }
+
+    /**
+     * The key a parameter is bound by: its name for one of the function called, its owner and its name for one of another
+     * function: the K of groupBy, which gives aggColSpec the type it expects, is not the K of aggColSpec.
+     */
+    private String bindingKey(Object owner, String name)
+    {
+        String key = _GenericType.scopeKey(owner, name);
+        return owner == null || key.equals(entry.fullPath() + "#" + name) ? name : key;
     }
 
     private boolean isEnclosingOwners(Object owner)
@@ -210,7 +226,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
                         String targetName = tp._name();
                         MutableList<GenericType> targetBinding = isEnclosingOwners(tp._owner())
                                 ? enclosingOwner.typeBindings().get(targetName)
-                                : typeBindings.get(targetName);
+                                : typeBindings.get(bindingKey(tp._owner(), targetName));
 
                         if (targetBinding != null && targetBinding.size() == 1)
                         {
@@ -242,7 +258,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
                         String targetName = mulParam._name();
                         MutableList<Multiplicity> targetBinding = isEnclosingOwners(mulParam._owner())
                                 ? enclosingOwner.multiplicityBindings().get(targetName)
-                                : multiplicityBindings.get(targetName);
+                                : multiplicityBindings.get(bindingKey(mulParam._owner(), targetName));
                         if (targetBinding != null && targetBinding.size() == 1)
                         {
                             Multiplicity resolved = targetBinding.getFirst();

@@ -41,6 +41,13 @@ function <<test.TestDependency>> platform::pure::compiler::test::assertCompiledG
 // `###Diagram`, say) compiles and prints like any other. No extensions is exactly the call above.
 function <<test.TestDependency>> platform::pure::compiler::test::assertCompiledGraph(content:String[1], sourceId:String[1], extensions:platform::pure::compiler::extension::CompilerExtension[*], printers:Function<{platform::pure::metamodel::PackageableElement[1], platform::pure::compiler::CompilerContext[1]->String[0..1]}>[*]):Boolean[1]
 {
+    platform::pure::compiler::test::assertCompiledGraph($content, $sourceId, $extensions, $printers, []);
+}
+
+// listedStats: the lines of compilerStats.txt by fixture, when the directory of the fixtures has one: what a fixture with no
+// ###CompilerStats section takes to compile is there.
+function <<test.TestDependency>> platform::pure::compiler::test::assertCompiledGraph(content:String[1], sourceId:String[1], extensions:platform::pure::compiler::extension::CompilerExtension[*], printers:Function<{platform::pure::metamodel::PackageableElement[1], platform::pure::compiler::CompilerContext[1]->String[0..1]}>[*], listedStats:Map<String, String>[0..1]):Boolean[1]
+{
     if(!contains($content, '###' + 'Pure'),
         | assert(false, 'Test file has no ###Pure section: ' + $sourceId);,
         | // Every test must declare its expected outcome: either ###Error
@@ -97,7 +104,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::assertCompiledG
                                     | true);
                 let statsCheck = if($hasStats,
                                     | assertCompilerStatsOnResult($parsedFile, $result, $sourceId);,
-                                    | true);
+                                    | assertListedCompilerStats($listedStats, $result, $sourceId));
                 $errorCheck && $graphCheck && $reverseCheck && $statsCheck;
           );
     );
@@ -191,6 +198,16 @@ function <<test.TestDependency>> platform::pure::compiler::test::assertCompilerS
     let actual = $actualRaw->split('\n')->map(s | $s->trim())->filter(s | $s != '')->joinStrings('\n');
     if($expected != $actual, | println('FAIL CompilerStats:' + $sourceId), | []);
     assertEquals($expected, $actual);
+}
+
+// The numbers of a fixture with no ###CompilerStats section, against its line in compilerStats.txt.
+function <<test.TestDependency>> platform::pure::compiler::test::assertListedCompilerStats(listedStats:Map<String, String>[0..1], result:platform::pure::compiler::CompilationResult[1], sourceId:String[1]):Boolean[1]
+{
+    if($listedStats->isEmpty(),
+        | true,
+        | let actual = printCompilerStatsForTest($result.statistics->toOne())->split('\n')->map(l | $l->trim())->filter(l | $l != 'rollbackSites:')->joinStrings(', ');
+          assertEquals($listedStats->toOne()->get($sourceId)->map(l | $sourceId + ' ' + $l)->joinStrings(''), $sourceId + ' ' + $actual);
+    );
 }
 
 // Bulk dump of CompilerStats for every {@code .pure} test file under a directory.

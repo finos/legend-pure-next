@@ -1,5 +1,19 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Error
-No matching function 'plus' found for argument types (String[1], Integer[1]) (at valueSpecification/functionExpression/functionApplication/generics/pushDown_E_errorInBody:7c41-7c46)
+No matching function 'plus' found for argument types (String[1], Integer[1]) (at valueSpecification/functionExpression/functionApplication/generics/pushDown_E_errorInBody:21c41-21c46)
 
 ###Pure
 function g<K>(f:Function<{K[1]->Boolean[1]}>[1]):K[0..1]{[]}
@@ -7,10 +21,10 @@ function f<T>(s:T[*], a:T[0..1]):String[1]{'a'}
 function test():Any[*]{f(['a','b'], g(t|$t + 1; true;))}
 
 ###CompilerStats
-inferenceRollbacks: 10
+inferenceRollbacks: 9
 candidateEvaluations: 8
 rollbackSites:
+  CANDIDATE_FAILED = 5
   LAMBDA_DISPATCH = 2
-  MULTI_CANDIDATE_PRE_RESOLVE = 1
   PARAM_UNRESOLVED = 1
   REVERSE_MATCH_DISPATCH = 1

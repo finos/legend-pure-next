@@ -130,7 +130,7 @@ for (const m of order)
    }
    fs.mkdirSync(dir, { recursive: true });
    fs.writeFileSync(path.join(dir, 'module.json'),
-      `${JSON.stringify({ name: m.name, packagePattern: m.pattern, dependencies: ['core', 'compiler', 'tds', 'legacy', ...m.dependencies],
+      `${JSON.stringify({ name: m.name, packagePattern: m.pattern, dependencies: ['core', 'compiler', 'tds', 'mapping-interface', 'mapping', 'legacy', ...m.dependencies],
          testDependencies: ['core-tests', ...m.dependencies.map((d) => `${d}-tests`)] }, null, 2)}\n`);
    plan.push(`module ${m.name} ${staged} ${path.join(dir, 'code')}`);
    plan.push(`visible ${visible(m.name).join(' ')}`);

@@ -1,0 +1,45 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Can't find property 'missing' in class 'test::A' (at valueSpecification/functionExpression/functionApplication/special/copy/copy_E_errorInTheReceiver:29c6-29c13)
+Can't find property 'absent' in class 'test::A' (at valueSpecification/functionExpression/functionApplication/special/copy/copy_E_errorInTheReceiver:36c13-36c19)
+
+###Pure
+import test::*;
+
+Class test::A
+{
+  name: String[1];
+}
+
+// The receiver is looked at to know whether there are many: its error is reported once.
+function test::tst(a: A[1]): Any[*]
+{
+  ^$a.missing(name = 'x');
+}
+
+native function test::many(f: Function<Any>[1]): A[*];
+
+function test::tstMany(a: A[1]): Any[*]
+{
+  ^many({|$a.absent})(name = 'x');
+}
+
+###CompilerStats
+inferenceRollbacks: 8
+candidateEvaluations: 7
+rollbackSites:
+  PARAM_UNRESOLVED = 4
+  COPY_RECEIVER = 2
+  LAMBDA_DISPATCH = 2

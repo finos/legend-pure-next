@@ -1170,6 +1170,12 @@ function platform::pure::compiler::helper::genericType::namesParameters(gt:Gener
 // scope from nested function resolutions.
 function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:GenericType[0..1], mul:Multiplicity[0..1], context:CompilerContext[1]):Boolean[1]
 {
+    isConcreteInContext($gt, $mul, [], $context);
+}
+
+// The same, the type parameters of keys expected being in scope too: those of the type an element of a collection is given to.
+function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:GenericType[0..1], mul:Multiplicity[0..1], expected:String[*], context:CompilerContext[1]):Boolean[1]
+{
     if($gt->isEmpty() || $mul->isEmpty(),
         | false,
         | let gtConcrete = $gt->toOne()->isConcreteGenericType();
@@ -1180,12 +1186,13 @@ function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:G
                 let referencedTypeParams = collectReferencedTypeParameters($gt->toOne())->map(tp | scopeKey($tp.owner, $tp.name));
                 let referencedMulParams = $mul->toOne()->match([mp:MultiplicityParameter[1] | [scopeKey($mp.owner, $mp.name)], a:Any[1] | []]);
                 // Use ownerTypeParams: the enclosing function/class being compiled
-                let ownerTypeParamKeys = $context.ownerTypeParams->map(tp | [$tp.name, scopeKey($tp.owner, $tp.name)]);
+                let ownerTypeParamKeys = $context.ownerTypeParams->map(tp | [$tp.name, scopeKey($tp.owner, $tp.name)])->concatenate($expected);
                 let ownerMulParamKeys = $context.ownerMulParams->map(mp | [$mp.name, scopeKey($mp.owner, $mp.name)]);
                 let allTypeParamsInScope = $referencedTypeParams->forAll(n | $ownerTypeParamKeys->contains($n));
                 let allMulParamsInScope = $referencedMulParams->forAll(n | $ownerMulParamKeys->contains($n));
-                ($referencedTypeParams->isNotEmpty() || $referencedMulParams->isNotEmpty())
-                    && $allTypeParamsInScope && $allMulParamsInScope;
+                // One which is not concrete and refers to no parameter is not known yet, in any context
+                ($gtConcrete || $referencedTypeParams->isNotEmpty() && $allTypeParamsInScope)
+                    && ($mulConcrete || $referencedMulParams->isNotEmpty() && $allMulParamsInScope);
           );
     );
 }

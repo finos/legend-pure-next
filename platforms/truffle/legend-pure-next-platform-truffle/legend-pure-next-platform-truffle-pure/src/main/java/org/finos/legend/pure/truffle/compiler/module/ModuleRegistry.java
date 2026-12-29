@@ -524,9 +524,9 @@ public final class ModuleRegistry implements MetadataAccess
         // {@code foldChildrenInto} serialises concurrent merges of the same
         // path, and re-folding is idempotent (LinkedHashSet dedupe).
         Object resolved = resolveAndMerge(path);
-        if (resolved == ABSENT_PATH) return null;
         Object existing = elementCache.putIfAbsent(path, resolved);
-        return existing != null ? (existing == ABSENT_PATH ? null : existing) : resolved;
+        Object element = existing != null ? existing : resolved;
+        return element == ABSENT_PATH ? null : element;
     }
 
     private Object resolveAndMerge(String path)

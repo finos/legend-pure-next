@@ -77,6 +77,10 @@ public final class QualifiedPropertyCompiler
         MutableList<VariableExpression> parameters = grammarQP._parameters()
                 .collect(p -> VariableCompiler.compileParameter(p, imports, model, context))
                 .select(Objects::nonNull);
+        if (context.currentErrorCount() != errorsBefore)
+        {
+            return null;
+        }
 
         // Prepend implicit 'this' parameter typed to the owner
         if (owner != null)
@@ -89,8 +93,7 @@ public final class QualifiedPropertyCompiler
         }
 
         // Compile expression sequence
-        MutableList<ValueSpecification> expressionSequence = grammarQP._expressionSequence()
-                        .collect(vs -> ValueSpecificationCompiler.compile(vs, imports, model, context));
+        MutableList<ValueSpecification> expressionSequence = ValueSpecificationCompiler.compileSequence(grammarQP._expressionSequence(), imports, model, context);
 
         QualifiedPropertyImpl result = new QualifiedPropertyImpl()
                 ._name(grammarQP._name())

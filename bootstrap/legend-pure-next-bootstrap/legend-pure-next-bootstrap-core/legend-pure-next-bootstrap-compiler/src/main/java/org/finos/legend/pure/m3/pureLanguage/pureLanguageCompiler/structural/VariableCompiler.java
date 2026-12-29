@@ -18,6 +18,8 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.valuespecification.VariableExpression;
 import org.eclipse.collections.api.list.MutableList;
+import platform.pure.metamodel.type.Type;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._VariableExpression;
@@ -41,7 +43,7 @@ public final class VariableCompiler
      * @param imports      import package paths from the enclosing section
      * @param model        the compiled JavaCompiler used for element lookup
      * @param context      the compilation context for error collection
-     * @return a fully resolved metamodel VariableExpression, or null if the type is unresolvable
+     * @return a fully resolved metamodel VariableExpression, of type Any if its own is unresolvable
      */
     public static VariableExpression compileParameter(platform.pure.protocol.grammar.valuespecification.VariableExpression grammarParam, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
@@ -56,7 +58,7 @@ public final class VariableCompiler
             {
                 context.enrichCurrentErrorsFrom(errorsBefore, "parameter '" + grammarParam._name() + "'");
             }
-            return null;
+            genericType = _GenericType.buildUserDefinedGenericType((Type) model.getElement("platform::pure::metamodel::type::Any"), model);
         }
         return _VariableExpression.newVariableExpression(model)
                 ._name(grammarParam._name() != null ? grammarParam._name() : "")

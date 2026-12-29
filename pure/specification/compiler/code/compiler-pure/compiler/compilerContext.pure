@@ -117,6 +117,11 @@ Class platform::pure::compiler::CompilerContext
     // Membership is O(1); the value is unused (Boolean true sentinel).
     lambdaFailureCache : Map<String, Boolean>[1];
 
+    // The calls which could not be resolved, by their position: a call given again with nothing more known of its
+    // arguments has the same outcome, and is not tried again (each of the calls around it would, for each of its
+    // candidates).
+    unresolvedCalls : Map<String, List<UnresolvedCall>>[1];
+
     // Reverse reference index: target_path -> set of caller_paths. Mirrors Java
     // CompilationContext.referencedBy. Populated as a side-effect of element
     // resolution and explicit hook sites (annotation compiler, function-app /
@@ -195,6 +200,7 @@ function platform::pure::compiler::newPlainCompilerContext():CompilerContext[1]
         linearizationCache=newMap([]->cast(@Pair<String, List<String>>)),
         lambdaResolutionCache=newMap([]->cast(@Pair<String, CachedLambdaOutcome>)),
         lambdaFailureCache=newMap([]->cast(@Pair<String, Boolean>)),
+        unresolvedCalls=newMap([]->cast(@Pair<String, List<UnresolvedCall>>)),
         inferenceRollbacks=0,
         candidateEvaluations=0,
         rollbackSites=newMap([]->cast(@Pair<String, Integer>)),
@@ -288,13 +294,23 @@ function platform::pure::compiler::recordReference(context:CompilerContext[1], r
     );
 }
 
-// `context` with the references `recorded`, a context made from it, holds: what a compilation whose context is
-// dropped recorded stays in the index, as in the Java compiler, which records on every lookup.
-function platform::pure::compiler::keepingReferencesOf(context:CompilerContext[1], recorded:CompilerContext[1]):CompilerContext[1]
+// `tried`, the context a trial starting from `context` led to, once the trial is dropped: its errors, and what it bound
+// the enclosing owner's parameters to, are forgotten. What it learned is kept, as in the Java compiler, which rolls back
+// the errors only: the references it recorded, the bodies of the lambdas it resolved, and the counts of what it did.
+function platform::pure::compiler::droppingTrial(context:CompilerContext[1], tried:CompilerContext[1]):CompilerContext[1]
 {
-    ^$context(referencedBy = $recorded.referencedBy,
-              referenceLog = $recorded.referenceLog,
-              referenceLogSize = $recorded.referenceLogSize);
+    ^$tried(errors = $context.errors, enclosingOwnerBinding = $context.enclosingOwnerBinding);
+}
+
+// `context` with what `tried`, a context made from it, learned of the lambdas, and with its counts.
+function platform::pure::compiler::withLearnedFrom(context:CompilerContext[1], tried:CompilerContext[1]):CompilerContext[1]
+{
+    ^$context(lambdaResolutionCache = $tried.lambdaResolutionCache,
+              lambdaFailureCache = $tried.lambdaFailureCache,
+              unresolvedCalls = $tried.unresolvedCalls,
+              candidateEvaluations = $tried.candidateEvaluations,
+              inferenceRollbacks = $tried.inferenceRollbacks,
+              rollbackSites = $tried.rollbackSites);
 }
 
 // `caller` among the callers of `target`: added to the index, and to the log of what was added, if it is not one
@@ -380,6 +396,16 @@ function platform::pure::compiler::withCallerSubElement<T>(context:CompilerConte
 function platform::pure::compiler::snapshotErrors(context:CompilerContext[1], checkpoint:Integer[1]):String[*]
 {
     $context.errors->drop($checkpoint);
+}
+
+// What trying to resolve a call led to when it could not be: what was known of it (see callState), what it was left as,
+// the errors, and the references recorded.
+Class platform::pure::compiler::UnresolvedCall
+{
+    state : String[1];
+    value : ValueSpecification[0..1];
+    errorsFired : String[*];
+    recordingsDelta : Pair<String, List<String>>[*];
 }
 
 Class platform::pure::compiler::ElementStatistics

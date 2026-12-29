@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::*;
 import platform::pure::metamodel::valuespecification::*;
 import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::type::generics::*;
@@ -85,7 +86,55 @@ Class platform::pure::compiler::resolution::valueSpecification::functionExpressi
 // Entry point
 // ============================================================================
 
+// A call which could not be resolved is not tried again as long as nothing more is known of it: in
+// `$a.missing->f()->g()->h()`, each call would try again those before it, for each of its candidates.
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::resolveFunctionApplication(fi:FunctionApplication[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
+{
+    let position = $fi.sourceInformation->map(si | $si->positionKey());
+    let tried = $position->map(p | $context.unresolvedCalls->get($p).values);
+    let before = if($tried->isEmpty(), | [], | let state = $fi->callState($scope); $tried->filter(t | $t.state == $state););
+    if($before->isNotEmpty(),
+        | let known = $before->at(0);
+          ^CompilerResult<ValueSpecification>(value = $known.value, context = $context->replaying($known.errorsFired, $known.recordingsDelta));,
+        | let result = $fi->tryFunctionApplication($scope, $context);
+          let after = $result.context;
+          if($position->isEmpty() || $after.errors->size() == $context.errors->size() || $result.value->exists(v | isConcreteInContext($v.genericType, $v.multiplicity, $context)),
+              | $result,
+              | let call = ^UnresolvedCall(
+                    state = $fi->callState($scope),
+                    value = $result.value,
+                    errorsFired = $after.errors->drop($context.errors->size()),
+                    recordingsDelta = $after->referencesAddedSince($context.referenceLogSize));
+                let calls = ^List<UnresolvedCall>(values = $after.unresolvedCalls->get($position->toOne()).values->concatenate($call));
+                ^$result(context = ^$after(unresolvedCalls = $after.unresolvedCalls->put($position->toOne(), $calls)));
+          );
+    );
+}
+
+// All that resolving a call depends on: what is known of it and of its arguments, and the types of its variables.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::callState(fi:FunctionApplication[1], scope:VariableExpression[*]):String[1]
+{
+    $fi->knownState() + collectOpenVariables($fi, [])->openVariablesKey($scope);
+}
+
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::knownState(vs:ValueSpecification[1]):String[1]
+{
+    let type = $vs.genericType->map(g | $g->typeKey())->joinStrings('') + ':' + $vs.multiplicity->map(m | $m->multiplicityKey())->joinStrings('');
+    $type + $vs->match([
+        fe  : FunctionExpression[1] |
+            '<' + $fe.resolvedTypeParameters->map(r | $r.name + '=' + $r.value->typeKey())->joinStrings(',')
+                + '|' + $fe.resolvedMultiplicityParameters->map(r | $r.name + '=' + $r.value->multiplicityKey())->joinStrings(',')
+                + '>(' + $fe.parametersValues->map(p | $p->knownState())->joinStrings(',') + ')',
+        col : Collection[1] | '[' + $col.values->map(v | $v->knownState())->joinStrings(',') + ']',
+        av  : AtomicValue[1] |
+            '{' + $av.value->filter(v | $v->instanceOf(LambdaFunction))->map(l | $l->cast(@LambdaFunction<Any>).parameters->cast(@VariableExpression))
+                ->map(p | $p.genericType->map(g | $g->typeKey())->joinStrings('') + ':' + $p.multiplicity->map(m | $m->multiplicityKey())->joinStrings(''))
+                ->joinStrings(',') + '}',
+        other : ValueSpecification[1] | ''
+    ]);
+}
+
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::tryFunctionApplication(fi:FunctionApplication[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
 {
     let functionName = $fi.functionName->toOne();
     let paramCount = $fi.parametersValues->size();
@@ -128,12 +177,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
              );
          });
          debug($deepCtx, | $sorted->size()->toString() + ' candidates, pre-resolving non-lambda params');
-         // Mirrors Java line 94 (rollbackErrorsTo(preResolveCheckpoint) ALWAYS
-         // fires after pre-resolve speculative compilation): one inferenceRollback
-         // bump per multi-candidate call accounts for that always-rollback.
-         let preResolveBumpedCtx = $deepCtx->bumpRollbackSite('MULTI_CANDIDATE_PRE_RESOLVE');
-         let preResolveBumpedCtxOuter = $context->bumpRollbackSite('MULTI_CANDIDATE_PRE_RESOLVE');
-         resolveWithMultipleCandidates($fi, $sorted, $scope, $preResolveBumpedCtx, $preResolveBumpedCtxOuter);
+         resolveWithMultipleCandidates($fi, $sorted, $scope, $deepCtx, $context);
     );
 }
 
@@ -251,7 +295,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         // What is resolved here (an element given as a value, be it inside a call which is not resolved yet) is resolved
         // once and for all: no candidate resolves it again, so the references recorded are kept with it. Mirrors Java,
         // which rolls back the errors only.
-        let nextCtx = if($isSurfaceResolved, | $pvRes.context, | $acc.context->keepingReferencesOf($pvRes.context));
+        let nextCtx = if($isSurfaceResolved || $pvRes.context.errors->size() == $acc.context.errors->size(),
+            | $pvRes.context,
+            | $acc.context->droppingTrial($pvRes.context)->bumpRollbackSite('MULTI_CANDIDATE_PRE_RESOLVE'));
         ^$acc(values = $acc.values->concatenate($resolvedValue), context = $nextCtx);
     }, ^CompilerListResult<ValueSpecification>(context = $context, values = []->cast(@ValueSpecification)));
     let preResolvedParams = $preResolvedAcc.values;
@@ -259,12 +305,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let preResolvedFI = ^$fi(parametersValues = $preResolvedParams);
 
     // Step 2: Try each candidate with the fixpoint — first clean resolution wins (like Java lines 97-126).
-    // The candidate try uses ORIGINAL context (each attempt is independent); counters
-    // accumulate in $acc.context so totals/per-element deltas survive across iterations.
-    // The lambdaResolutionCache and lambdaFailureCache, however, MUST survive across
-    // attempts: a lambda body resolved during candidate A is the same body when exploring
-    // candidate B (the cache key already gates that). Without this threading, the cache
-    // resets per candidate and never amortizes across the candidate explosion.
+    // Each try starts from the errors the arguments left, with what the tries before it learned: a lambda body resolved
+    // for candidate A is the same body when exploring candidate B (the cache key already gates that), and the counts
+    // are those of all the tries.
     // Re-sorted against the arguments now resolved: a parameter's multiplicity ranked against its argument's
     // (mirrors Java, which sorts once the arguments are pre-resolved).
     let arguments = $preResolvedParams->map(p | $p.multiplicity->knownMultiplicity($context));
@@ -286,34 +329,17 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               // errors from pre-resolve (which are real and must not cause
               // a trial-rollback).
               let checkpoint = $preResolveCtx->errorCheckpoint();
-              // Seed candidate try with preResolveCtx (which carries the
-              // pre-resolve errors), but carry forward the cache state
-              // accumulated by prior candidate attempts.
-              let ctxWithCache1 = ^$preResolveCtx(lambdaResolutionCache = $accCtx.lambdaResolutionCache);
-              let candidateCtx = ^$ctxWithCache1(lambdaFailureCache = $accCtx.lambdaFailureCache);
+              let candidateCtx = $preResolveCtx->withLearnedFrom($bumpedAccCtx);
               let result = resolveFunctionApplicationUsingTemplateFunction($preResolvedFI, $candidate, $scope, $candidateCtx);
               let resultCtx = $result.context;
               if($resultCtx->errorCheckpoint() == $checkpoint,
-                  | // Clean resolution — success. Merge accumulated counters into the
-                    // resultCtx returned by the candidate try (which carries no counter
-                    // bumps since we passed $context, not $acc.context).
-                    debug($deepCtx, | 'candidate resolved cleanly');
-                    let mergedResultCtx = ^$resultCtx(
-                        candidateEvaluations = $resultCtx.candidateEvaluations + $bumpedAccCtx.candidateEvaluations - $context.candidateEvaluations,
-                        inferenceRollbacks = $resultCtx.inferenceRollbacks + $bumpedAccCtx.inferenceRollbacks - $context.inferenceRollbacks
-                    );
-                    let mergedResult = ^$result(context = $mergedResultCtx);
-                    ^$acc(resolved = true, result = $mergedResult, resolvedCandidate = $candidate, context = $bumpedAccCtx);,
+                  | debug($deepCtx, | 'candidate resolved cleanly');
+                    ^$acc(resolved = true, result = $result, resolvedCandidate = $candidate, context = $bumpedAccCtx);,
                   | // Resolution produced errors — backtrack. Bump rollback counter,
                     // save first candidate's errors, try next. Carry the cache state
                     // from the failed attempt forward.
                     debug($deepCtx, | 'candidate produced errors, trying next');
-                    let rollbackCtx1 = $bumpedAccCtx->bumpRollbackSite('CANDIDATE_FAILED');
-                    let rollbackCtx2 = ^$rollbackCtx1(lambdaResolutionCache = $resultCtx.lambdaResolutionCache);
-                    // Carry resultCtx's rollbackSites forward so failed-candidate site
-                    // events accumulate across the fold (otherwise each next candidate
-                    // try resets sites to bumpedAccCtx's snapshot and we under-report).
-                    let rollbackCtx = ^$rollbackCtx2(lambdaFailureCache = $resultCtx.lambdaFailureCache, rollbackSites = $resultCtx.rollbackSites);
+                    let rollbackCtx = $bumpedAccCtx->withLearnedFrom($resultCtx)->bumpRollbackSite('CANDIDATE_FAILED');
                     let savedErrors = if($acc.firstErrors->isEmpty(), | $resultCtx->snapshotErrors($checkpoint), | $acc.firstErrors);
                     ^$acc(firstErrors = $savedErrors, context = $rollbackCtx);
               );
@@ -355,21 +381,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           // Use $tryResult.context (which carries the accumulated counter bumps
           // from every failed candidate try) so the rollback/candidate counters
           // aren't lost on the failure path.
-          if($tryResult.firstErrors->isNotEmpty(),
-              | ^CompilerResult<ValueSpecification>(
-                    value = $fi,
-                    context = ^$preResolveCtx(
-                        errors += $tryResult.firstErrors,
-                        inferenceRollbacks = $tryResult.context.inferenceRollbacks,
-                        candidateEvaluations = $tryResult.context.candidateEvaluations
-                    ));,
-              | ^CompilerResult<ValueSpecification>(
-                    value = $fi,
-                    context = ^$preResolveCtx(
-                        inferenceRollbacks = $tryResult.context.inferenceRollbacks,
-                        candidateEvaluations = $tryResult.context.candidateEvaluations
-                    ));
-          );
+          let failedCtx = $preResolveCtx->withLearnedFrom($tryResult.context);
+          ^CompilerResult<ValueSpecification>(value = $fi, context = ^$failedCtx(errors += $tryResult.firstErrors));
     );
 }
 
@@ -508,7 +521,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           // Filter by ownTypeParamNames — only include this function's own params (mirrors Java populateResolvedParameters lines 97-99)
           // Use findCommonGenericType for multi-valued bindings (mirrors Java populateResolvedParameters)
           let resolvedTypeParams = $validatedBindings.typeBindings->keys()
-              ->filter(k | $ownTypeParamNames->isEmpty() || $ownTypeParamNames->contains($k))
+              ->filter(k | $ownTypeParamNames->contains($k))
               ->map(k |
               let vals = $validatedBindings.typeBindings->get($k)->toOne().values;
               let boundGT = if($vals->size() == 1,
@@ -519,7 +532,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               buildResolvedTypeParameter($k, $boundGT, $context);
           );
           let resolvedMulParams = $validatedBindings.multiplicityBindings->keys()
-              ->filter(k | $ownMulParamNames->isEmpty() || $ownMulParamNames->contains($k))
+              ->filter(k | $ownMulParamNames->contains($k))
               ->map(k |
               let vals = $validatedBindings.multiplicityBindings->get($k)->toOne().values;
               buildResolvedMultiplicityParameter($k, $vals->at(0));
@@ -675,7 +688,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         let info = $infos->at($i);
         if($info.resolved,
             | ^$acc(infos += $info),
-            | let parameterValue = $info.newParam;
+            | // From the argument as it is given, not from what the last pass left of it (mirrors Java)
+              let parameterValue = $expr.parametersValues->at($i);
               let paramGT = $funcParams->at($i).genericType->toOne();
               let paramMul = $funcParams->at($i).multiplicity->toOne();
 
@@ -725,7 +739,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 ):ResolveOneParamResult[1]
 {
     let checkpoint = $context->errorCheckpoint();
-    let result = resolveParameterValue($parameterValue, $paramGT, $paramMul, $bindings, $scope, $context);
+    let result = resolveParameterValue($parameterValue, $paramGT, $paramMul, $bindings, $scope, [], $context);
 
     // TypeHolder (GenericTypeAndMultiplicityHolder) is always considered resolved — compiler-managed, enriched later
     // (mirrors Java isSuccessfullyProcessed line 683: parameterValue instanceof CompilerGenericTypeAndMultiplicityHolder)
@@ -747,12 +761,15 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
 // Mirrors Java resolveParameterValue (lines 406-497)
 // INNER function: pure dispatch, no error handling — caller handles uniformly
+// expected: the keys of the type parameters of the type an element of a collection is given to. An element whose type is
+// in terms of them alone is known: nothing more is to be found from it (mirrors Java enrichedScopeTypeParams).
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::resolveParameterValue(
     parameterValue:ValueSpecification[1],
     paramGT:GenericType[1],
     paramMul:Multiplicity[1],
     bindings:ParametersBinding[1],
     scope:VariableExpression[*],
+    expected:String[*],
     context:CompilerContext[1]
 ):ResolveOneParamResult[1]
 {
@@ -769,7 +786,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let processed = if($r.value->isEmpty(), | $parameterValue, | $r.value->toOne());
     let ctx1 = $r.context;
 
-    let isConcrete = isConcreteInContext($processed.genericType, $processed.multiplicity, $context);
+    let isConcrete = isConcreteInContext($processed.genericType, $processed.multiplicity, $expected, $context);
 
     if($isConcrete,
         | // CONCRETE: collect bindings (Java lines 427-440)
@@ -824,8 +841,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                   // Resolve each element via resolveParameterValue (not resolveOneParam) to match Java
                   // where resolveParameterValue calls itself recursively for collection elements.
                   // Errors accumulate on the mutable context — no snapshot/rollback per element.
+                  let elementExpected = $expected->concatenate($resolvedParamGT->collectReferencedTypeParameters()->map(tp | scopeKey($tp.owner, $tp.name)))->removeDuplicates();
                   let colResult = $col.values->fold({element, acc |
-                      let elementResult = resolveParameterValue($element, $resolvedParamGT, $resolvedParamMul, $bindings, $scope, $acc.context);
+                      let elementResult = resolveParameterValue($element, $resolvedParamGT, $resolvedParamMul, $bindings, $scope, $elementExpected, $acc.context);
                       ^$acc(values += $elementResult.newParam, context = $elementResult.context);
                   }, ^CompilerListResult<ValueSpecification>(context = $ctx2));
                   let newCol = ^$col(values = $colResult.values);

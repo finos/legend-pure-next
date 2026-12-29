@@ -76,6 +76,7 @@ maven.install(
 maven.install(
     name = "legend_pure_runner",
     artifacts = [
+        "org.finos.legend.pure:legend-pure-m2-dsl-mapping-grammar:5.110.0",
         "org.finos.legend.pure:legend-pure-m3-core:5.110.0",
         "org.finos.legend.pure:legend-pure-runtime-java-engine-interpreted:5.110.0",
     ],
@@ -376,6 +377,10 @@ pure_suites.module(
     report_dir = "spec/legacy/loader",
 )
 pure_suites.module(
+    manifest = "//pure/legacy/loader/mapping:module.json",
+    report_dir = "spec/legacy/loader_mapping",
+)
+pure_suites.module(
     manifest = "//pure/legacy/platform:module.json",
     generated = {"//pure/legacy/modules:legacy_platform.zip": "code/"},
     source_dirs = ["code"],
@@ -432,7 +437,10 @@ pure_suites.module(
 pure_suites.module(
     manifest = "//pure/legacy/modules/platform_dsl_mapping:module.json",
     generated = {"//pure/legacy/modules:platform_dsl_mapping.zip": "code/"},
-    source_dirs = ["code"],
+    source_dirs = [
+        "bridge",
+        "code",
+    ],
     report_dir = "spec/legacy/platform_dsl_mapping",
 )
 pure_suites.module(

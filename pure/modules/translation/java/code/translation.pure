@@ -5463,7 +5463,7 @@ function platform::extensions::language::java::translation::unitPart(f: platform
 
 function platform::extensions::language::java::translation::linesToAClass(): Integer[1]
 {
-   2000;
+   1000;
 }
 
 // `_core_lang_flow_orElse` for `lang/flow/orElse.pure` of `core`. The folder a module keeps its code in, `code`, says

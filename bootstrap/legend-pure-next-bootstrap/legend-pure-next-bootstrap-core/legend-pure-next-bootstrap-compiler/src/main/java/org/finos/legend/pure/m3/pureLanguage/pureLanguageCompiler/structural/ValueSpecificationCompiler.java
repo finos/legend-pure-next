@@ -57,6 +57,17 @@ public final class ValueSpecificationCompiler
 
     // ---- Grammar → Metamodel compilation ----
 
+    /**
+     * Compile the statements of a body. One in which something is wrong has none left: it is not resolved, which would
+     * only report again what is.
+     */
+    public static MutableList<ValueSpecification> compileSequence(MutableList<? extends platform.pure.protocol.grammar.valuespecification.ValueSpecification> statements, MutableList<String> imports, MetadataAccess model, CompilationContext context)
+    {
+        int errorsBefore = context.currentErrorCount();
+        MutableList<ValueSpecification> compiled = statements.collect(s -> compile(s, imports, model, context));
+        return context.currentErrorCount() == errorsBefore ? compiled : Lists.mutable.empty();
+    }
+
     public static ValueSpecification compile(platform.pure.protocol.grammar.valuespecification.ValueSpecification vs, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
         return switch (vs)
@@ -228,7 +239,7 @@ public final class ValueSpecificationCompiler
         else if (holder instanceof platform.pure.protocol.grammar.valuespecification.UserDefinedGenericTypeAndMultiplicityHolder)
         {
             platform.pure.metamodel.type.generics.GenericType heldGT = holder._genericType() != null
-                    ? GenericTypeCompiler.compile(holder._genericType(), imports, model, context)
+                    ? GenericTypeCompiler.compileOrAny(holder._genericType(), imports, model, context)
                     : new CompilerNotSetGenericTypeImpl();
             Multiplicity heldMul = holder._multiplicity() != null
                     ? MultiplicityCompiler.compile(holder._multiplicity(), model)
@@ -284,7 +295,7 @@ public final class ValueSpecificationCompiler
             result._sourceInformation(SourceInformationCompiler.compile(av._p_sourceInformation(), context.getSourceId(), model));
         }
         result._genericType(av._genericType() != null
-                ? GenericTypeCompiler.compile(av._genericType(), imports, model, context)
+                ? GenericTypeCompiler.compileOrAny(av._genericType(), imports, model, context)
                 : new CompilerNotSetGenericTypeImpl());
         result._multiplicity(av._multiplicity() != null
                 ? MultiplicityCompiler.compile(av._multiplicity(), model)

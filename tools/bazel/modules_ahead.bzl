@@ -16,6 +16,7 @@
 legacy layer, so that none is found untranslated when its PDB is loaded, and a new one is translated by being there."""
 
 load("@pure_suites//:suites.bzl", "MODULES")
+load(":module_closure.bzl", "closure")
 
 _ROOTS = ["pure/modules/", "pure/legacy"]
 
@@ -50,12 +51,6 @@ def _built(module):
     directory = MODULES[module]["dir"]
     return directory.startswith("pure/extensions/") or len([root for root in _ROOTS if directory.startswith(root)]) > 0
 
-def _closure(module):
-    seen = [module]
-    for _ in range(8):
-        seen = seen + [d for m in seen for d in MODULES[m]["dependencies"] if d not in seen]
-    return seen
-
 def _pdb(name):
     module = name.removesuffix("-tests")
     return "//%s:build/%s.pdb" % (MODULES[module]["dir"], name)
@@ -65,7 +60,7 @@ def _pdbs(module):
     those of its tests, then its own two PDBs."""
     manifest = MODULES[module]
     tests = manifest["testDependencies"]
-    needed = [d for root in manifest["dependencies"] + [t for t in tests if not t.endswith("-tests")] for d in reversed(_closure(root))]
+    needed = closure(manifest["dependencies"] + [t for t in tests if not t.endswith("-tests")])
     ordered = []
     for name in needed + [t for t in tests if t.endswith("-tests")]:
         if name not in ordered and _built(name.removesuffix("-tests")):
@@ -87,14 +82,14 @@ def _translatable(module, own, without):
     if on_truffle_only(module):
         return False
     return len([root for root in _ROOTS if manifest["dir"].startswith(root)]) > 0 and manifest["testsMode"] == "split" and \
-           module not in own and len([m for m in _closure(module) if m in without]) == 0
+           module not in own and len([m for m in closure([module]) if m in without]) == 0
 
 def _held_by(module, candidates):
     """The module it is translated with: one it depends on that holds the same package tree. A translation is of
     a package tree, whatever the modules defining it."""
     if on_the_legacy_layer(module):
         return []
-    return [m for m in _closure(module) if m != module and m in candidates and not on_the_legacy_layer(m) and _package_of(m) == _package_of(module)]
+    return [m for m in closure([module]) if m != module and m in candidates and not on_the_legacy_layer(m) and _package_of(m) == _package_of(module)]
 
 def modules_ahead(own = [], without = [], only = None):
     """{module: {"package": the root of its package tree, "elements": the files listing what it holds, "pdbs": its PDBs after
@@ -145,7 +140,7 @@ def modules_held(own = [], without = [], only = None):
 def modules_in(module, ahead, held = {}):
     """The entries of 'ahead' (modules_ahead) and 'held' (modules_held) a suite of 'module' runs: its own and those of the
     modules it depends on, each with the one it is translated with."""
-    needed = [m for m in _closure(module) if m in ahead or m in held]
+    needed = [m for m in closure([module]) if m in ahead or m in held]
     return sorted(_unique(needed + [held[m] for m in needed if m in held]))
 
 def _unique(values):

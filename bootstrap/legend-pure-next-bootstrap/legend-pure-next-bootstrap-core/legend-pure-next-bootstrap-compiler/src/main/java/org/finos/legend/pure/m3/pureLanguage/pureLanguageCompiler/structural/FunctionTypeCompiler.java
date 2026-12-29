@@ -41,7 +41,7 @@ public final class FunctionTypeCompiler
         FunctionTypeImpl result = _FunctionType.newFunctionType(model);
         if (ft._returnType() != null)
         {
-            result._returnType(GenericTypeCompiler.compile(ft._returnType(), imports, model, context));
+            result._returnType(GenericTypeCompiler.compileOrAny(ft._returnType(), imports, model, context));
         }
         if (ft._returnMultiplicity() != null)
         {

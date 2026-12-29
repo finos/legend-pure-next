@@ -17,6 +17,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.elements;
 
 import platform.pure.metamodel.function.UserDefinedFunction;
 import platform.pure.metamodel.function.UserDefinedFunctionImpl;
+import platform.pure.metamodel.valuespecification.ValueSpecification;
 import platform.pure.metamodel.valuespecification.VariableExpression;
 import platform.pure.metamodel.valuespecification.VariableExpressionImpl;
 import org.eclipse.collections.api.factory.Lists;
@@ -52,7 +53,9 @@ public final class UserDefinedFunctionHandler
 
     public static UserDefinedFunction secondPass(UserDefinedFunctionImpl result, platform.pure.protocol.grammar.function.UserDefinedFunction grammar, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
+        int errorsBefore = context.currentErrorCount();
         result = (UserDefinedFunctionImpl) PackageableFunctionCompiler.compileShared(result, grammar, imports, model, context);
+        boolean signatureInError = context.currentErrorCount() != errorsBefore;
 
         // Compile stereotypes and tagged values
         if (grammar._stereotypes() != null && grammar._stereotypes().notEmpty())
@@ -69,8 +72,9 @@ public final class UserDefinedFunctionHandler
         }
 
         // Compile expression sequence
-        result._expressionSequence(grammar._expressionSequence()
-                .collect(vs -> ValueSpecificationCompiler.compile(vs, imports, model, context)));
+        MutableList<ValueSpecification> body = ValueSpecificationCompiler.compileSequence(grammar._expressionSequence(), imports, model, context);
+        // Not resolved when its parameters or its return type are in error
+        result._expressionSequence(signatureInError ? Lists.mutable.empty() : body);
 
         // Create constraint shells (expression sequences resolved in third pass)
         if (grammar._preConstraints() != null && grammar._preConstraints().notEmpty())
@@ -94,6 +98,10 @@ public final class UserDefinedFunctionHandler
                                                    platform.pure.protocol.grammar.function.UserDefinedFunction grammar,
                                                    MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
+        if (result._expressionSequence().isEmpty())
+        {
+            return result;
+        }
         // Set in-scope type/multiplicity params so inner FunctionExpressions
         // can validate that unresolved type params come from this enclosing scope.
         context.compilerContextExtensions(PureLanguageCompilerContext.class).setEnclosingOwner(result);

@@ -55,6 +55,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCo
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._FunctionExpression;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.AtomicValueResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.ValueSpecificationResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.functionExpressionResolver.functionSpecific.RelationColumnResolver;
 
@@ -70,6 +71,39 @@ public class FunctionApplicationResolver
      * bindings, resolving lambdas, and picking the best match.
      */
     public static FunctionApplication resolveFunctionApplication(
+            FunctionApplication expr,
+            MetadataAccess model,
+            CompilationContext context)
+    {
+        if (expr._sourceInformation() == null)
+        {
+            return tryFunctionApplication(expr, model, context);
+        }
+        // A call which could not be resolved is not tried again as long as nothing more is known of it: in
+        // `$a.missing->f()->g()->h()`, each call would try again those before it, for each of its candidates.
+        PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
+        String position = AtomicValueResolver.positionKey(expr._sourceInformation());
+        MutableList<PureLanguageCompilerContext.UnresolvedCall> tried = plcc.unresolvedCalls().get(position);
+        // Its state is what it is asked with: trying it can complete its arguments in place.
+        String stateNow = AtomicValueResolver.callState(expr, plcc);
+        PureLanguageCompilerContext.UnresolvedCall known = tried == null ? null : tried.detect(t -> t.state().equals(stateNow));
+        if (known != null)
+        {
+            known.errorsFired().forEach(context::addError);
+            return (FunctionApplication) known.value()._copy();
+        }
+        int checkpoint = context.currentErrorCount();
+        FunctionApplication result = tryFunctionApplication(expr, model, context);
+        if (context.currentErrorCount() != checkpoint
+                && !isConcreteInContext(result._genericType(), result._multiplicity(), plcc.inScopeTypeParamKeys(), plcc.inScopeMultiplicityParamKeys()))
+        {
+            plcc.unresolvedCalls().getIfAbsentPut(position, Lists.mutable::empty)
+                    .add(new PureLanguageCompilerContext.UnresolvedCall(stateNow, (FunctionApplication) result._copy(), context.snapshotErrorsFrom(checkpoint).toImmutable()));
+        }
+        return result;
+    }
+
+    private static FunctionApplication tryFunctionApplication(
             FunctionApplication expr,
             MetadataAccess model,
             CompilationContext context)
@@ -394,6 +428,7 @@ public class FunctionApplicationResolver
                 lazy(() -> _GenericType.print(paramGT)), node, lazy(node::printParentBindings));
 
         int checkpoint = context.currentErrorCount();
+        ParametersBinding before = node.copy();
         context.debugDepthInc();
         ValueSpecification reprocessed = resolveParameterValue(parameterValue, paramGT, paramMul, node, scopeTypeParams, scopeMulParams, model, context);
         context.debugDepthDec();
@@ -411,6 +446,8 @@ public class FunctionApplicationResolver
         {
             MutableList<CompilationError> errors = context.snapshotErrorsFrom(checkpoint);
             context.rollbackErrorsTo(checkpoint, RollbackSite.PARAM_UNRESOLVED);
+            // What an argument not resolved binds the parameters to is no more known than it is.
+            node.restore(before);
             context.debug("=> NOT RESOLVED");
             return ParameterInfo.unresolved(reprocessed, errors);
         }

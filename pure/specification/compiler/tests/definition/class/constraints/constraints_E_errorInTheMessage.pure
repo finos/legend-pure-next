@@ -1,0 +1,39 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Can't find property 'missing' in class 'test::A' (at class/constraints/constraints_E_errorInTheMessage:26c36-26c43)
+
+###Pure
+import test::*;
+
+// The message of a constraint is compiled as its function is: what is wrong in it is an error of the class.
+Class test::A
+[
+  named
+  (
+    ~function: $this.name->size() == 1
+    ~message: 'No name in ' + $this.missing
+  )
+]
+{
+  name: String[*];
+}
+
+###CompilerStats
+inferenceRollbacks: 4
+candidateEvaluations: 3
+rollbackSites:
+  PARAM_UNRESOLVED = 2
+  CANDIDATE_FAILED = 1
+  MULTI_CANDIDATE_PRE_RESOLVE = 1

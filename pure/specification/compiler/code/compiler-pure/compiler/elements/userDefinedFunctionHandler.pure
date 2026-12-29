@@ -132,7 +132,8 @@ function platform::pure::compiler::elements::compileUserDefinedFunctionPass2(fn:
             returnGenericType = $rGenType,
             returnMultiplicity = $rMMult,
             classifierGenericType = $finalGenType,
-            expressionSequence = $bodyResult.specs,
+            // Not resolved when its parameters or its return type are in error
+            expressionSequence = if($ctx3.errors->size() > $ctx.errors->size(), | [], | $bodyResult.specs),
             preConstraints = $preConstraintAccum.values,
             postConstraints = $postConstraintAccum.values
         ),

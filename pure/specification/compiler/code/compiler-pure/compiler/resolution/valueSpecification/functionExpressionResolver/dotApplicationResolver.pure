@@ -78,9 +78,12 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           let ctorGT = $stack->at($stackSize - $depth);
           // Resolve receivers so the chain itself carries its own typed nodes
           // (downstream walks read the receiver's genericType).
-          let resolvedParamResults = $dot.parametersValues->map(p | resolveValueSpecification($p, $scope, $context));
-          let ctx1 = $resolvedParamResults->fold({r, c | $r.context}, $context);
-          let resolvedParams = $resolvedParamResults->map(r | if($r.value->isEmpty(), | [], | $r.value->toOne()));
+          let resolvedParamResults = $dot.parametersValues->fold({p, acc |
+              let r = resolveValueSpecification($p, $scope, $acc.context);
+              ^$acc(values += $r.value, context = $r.context);
+          }, ^CompilerListResult<ValueSpecification>(context = $context));
+          let ctx1 = $resolvedParamResults.context;
+          let resolvedParams = $resolvedParamResults.values;
           ^CompilerResult<ValueSpecification>(
               value = ^$dot(
                   genericType = asInferredGenericType($ctorGT),
@@ -121,12 +124,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 {
     // Resolve receiver parameters — use resolved types for property lookup. An untyped lambda argument is
     // resolved once the property is found: a qualified property types its parameters (mirrors Java).
-    let resolvedParamResults = $dot.parametersValues->map(p | if($p->isUntypedLambda(),
-        | ^CompilerResult<ValueSpecification>(value = $p, context = $context),
-        | resolveValueSpecification($p, $scope, $context)));
-    let ctx1 = integerRange(0, $resolvedParamResults->size())->filter(i | !$dot.parametersValues->at($i)->isUntypedLambda())
-        ->fold({i, c | $resolvedParamResults->at($i).context}, $context);
-    let resolvedParams = $resolvedParamResults->map(r | if($r.value->isEmpty(), | [], | $r.value->toOne()));
+    let resolvedParamResults = $dot.parametersValues->fold({p, acc | if($p->isUntypedLambda(),
+        | ^$acc(values += $p),
+        | let r = resolveValueSpecification($p, $scope, $acc.context);
+          ^$acc(values += $r.value, context = $r.context);
+    )}, ^CompilerListResult<ValueSpecification>(context = $context));
+    let ctx1 = $resolvedParamResults.context;
+    let resolvedParams = $resolvedParamResults.values;
 
     if($resolvedParams->isEmpty(),
         | ^CompilerResult<ValueSpecification>(

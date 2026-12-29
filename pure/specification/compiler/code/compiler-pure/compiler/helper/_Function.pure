@@ -32,9 +32,27 @@ function platform::pure::compiler::helper::function::resolveFunctionType(generic
     );
 }
 
+// The type of a function. A declared function or a lambda is classified by it (UserDefinedFunction<{...}>): it is read
+// there, as Java's FunctionIndexEntry keeps it, since the candidates of a call are compared by their types again and
+// again. That of another (a property) is found where its class extends Function.
 function platform::pure::compiler::helper::function::getFunctionType(func:Function<Any>[1], context:platform::pure::compiler::CompilerContext[1]):FunctionType[1]
 {
-    $func.classifierGenericType->toOne()->resolveFunctionType($context)->toOne()
+    let classifier = $func.classifierGenericType->toOne();
+    let declared = $func->match([
+        u : UserDefinedFunction<Any>[1] | $classifier->declaredFunctionType(),
+        n : NativeFunction<Any>[1]      | $classifier->declaredFunctionType(),
+        l : LambdaFunction<Any>[1]      | $classifier->declaredFunctionType(),
+        f : Function<Any>[1]            | []
+    ]);
+    if($declared->isNotEmpty(), | $declared->toOne(), | $classifier->resolveFunctionType($context)->toOne());
+}
+
+function platform::pure::compiler::helper::function::declaredFunctionType(classifier:GenericType[1]):FunctionType[0..1]
+{
+    $classifier->genericTypeTypeArguments()->head()->map(a | $a->rawType())->match([
+        t : FunctionType[1] | $t,
+        o : Any[*]          | []
+    ]);
 }
 
 function platform::pure::compiler::helper::function::validateFunctionParameters(params:VariableExpression[*]):Boolean[1]

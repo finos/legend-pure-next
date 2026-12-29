@@ -83,8 +83,9 @@ function platform::pure::compiler::structural::propertyCompiler::compileProperty
                 // qualified properties (class/property/defaultValue_typeParameter, defaultValue_multiplicityParameter).
                 let defaultResult = $defaultLambda->compileLambda(^$annotCtx(ownerTypeParams = $owner.typeParameters->cast(@TypeParameter), ownerMulParams = $owner.multiplicityParameters->cast(@platform::pure::metamodel::multiplicity::MultiplicityParameter)), [], [], []);
                 // What it refers to is in the reverse index ('cast(@pack::Box<V|m>)': pass 3 records the
-                // functions it calls, never the types it names), and nothing else of the lambda context is kept.
-                let withReferences = ^$annotCtx(referencedBy = $defaultResult.context->toOne().referencedBy,
+                // functions it calls, never the types it names), as are its errors, and nothing else of the lambda context is kept.
+                let withReferences = ^$annotCtx(errors = $defaultResult.context->toOne().errors,
+                                                referencedBy = $defaultResult.context->toOne().referencedBy,
                                                 referenceLog = $defaultResult.context->toOne().referenceLog,
                                                 referenceLogSize = $defaultResult.context->toOne().referenceLogSize);
                 if($defaultResult.values->isEmpty(),
