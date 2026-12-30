@@ -25,10 +25,11 @@ import platform::pure::metamodel::type::generics::*;
 import platform::pure::metamodel::valuespecification::*;
 import platform::pure::functions::collection::*;
 
-// The variance of type parameters: `T` is covariant, `-T` contravariant, `=T` invariant — mirrors Java _Variance.
+// The variance of the type and multiplicity parameters of a class: `T` is covariant, `-T` contravariant, `=T` invariant, and
+// the same for `|m`, `|-m` and `|=m` — mirrors Java _Variance.
 //
-// The argument of an invariant parameter can be `?`: a type which is not known. Where the parameter is resolved to it, what
-// is given of that type is an Any, and nothing but a Nil can be taken.
+// The argument of an invariant parameter can be `?`: a type or a multiplicity which is not known. Where the parameter is
+// resolved to it, what is given is an Any or a [*], and nothing but a Nil or a [!] can be taken.
 
 // Whether a value of a type is given, taken, or both.
 Enum platform::pure::compiler::helper::variance::Position
@@ -43,9 +44,19 @@ function platform::pure::compiler::helper::variance::isContravariant(typeParamet
     $typeParameter.variance == Variance.Contravariant
 }
 
+function platform::pure::compiler::helper::variance::isContravariant(multiplicityParameter:MultiplicityParameter[1]):Boolean[1]
+{
+    $multiplicityParameter.variance == Variance.Contravariant
+}
+
 function platform::pure::compiler::helper::variance::isInvariant(typeParameter:TypeParameter[1]):Boolean[1]
 {
     $typeParameter.variance == Variance.Invariant
+}
+
+function platform::pure::compiler::helper::variance::isInvariant(multiplicityParameter:MultiplicityParameter[1]):Boolean[1]
+{
+    $multiplicityParameter.variance == Variance.Invariant
 }
 
 // How a parameter is used where it is found.
@@ -66,14 +77,24 @@ function platform::pure::compiler::helper::variance::opposite(position:Position[
 // The position of the argument of a parameter, for a class which is here.
 function platform::pure::compiler::helper::variance::ofArgument(position:Position[1], parameter:TypeParameter[0..1]):Position[1]
 {
-    if([pair(| $parameter->exists(p | $p->isInvariant()), | Position.BOTH),
-        pair(| $parameter->exists(p | $p->isContravariant()), | $position->opposite())],
+    $position->ofArgumentOf($parameter.variance)
+}
+
+function platform::pure::compiler::helper::variance::ofMultiplicityArgument(position:Position[1], parameter:MultiplicityParameter[0..1]):Position[1]
+{
+    $position->ofArgumentOf($parameter.variance)
+}
+
+function platform::pure::compiler::helper::variance::ofArgumentOf(position:Position[1], variance:Variance[0..1]):Position[1]
+{
+    if([pair(| $variance == Variance.Invariant, | Position.BOTH),
+        pair(| $variance == Variance.Contravariant, | $position->opposite())],
        | $position)
 }
 
-function platform::pure::compiler::helper::variance::allows(position:Position[1], parameter:TypeParameter[1]):Boolean[1]
+function platform::pure::compiler::helper::variance::allows(position:Position[1], variance:Variance[1]):Boolean[1]
 {
-    $parameter->isInvariant() || $position == if($parameter->isContravariant(), | Position.TAKES, | Position.GIVES)
+    $variance == Variance.Invariant || $position == if($variance == Variance.Contravariant, | Position.TAKES, | Position.GIVES)
 }
 
 // The type parameters of the class a type is of.
@@ -82,7 +103,18 @@ function platform::pure::compiler::helper::variance::typeParametersOf(type:Type[
     $type->derefTypeIfPointer($context)->match([c : Class<Any>[1] | $c.typeParameters, a : Any[*] | []])
 }
 
+// The multiplicity parameters of the class a type is of.
+function platform::pure::compiler::helper::variance::multiplicityParametersOf(type:Type[0..1], context:platform::pure::compiler::CompilerContext[1]):MultiplicityParameter[*]
+{
+    $type->derefTypeIfPointer($context)->match([c : Class<Any>[1] | $c.multiplicityParameters, a : Any[*] | []])
+}
+
 function platform::pure::compiler::helper::variance::parameterAt(parameters:TypeParameter[*], index:Integer[1]):TypeParameter[0..1]
+{
+    if($index < $parameters->size(), | $parameters->at($index), | [])
+}
+
+function platform::pure::compiler::helper::variance::parameterAt(parameters:MultiplicityParameter[*], index:Integer[1]):MultiplicityParameter[0..1]
 {
     if($index < $parameters->size(), | $parameters->at($index), | [])
 }
@@ -94,6 +126,20 @@ function platform::pure::compiler::helper::variance::makeAsConcreteAsPossible(ty
     makeAsConcreteAsPossible(if($bindings->hasUnknown(), | $type->withoutUnknown($bindings, $position, $context), | $type), $bindings, $context)
 }
 
+// The same for a multiplicity.
+function platform::pure::compiler::helper::variance::makeAsConcreteAsPossible(multiplicity:Multiplicity[1], bindings:ParametersBinding[1], position:Position[1]):Multiplicity[1]
+{
+    $multiplicity->withoutUnknown($bindings, $position)->makeAsConcreteAsPossible($bindings)
+}
+
+function platform::pure::compiler::helper::variance::withoutUnknown(multiplicity:Multiplicity[1], bindings:ParametersBinding[1], position:Position[1]):Multiplicity[1]
+{
+    $multiplicity->match([
+        mp : MultiplicityParameter[1] | if($bindings->isUnknown($mp), | $position->unknownMultiplicity(), | $mp),
+        other : Multiplicity[1]       | $other
+    ])
+}
+
 function platform::pure::compiler::helper::variance::withoutUnknown(type:GenericType[1], bindings:ParametersBinding[1], position:Position[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
 {
     $type->match([
@@ -102,22 +148,28 @@ function platform::pure::compiler::helper::variance::withoutUnknown(type:Generic
                 tp : TypeParameter[1] | if($bindings->isUnknown($tp), | $position->unknown(), | $value),
                 ft : FunctionType[1] |
                     buildInferredGenericType(^$ft(
-                        parameters = $ft.parameters->map(p | ^$p(genericType = $p.genericType->toOne()->withoutUnknown($bindings, $position->opposite(), $context))),
-                        returnType = $ft.returnType->toOne()->withoutUnknown($bindings, $position, $context)
+                        parameters = $ft.parameters->map(p | ^$p(genericType = $p.genericType->toOne()->withoutUnknown($bindings, $position->opposite(), $context),
+                                                               multiplicity = $p.multiplicity->toOne()->withoutUnknown($bindings, $position->opposite()))),
+                        returnType = $ft.returnType->toOne()->withoutUnknown($bindings, $position, $context),
+                        returnMultiplicity = $ft.returnMultiplicity->toOne()->withoutUnknown($bindings, $position)
                     )),
                 rt : RelationType<Any>[1] |
-                    let here = $rt.columns->map(c | $c.genericType->toOne()->collectReferencedTypeParameters())->filter(tp | $bindings->isUnknown($tp))
+                    let types = $rt.columns->map(c | $c.genericType->toOne()->collectReferencedTypeParameters())->filter(tp | $bindings->isUnknown($tp))
                                           ->fold({tp, b | ^$b(typeBindings = $b.typeBindings->put($tp.name, ^List<GenericType>(values = $position->unknown())))}, newPlainParametersBinding()->cast(@ParametersBinding));
-                    if($here.typeBindings->keys()->isEmpty(), | $value, | $value->makeAsConcreteAsPossible($here, $context));,
+                    let here = $rt.columns->map(c | $c.multiplicity->asMultiplicityParameter())->filter(mp | $bindings->isUnknown($mp))
+                                          ->fold({mp, b | ^$b(multiplicityBindings = $b.multiplicityBindings->put($mp.name, ^List<Multiplicity>(values = $position->unknownMultiplicity())))}, $types);
+                    if($here.typeBindings->keys()->isEmpty() && $here.multiplicityBindings->keys()->isEmpty(), | $value, | $value->makeAsConcreteAsPossible($here, $context));,
                 other : Type[0..1] |
-                    if($value.typeArguments->isEmpty(),
+                    if($value.typeArguments->isEmpty() && $value.multiplicityArguments->isEmpty(),
                         | $value,
                         | let declared = $other->typeParametersOf($context);
+                          let declaredMultiplicities = $other->multiplicityParametersOf($context);
                           ^InferredGenericType(
                               type = $other->toOne(),
                               typeArguments = integerRange($value.typeArguments->size())->map(i |
                                   $value.typeArguments->at($i)->withoutUnknown($bindings, $position->ofArgument($declared->parameterAt($i)), $context)),
-                              multiplicityArguments = $value.multiplicityArguments
+                              multiplicityArguments = integerRange($value.multiplicityArguments->size())->map(i |
+                                  $value.multiplicityArguments->at($i)->withoutUnknown($bindings, $position->ofMultiplicityArgument($declaredMultiplicities->parameterAt($i))))
                           );
                     )
             ]),
@@ -132,32 +184,70 @@ function platform::pure::compiler::helper::variance::unknown(position:Position[1
        | ^UndefinedGenericType()->cast(@GenericType))
 }
 
-// Whether a call can resolve a parameter of the function to a type which is not known: it is then the one of a single value,
-// that no other can be said to have. The parameter is the argument of an invariant one once in the types of the parameters of
-// the function, directly in the one of a parameter which takes one value at most.
-function platform::pure::compiler::helper::variance::canBeUnknown(functionType:FunctionType[1], typeParameter:TypeParameter[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+function platform::pure::compiler::helper::variance::unknownMultiplicity(position:Position[1]):Multiplicity[1]
 {
-    $functionType.parameters->map(p | $p.genericType->invariantUses($typeParameter, $context))->fold({n, total | $total + $n}, 0) == 1
-        && $functionType.parameters->exists(p | $p->takesOneAtMost() && $p.genericType->isInvariantArgument($typeParameter, $context))
+    if([pair(| $position == Position.GIVES, | ZeroMany->cast(@Multiplicity)),
+        pair(| $position == Position.TAKES, | ^NilMultiplicity()->cast(@Multiplicity))],
+       | ^UndefinedMultiplicity()->cast(@Multiplicity))
+}
+
+// Whether a call resolves one of the parameters of the function to a type or a multiplicity which is not known where it cannot:
+// it has to be the one of a single value, that no other can be said to have. The parameter is the argument of an invariant one
+// once in the types of the parameters of the function, directly in the one of a parameter which takes one value at most.
+function platform::pure::compiler::helper::variance::hasMisplacedUnknown(functionType:FunctionType[1], bindings:ParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    if($bindings->hasUnknown(),
+        | $functionType->invariantArguments($context)->exists(tp | $bindings->isUnknown($tp) && !$functionType->isOfASingleValue({v | $v.types->filter(t | $t->isParameter($tp))->size()}, $context))
+              || $functionType->invariantMultiplicityArguments($context)->exists(mp | $bindings->isUnknown($mp) && !$functionType->isOfASingleValue({v | $v.multiplicities->filter(m | $m->isParameter($mp))->size()}, $context)),
+        | false
+    );
+}
+
+// The arguments given for invariant parameters.
+Class platform::pure::compiler::helper::variance::InvariantArguments
+{
+    types          : GenericType[*];
+    multiplicities : Multiplicity[*];
+}
+
+function platform::pure::compiler::helper::variance::isOfASingleValue(functionType:FunctionType[1], uses:Function<{InvariantArguments[1]->Integer[1]}>[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $uses->eval($functionType->invariantArgumentsOfParameters($context)) == 1
+        && $functionType.parameters->exists(p | $p->takesOneAtMost() && $uses->eval($p.genericType->invariantArgumentsOf($context)) > 0)
 }
 
 // The parameters of the function which are the argument of an invariant one in the types of its own parameters.
 function platform::pure::compiler::helper::variance::invariantArguments(functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):TypeParameter[*]
 {
-    $functionType.parameters->map(p | $p.genericType->toOne()->collectReferencedTypeParameters())
-        ->filter(tp | $functionType.parameters->exists(p | $p.genericType->invariantUses($tp, $context) > 0))
+    $functionType->invariantArgumentsOfParameters($context).types->map(t | $t->match([
+        value : GenericTypeValue[1] | $value.type->match([tp : TypeParameter[1] | $tp, other : Type[0..1] | []]),
+        other : GenericType[1]      | []
+    ]))
+}
+
+// See invariantArguments.
+function platform::pure::compiler::helper::variance::invariantMultiplicityArguments(functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):MultiplicityParameter[*]
+{
+    $functionType->invariantArgumentsOfParameters($context).multiplicities->map(m | $m->asMultiplicityParameter())
 }
 
 // The bindings of a call already resolved, those of the arguments of invariant parameters known as such.
 function platform::pure::compiler::helper::variance::withInvariantArguments(bindings:ParametersBinding[1], functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):ParametersBinding[1]
 {
-    $functionType->invariantArguments($context)->fold({tp, b |
+    let types = $functionType->invariantArguments($context)->fold({tp, b |
         let bound = $b.typeBindings->get($tp.name).values;
         if($bound->isEmpty() || $b.invariantTypeBindings->get($tp.name)->isNotEmpty(),
             | $b,
             | ^$b(typeBindings = $b.typeBindings->withoutKeys($tp.name))->addInvariantTypeBinding($tp, $bound->at(0))
         );
     }, $bindings);
+    $functionType->invariantMultiplicityArguments($context)->fold({mp, b |
+        let bound = $b.multiplicityBindings->get($mp.name).values;
+        if($bound->isEmpty() || $b.invariantMultiplicityBindings->get($mp.name)->isNotEmpty(),
+            | $b,
+            | ^$b(multiplicityBindings = $b.multiplicityBindings->withoutKeys($mp.name))->addInvariantMultiplicityBinding($mp, $bound->at(0))
+        );
+    }, $types);
 }
 
 function platform::pure::compiler::helper::variance::takesOneAtMost(parameter:VariableExpression[1]):Boolean[1]
@@ -168,31 +258,38 @@ function platform::pure::compiler::helper::variance::takesOneAtMost(parameter:Va
     ])
 }
 
-function platform::pure::compiler::helper::variance::isInvariantArgument(type:GenericType[0..1], typeParameter:TypeParameter[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+// The arguments a type gives itself for invariant parameters.
+function platform::pure::compiler::helper::variance::invariantArgumentsOf(type:GenericType[0..1], context:platform::pure::compiler::CompilerContext[1]):InvariantArguments[1]
 {
     $type->match([
-        value : GenericTypeValue[1] | $value.type->typeParametersOf($context)->zip($value.typeArguments)->exists(p | $p.first->isInvariant() && $p.second->isParameter($typeParameter)),
-        other : GenericType[0..1]   | false
+        value : GenericTypeValue[1] | ^InvariantArguments(
+            types = $value.type->typeParametersOf($context)->zip($value.typeArguments)->filter(p | $p.first->isInvariant()).second,
+            multiplicities = $value.type->multiplicityParametersOf($context)->zip($value.multiplicityArguments)->filter(p | $p.first->isInvariant()).second),
+        other : GenericType[0..1]   | ^InvariantArguments()
     ])
 }
 
-function platform::pure::compiler::helper::variance::invariantUses(type:GenericType[0..1], typeParameter:TypeParameter[1], context:platform::pure::compiler::CompilerContext[1]):Integer[1]
+// The same for a type and all those it is made of.
+function platform::pure::compiler::helper::variance::invariantArgumentsIn(type:GenericType[0..1], context:platform::pure::compiler::CompilerContext[1]):InvariantArguments[1]
 {
     $type->match([
         value : GenericTypeValue[1] |
             $value.type->match([
-                ft : FunctionType[1] | $ft.parameters->map(p | $p.genericType->invariantUses($typeParameter, $context))->fold({n, total | $total + $n}, 0) + $ft.returnType->invariantUses($typeParameter, $context),
-                other : Type[0..1] |
-                    let declared = $other->typeParametersOf($context);
-                    integerRange($value.typeArguments->size())->map(i |
-                        let argument = $value.typeArguments->at($i);
-                        if($declared->parameterAt($i)->exists(p | $p->isInvariant()) && $argument->isParameter($typeParameter),
-                            | 1,
-                            | $argument->invariantUses($typeParameter, $context));
-                    )->fold({n, total | $total + $n}, 0);
+                ft : FunctionType[1] | [$ft->invariantArgumentsOfParameters($context), $ft.returnType->invariantArgumentsIn($context)]->together(),
+                other : Type[0..1]   | $value->invariantArgumentsOf($context)->concatenate($value.typeArguments->map(a | $a->invariantArgumentsIn($context)))->together()
             ]),
-        other : GenericType[0..1] | 0
+        other : GenericType[0..1] | ^InvariantArguments()
     ])
+}
+
+function platform::pure::compiler::helper::variance::invariantArgumentsOfParameters(functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):InvariantArguments[1]
+{
+    $functionType.parameters->map(p | $p.genericType->invariantArgumentsIn($context))->together()
+}
+
+function platform::pure::compiler::helper::variance::together(arguments:InvariantArguments[*]):InvariantArguments[1]
+{
+    ^InvariantArguments(types = $arguments.types, multiplicities = $arguments.multiplicities)
 }
 
 function platform::pure::compiler::helper::variance::isParameter(type:GenericType[1], typeParameter:TypeParameter[1]):Boolean[1]
@@ -206,10 +303,18 @@ function platform::pure::compiler::helper::variance::isParameter(type:GenericTyp
     ])
 }
 
-// The variance written for a type parameter.
-function platform::pure::compiler::helper::variance::compileVariance(typeParameter:platform::pure::protocol::grammar::type::generics::TypeParameter[1]):Variance[1]
+function platform::pure::compiler::helper::variance::isParameter(multiplicity:Multiplicity[1], multiplicityParameter:MultiplicityParameter[1]):Boolean[1]
 {
-    let name = $typeParameter.variance.extraPointerValues.value;
+    $multiplicity->match([
+        mp : MultiplicityParameter[1] | scopeKey($mp.owner, $mp.name) == scopeKey($multiplicityParameter.owner, $multiplicityParameter.name),
+        other : Multiplicity[1]       | false
+    ])
+}
+
+// The variance written for a type or multiplicity parameter.
+function platform::pure::compiler::helper::variance::compileVariance(written:platform::pure::protocol::grammar::Enum_Pointer[1]):Variance[1]
+{
+    let name = $written.extraPointerValues.value;
     if([pair(| $name == 'Contravariant', | Variance.Contravariant),
         pair(| $name == 'Invariant', | Variance.Invariant)],
        | Variance.Covariant);

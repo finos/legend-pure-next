@@ -17,6 +17,7 @@ import platform::pure::metamodel::multiplicity::*;
 import platform::pure::compiler::helper::multiplicity::*;
 import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::variance::*;
 
 
 // Multiplicity bounds
@@ -171,6 +172,30 @@ function platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicit
         | $actual->multiplicitySubsumes($declared, $context),
         | $declared->multiplicitySubsumes($actual, $context)
     )
+}
+
+// The same for the arguments of a parameter of a class, whose variance decides — mirrors Java.
+function platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicityArgument(parameter:MultiplicityParameter[0..1], declared:Multiplicity[1], actual:Multiplicity[1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    if([pair(| $parameter->exists(p | $p->isInvariant()) && $contravariant, | isCompatibleInvariantMultiplicity($actual, $declared, $context)),
+        pair(| $parameter->exists(p | $p->isInvariant()), | isCompatibleInvariantMultiplicity($declared, $actual, $context))],
+       | isCompatibleMultiplicity($declared, $actual, $contravariant != $parameter->exists(p | $p->isContravariant()), $context))
+}
+
+// The argument of an invariant parameter: a multiplicity fits itself only, and all fit the `?` which stands for one not known.
+function platform::pure::compiler::helper::multiplicity::isCompatibleInvariantMultiplicity(expected:Multiplicity[1], given:Multiplicity[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $expected->instanceOf(UndefinedMultiplicity) || ($expected->multiplicitySubsumes($given, $context) && $given->multiplicitySubsumes($expected, $context))
+}
+
+// The argument that values of a type have in common for an invariant parameter: `?` if they do not all have the same,
+// nothing while one is not known yet.
+function platform::pure::compiler::helper::multiplicity::sameMultiplicityArgument(arguments:Multiplicity[*], context:platform::pure::compiler::CompilerContext[1]):Multiplicity[0..1]
+{
+    if([pair(| $arguments->isEmpty() || $arguments->exists(a | $a->instanceOf(CompilerNotSetMultiplicity)), | []),
+        pair(| $arguments->forAll(a | isCompatibleInvariantMultiplicity($arguments->at(0), $a, $context) && isCompatibleInvariantMultiplicity($a, $arguments->at(0), $context)), | $arguments->at(0))],
+       | ^UndefinedMultiplicity()
+    );
 }
 
 
@@ -416,7 +441,7 @@ function platform::pure::compiler::helper::multiplicity::asInferredMultiplicity(
         | $mul,
         | $mul->match([
               mp:MultiplicityParameter[1] |
-                  buildInferredMultiplicityParameter($mp.name, $mp.owner),
+                  buildInferredMultiplicityParameter($mp),
               cm:ConcreteMultiplicity[1] |
                   // Match Java _Multiplicity.asInferred: prefer the named
                   // InferredPackageableMultiplicity anchors for well-known

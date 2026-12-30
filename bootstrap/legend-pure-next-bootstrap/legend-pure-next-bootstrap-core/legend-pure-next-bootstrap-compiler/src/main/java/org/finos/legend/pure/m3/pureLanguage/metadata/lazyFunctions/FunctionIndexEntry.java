@@ -25,7 +25,6 @@ import platform.pure.metamodel.function.PackageableFunction;
 import platform.pure.metamodel.multiplicity.ConcreteMultiplicity;
 import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
-import platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl;
 import platform.pure.metamodel.type.ElementOverride;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.Type;
@@ -101,7 +100,7 @@ public abstract class FunctionIndexEntry implements PackageableFunction
         MutableSet<String> mulParamNames = _FunctionType.collectReferencedMultiplicityParameterNames(functionType);
         this.multiplicityParamCount = mulParamNames.size();
         this.multiplicityParameters = mulParamNames.collect(name ->
-                (MultiplicityParameter) new UserDefinedMultiplicityParameterImpl(model)._name(name)._owner(this)).toList();
+                (MultiplicityParameter) _Multiplicity.newParameter(name, model)._owner(this)).toList();
     }
 
     // ========================================================================

@@ -616,8 +616,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printT
                             // pointer's `.path` is used directly. shortPath has its
                             // own pointer arm that reads `.path` instead of `.name`.
                             ptr:TempCompilerPointer[1] | $ptr->cast(@PackageableElement)->shortPath(),
-                            // As it is declared: a contravariant one '-U', an invariant one '=U'.
-                            tp:TypeParameter[1] | if([pair(| $tp.variance == Variance.Contravariant, | '-'), pair(| $tp.variance == Variance.Invariant, | '=')], | '') + $tp.name + $tp.owner->printOwner(),
+                            tp:TypeParameter[1] | printVarianceMark($tp.variance) + $tp.name + $tp.owner->printOwner(),
                             ft:FunctionType[1] |
                                 let pStr = $ft.parameters->cast(@VariableExpression)->map(p | $p.genericType->toOne()->printType() + $p.multiplicity->toOne()->printMul())->joinStrings(', ');
                                 let rStr = $ft.returnType->toOne()->printType() + $ft.returnMultiplicity->toOne()->printMul();
@@ -657,6 +656,12 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printT
 function <<test.TestDependency>> platform::pure::compiler::test::printer::printValueInline(vs:ValueSpecification[1]):String[1]
 {
     $vs->match([a:AtomicValue[1] | $a.value->toOne()->toString(), v:Any[1] | $v->toString()]);
+}
+
+// As it is declared: a contravariant one '-U' or '-m', an invariant one '=U' or '=m'.
+function <<test.TestDependency>> platform::pure::compiler::test::printer::printVarianceMark(variance:Variance[1]):String[1]
+{
+    if([pair(| $variance == Variance.Contravariant, | '-'), pair(| $variance == Variance.Invariant, | '=')], | '')
 }
 
 // The function or class a parameter is one of: '~' and its path, '~{}' for a parameter of a function type.
@@ -700,7 +705,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printM
                | '[' + $cm.lowerBound.value->toOne()->toString() + '..' + $cm.upperBound.value->toOne()->toString() + ']'
             );,
         mp:MultiplicityParameter[1] |
-            '[' + $mp.name + $mp.owner->printOwner() + ']',
+            '[' + printVarianceMark($mp.variance) + $mp.name + $mp.owner->printOwner() + ']',
         nm:NilMultiplicity[1] | '[!]',
         a:Any[1] | '[?]'
     ]);

@@ -15,8 +15,8 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural;
 
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
-import platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.FunctionTypeImpl;
@@ -50,7 +50,7 @@ public final class FunctionTypeCompiler
         // the function or class being compiled.
         result._sourceInformation(SourceInformationCompiler.compile(ft._p_sourceInformation(), context.getSourceId(), model));
         result._typeParameters(ft._typeParameters().collect(tp -> GenericTypeCompiler.compileTypeParameter(tp, result, model)));
-        result._multiplicityParameters(ft._multiplicityParameters().collect(mp -> (MultiplicityParameter) new UserDefinedMultiplicityParameterImpl(model)._name(mp._name())._owner(result)));
+        result._multiplicityParameters(ft._multiplicityParameters().collect(mp -> (MultiplicityParameter) _Multiplicity.newParameter(mp._name(), model)._owner(result)));
         PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
         plcc.pushFunctionTypeOwner(result);
         try

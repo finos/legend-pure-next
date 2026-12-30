@@ -68,3 +68,28 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testATypeDeclaredWithA
    assert($printed->contains('$all->cast(@' + $any + ')'), | $printed);
    assert($printed->contains('^a::Aggregate<Any, Any, Any>()'), | $printed);
 }
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMultiplicityParameterIsMarkedAsATypeOneIs(): Boolean[1]
+{
+   assertEquals(['Covariant', 'Covariant', 'Contravariant', 'Invariant'],
+      'Class a::Step<T|g,t,b>\n{\n  given: T[g];\n  take: Function<{String[t]->Any[*]}>[1];\n  next: Function<{String[b]->String[b]}>[1];\n}\n'->marksIn('a::Step'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMultiplicityParameterOfAQualifiedPropertyIsTaken(): Boolean[1]
+{
+   assertEquals('Invariant', 'Class a::M<|m>\n{\n  vals: String[m];\n  put(t: String[m]) { $this }: a::M<|m>[1];\n}\n'->marksIn('a::M'));
+}
+
+// The class using it comes first, as for types.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMultiplicityParameterGivenToAClassTakingItIsTaken(): Boolean[1]
+{
+   assertEquals(['Covariant', 'Contravariant'], 'Class a::Holder<T|m>\n{\n  value: T[1];\n  takes: a::Takes<T|m>[1];\n}\nClass a::Takes<T|m>\n{\n  value: T[1];\n  take: Function<{String[m]->Any[*]}>[1];\n}\n'->marksIn('a::Holder'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testATypeDeclaredWithManyIsOfAnyMultiplicityWhereMarked(): Boolean[1]
+{
+   let classes = 'Class a::Step<|g,t,b>\n{\n  given: String[g];\n  take: Function<{String[t]->Any[*]}>[1];\n  next: Function<{String[b]->String[b]}>[1];\n}\n';
+   let used = 'function a::names(all: a::Step<|*,*,*>[*], one: a::Step<|1,1,1>[1]): a::Step<|*,*,*>[*]\n{\n  $all\n}\n';
+   let printed = placed(platform::pure::functions::meta::parse('test', $used), $classes->knowingClassesOf())->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('a::names(all: a::Step<|*, !, ?>[*], one: a::Step<|1, 1, 1>[1]): a::Step<|*, !, ?>[*]'), | $printed);
+}

@@ -4,9 +4,23 @@
   - [1.1 A function given to a function](#11-a-function-given-to-a-function)
   - [1.2 Multiplicities](#12-multiplicities)
   - [1.3 Parameters of a class](#13-parameters-of-a-class)
+    - [1.3.1 Covariant: `T`](#131-covariant-t)
+    - [1.3.2 Contravariant: `-T`](#132-contravariant--t)
+    - [1.3.3 Invariant: `=T`](#133-invariant-t)
+    - [1.3.4 Multiplicity parameters: `m`, `-m`, `=m`](#134-multiplicity-parameters-m--m-m)
 - [2. Who chooses the type?](#2-who-chooses-the-type)
   - [2.1 Type parameters](#21-type-parameters)
+    - [2.1.1 A written type](#211-a-written-type)
+    - [2.1.2 A type parameter of the function](#212-a-type-parameter-of-the-function)
+      - [2.1.2.1 A type found from several arguments](#2121-a-type-found-from-several-arguments)
+    - [2.1.3 A type parameter of the function type](#213-a-type-parameter-of-the-function-type)
+      - [2.1.3.1 A lambda with type parameters of its own](#2131-a-lambda-with-type-parameters-of-its-own)
+    - [2.1.4 Which one to write](#214-which-one-to-write)
   - [2.2 Multiplicity parameters](#22-multiplicity-parameters)
+    - [2.2.1 A written multiplicity](#221-a-written-multiplicity)
+    - [2.2.2 A multiplicity parameter of the function](#222-a-multiplicity-parameter-of-the-function)
+    - [2.2.3 A multiplicity parameter of the function type](#223-a-multiplicity-parameter-of-the-function-type)
+    - [2.2.4 Which one to write](#224-which-one-to-write)
 - [Where it is tested](#where-it-is-tested)
 
 ## 1. Variance
@@ -229,13 +243,13 @@ In a function type, the arrow says it. A class has no arrow, and says it with a 
 
 | Mark | Variance | The class | Fits where a `C<Number>` is expected |
 |---|---|---|---|
-| `T` | [covariant](#covariant-t) | gives values of type `T` | `C<Number>` or narrower, such as `C<Integer>` |
-| `-T` | [contravariant](#contravariant--t) | takes values of type `T` | `C<Number>` or wider, such as `C<Any>` |
-| `=T` | [invariant](#invariant-t) | does both | `C<Number>` only |
+| `T` | [covariant](#131-covariant-t) | gives values of type `T` | `C<Number>` or narrower, such as `C<Integer>` |
+| `-T` | [contravariant](#132-contravariant--t) | takes values of type `T` | `C<Number>` or wider, such as `C<Any>` |
+| `=T` | [invariant](#133-invariant-t) | does both | `C<Number>` only |
 
 A function has no marks: a call chooses one type for each of its parameters, and checks all the places where it is used.
 
-#### Covariant: `T`
+#### 1.3.1 Covariant: `T`
 
 The class gives values of type `T`. Who reads a `Number` can be given an `Integer`:
 
@@ -272,7 +286,7 @@ Class TakesWithoutAMark<T>
 }
 ```
 
-#### Contravariant: `-T`
+#### 1.3.2 Contravariant: `-T`
 
 The class takes values of type `T`. Who has an `Integer` to give can use what takes any `Number`:
 
@@ -298,7 +312,7 @@ give(^Consumer<Number>(takes = {n: Number[1] | $n}))              // ✅ it take
 giveNumber(^Consumer<Integer>(takes = {i: Integer[1] | $i}))      // ❌ it would be given 1.5
 ```
 
-#### Invariant: `=T`
+#### 1.3.3 Invariant: `=T`
 
 The class does both. In an `Aggregate`, `map` gives the values that `reduce` takes:
 
@@ -377,23 +391,140 @@ function reducesWithoutKnowing(a: Aggregate<?>[1]): Any[1]
 }
 ```
 
-#### Multiplicity parameters
+#### 1.3.4 Multiplicity parameters: `m`, `-m`, `=m`
 
-A multiplicity parameter has no mark, and is always covariant: a class can give `[m]` values, and not take them. A
-`Source<|1>` fits where a `Source<|*>` is expected.
+A multiplicity parameter has the same marks, with the same meaning. They come after the bar:
+
+| Mark | Variance | The class | Fits where a `C<\|1..*>` is expected |
+|---|---|---|---|
+| `m` | covariant | gives `[m]` values | `C<\|1..*>` or narrower, such as `C<\|1>` |
+| `-m` | contravariant | takes `[m]` values | `C<\|1..*>` or wider, such as `C<\|*>` |
+| `=m` | invariant | does both | `C<\|1..*>` only |
+
+**Covariant: `m`.** Who reads any number of values can be given one:
 
 ```pure
 Class Source<|m>
 {
   values: String[m];
 }
+
+function readMany(s: Source<|*>[1]): String[*]
+{
+  $s.values
+}
+
+function readOne(s: Source<|1>[1]): String[1]
+{
+  $s.values
+}
 ```
 
 ```pure
-// ❌ the function takes m
-Class Sink<|m>
+readMany(^Source<|1>(values = 'a'))               // ✅ one value is any number of values
+readOne(^Source<|*>(values = ['a', 'b']))         // ❌ these are two values
+```
+
+A class cannot take `[m]` values when `m` has no mark:
+
+```pure
+// ❌ m has no mark, and the function takes it
+Class TakesManyWithoutAMark<|m>
 {
   takes: Function<{String[m]->Any[*]}>[1];
+}
+```
+
+**Contravariant: `-m`.** Who has one value to give can use what takes any number of them:
+
+```pure
+Class Sink<|-m>
+{
+  takes: Function<{String[m]->Any[*]}>[1];
+}
+
+function giveOne(s: Sink<|1>[1]): Any[*]
+{
+  $s.takes->eval('a')
+}
+
+function giveTwo(s: Sink<|*>[1]): Any[*]
+{
+  $s.takes->eval(['a', 'b'])
+}
+```
+
+```pure
+giveOne(^Sink<|*>(takes = {v: String[*] | $v->size()}))        // ✅ it takes any number of values
+giveTwo(^Sink<|1>(takes = {v: String[1] | $v->length()}))      // ❌ it would be given two values
+```
+
+**Invariant: `=m`.** A `Step` takes as many values as it gives, so only the exact multiplicity fits:
+
+```pure
+Class Step<|=m>
+{
+  start: String[m];
+  next: Function<{String[m]->String[m]}>[1];
+}
+
+function stepOfOne(): Step<|1>[1]
+{
+  ^Step<|1>(start = 'a', next = {v: String[1] | $v + '!'})
+}
+
+function stepOfMany(): Step<|*>[1]
+{
+  ^Step<|*>(start = ['a', 'b'], next = {v: String[*] | $v->concatenate('!')})
+}
+
+function stepOnMany(s: Step<|*>[1]): String[*]
+{
+  $s.next->eval(['a', 'b'])
+}
+
+function stepToOne(s: Step<|1>[1]): String[1]
+{
+  $s.next->eval('a')
+}
+```
+
+```pure
+stepOnMany(stepOfMany())      // ✅ exact match
+stepOnMany(stepOfOne())       // ❌ next would be given two values
+stepToOne(stepOfOne())        // ✅ exact match
+stepToOne(stepOfMany())       // ❌ next would give two values
+```
+
+**Any step: `Step<|?>`.** As for types, `?` says that each has an `m`, which is not known here:
+
+```pure
+function run<|m>(s: Step<|m>[1]): String[m]
+{
+  $s.next->eval($s.start)
+}
+
+function runAll(all: Step<|?>[*]): String[*]
+{
+  $all->map(s | run($s))
+}
+
+function runAllOfMany(all: Step<|*>[*]): String[*]
+{
+  $all->map(s | run($s))
+}
+```
+
+```pure
+runAll([stepOfOne(), stepOfMany()])            // ✅ one of [1], one of [*]
+runAllOfMany([stepOfOne(), stepOfMany()])      // ❌ the first is not a Step<|*>
+```
+
+```pure
+// ❌ next is not known to take one value
+function stepsWithoutKnowing(s: Step<|?>[1]): Any[*]
+{
+  $s.next->eval('a')
 }
 ```
 
@@ -415,7 +546,7 @@ The rule is the same for types and for multiplicities.
 
 ### 2.1 Type parameters
 
-#### A written type
+#### 2.1.1 A written type
 
 ```pure
 function oneString(f: Function<{String[1]->Any[1]}>[1]): Any[1]
@@ -432,7 +563,7 @@ oneString({x: Any[1] | $x})              // ✅ a String is an Any
 oneString({i: Integer[1] | $i})          // ❌ it does not accept a String
 ```
 
-#### A type parameter of the function
+#### 2.1.2 A type parameter of the function
 
 ```pure
 function linked<T>(f: Function<{T[1]->Any[1]}>[1], v: T[1]): Any[1]
@@ -489,7 +620,7 @@ function addsOne<T>(v: T[1]): Any[1]
 }
 ```
 
-#### A type found from several arguments
+##### 2.1.2.1 A type found from several arguments
 
 When several arguments give a `T`, the call chooses a type which fits them all:
 
@@ -533,7 +664,7 @@ reduced(['a', 'b'], {s: String[1] | $s->length()}, {x: Any[*] | $x->size()})    
 reduced(['a', 'b'], {s: String[1] | $s->length()}, {t: String[*] | $t->size()})     // ❌ map gives Integers
 ```
 
-#### A type parameter of the function type
+#### 2.1.3 A type parameter of the function type
 
 The parameters of a function type are written before its brace: `Function<<T>{T[1]->Any[1]}>`. They belong to the function
 that is held, so that each `eval` chooses them again.
@@ -557,13 +688,68 @@ anyType({s: String[1] | $s})             // ❌ it does not accept an Integer
 `anyType` would refuse the same functions if its body only had `$f->eval('one')`: its signature still promises `f` values
 of any type.
 
-The lambda that gets a `T` of its own does not know it either:
+##### 2.1.3.1 A lambda with type parameters of its own
+
+**Each call of the lambda chooses `T` again, so `T` has to belong to the lambda itself, and not to the function it is written
+in nor to the one it is given to.**
+
+A lambda is a function, and can hold type parameters as a named one does. This one declares a `T`:
+
+```pure
+function itself<T>(x: T[1]): T[1]
+{
+  $x
+}
+```
+
+In `anyType(x | $x)`, the lambda is the same function without a name. It holds a `T` too, which is not written:
+
+```text
+function itself<T>(x: T[1]): T[1] { $x }         the function holds T
+               <T>{x: T[1]        | $x }         the lambda holds T: what x | $x stands for, not a syntax
+```
+
+The type of each follows from the function: the lambda is a `LambdaFunction<<T>{T[1]->T[1]}>` because it holds a `T`.
+
+The `T` of a lambda is always inferred: nothing says what `x` is, and the function type that `anyType` expects has a `T` there,
+so the lambda declares one. A lambda whose parameter has a type, such as `{x: Any[1] | $x}`, holds no `T`, and has to accept any
+type by itself.
+
+In the lambda, `T` is a type as any other, which fits only `T` and `Any`:
 
 ```pure
 anyType(x | $x + 1)                      // ❌ x may be of a type which has no plus
 ```
 
-#### Which one to write
+The function type can say that the lambda returns what it is given. The result of `eval` is then known:
+
+```pure
+function sameType(f: Function<<T>{T[1]->T[1]}>[1]): String[1]
+{
+  $f->eval('one')
+}
+```
+
+```pure
+sameType(x | $x)                         // ✅ given a String, it returns a String
+sameType(x | 1)                          // ❌ an Integer is not a T
+```
+
+`T` does not exist outside of the lambda. A call cannot choose it for a parameter of the function:
+
+```pure
+function resultOf<V>(f: Function<<T>{T[1]->V[1]}>[1]): V[1]
+{
+  $f->eval('one')
+}
+```
+
+```pure
+resultOf(x | 1)                          // ✅ V is Integer
+resultOf(x | $x)                         // ❌ V would be the T of the lambda
+```
+
+#### 2.1.4 Which one to write
 
 | The body | Write |
 |---|---|
@@ -575,7 +761,7 @@ anyType(x | $x + 1)                      // ❌ x may be of a type which has no 
 
 The rule is the same: `m` plays the part of `T`, and `[*]` the part of `Any`.
 
-#### A written multiplicity
+#### 2.2.1 A written multiplicity
 
 ```pure
 function oneValue(f: Function<{String[1]->Any[1]}>[1]): Any[1]
@@ -595,7 +781,7 @@ oneValue({s: String[2] | $s->size()})         // ❌ it needs two values
 oneValue({s: String[0] | $s->size()})         // ❌ it takes none
 ```
 
-#### A multiplicity parameter of the function
+#### 2.2.2 A multiplicity parameter of the function
 
 ```pure
 function sameNumber<|m>(f: Function<{String[m]->Any[1]}>[1], v: String[m]): Any[1]
@@ -655,7 +841,7 @@ function returnedAsOne<|m>(v: String[m]): String[1]
 }
 ```
 
-#### A multiplicity parameter of the function type
+#### 2.2.3 A multiplicity parameter of the function type
 
 Each `eval` chooses `m` again.
 
@@ -680,10 +866,12 @@ anyNumber({s: String[1..*] | $s->size()})      // ❌ it does not accept an empt
 `anyNumber` would refuse the same functions if its body only had `$f->eval('one')`: its signature still promises `f` any
 number of values.
 
+A lambda gets an `m` of its own as it gets a `T`: see [2.1.3.1](#2131-a-lambda-with-type-parameters-of-its-own).
+
 The function each PCT test receives has both kinds of parameters, `Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]`: one test
 evaluates expressions of several types and multiplicities with it.
 
-#### Which one to write
+#### 2.2.4 Which one to write
 
 | The body | Write |
 |---|---|
@@ -699,5 +887,5 @@ Each rule has its fixtures, errors (`_E_`) beside successes:
 |---|---|
 | [`functionApplication/generics/`](tests/definition/valueSpecification/functionExpression/functionApplication/generics/) `typeParameter_*`, `multiplicityParameter_*` | a parameter of the function |
 | same folder, `functionTypeWithParameters_*`, `lambdaWithParameters_*` | a parameter of the function type |
-| same folder, `invariant_*`, `multiplicityArgument_*`, `columnMultiplicity_*` | which types fit for one another |
+| same folder, `invariant_*`, `contravariantMultiplicity_*`, `invariantMultiplicity_*`, `multiplicityArgument_*`, `columnMultiplicity_*` | which types fit for one another |
 | [`class/typeAndMulParam/`](tests/definition/class/typeAndMulParam/) `variance*` | the marks of a class |

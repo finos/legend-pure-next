@@ -36,9 +36,7 @@ import org.eclipse.collections.impl.factory.Lists;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
-import platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl;
 import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity;
-import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicityImpl;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class;
@@ -170,7 +168,7 @@ public final class DotApplicationResolver
                 if (!bindings.typeBindings().isEmpty() || !bindings.multiplicityBindings().isEmpty())
                 {
                     resolvedGT = _Variance.makeAsConcreteAsPossible(resolvedGT, bindings, _Variance.Position.GIVES, model);
-                    resolvedMul = _Multiplicity.makeAsConcreteAsPossible(resolvedMul, bindings);
+                    resolvedMul = _Variance.makeAsConcreteAsPossible(resolvedMul, bindings, _Variance.Position.GIVES, model);
                 }
             }
         }
@@ -351,7 +349,7 @@ public final class DotApplicationResolver
                             continue;
                         }
                         GenericType paramGT = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
-                        Multiplicity paramMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
+                        Multiplicity paramMul = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings, _Variance.Position.TAKES, model);
                         
                         if (!_GenericType.isCompatible(paramGT, argGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model) || !_Multiplicity.subsumes(paramMul, argMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                         {
@@ -368,8 +366,8 @@ public final class DotApplicationResolver
                     {
                         GenericType otherGT = _Variance.makeAsConcreteAsPossible(other._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
                         GenericType qpGT = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
-                        Multiplicity otherMul = _Multiplicity.makeAsConcreteAsPossible(other._parameters().get(i)._multiplicity(), classBindings);
-                        Multiplicity qpMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
+                        Multiplicity otherMul = _Variance.makeAsConcreteAsPossible(other._parameters().get(i)._multiplicity(), classBindings, _Variance.Position.TAKES, model);
+                        Multiplicity qpMul = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings, _Variance.Position.TAKES, model);
                         if (!_GenericType.isCompatible(otherGT, qpGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model) || !_Multiplicity.subsumes(otherMul, qpMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                         {
                             return false;

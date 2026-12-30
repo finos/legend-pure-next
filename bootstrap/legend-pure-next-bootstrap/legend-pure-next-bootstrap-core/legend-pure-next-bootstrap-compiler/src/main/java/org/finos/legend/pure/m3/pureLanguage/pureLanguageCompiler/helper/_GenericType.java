@@ -18,6 +18,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper;
 import platform.pure.metamodel.Inferred;
 import platform.pure.metamodel.PackageableElement;
 import platform.pure.metamodel.multiplicity.Multiplicity;
+import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.relation.GenericTypeOperation;
 import platform.pure.metamodel.relation.RelationType;
 import platform.pure.metamodel.relationship.Generalization;
@@ -339,24 +340,30 @@ public class _GenericType
             }
         }
 
+        MutableList<MultiplicityParameter> multiplicityParams = _Variance.multiplicityParametersOf(commonType);
         MutableList<MutableList<Multiplicity>> multiplicities = projectedValues.collect(gt -> gt._multiplicityArguments() == null ? Lists.mutable.empty() : gt._multiplicityArguments());
         if (multiplicities.notEmpty() && multiplicities.allSatisfy(m -> m.size() == multiplicities.getFirst().size()))
         {
-            result._multiplicityArguments(multiplicities.getFirst().collectWithIndex((m, i) -> commonMultiplicityArgument(multiplicities.collect(l -> l.get(i)), contravariant, model)));
+            result._multiplicityArguments(multiplicities.getFirst().collectWithIndex((m, i) -> commonMultiplicityArgument(i < multiplicityParams.size() ? multiplicityParams.get(i) : null, multiplicities.collect(l -> l.get(i)), contravariant, inScope, model)));
         }
 
         return result;
     }
 
     /** What the arguments given for a multiplicity parameter of a class have in common: one not known leaves it not known. */
-    private static Multiplicity commonMultiplicityArgument(MutableList<Multiplicity> arguments, boolean contravariant, MetadataAccess model)
+    private static Multiplicity commonMultiplicityArgument(MultiplicityParameter declared, MutableList<Multiplicity> arguments, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
+        if (declared != null && _Variance.isInvariant(declared))
+        {
+            Multiplicity same = _Multiplicity.sameArgument(arguments, inScope, model);
+            return same != null ? same : new platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicityImpl();
+        }
         Multiplicity unknown = arguments.detect(m -> m instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity || m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity);
         if (unknown != null)
         {
             return unknown;
         }
-        return contravariant ? _Multiplicity.findSharedMultiplicity(arguments, model) : _Multiplicity.findCommonMultiplicity(arguments, model);
+        return contravariant != (declared != null && _Variance.isContravariant(declared)) ? _Multiplicity.findSharedMultiplicity(arguments, model) : _Multiplicity.findCommonMultiplicity(arguments, model);
     }
 
     /**
@@ -896,8 +903,19 @@ public class _GenericType
                     MutableList<Multiplicity> argMulArgs = argV._multiplicityArguments();
                     if (paramMulArgs != null && argMulArgs != null)
                     {
-                        paramMulArgs.zip(argMulArgs).forEach(pair ->
-                                _Multiplicity.collectMultiplicityParameterBindings(pair.getOne(), pair.getTwo(), bindings));
+                        MutableList<MultiplicityParameter> declaredMuls = _Variance.multiplicityParametersOf(paramV._type());
+                        paramMulArgs.zip(argMulArgs).forEachWithIndex((pair, i) ->
+                        {
+                            if (i < declaredMuls.size() && _Variance.isInvariant(declaredMuls.get(i)) && pair.getTwo() != null
+                                    && pair.getOne() instanceof MultiplicityParameter mp)
+                            {
+                                bindings.addInvariantMultiplicityBinding(mp, pair.getTwo());
+                            }
+                            else
+                            {
+                                _Multiplicity.collectMultiplicityParameterBindings(pair.getOne(), pair.getTwo(), bindings);
+                            }
+                        });
                     }
                 }
             }
@@ -1139,10 +1157,7 @@ public class _GenericType
                     MutableList<Multiplicity> templateMulArgs = targetCls._multiplicityParameters() != null
                             ? targetCls._multiplicityParameters().collect(mp ->
                             {
-                                platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl mul =
-                                        new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model);
-                                mul._name(mp._name());
-                                return (Multiplicity) mul;
+                                return (Multiplicity) _Multiplicity.newParameter(mp._name(), model);
                             })
                             : null;
 
@@ -1401,8 +1416,10 @@ public class _GenericType
                 {
                     return false;
                 }
-                return declaredV._multiplicityArguments().zip(actualMulArgs).allSatisfy(pair ->
-                        _Multiplicity.isCompatible(pair.getOne(), pair.getTwo(), contravariant, inScope));
+                MutableList<MultiplicityParameter> multiplicityParams = _Variance.multiplicityParametersOf(declaredType);
+                return declaredV._multiplicityArguments().zip(actualMulArgs).zipWithIndex().allSatisfy(indexed ->
+                        _Multiplicity.isCompatibleArgument(indexed.getTwo() < multiplicityParams.size() ? multiplicityParams.get(indexed.getTwo()) : null,
+                                indexed.getOne().getOne(), indexed.getOne().getTwo(), contravariant, inScope));
             }
         }
 

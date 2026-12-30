@@ -352,7 +352,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           );
           let returnMul = if($alreadyResolved,
               | asInferredMultiplicity($fi.multiplicity->toOne()),
-              | asInferredMultiplicity(makeAsConcreteAsPossible($ft.returnMultiplicity->toOne(), $bindings))
+              | asInferredMultiplicity(makeAsConcreteAsPossible($ft.returnMultiplicity->toOne(), $bindings, Position.GIVES))
           );
           debug($context, | 'finalize: ' + $fi.functionName->toOne()
               + ' gt=' + printGenericType($returnGT)

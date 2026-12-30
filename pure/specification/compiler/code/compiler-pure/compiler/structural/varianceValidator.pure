@@ -40,8 +40,9 @@ Class platform::pure::compiler::structural::varianceValidator::Misused
 
 // A class uses its parameters where their variance allows it: Holder<Integer> is a Holder<Any>, so that what a Holder<T>
 // says of T must stay true of a type above it. What gives a T can say so, what takes one is for a contravariant parameter
-// (Consumer<-U>), and an invariant one (Both<=V>) does both. A multiplicity parameter has no mark and is covariant:
-// Holder<|1> is a Holder<|*> — mirrors Java VarianceValidator.
+// (Consumer<-U>), and an invariant one (Both<=V>) does both. It is the same for a multiplicity parameter: Source<|1> is
+// a Source<|*>, what takes an m is for a contravariant one (Takes<|-m>), and an invariant one (Step<|=m>) does both — mirrors
+// Java VarianceValidator.
 function platform::pure::compiler::structural::varianceValidator::validateVariance(cls:Class<Any>[1], context:CompilerContext[1]):CompilerContext[1]
 {
     if($cls.typeParameters->isEmpty() && $cls.multiplicityParameters->isEmpty(),
@@ -76,8 +77,8 @@ function platform::pure::compiler::structural::varianceValidator::misusedInMulti
 {
     $multiplicity->match([
         parameter : MultiplicityParameter[1] |
-            $cls.multiplicityParameters->filter(own | $own.name == $parameter.name && $position != Position.GIVES)
-                ->map(own | ^Misused(kind = 'Multiplicity', name = $own.name, variance = 'covariant', position = $position)),
+            $cls.multiplicityParameters->filter(own | $own.name == $parameter.name && !$position->allows($own.variance))
+                ->map(own | ^Misused(kind = 'Multiplicity', name = $own.name, variance = if($own->isContravariant(), | 'contravariant', | 'covariant'), position = $position)),
         other : Multiplicity[0..1] | []
     ]);
 }
@@ -91,7 +92,7 @@ function platform::pure::compiler::structural::varianceValidator::misusedInType(
                 ->concatenate(misusedInType($cls, $operation.right, if($operation.operationType == GenericTypeOperationType.Difference, | $position->opposite(), | $position), $context)),
         value : GenericTypeValue[1] | $value.type->match([
             tp : TypeParameter[1] |
-                $cls.typeParameters->filter(own | $own.name == $tp.name && !$position->allows($own))
+                $cls.typeParameters->filter(own | $own.name == $tp.name && !$position->allows($own.variance))
                     ->map(own | ^Misused(kind = 'Type', name = $own.name, variance = if($own->isContravariant(), | 'contravariant', | 'covariant'), position = $position)),
             ft : FunctionType[1] |
                 // Its own parameters hide those of the class
@@ -102,9 +103,11 @@ function platform::pure::compiler::structural::varianceValidator::misusedInType(
                 $rt.columns->map(c | misusedParameters($cls, $c.genericType, $c.multiplicity, $position, $context)),
             t : Type[0..1] |
                 let declared = $t->typeParametersOf($context);
+                let declaredMultiplicities = $t->multiplicityParametersOf($context);
                 integerRange($value.typeArguments->size())->map(i |
                     misusedInType($cls, $value.typeArguments->at($i), $position->ofArgument($declared->parameterAt($i)), $context))
-                    ->concatenate($value.multiplicityArguments->map(argument | misusedInMultiplicity($cls, $argument, $position)));
+                    ->concatenate(integerRange($value.multiplicityArguments->size())->map(i |
+                        misusedInMultiplicity($cls, $value.multiplicityArguments->at($i), $position->ofMultiplicityArgument($declaredMultiplicities->parameterAt($i)))));
         ]),
         other : GenericType[0..1] | []
     ]);

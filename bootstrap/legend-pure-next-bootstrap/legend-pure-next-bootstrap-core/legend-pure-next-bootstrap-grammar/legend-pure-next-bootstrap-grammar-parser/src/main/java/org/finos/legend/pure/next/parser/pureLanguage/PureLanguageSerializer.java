@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.next.parser.pureLanguage;
 
+import platform.pure.protocol.grammar.Enum_Pointer;
 import platform.pure.protocol.grammar.Package_Pointer;
 import platform.pure.protocol.grammar.constraint.Constraint;
 import platform.pure.protocol.grammar.extension.Profile;
@@ -970,10 +971,10 @@ public class PureLanguageSerializer
         serializeGenericType(sb, op._right());
     }
 
-    /** {@code -T} is contravariant, {@code =T} invariant, {@code T} covariant. */
-    private static String varianceMark(final TypeParameter typeParameter)
+    /** {@code -T} is contravariant, {@code =T} invariant, {@code T} covariant, and the same for a multiplicity parameter. */
+    private static String varianceMark(final Enum_Pointer variance)
     {
-        return typeParameter._variance() == null ? "" : switch (typeParameter._variance()._extraPointerValues().getFirst()._value())
+        return variance == null ? "" : switch (variance._extraPointerValues().getFirst()._value())
         {
             case "Contravariant" -> "-";
             case "Invariant" -> "=";
@@ -993,7 +994,7 @@ public class PureLanguageSerializer
 
     /**
      * Serialize type parameters for classes with their variance:
-     * {@code <T,-U,=V>} or {@code <T|m>}
+     * {@code <T,-U,=V>} or {@code <T|m,-n,=o>}
      */
     private void serializeTypeParametersWithContravariance(final StringBuilder sb,
             final MutableList<TypeParameter> params, final platform.pure.protocol.grammar.type.Class classDef)
@@ -1014,12 +1015,12 @@ public class PureLanguageSerializer
             sb.append("<");
             if (hasTypeParams)
             {
-                appendJoining(sb, params, ",", (b, tp) -> b.append(varianceMark(tp)).append(tp._name()));
+                appendJoining(sb, params, ",", (b, tp) -> b.append(varianceMark(tp._variance())).append(tp._name()));
             }
             if (hasMulParams)
             {
                 sb.append("|");
-                appendJoining(sb, mulParams, ",", (b, mp) -> b.append(mp._name()));
+                appendJoining(sb, mulParams, ",", (b, mp) -> b.append(varianceMark(mp._variance())).append(mp._name()));
             }
             sb.append(">");
         }

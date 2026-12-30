@@ -22,7 +22,6 @@ import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.type.generics.TypeParameterImpl;
-import platform.pure.metamodel.type.generics.Variance;
 import platform.pure.protocol.grammar.Enum_Pointer;
 import platform.pure.protocol.grammar.relation.GenericTypeOperation;
 import platform.pure.protocol.grammar.type.Type_Pointer;
@@ -221,7 +220,7 @@ public final class GenericTypeCompiler
         }
         return new TypeParameterImpl(model)
                 ._name(grammarTypeParameter._name())
-                ._variance(compileVariance(grammarTypeParameter, model))
+                ._variance(_Variance.compile(grammarTypeParameter._variance(), model))
                 ._owner(owner);
     }
 
@@ -248,12 +247,6 @@ public final class GenericTypeCompiler
         }
         return new TypeParameterImpl(model)
                         ._name(grammarTypeParameter._name())
-                        ._variance(compileVariance(grammarTypeParameter, model));
-    }
-
-    private static Variance compileVariance(platform.pure.protocol.grammar.type.generics.TypeParameter grammarTypeParameter, MetadataAccess model)
-    {
-        Enum_Pointer pointer = grammarTypeParameter._variance();
-        return _Variance.of(pointer == null ? "Covariant" : pointer._extraPointerValues().getFirst()._value(), model);
+                        ._variance(_Variance.compile(grammarTypeParameter._variance(), model));
     }
 }

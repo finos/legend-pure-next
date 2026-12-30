@@ -177,16 +177,21 @@ function platform::pure::pdb::generator::classByName(classes:Class<Any>[*], name
 }
 
 // Type-argument suffix for using a generic class in a signature or cast:
-// covariant params -> Any, contravariant -> Nil, invariant -> ?, multiplicity params -> *.
+// covariant params -> Any, contravariant -> Nil, invariant -> ?, and multiplicity params -> *, !, ?.
 function platform::pure::pdb::generator::typeArgsSuffix(cls:Class<Any>[1]):String[1]
 {
    let tps = $cls.typeParameters;
    let mps = $cls.multiplicityParameters;
    if($tps->isEmpty() && $mps->isEmpty(),
       | '',
-      | '<' + $tps->map(tp | if([pair(| $tp.variance == Variance.Contravariant, | 'Nil'), pair(| $tp.variance == Variance.Invariant, | '?')], | 'Any'))->joinStrings(', ')
-            + if($mps->isEmpty(), |'', |'|' + $mps->map(m | '*')->joinStrings(','))
+      | '<' + $tps->map(tp | argumentFor($tp.variance, 'Any', 'Nil'))->joinStrings(', ')
+            + if($mps->isEmpty(), |'', |'|' + $mps->map(mp | argumentFor($mp.variance, '*', '!'))->joinStrings(','))
             + '>');
+}
+
+function platform::pure::pdb::generator::argumentFor(variance:Variance[1], given:String[1], taken:String[1]):String[1]
+{
+   if([pair(| $variance == Variance.Contravariant, | $taken), pair(| $variance == Variance.Invariant, | '?')], | $given);
 }
 
 function platform::pure::pdb::generator::allSuperClasses(cls:Class<Any>[1]):Class<Any>[*]
@@ -476,7 +481,7 @@ function platform::pure::pdb::generator::emitClass(target:WriterTarget[1], cls:C
 
    // Semantic validations first (reference order): declared-[1]/[1..*] null checks,
    // then the FunctionExpression unresolved-`func` check ('~' parent-ref chains exempt).
-   // A property with a default (m3: Property.aggregation, TypeParameter.variance) is written as what the
+   // A property with a default (m3: Property.aggregation, TypeParameter.variance, MultiplicityParameter.variance) is written as what the
    // object HOLDS — rawEvalProperty, never the default a read computes — and may be unset: the field is then
    // left out, and a reader computes the default when the property is read (testUnsetDefaultedPropertyIsWrittenAbsent).
    let defaulted = $props->filter(p | $p.defaultValue->isNotEmpty());

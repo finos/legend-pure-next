@@ -192,22 +192,27 @@ function platform::pure::compiler::helper::genericType::buildResolvedMultiplicit
 
 function platform::pure::compiler::helper::genericType::buildUserDefinedMultiplicityParameter(name:String[1]):platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter[1]
 {
-    ^platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter(name = $name);
+    buildUserDefinedMultiplicityParameter($name, Variance.Covariant);
+}
+
+function platform::pure::compiler::helper::genericType::buildUserDefinedMultiplicityParameter(name:String[1], variance:Variance[1]):platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter[1]
+{
+    ^platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter(name = $name, variance = $variance);
 }
 
 function platform::pure::compiler::helper::genericType::buildUserDefinedMultiplicityParameter(name:String[1], owner:platform::pure::metamodel::type::generics::TypeAndMultiplicityParametersOwner[1]):platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter[1]
 {
-    ^platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter(name = $name, owner = $owner);
+    ^platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter(name = $name, variance = Variance.Covariant, owner = $owner);
 }
 
 function platform::pure::compiler::helper::genericType::buildInferredMultiplicityParameter(name:String[1]):platform::pure::metamodel::multiplicity::InferredMultiplicityParameter[1]
 {
-    ^platform::pure::metamodel::multiplicity::InferredMultiplicityParameter(name = $name);
+    ^platform::pure::metamodel::multiplicity::InferredMultiplicityParameter(name = $name, variance = Variance.Covariant);
 }
 
-function platform::pure::compiler::helper::genericType::buildInferredMultiplicityParameter(name:String[1], owner:platform::pure::metamodel::type::generics::TypeAndMultiplicityParametersOwner[0..1]):platform::pure::metamodel::multiplicity::InferredMultiplicityParameter[1]
+function platform::pure::compiler::helper::genericType::buildInferredMultiplicityParameter(parameter:MultiplicityParameter[1]):platform::pure::metamodel::multiplicity::InferredMultiplicityParameter[1]
 {
-    ^platform::pure::metamodel::multiplicity::InferredMultiplicityParameter(name = $name, owner = $owner);
+    ^platform::pure::metamodel::multiplicity::InferredMultiplicityParameter(name = $parameter.name, variance = $parameter.variance, owner = $parameter.owner);
 }
 
 function platform::pure::compiler::helper::genericType::buildUndefinedMultiplicity():platform::pure::metamodel::multiplicity::UndefinedMultiplicity[1]
@@ -734,7 +739,9 @@ function platform::pure::compiler::helper::genericType::collectTypeParameterBind
                                   
                                   // Recurse into multiplicity arguments positionally
                                   if($paramV.multiplicityArguments->isNotEmpty() && $argV.multiplicityArguments->isNotEmpty(),
-                                      | $paramV.multiplicityArguments->zip($argV.multiplicityArguments)->fold({pair, bb | collectMultiplicityParameterBindings($pair.first, $pair.second, $bb)}, $b2),
+                                      | let declared = $otherParamType->multiplicityParametersOf($context);
+                                        integerRange($paramV.multiplicityArguments->size())->zip($paramV.multiplicityArguments->zip($argV.multiplicityArguments))->fold({pair, bb |
+                                            collectMultiplicityArgumentBindings($declared->parameterAt($pair.first), $pair.second.first, $pair.second.second, $bb)}, $b2);,
                                       | $b2
                                   );,
                               otherArgGT: GenericType[1] | $bindings
@@ -754,6 +761,16 @@ function platform::pure::compiler::helper::genericType::collectArgumentBindings(
     $argument->match([
         tp : TypeParameter[1] | $bindings->addInvariantTypeBinding($tp, $argGT),
         other : Type[0..1]    | collectTypeParameterBindings($paramGT, $argGT, $bindings, $context)
+    ]);
+}
+
+// The same for a multiplicity.
+function platform::pure::compiler::helper::genericType::collectMultiplicityArgumentBindings(declared:MultiplicityParameter[0..1], paramMul:Multiplicity[1], argMul:Multiplicity[1], bindings:ParametersBinding[1]):ParametersBinding[1]
+{
+    let argument = if($declared->exists(d | $d->isInvariant()), | $paramMul->asMultiplicityParameter(), | []);
+    $argument->match([
+        mp : MultiplicityParameter[1]        | $bindings->addInvariantMultiplicityBinding($mp, $argMul),
+        other : MultiplicityParameter[0..1] | collectMultiplicityParameterBindings($paramMul, $argMul, $bindings)
     ]);
 }
 
@@ -876,23 +893,26 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType_Ar
     );
 }
 
-function platform::pure::compiler::helper::genericType::withCommonMultiplicityArguments(resultType:GenericType[1], values:GenericTypeValue[*], contravariant:Boolean[1]):GenericType[1]
+function platform::pure::compiler::helper::genericType::withCommonMultiplicityArguments(resultType:GenericType[1], values:GenericTypeValue[*], common:Type[1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
 {
+    let declared = $common->multiplicityParametersOf($context);
     let counts = $values->map(v | $v.multiplicityArguments->size())->removeDuplicates();
     $resultType->match([
         result : GenericTypeValue[1] | if($counts->size() != 1 || $counts->at(0) == 0,
             | $result,
-            | ^$result(multiplicityArguments = integerRange($counts->at(0))->map(i | $values->map(v | $v.multiplicityArguments->at($i))->commonMultiplicityArgument($contravariant)))),
+            | ^$result(multiplicityArguments = integerRange($counts->at(0))->map(i | $values->map(v | $v.multiplicityArguments->at($i))->commonMultiplicityArgument($declared->parameterAt($i), $contravariant, $context)))),
         other : GenericType[1] | $other
     ]);
 }
 
 // What the arguments given for a multiplicity parameter of a class have in common: one not known leaves it not known.
-function platform::pure::compiler::helper::genericType::commonMultiplicityArgument(arguments:Multiplicity[*], contravariant:Boolean[1]):Multiplicity[0..1]
+function platform::pure::compiler::helper::genericType::commonMultiplicityArgument(arguments:Multiplicity[*], declared:MultiplicityParameter[0..1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Multiplicity[0..1]
 {
     let unknown = $arguments->filter(m | $m->instanceOf(CompilerNotSetMultiplicity) || $m->instanceOf(UndefinedMultiplicity));
-    if([pair(| $unknown->isNotEmpty(), | $unknown->at(0)),
-        pair(| $contravariant, | $arguments->findSharedMultiplicity())],
+    if([pair(| $declared->exists(d | $d->isInvariant()), | let same = $arguments->sameMultiplicityArgument($context);
+                                                         if($same->isEmpty(), | ^CompilerNotSetMultiplicity(), | $same);),
+        pair(| $unknown->isNotEmpty(), | $unknown->at(0)),
+        pair(| $contravariant != $declared->exists(d | $d->isContravariant()), | $arguments->findSharedMultiplicity())],
        | $arguments->findCommonMultiplicity());
 }
 
@@ -944,7 +964,7 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
                             let projectedValues = $projected->filter(gt | $gt->instanceOf(GenericTypeValue))->cast(@GenericTypeValue);
                             let withArgs = $projectedValues->filter(gt | $gt.typeArguments->isNotEmpty());
 
-                            findCommonGenericType_Args($resultType, $projectedValues, $withArgs, $common, $contravariant, $context)->withCommonMultiplicityArguments($projectedValues, $contravariant);
+                            findCommonGenericType_Args($resultType, $projectedValues, $withArgs, $common, $contravariant, $context)->withCommonMultiplicityArguments($projectedValues, $common, $contravariant, $context);
                       );
                       ); // end FunctionType check
                       ); // end RelationType check
@@ -1181,9 +1201,10 @@ function platform::pure::compiler::helper::genericType::isCompatibleGenericTypeV
                   if($declared.multiplicityArguments->isNotEmpty() && $resolvedActualV.multiplicityArguments->isNotEmpty(),
                       | if($declared.multiplicityArguments->size() != $resolvedActualV.multiplicityArguments->size(),
                             | false,
-                            | $declared.multiplicityArguments->zip($resolvedActualV.multiplicityArguments)->forAll({pair |
-                                  isCompatibleMultiplicity($pair.first, $pair.second, $contravariant, $context);
-                              })
+                            | let multiplicityParams = $declaredType->multiplicityParametersOf($context);
+                              integerRange($declared.multiplicityArguments->size())->forAll({i |
+                                  isCompatibleMultiplicityArgument($multiplicityParams->parameterAt($i), $declared.multiplicityArguments->at($i), $resolvedActualV.multiplicityArguments->at($i), $contravariant, $context)
+                              });
                         );,
                       | true
                   );,

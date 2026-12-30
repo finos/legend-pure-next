@@ -64,9 +64,16 @@ public final class _Class
         if (ownerClass._multiplicityParameters().notEmpty())
         {
             ownerClass._multiplicityParameters().zip(_GenericType.multiplicityArguments(receiverType)).forEach(pair ->
-                    bindings.multiplicityBindings()
-                            .computeIfAbsent(pair.getOne()._name(), k -> Lists.mutable.empty())
-                            .add(pair.getTwo()));
+            {
+                if (_Variance.isInvariant(pair.getOne()))
+                {
+                    bindings.addInvariantMultiplicityBinding(pair.getOne(), pair.getTwo());
+                }
+                else
+                {
+                    bindings.addMultiplicityBinding(pair.getOne(), pair.getTwo());
+                }
+            });
         }
         return bindings;
     }

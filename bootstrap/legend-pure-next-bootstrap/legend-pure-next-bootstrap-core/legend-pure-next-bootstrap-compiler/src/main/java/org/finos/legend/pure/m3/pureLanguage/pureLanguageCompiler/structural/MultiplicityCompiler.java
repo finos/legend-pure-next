@@ -20,6 +20,7 @@ import platform.pure.metamodel.multiplicity.MultiplicityValueImpl;
 import platform.pure.metamodel.multiplicity.UserDefinedAdHocMultiplicityImpl;
 import platform.pure.protocol.grammar.multiplicity.Multiplicity_Pointer;
 import platform.pure.protocol.grammar.multiplicity.Multiplicity_Protocol;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import org.finos.legend.pure.m3.JavaCompiler;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
@@ -161,8 +162,7 @@ public final class MultiplicityCompiler
                 }
             }
         }
-        return new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)
-                ._name(grammarMulParam._name());
+        return _Multiplicity.newParameter(grammarMulParam._name(), model);
     }
 
     private static String resolveCanonicalName(platform.pure.protocol.grammar.multiplicity.ConcreteMultiplicity m)
@@ -190,7 +190,7 @@ public final class MultiplicityCompiler
         return null;
     }
 
-    public static platform.pure.metamodel.multiplicity.MultiplicityParameter compileMultiplicityParameter(
+    public static platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl compileMultiplicityParameter(
             platform.pure.protocol.grammar.multiplicity.MultiplicityParameter grammarMultiplicityParameter,
             platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner owner,
             MetadataAccess model)
@@ -199,8 +199,7 @@ public final class MultiplicityCompiler
         {
             return null;
         }
-        return new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)
-                ._name(grammarMultiplicityParameter._name())
+        return _Multiplicity.newParameter(grammarMultiplicityParameter._name(), model)
                 ._owner(owner);
     }
 }

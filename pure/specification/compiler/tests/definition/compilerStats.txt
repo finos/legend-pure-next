@@ -43,6 +43,7 @@ class/typeAndMulParam/typeAndMulParam inferenceRollbacks: 0, candidateEvaluation
 class/typeAndMulParam/variance inferenceRollbacks: 0, candidateEvaluations: 0
 class/typeAndMulParam/variance_invariant inferenceRollbacks: 0, candidateEvaluations: 0
 class/typeAndMulParam/variance_multiplicity inferenceRollbacks: 0, candidateEvaluations: 0
+class/typeAndMulParam/variance_multiplicityMarks inferenceRollbacks: 0, candidateEvaluations: 1
 class/typeVariables/typeVariables inferenceRollbacks: 0, candidateEvaluations: 13
 enumeration/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
 enumeration/simple inferenceRollbacks: 0, candidateEvaluations: 0
@@ -141,6 +142,7 @@ valueSpecification/functionExpression/functionApplication/generics/anyAsFunction
 valueSpecification/functionExpression/functionApplication/generics/cast inferenceRollbacks: 4, candidateEvaluations: 9, CANDIDATE_FAILED = 4
 valueSpecification/functionExpression/functionApplication/generics/classTypeParam inferenceRollbacks: 0, candidateEvaluations: 4
 valueSpecification/functionExpression/functionApplication/generics/columnMultiplicity_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1
+valueSpecification/functionExpression/functionApplication/generics/contravariantMultiplicity_givenForFewer inferenceRollbacks: 5, candidateEvaluations: 9, LAMBDA_DISPATCH = 3, CANDIDATE_FAILED = 2
 valueSpecification/functionExpression/functionApplication/generics/fold inferenceRollbacks: 3, candidateEvaluations: 2, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1
 valueSpecification/functionExpression/functionApplication/generics/foldEmptyStart inferenceRollbacks: 12, candidateEvaluations: 8, LAMBDA_DISPATCH = 6, CANDIDATE_FAILED = 2, LAMBDA_TYPED_AGAIN = 2, PARAM_UNRESOLVED = 2
 valueSpecification/functionExpression/functionApplication/generics/foldSubtypeInit inferenceRollbacks: 5, candidateEvaluations: 9, LAMBDA_DISPATCH = 3, LAMBDA_TYPED_AGAIN = 1, PARAM_UNRESOLVED = 1
@@ -158,6 +160,9 @@ valueSpecification/functionExpression/functionApplication/generics/functionTypeW
 valueSpecification/functionExpression/functionApplication/generics/if inferenceRollbacks: 0, candidateEvaluations: 2
 valueSpecification/functionExpression/functionApplication/generics/ifMul inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/inferImportsLikeChain inferenceRollbacks: 15, candidateEvaluations: 51, CANDIDATE_FAILED = 10, LAMBDA_DISPATCH = 5
+valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_givenForTheSameOrUnknown inferenceRollbacks: 0, candidateEvaluations: 5
+valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_unknownGiven inferenceRollbacks: 0, candidateEvaluations: 4
+valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_unknownResolvedByEachCall inferenceRollbacks: 7, candidateEvaluations: 12, LAMBDA_DISPATCH = 5, CANDIDATE_FAILED = 2
 valueSpecification/functionExpression/functionApplication/generics/invariant_givenForTheSameOrUnknown inferenceRollbacks: 0, candidateEvaluations: 5
 valueSpecification/functionExpression/functionApplication/generics/invariant_unknownGiven inferenceRollbacks: 1, candidateEvaluations: 7, LAMBDA_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/generics/invariant_unknownResolvedByEachCall inferenceRollbacks: 26, candidateEvaluations: 20, LAMBDA_DISPATCH = 14, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, COLLECTION_DISPATCH = 1, MULTI_CANDIDATE_PRE_RESOLVE = 1

@@ -21,7 +21,6 @@ import platform.pure.metamodel.relation.Column;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
-import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.valuespecification.DotApplication;
 import platform.pure.metamodel.valuespecification.FunctionApplication;
 import platform.pure.metamodel.valuespecification.FunctionExpression;
@@ -504,16 +503,9 @@ public final class FunctionExpressionResolver
             }
             else
             {
-                _Variance.invariantArguments(ft).distinctBy(TypeParameter::_name).forEach(tp ->
-                {
-                    MutableList<GenericType> bound = bindings.typeBindings().remove(tp._name());
-                    if (bound != null)
-                    {
-                        bindings.addInvariantTypeBinding(tp, bound.getFirst());
-                    }
-                });
+                _Variance.markInvariantArguments(bindings, ft);
                 returnGT = _GenericType.asInferred(_Variance.makeAsConcreteAsPossible(ft._returnType(), bindings, _Variance.Position.GIVES, model), model);
-                returnMul = _Multiplicity.asInferred(_Multiplicity.makeAsConcreteAsPossible(ft._returnMultiplicity(), bindings), model);
+                returnMul = _Multiplicity.asInferred(_Variance.makeAsConcreteAsPossible(ft._returnMultiplicity(), bindings, _Variance.Position.GIVES, model), model);
             }
             context.debug("finalize: %s func=%s gt=%s mul=%s bindings=%s", resolved._functionName(), lazy(() -> CompilationContext.debugFunc(resolved._func())), lazy(() -> _GenericType.print(returnGT)), lazy(() -> _Multiplicity.print(returnMul)), bindings);
             FunctionExpression updated = (FunctionExpression) ((FunctionExpression)resolved._copy())

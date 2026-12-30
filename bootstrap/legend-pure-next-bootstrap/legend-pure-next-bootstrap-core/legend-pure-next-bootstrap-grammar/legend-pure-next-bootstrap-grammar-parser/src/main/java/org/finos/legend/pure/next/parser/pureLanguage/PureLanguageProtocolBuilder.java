@@ -31,6 +31,7 @@ package org.finos.legend.pure.next.parser.pureLanguage;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.TerminalNode;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.factory.Lists;
 import org.eclipse.collections.impl.list.mutable.ListAdapter;
@@ -328,7 +329,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         }
         if (ctx.identifier() != null)
         {
-            return new UserDefinedMultiplicityParameterImpl()._name(ctx.identifier().getText());
+            return new UserDefinedMultiplicityParameterImpl()._name(ctx.identifier().getText())._variance(variance("Covariant"));
         }
         String __t = ctx.toMultiplicity().getText();
         UserDefinedAdHocMultiplicityImpl __result = new UserDefinedAdHocMultiplicityImpl()._lowerBound(new MultiplicityValueImpl()._value((ctx.fromMultiplicity() != null ? integerOf(ctx.fromMultiplicity().getText(), ctx.fromMultiplicity()) : (ctx.toMultiplicity() != null && ctx.toMultiplicity().STAR() != null ? 0L : integerOf(__t, ctx.toMultiplicity())))));
@@ -761,7 +762,13 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     {
         return new TypeParameterImpl()
                 ._name(ctx.identifier().getText())
-                ._variance(variance(ctx.MINUS() != null ? "Contravariant" : ctx.EQUAL() != null ? "Invariant" : "Covariant"));
+                ._variance(varianceOf(ctx.MINUS(), ctx.EQUAL()));
+    }
+
+    /** That of a parameter of a class: {@code -T} is contravariant, {@code =T} invariant. */
+    private static Enum_PointerImpl varianceOf(final TerminalNode minus, final TerminalNode equal)
+    {
+        return variance(minus != null ? "Contravariant" : equal != null ? "Invariant" : "Covariant");
     }
 
     // Always set, as the aggregation of a property: it is mandatory in the protocol.
@@ -789,7 +796,12 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected UserDefinedMultiplicityParameterImpl buildMultParamDef(final M3Parser.IdentifierContext ctx)
     {
-        return new UserDefinedMultiplicityParameterImpl()._name(ctx.getText());
+        return new UserDefinedMultiplicityParameterImpl()._name(ctx.getText())._variance(variance("Covariant"));
+    }
+
+    protected UserDefinedMultiplicityParameterImpl buildMultiplicityParameterWithVariance(final M3Parser.MultiplicityParameterWithVarianceContext ctx)
+    {
+        return new UserDefinedMultiplicityParameterImpl()._name(ctx.identifier().getText())._variance(varianceOf(ctx.MINUS(), ctx.EQUAL()));
     }
 
     protected ClassImpl buildClassDefinition(final M3Parser.ClassDefinitionContext ctx)
@@ -797,7 +809,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         ClassImpl __result = new ClassImpl()._p_sourceInformation(buildSourceInfo(ctx))._name((ctx.qualifiedName().getText().contains("::") ? ctx.qualifiedName().getText().substring(ctx.qualifiedName().getText().lastIndexOf("::") + 2) : ctx.qualifiedName().getText()));
         if (ctx.qualifiedName().getText().contains("::")) __result._package(new Package_PointerImpl()._value(ctx.qualifiedName().getText().substring(0, ctx.qualifiedName().getText().lastIndexOf("::"))));
         if (ctx.typeParametersWithVarianceAndMultiplicityParameters() != null) __result._typeParameters(buildTypeParametersWithVariance(ctx.typeParametersWithVarianceAndMultiplicityParameters()));
-        if (ctx.typeParametersWithVarianceAndMultiplicityParameters() != null && ctx.typeParametersWithVarianceAndMultiplicityParameters().multiplictyParameters() != null) __result._multiplicityParameters(ListAdapter.adapt(ctx.typeParametersWithVarianceAndMultiplicityParameters().multiplictyParameters().identifier()).collect(this::buildMultParamDef));
+        if (ctx.typeParametersWithVarianceAndMultiplicityParameters() != null && ctx.typeParametersWithVarianceAndMultiplicityParameters().multiplicityParametersWithVariance() != null) __result._multiplicityParameters(ListAdapter.adapt(ctx.typeParametersWithVarianceAndMultiplicityParameters().multiplicityParametersWithVariance().multiplicityParameterWithVariance()).collect(this::buildMultiplicityParameterWithVariance));
         if (ctx.typeVariableParameters() != null) __result._typeVariables(ListAdapter.adapt(ctx.typeVariableParameters().functionVariableExpression()).collect(this::buildFunctionVariableExpression));
         if (!ctx.type().isEmpty()) __result._generalizations(ListAdapter.adapt(ctx.type()).collect(this::buildClassGeneralization));
         if (ctx.constraints() != null) __result._constraints(ListAdapter.adapt(ctx.constraints().constraint()).collect(this::buildConstraint));

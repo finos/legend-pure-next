@@ -295,8 +295,8 @@ function platform::pure::compiler::runCompilePass1(e:platform::pure::protocol::g
             let packagePath = if($c.package->isEmpty(), | '', | $c.package->toOne().value);
             let className = if($packagePath == '', | $c.name, | $packagePath + '::' + $c.name);
             let pkgRes = getOrCreatePackagePath($ctx, $packagePath);
-            let typeParams = $c.typeParameters->map(tp | buildTypeParameter($tp.name, $tp->compileVariance()));
-            let mulParams = $c.multiplicityParameters->map(mp | buildUserDefinedMultiplicityParameter($mp.name)->cast(@MultiplicityParameter));
+            let typeParams = $c.typeParameters->map(tp | buildTypeParameter($tp.name, $tp.variance->compileVariance()));
+            let mulParams = $c.multiplicityParameters->map(mp | buildUserDefinedMultiplicityParameter($mp.name, $mp.variance->compileVariance())->cast(@MultiplicityParameter));
             // Pass-1 class skeleton built with a {@link ClassPointer} self-ref
             // for {@code classifierGenericType.typeArguments[0].type} — avoids
             // the {@code newEnumeration}-style pass-1-vs-pass-2 PDO drift,

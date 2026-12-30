@@ -96,7 +96,15 @@
               "_type" : "FunctionType",
               "multiplicityParameters" : [ {
                 "_type" : "UserDefinedMultiplicityParameter",
-                "name" : "y"
+                "name" : "y",
+                "variance" : {
+                  "_type" : "Enum_Pointer",
+                  "extraPointerValues" : [ {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  } ],
+                  "value" : "platform::pure::metamodel::type::generics::Variance"
+                }
               } ],
               "p_sourceInformation" : {
                 "_type" : "SourceInformation",
@@ -126,7 +134,15 @@
                       "_type" : "FunctionType",
                       "returnMultiplicity" : {
                         "_type" : "UserDefinedMultiplicityParameter",
-                        "name" : "y"
+                        "name" : "y",
+                        "variance" : {
+                          "_type" : "Enum_Pointer",
+                          "extraPointerValues" : [ {
+                            "_type" : "PointerValue",
+                            "value" : "Covariant"
+                          } ],
+                          "value" : "platform::pure::metamodel::type::generics::Variance"
+                        }
                       },
                       "returnType" : {
                         "_type" : "UserDefinedGenericType",
@@ -159,7 +175,15 @@
               } ],
               "returnMultiplicity" : {
                 "_type" : "UserDefinedMultiplicityParameter",
-                "name" : "y"
+                "name" : "y",
+                "variance" : {
+                  "_type" : "Enum_Pointer",
+                  "extraPointerValues" : [ {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  } ],
+                  "value" : "platform::pure::metamodel::type::generics::Variance"
+                }
               },
               "returnType" : {
                 "_type" : "UserDefinedGenericType",
@@ -596,7 +620,15 @@
               "_type" : "FunctionType",
               "multiplicityParameters" : [ {
                 "_type" : "UserDefinedMultiplicityParameter",
-                "name" : "m"
+                "name" : "m",
+                "variance" : {
+                  "_type" : "Enum_Pointer",
+                  "extraPointerValues" : [ {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  } ],
+                  "value" : "platform::pure::metamodel::type::generics::Variance"
+                }
               } ],
               "p_sourceInformation" : {
                 "_type" : "SourceInformation",
@@ -623,7 +655,15 @@
                 },
                 "multiplicity" : {
                   "_type" : "UserDefinedMultiplicityParameter",
-                  "name" : "m"
+                  "name" : "m",
+                  "variance" : {
+                    "_type" : "Enum_Pointer",
+                    "extraPointerValues" : [ {
+                      "_type" : "PointerValue",
+                      "value" : "Covariant"
+                    } ],
+                    "value" : "platform::pure::metamodel::type::generics::Variance"
+                  }
                 }
               } ],
               "returnMultiplicity" : {

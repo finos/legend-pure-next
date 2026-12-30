@@ -1,0 +1,82 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Step<|=m>
+{
+  start: String[m];
+  next: Function<{String[m]->String[m]}>[1];
+}
+
+function pack::same(s: Step<|1>[*]): Any[*]
+{
+  $s
+}
+
+function pack::unknown(s: Step<|?>[*]): Any[*]
+{
+  $s
+}
+
+function pack::go(a: Step<|1>[1], b: Step<|*>[1], c: Step<|?>[1]): Any[*]
+{
+  same([$a, $a]);
+  unknown($a);
+  unknown($c);
+  unknown([$a, $b]);
+  unknown([$a, $c]);
+}
+
+###CompiledGraph
+class pack::Step extends Any  ~Class<pack::Step<|=m~pack::Step>>  @17:1-21:1
+  property start :@String@[=m~pack::Step]  ~Property<pack::Step<|=m~pack::Step>, @String@|=m~pack::Step>
+  property next :Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>[1]  ~Property<pack::Step<|=m~pack::Step>, Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>|1>
+
+function pack::same_Step_MANY__Any_MANY_(s:pack::Step<|1>[*]):@Any@[*]  ~UserDefinedFunction<{pack::Step<|1>[*]->@Any@[*]}>
+  resultUpdatableInPlaceIf s
+  Variable s :#pack::Step<|1>##[*]#  ~@VariableExpression@  @25:3-25:4
+
+function pack::unknown_Step_MANY__Any_MANY_(s:pack::Step<|?>[*]):@Any@[*]  ~UserDefinedFunction<{pack::Step<|?>[*]->@Any@[*]}>
+  resultUpdatableInPlaceIf s
+  Variable s :#pack::Step<|?>##[*]#  ~@VariableExpression@  @30:3-30:4
+
+function pack::go_Step_1__Step_1__Step_1__Any_MANY_(a:pack::Step<|1>[1], b:pack::Step<|*>[1], c:pack::Step<|?>[1]):@Any@[*]  ~UserDefinedFunction<{pack::Step<|1>[1], pack::Step<|*>[1], pack::Step<|?>[1]->@Any@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation pack::same_Step_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @35:3-35:16
+    Collection :#pack::Step<|1>#[2]  ~@Collection@  @35:8-35:15
+      Variable a :#pack::Step<|1>##[1]#  ~@VariableExpression@  @35:9-35:10
+      Variable a :#pack::Step<|1>##[1]#  ~@VariableExpression@  @35:13-35:14
+  FunctionInvocation pack::unknown_Step_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @36:3-36:13
+    Variable a :#pack::Step<|1>##[1]#  ~@VariableExpression@  @36:11-36:12
+  FunctionInvocation pack::unknown_Step_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @37:3-37:13
+    Variable c :#pack::Step<|?>##[1]#  ~@VariableExpression@  @37:11-37:12
+  FunctionInvocation pack::unknown_Step_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @38:3-38:19
+    Collection :#pack::Step<|?>#[2]  ~@Collection@  @38:11-38:18
+      Variable a :#pack::Step<|1>##[1]#  ~@VariableExpression@  @38:12-38:13
+      Variable b :#pack::Step<|*>##[1]#  ~@VariableExpression@  @38:16-38:17
+  FunctionInvocation pack::unknown_Step_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @39:3-39:19
+    Collection :#pack::Step<|?>#[2]  ~@Collection@  @39:11-39:18
+      Variable a :#pack::Step<|1>##[1]#  ~@VariableExpression@  @39:12-39:13
+      Variable c :#pack::Step<|?>##[1]#  ~@VariableExpression@  @39:16-39:17
+
+###ReverseIndex
+pack::Step:
+  pack::go_Step_1__Step_1__Step_1__Any_MANY_
+  pack::same_Step_MANY__Any_MANY_
+  pack::unknown_Step_MANY__Any_MANY_
+pack::same_Step_MANY__Any_MANY_:
+  pack::go_Step_1__Step_1__Step_1__Any_MANY_
+pack::unknown_Step_MANY__Any_MANY_:
+  pack::go_Step_1__Step_1__Step_1__Any_MANY_

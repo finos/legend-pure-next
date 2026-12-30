@@ -301,6 +301,7 @@ InferredMultiplicityParameterDef.source_information=2
 InferredMultiplicityParameterDef.owner_type=3
 InferredMultiplicityParameterDef.owner=4
 InferredMultiplicityParameterDef.name=5
+InferredMultiplicityParameterDef.variance=6
 
 InferredPackageableGenericTypeDef.classifier_generic_type_type=0
 InferredPackageableGenericTypeDef.classifier_generic_type=1
@@ -590,6 +591,7 @@ UserDefinedMultiplicityParameterDef.source_information=2
 UserDefinedMultiplicityParameterDef.owner_type=3
 UserDefinedMultiplicityParameterDef.owner=4
 UserDefinedMultiplicityParameterDef.name=5
+UserDefinedMultiplicityParameterDef.variance=6
 
 UserDefinedPackageableGenericTypeDef.classifier_generic_type_type=0
 UserDefinedPackageableGenericTypeDef.classifier_generic_type=1

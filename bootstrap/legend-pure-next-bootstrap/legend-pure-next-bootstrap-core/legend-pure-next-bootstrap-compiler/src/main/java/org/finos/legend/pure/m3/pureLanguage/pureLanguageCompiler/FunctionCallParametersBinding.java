@@ -18,7 +18,6 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler;
 import org.eclipse.collections.api.block.predicate.Predicate;
 import platform.pure.metamodel.function.LambdaFunction;
 import platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner;
-import org.eclipse.collections.impl.factory.Sets;
 import platform.pure.metamodel.PackageableElement;
 import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
@@ -154,9 +153,16 @@ public class FunctionCallParametersBinding extends ParametersBinding
     }
 
     @Override
+    protected String keyOf(MultiplicityParameter mulParam)
+    {
+        return isGiven(mulParam._owner()) ? null : bindingKey(mulParam._owner(), mulParam._name());
+    }
+
+    @Override
     public MutableList<Multiplicity> multiplicityBindingsOf(MultiplicityParameter mulParam)
     {
-        return multiplicityBindings.get(bindingKey(mulParam._owner(), mulParam._name()));
+        String key = bindingKey(mulParam._owner(), mulParam._name());
+        return invariantMultiplicityBindings.getIfAbsentValue(key, multiplicityBindings.get(key));
     }
 
     /**
@@ -319,6 +325,17 @@ public class FunctionCallParametersBinding extends ParametersBinding
                 types.clear();
                 types.add(same);
                 typeBindings.put(key, Lists.mutable.with(same));
+            }
+        });
+
+        invariantMultiplicityBindings.forEachKeyValue((key, multiplicities) ->
+        {
+            Multiplicity same = _Multiplicity.sameArgument(multiplicities, inScopeParamKeys(), model);
+            if (same != null)
+            {
+                multiplicities.clear();
+                multiplicities.add(same);
+                multiplicityBindings.put(key, Lists.mutable.with(same));
             }
         });
 

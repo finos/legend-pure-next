@@ -1,0 +1,35 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+No matching function 'pack::many' found for argument types (pack::Takes<|1>[1]) (at valueSpecification/functionExpression/functionApplication/generics/contravariantMultiplicity_E_givenForMore:30c3-30c16)
+
+###Pure
+Class pack::Takes<|-m>
+{
+  takes: Function<{String[m]->Any[*]}>[1];
+}
+
+function pack::many(t: pack::Takes<|*>[1]): Any[*]
+{
+  $t.takes->eval(['one', 'two'])
+}
+
+function pack::go(t: pack::Takes<|1>[1]): Any[*]
+{
+  pack::many($t)
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2

@@ -6,7 +6,15 @@
       "_type" : "Class",
       "multiplicityParameters" : [ {
         "_type" : "UserDefinedMultiplicityParameter",
-        "name" : "m"
+        "name" : "m",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Covariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
       } ],
       "name" : "Box",
       "p_sourceInformation" : {
@@ -46,7 +54,15 @@
         },
         "multiplicity" : {
           "_type" : "UserDefinedMultiplicityParameter",
-          "name" : "m"
+          "name" : "m",
+          "variance" : {
+            "_type" : "Enum_Pointer",
+            "extraPointerValues" : [ {
+              "_type" : "PointerValue",
+              "value" : "Covariant"
+            } ],
+            "value" : "platform::pure::metamodel::type::generics::Variance"
+          }
         },
         "name" : "val",
         "p_sourceInformation" : {

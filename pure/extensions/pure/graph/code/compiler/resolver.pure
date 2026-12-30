@@ -18,13 +18,9 @@
 import platform::extensions::pure::graph::compiler::*;
 import platform::extensions::pure::graph::metamodel::*;
 import platform::pure::compiler::*;
-import platform::pure::compiler::helper::class::*;
 import platform::pure::compiler::helper::genericType::*;
-import platform::pure::compiler::helper::multiplicity::*;
-import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::helper::pointer::*;
 import platform::pure::compiler::helper::type::*;
-import platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::*;
 import platform::pure::compiler::resolution::valueSpecification::valueSpecificationResolver::*;
 import platform::pure::functions::collection::*;
 import platform::pure::metamodel::*;
@@ -90,8 +86,6 @@ function platform::extensions::pure::graph::compiler::resolveBelow(
    let recorded = $acc.context.currentElementPath->fold({e, c | $read->walkVS($e, $c)}, $acc.context);
    let subType = $p.subType->map(s | ^InferredGenericType(type = $s));
    let checked = if([
-      pair(| !$read->acceptsItsParameters($recorded),
-           | $recorded->withError('The parameters of \'' + $p.name + '\' are (' + $read.parametersValues->tail()->map(v | printGenericType($v.genericType->toOne()) + printMultiplicity($v.multiplicity->toOne()))->joinStrings(', ') + '), which it does not accept', $p.sourceInformation)),
       pair(| $subType->isNotEmpty() && !isCompatibleGenericType($type, $subType->toOne(), $recorded),
            | $recorded->withError('The class \'' + $p.subType->toOne()->pathOf() + '\' is not a subtype of \'' + printGenericType($type) + '\'', $p.subTypeAt)),
       pair(| $p.braces && $type->rawType()->derefTypeIfPointer($recorded)->filter(t | $t->instanceOf(Class))->isEmpty(),
@@ -111,16 +105,4 @@ function platform::extensions::pure::graph::compiler::resolveBelow(
          subType           = $p.subType,
          subTrees          = $below.values),
       context = $below.context);
-}
-
-// Of several qualified properties the compiler has chosen by the parameters; of one it takes any.
-function platform::extensions::pure::graph::compiler::acceptsItsParameters(read: DotApplication[1], ctx: CompilerContext[1]): Boolean[1]
-{
-   $read.func->toOne()->match([
-      q: QualifiedPropertyPointer<Any>[1] |
-         let owner = $read.parametersValues->at(0).genericType->toOne();
-         let class = $owner->rawType()->derefTypeIfPointer($ctx)->toOne()->cast(@Class<Any>);
-         $q->dereferencePointer($ctx)->cast(@QualifiedProperty<Any>)->acceptsArguments($read.parametersValues, $class->buildBindingsFromGenericType($owner), $ctx);,
-      f: Function<Any>[1]                 | true
-   ]);
 }

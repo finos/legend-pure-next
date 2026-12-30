@@ -39,7 +39,7 @@ function platform::pure::compiler::helper::property::resolveProperty(prop:Proper
                     | pair(
                         $resolvedGenericType->makeAsConcreteAsPossible($bindings, Position.GIVES, $context),
                         pair(
-                            $resolvedMultiplicity->makeAsConcreteAsPossible($bindings),
+                            $resolvedMultiplicity->makeAsConcreteAsPossible($bindings, Position.GIVES),
                             $resolvedClassifierGenericType->toOne()->makeAsConcreteAsPossible($bindings, Position.GIVES, $context)
                         )
                       ),

@@ -291,7 +291,7 @@ public final class _FunctionType
     private static void copyParameters(TypeAndMultiplicityParametersOwner from, TypeAndMultiplicityParametersOwner to, TypeAndMultiplicityParametersOwner owner, MetadataAccess model)
     {
         to._typeParameters(from._typeParameters().collect(tp -> (TypeParameter) new TypeParameterImpl(model)._name(tp._name())._variance(tp._variance())._owner(owner)));
-        to._multiplicityParameters(from._multiplicityParameters().collect(mp -> (platform.pure.metamodel.multiplicity.MultiplicityParameter) new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(mp._name())._owner(owner)));
+        to._multiplicityParameters(from._multiplicityParameters().collect(mp -> (platform.pure.metamodel.multiplicity.MultiplicityParameter) new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(mp._name())._variance(mp._variance())._owner(owner)));
     }
 
     /**
@@ -519,7 +519,7 @@ public final class _FunctionType
         collectReferencedTypeParameters(ft).distinctBy(TypeParameter::_name).forEach(tp ->
                 bindings.addTypeBinding(tp, _GenericType.buildUserDefinedGenericType(new TypeParameterImpl(model)._name(tp._name()), model)));
         collectReferencedMultiplicityParameters(ft).distinctBy(platform.pure.metamodel.multiplicity.MultiplicityParameter::_name).forEach(mp ->
-                bindings.addMultiplicityBinding(mp, new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(mp._name())));
+                bindings.addMultiplicityBinding(mp, _Multiplicity.newParameter(mp._name(), model)));
         GenericType resolved = makeAsConcreteAsPossible(_GenericType.buildUserDefinedGenericType(ft, model), ft, bindings, model);
         return resolved == null ? ft : (FunctionType) _GenericType.type(resolved);
     }

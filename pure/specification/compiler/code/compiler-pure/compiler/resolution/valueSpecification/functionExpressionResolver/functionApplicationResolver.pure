@@ -518,7 +518,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         enclosingOwner = $deepCtx.enclosingOwner,
         typeBindings = $seedBindings2.typeBindings,
         multiplicityBindings = $seedBindings2.multiplicityBindings,
-        invariantTypeBindings = $seedBindings2.invariantTypeBindings
+        invariantTypeBindings = $seedBindings2.invariantTypeBindings,
+        invariantMultiplicityBindings = $seedBindings2.invariantMultiplicityBindings
     );
     let start = $known->fold({k, b | $b->addTypeBinding($k.first, $k.second)}, $node->cast(@ParametersBinding));
 
@@ -661,8 +662,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     context:CompilerContext[1]
 ):ValidationResult[1]
 {
-    // A type which is not known is the one of a single value
-    if($bindings->resolvesToAParameterOfAnArgument() || $functionType->invariantArguments($context)->exists(tp | $bindings->isUnknown($tp) && !$functionType->canBeUnknown($tp, $context)),
+    if($bindings->resolvesToAParameterOfAnArgument() || $functionType->hasMisplacedUnknown($bindings, $context),
         | ^ValidationResult(reconciledParams = $resolvedParams, bindings = $bindings,
               context = ^$context(errors += noMatchingFunction($functionName, $resolvedParams) + formatMetamodelSourceInfo($sourceInfo, $context))),
         | validateEachParameterType($functionName, $resolvedParams, $functionType.parameters->cast(@VariableExpression), $bindings, $sourceInfo, $context)
@@ -691,7 +691,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               if($argGT->instanceOf(UndefinedGenericType) || $argGT->instanceOf(CompilerNotSetGenericType),
                   | ^$acc(reconciledParams += $argVS),
                   | let expectedGT = makeAsConcreteAsPossible($funcParams->at($i).genericType->toOne(), $acc.bindings, Position.TAKES, $context);
-                    let expectedMul = makeAsConcreteAsPossible($funcParams->at($i).multiplicity->toOne(), $acc.bindings);
+                    let expectedMul = makeAsConcreteAsPossible($funcParams->at($i).multiplicity->toOne(), $acc.bindings, Position.TAKES);
                     // Reconcile expected with actual (mirrors Java reconcileInferred)
                     debug($context, | 'validateParam[' + $i->toString() + ']: expected=' + printGenericType($expectedGT) + ' actual=' + printGenericType($argGT));
                     let reconciledArgGT = reconcileInferred($expectedGT, $argGT, $context);

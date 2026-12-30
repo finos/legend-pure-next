@@ -28,6 +28,7 @@ Class platform::pure::compiler::helper::parametersBinding::ParametersBinding
     multiplicityBindings: Map<String, List<Multiplicity>>[1];
     // Those of the type bindings which are the arguments of invariant parameters: no other type will do, so that they decide
     invariantTypeBindings: Map<String, List<GenericType>>[1];
+    invariantMultiplicityBindings: Map<String, List<Multiplicity>>[1];
     // The scope keys of the parameters of the function types these bindings are looked at from inside of: bound by nothing
     // there, each application of the function resolving them anew
     enclosedParameters: String[*];
@@ -57,7 +58,8 @@ function platform::pure::compiler::helper::parametersBinding::newPlainParameters
     ^PlainParametersBinding(
         typeBindings = newMap([]->cast(@Pair<String, List<GenericType>>)),
         multiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>)),
-        invariantTypeBindings = newMap([]->cast(@Pair<String, List<GenericType>>))
+        invariantTypeBindings = newMap([]->cast(@Pair<String, List<GenericType>>)),
+        invariantMultiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>))
     );
 }
 
@@ -66,7 +68,8 @@ function platform::pure::compiler::helper::parametersBinding::newRenamedParamete
     ^RenamedParametersBinding(
         typeBindings = newMap($from.typeParameters->zip($to.typeParameters)->map(p | pair(scopeKey($p.first.owner, $p.first.name), ^List<GenericType>(values = [buildUserDefinedGenericType($p.second)])))),
         multiplicityBindings = newMap($from.multiplicityParameters->zip($to.multiplicityParameters)->map(p | pair(scopeKey($p.first.owner, $p.first.name), ^List<Multiplicity>(values = [$p.second])))),
-        invariantTypeBindings = newMap([]->cast(@Pair<String, List<GenericType>>))
+        invariantTypeBindings = newMap([]->cast(@Pair<String, List<GenericType>>)),
+        invariantMultiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>))
     );
 }
 
@@ -96,6 +99,16 @@ function platform::pure::compiler::helper::parametersBinding::addInvariantTypeBi
     ]);
 }
 
+// The same for a multiplicity parameter.
+function platform::pure::compiler::helper::parametersBinding::addInvariantMultiplicityBinding(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1], argMul:Multiplicity[1]):ParametersBinding[1]
+{
+    let bound = $pb->addMultiplicityBinding($mulParam, $argMul);
+    $bound->keyOf($mulParam)->match([
+        key : String[1]     | ^$bound(invariantMultiplicityBindings = $bound.invariantMultiplicityBindings->putMapList($key, $argMul)),
+        none : String[0..1] | $bound
+    ]);
+}
+
 // What a type parameter is bound by: nothing for one that is not to be.
 function platform::pure::compiler::helper::parametersBinding::keyOf(pb:ParametersBinding[1], typeParam:TypeParameter[1]):String[0..1]
 {
@@ -105,15 +118,30 @@ function platform::pure::compiler::helper::parametersBinding::keyOf(pb:Parameter
     ])
 }
 
+function platform::pure::compiler::helper::parametersBinding::keyOf(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):String[0..1]
+{
+    $pb->match([
+        fcpb : FunctionCallParametersBinding[1] | if($fcpb->isGiven($mulParam.owner), | [], | $fcpb->bindingKey($mulParam.owner, $mulParam.name)),
+        other : ParametersBinding[1]            | $mulParam.name
+    ])
+}
+
 // Whether a type parameter is the argument of an invariant one, of a type which is not known.
 function platform::pure::compiler::helper::parametersBinding::isUnknown(pb:ParametersBinding[1], typeParam:TypeParameter[1]):Boolean[1]
 {
     $pb->keyOf($typeParam)->exists(k | $pb.invariantTypeBindings->get($k)->holdsUnknown())
 }
 
+// The same for a multiplicity parameter.
+function platform::pure::compiler::helper::parametersBinding::isUnknown(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):Boolean[1]
+{
+    $pb->keyOf($mulParam)->exists(k | $pb.invariantMultiplicityBindings->get($k)->holdsUnknownMultiplicity())
+}
+
 function platform::pure::compiler::helper::parametersBinding::hasUnknown(pb:ParametersBinding[1]):Boolean[1]
 {
     $pb.invariantTypeBindings->keyValues()->exists(kv | $kv.second->holdsUnknown())
+        || $pb.invariantMultiplicityBindings->keyValues()->exists(kv | $kv.second->holdsUnknownMultiplicity())
 }
 
 function platform::pure::compiler::helper::parametersBinding::holdsUnknown(types:List<GenericType>[0..1]):Boolean[1]
@@ -121,17 +149,24 @@ function platform::pure::compiler::helper::parametersBinding::holdsUnknown(types
     $types.values->exists(t | $t->instanceOf(UndefinedGenericType))
 }
 
-// Leaves out the parameters of a type which is not known: it tells nothing of them.
+function platform::pure::compiler::helper::parametersBinding::holdsUnknownMultiplicity(multiplicities:List<Multiplicity>[0..1]):Boolean[1]
+{
+    $multiplicities.values->exists(m | $m->instanceOf(UndefinedMultiplicity))
+}
+
+// Leaves out the parameters of a type or a multiplicity which is not known: it tells nothing of them.
 function platform::pure::compiler::helper::parametersBinding::removeUnknown(pb:ParametersBinding[1]):ParametersBinding[1]
 {
-    let unknown = $pb.invariantTypeBindings->keyValues()->filter(kv | $kv.second->holdsUnknown()).first;
-    if($unknown->isEmpty(),
+    let types = $pb.invariantTypeBindings->keyValues()->filter(kv | $kv.second->holdsUnknown()).first;
+    let multiplicities = $pb.invariantMultiplicityBindings->keyValues()->filter(kv | $kv.second->holdsUnknownMultiplicity()).first;
+    if($types->isEmpty() && $multiplicities->isEmpty(),
         | $pb,
-        | ^$pb(typeBindings = $pb.typeBindings->withoutKeys($unknown), invariantTypeBindings = $pb.invariantTypeBindings->withoutKeys($unknown))
+        | ^$pb(typeBindings = $pb.typeBindings->withoutKeys($types), invariantTypeBindings = $pb.invariantTypeBindings->withoutKeys($types),
+               multiplicityBindings = $pb.multiplicityBindings->withoutKeys($multiplicities), invariantMultiplicityBindings = $pb.invariantMultiplicityBindings->withoutKeys($multiplicities))
     );
 }
 
-function platform::pure::compiler::helper::parametersBinding::withoutKeys(map:Map<String, List<GenericType>>[1], keys:String[*]):Map<String, List<GenericType>>[1]
+function platform::pure::compiler::helper::parametersBinding::withoutKeys<T>(map:Map<String, List<T>>[1], keys:String[*]):Map<String, List<T>>[1]
 {
     newMap($map->keyValues()->filter(kv | !$keys->contains($kv.first)))
 }
@@ -177,7 +212,10 @@ function platform::pure::compiler::helper::parametersBinding::bindingKey(fcpb:Fu
 function platform::pure::compiler::helper::parametersBinding::multiplicityBindingsOf(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):List<Multiplicity>[0..1]
 {
     if($pb->isEnclosed($mulParam.owner, $mulParam.name), | [], | $pb->match([
-        fcpb : FunctionCallParametersBinding[1] | $fcpb.multiplicityBindings->get($fcpb->bindingKey($mulParam.owner, $mulParam.name)),
+        fcpb : FunctionCallParametersBinding[1] |
+            let key = $fcpb->bindingKey($mulParam.owner, $mulParam.name);
+            let invariant = $fcpb.invariantMultiplicityBindings->get($key);
+            if($invariant->isNotEmpty(), | $invariant, | $fcpb.multiplicityBindings->get($key));,
         renamed : RenamedParametersBinding[1] | $renamed.multiplicityBindings->get(scopeKey($mulParam.owner, $mulParam.name)),
         other : ParametersBinding[1] | $other.multiplicityBindings->get($mulParam.name)
     ]))
@@ -394,7 +432,7 @@ function platform::pure::compiler::helper::parametersBinding::unify_step4_functi
 // The argument of an invariant parameter decides: no other type will do — mirrors Java.
 function platform::pure::compiler::helper::parametersBinding::unify_step5_invariant(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
 {
-    $fcpb.invariantTypeBindings->keyValues()->fold({kv, b |
+    let types = $fcpb.invariantTypeBindings->keyValues()->fold({kv, b |
         sameArgument($kv.second.values, $context)->match([
             same : GenericType[1]    | let only = ^List<GenericType>(values = $same);
                                        ^$b(invariantTypeBindings = $b.invariantTypeBindings->put($kv.first, $only),
@@ -402,6 +440,14 @@ function platform::pure::compiler::helper::parametersBinding::unify_step5_invari
             none : GenericType[0..1] | $b
         ])
     }, $fcpb);
+    $types.invariantMultiplicityBindings->keyValues()->fold({kv, b |
+        sameMultiplicityArgument($kv.second.values, $context)->match([
+            same : Multiplicity[1]    | let only = ^List<Multiplicity>(values = $same);
+                                        ^$b(invariantMultiplicityBindings = $b.invariantMultiplicityBindings->put($kv.first, $only),
+                                            multiplicityBindings = $b.multiplicityBindings->put($kv.first, $only));,
+            none : Multiplicity[0..1] | $b
+        ])
+    }, $types);
 }
 
 function platform::pure::compiler::helper::parametersBinding::unify_step6_finalReduce(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]

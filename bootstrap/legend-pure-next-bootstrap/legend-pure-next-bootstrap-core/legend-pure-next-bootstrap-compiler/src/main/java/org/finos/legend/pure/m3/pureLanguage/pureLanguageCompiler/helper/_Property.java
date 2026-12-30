@@ -43,7 +43,7 @@ public class _Property
             if (!bindings.typeBindings().isEmpty() || !bindings.multiplicityBindings().isEmpty())
             {
                 resolvedGenericType = _Variance.makeAsConcreteAsPossible(resolvedGenericType, bindings, _Variance.Position.GIVES, model);
-                resolvedMultiplicity = _Multiplicity.makeAsConcreteAsPossible(resolvedMultiplicity, bindings);
+                resolvedMultiplicity = _Variance.makeAsConcreteAsPossible(resolvedMultiplicity, bindings, _Variance.Position.GIVES, model);
                 resolvedClassifierGenericType = _Variance.makeAsConcreteAsPossible(resolvedClassifierGenericType, bindings, _Variance.Position.GIVES, model);
             }
         }

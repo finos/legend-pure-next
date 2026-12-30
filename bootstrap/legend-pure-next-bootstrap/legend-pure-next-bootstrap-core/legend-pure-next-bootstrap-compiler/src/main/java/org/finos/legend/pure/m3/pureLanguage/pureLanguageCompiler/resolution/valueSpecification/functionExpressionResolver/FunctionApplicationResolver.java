@@ -589,8 +589,7 @@ public class FunctionApplicationResolver
     private static FunctionExpression validateParameterValuesToFunctionType(FunctionExpression expr, FunctionType functionType, ParametersBinding bindings, MetadataAccess model, CompilationContext context)
     {
         boolean[] errorReported = {false};
-        // A type which is not known is the one of a single value
-        if (_Variance.invariantArguments(functionType).anySatisfy(tp -> bindings.isUnknown(tp) && !_Variance.canBeUnknown(functionType, tp)))
+        if (_Variance.hasMisplacedUnknown(functionType, bindings))
         {
             context.addError(noMatchingFunction(expr));
             return expr;
@@ -606,7 +605,7 @@ public class FunctionApplicationResolver
                 return argVS;
             }
             GenericType expectedGT = _Variance.makeAsConcreteAsPossible(declaredParam._genericType(), bindings, _Variance.Position.TAKES, model);
-            Multiplicity expectedMul = _Multiplicity.makeAsConcreteAsPossible(declaredParam._multiplicity(), bindings);
+            Multiplicity expectedMul = _Variance.makeAsConcreteAsPossible(declaredParam._multiplicity(), bindings, _Variance.Position.TAKES, model);
             context.debug("validateParam: expected=%s actual=%s", lazy(() -> _GenericType.print(expectedGT)), lazy(() -> _GenericType.print(argGT)));
             GenericType reconciledArgGT = _GenericType.reconcileInferred(expectedGT, argGT, bindings.inScopeParamKeys(), model);
             context.debug("validateParam: reconciled=%s sameAsActual=%s", lazy(() -> _GenericType.print(reconciledArgGT)), reconciledArgGT == argGT);

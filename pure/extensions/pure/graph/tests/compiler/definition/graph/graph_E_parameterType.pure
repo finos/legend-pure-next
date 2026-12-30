@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-The parameters of 'nameWith' are (Integer[1]), which it does not accept (at graph/graph_E_parameterType:52c16-52c23)
+No qualified property 'nameWith' with 1 parameter(s) found matching argument types in class 'my::Person'. Available: nameWith(1 params) (at graph/graph_E_parameterType:52c16-52c23)
 
 ###Pure
 import my::*;

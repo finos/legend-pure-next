@@ -162,7 +162,9 @@ function platform::extensions::pure::translation::decompile::toProtocolMultiplic
    if ($m->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter),
       | // Parameter multiplicities — `T[m]`, lambda `{-> X[y]}` return slot, etc.
         let mp = $m->cast(@platform::pure::metamodel::multiplicity::MultiplicityParameter);
-        ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $mp.name->toOne())
+        ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $mp.name->toOne(), variance = ^platform::pure::protocol::grammar::Enum_Pointer(
+           value              = 'platform::pure::metamodel::type::generics::Variance',
+           extraPointerValues = ^platform::pure::protocol::grammar::PointerValue(value = 'Covariant')))
            ->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol);,
    |if ($m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity),
       | // Every concrete multiplicity — named (PureOne/ZeroMany/OneMany/ZeroOne/

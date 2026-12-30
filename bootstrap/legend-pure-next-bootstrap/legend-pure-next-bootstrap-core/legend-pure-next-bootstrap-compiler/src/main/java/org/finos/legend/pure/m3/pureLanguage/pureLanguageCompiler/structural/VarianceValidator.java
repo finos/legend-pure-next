@@ -25,6 +25,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Varian
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance.Position;
 import platform.pure.metamodel.SourceInformation;
 import platform.pure.metamodel.multiplicity.Multiplicity;
+import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.relation.Column;
 import platform.pure.metamodel.relation.GenericTypeOperation;
 import platform.pure.metamodel.relation.RelationType;
@@ -40,7 +41,8 @@ import platform.pure.metamodel.type.generics.TypeParameter;
  * a {@code Holder<T>} says of {@code T} must stay true of a type above it. What gives a {@code T} can say so, what takes one
  * is for a contravariant parameter ({@code Consumer<-U>}), and an invariant one ({@code Both<=V>}) does both.
  *
- * <p>A multiplicity parameter has no mark and is covariant: {@code Holder<|1>} is a {@code Holder<|*>}.</p>
+ * <p>It is the same for a multiplicity parameter: {@code Source<|1>} is a {@code Source<|*>}, what takes an {@code m} is for a
+ * contravariant one ({@code Takes<|-m>}), and an invariant one ({@code Step<|=m>}) does both.</p>
  */
 public final class VarianceValidator
 {
@@ -85,9 +87,8 @@ public final class VarianceValidator
 
     private static MutableList<Misused> misused(Class cls, Multiplicity multiplicity, Position position)
     {
-        return position == Position.GIVES
-                ? Lists.mutable.empty()
-                : cls._multiplicityParameters().select(own -> own == multiplicity).collect(own -> new Misused("Multiplicity", own._name(), "covariant", position)).toList();
+        return cls._multiplicityParameters().select(own -> own == multiplicity && !position.allows(own))
+                .collect(own -> new Misused("Multiplicity", own._name(), _Variance.isContravariant(own) ? "contravariant" : "covariant", position)).toList();
     }
 
     private static MutableList<Misused> misused(Class cls, GenericType type, Position position)
@@ -122,6 +123,9 @@ public final class VarianceValidator
         MutableList<Misused> result = Lists.mutable.empty();
         value._typeArguments().forEachWithIndex((argument, i) ->
                 result.addAll(misused(cls, argument, i < declared.size() ? position.ofArgument(declared.get(i)) : position)));
-        return result.withAll(value._multiplicityArguments().flatCollect(argument -> misused(cls, argument, position)));
+        MutableList<MultiplicityParameter> declaredMultiplicities = raw instanceof Class c && c._multiplicityParameters() != null ? c._multiplicityParameters() : Lists.mutable.empty();
+        value._multiplicityArguments().forEachWithIndex((argument, i) ->
+                result.addAll(misused(cls, argument, i < declaredMultiplicities.size() ? position.ofArgument(declaredMultiplicities.get(i)) : position)));
+        return result;
     }
 }

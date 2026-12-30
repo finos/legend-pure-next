@@ -1,0 +1,95 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Source<|m>
+{
+  values: String[m];
+}
+
+Class pack::Takes<|-m>
+{
+  takes: Function<{String[m]->Any[*]}>[1];
+}
+
+Class pack::Step<|=m>
+{
+  start: String[m];
+  next: Function<{String[m]->String[m]}>[1];
+  again(other: String[m]) {$this.next->eval($other)}: String[m];
+}
+
+Class pack::All<-T,=U|v,-w,=x>
+{
+  // What takes a function is given what the function takes
+  source: Source<|v>[1];
+  takes: Takes<|w>[1];
+  ofATakes: Function<{Takes<|v>[1]->U[1]}>[1];
+  ofASource: Function<{Source<|w>[1]->U[1]}>[1];
+  step: Step<|x>[1];
+  ofAStep: Function<{Step<|x>[1],T[1]->Any[*]}>[1];
+}
+
+Class pack::Named<|=n> extends Step<|n>
+{
+  name: String[1];
+}
+
+###CompiledGraph
+class pack::Source extends Any  ~Class<pack::Source<|m~pack::Source>>  @17:1-20:1
+  property values :@String@[m~pack::Source]  ~Property<pack::Source<|m~pack::Source>, @String@|m~pack::Source>
+
+class pack::Takes extends Any  ~Class<pack::Takes<|-m~pack::Takes>>  @22:1-25:1
+  property takes :Function<{@String@[-m~pack::Takes]->@Any@[*]}>[1]  ~Property<pack::Takes<|-m~pack::Takes>, Function<{@String@[-m~pack::Takes]->@Any@[*]}>|1>
+
+class pack::Step extends Any  ~Class<pack::Step<|=m~pack::Step>>  @27:1-32:1
+  property start :@String@[=m~pack::Step]  ~Property<pack::Step<|=m~pack::Step>, @String@|=m~pack::Step>
+  property next :Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>[1]  ~Property<pack::Step<|=m~pack::Step>, Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>|1>
+  qualifiedProperty again(other:@String@[=m~pack::Step]) :@String@[=m~pack::Step]
+    ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[=m~pack::Step]#  ~@ArrowInvocation@  @31:38-31:51
+      typeParam T -> #String#
+      typeParam V -> @String@
+      mulParam m -> [=m~pack::Step]
+      mulParam n -> [=m~pack::Step]
+      DotApplication pack::Step.next :#Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>##[1]#  ~@DotApplication@  @31:33-31:37
+        Variable this :#pack::Step<|=m~pack::Step>##[1]#  ~@VariableExpression@  @31:28-31:32
+      Variable other :#String##[=m~pack::Step]#  ~@VariableExpression@  @31:45-31:50
+
+class pack::All extends Any  ~Class<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>>  @34:1-43:1
+  property source :pack::Source<|v~pack::All>[1]  ~Property<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>, pack::Source<|v~pack::All>|1>
+  property takes :pack::Takes<|-w~pack::All>[1]  ~Property<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>, pack::Takes<|-w~pack::All>|1>
+  property ofATakes :Function<{pack::Takes<|v~pack::All>[1]->=U~pack::All[1]}>[1]  ~Property<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>, Function<{pack::Takes<|v~pack::All>[1]->=U~pack::All[1]}>|1>
+  property ofASource :Function<{pack::Source<|-w~pack::All>[1]->=U~pack::All[1]}>[1]  ~Property<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>, Function<{pack::Source<|-w~pack::All>[1]->=U~pack::All[1]}>|1>
+  property step :pack::Step<|=x~pack::All>[1]  ~Property<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>, pack::Step<|=x~pack::All>|1>
+  property ofAStep :Function<{pack::Step<|=x~pack::All>[1], -T~pack::All[1]->@Any@[*]}>[1]  ~Property<pack::All<-T~pack::All, =U~pack::All|v~pack::All, -w~pack::All, =x~pack::All>, Function<{pack::Step<|=x~pack::All>[1], -T~pack::All[1]->@Any@[*]}>|1>
+
+class pack::Named extends pack::Step<|=n~pack::Named>  ~Class<pack::Named<|=n~pack::Named>>  @45:1-48:1
+  property name :@String@[1]  ~Property<pack::Named<|=n~pack::Named>, @String@|1>
+
+###ReverseIndex
+pack::Source:
+  pack::All.ofASource
+  pack::All.source
+pack::Step:
+  pack::All.ofAStep
+  pack::All.step
+  pack::Named
+pack::Step.next:
+  pack::Step.again_String_m_
+pack::Takes:
+  pack::All.ofATakes
+  pack::All.takes
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  pack::Step.again_String_m_

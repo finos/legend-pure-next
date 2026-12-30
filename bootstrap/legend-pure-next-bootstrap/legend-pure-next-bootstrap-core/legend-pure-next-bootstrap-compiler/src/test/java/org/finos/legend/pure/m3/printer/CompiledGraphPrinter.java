@@ -1022,7 +1022,8 @@ public final class CompiledGraphPrinter
     {
         if (multiplicity instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter mp)
         {
-            return "[" + mp._name() + printOwner(mp._owner()) + "]";
+            // As it is declared: a contravariant one '-m', an invariant one '=m'.
+            return "[" + (_Variance.isContravariant(mp) ? "-" : _Variance.isInvariant(mp) ? "=" : "") + mp._name() + printOwner(mp._owner()) + "]";
         }
         if (multiplicity instanceof PackageableMultiplicity pm)
         {

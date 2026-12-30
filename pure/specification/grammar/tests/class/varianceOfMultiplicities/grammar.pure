@@ -1,0 +1,15 @@
+###Pure
+Class x::Step<|=m>
+{
+    val: String[m];
+}
+
+Class x::All<T,-U|m,-n,=o>
+{
+    val: T[m];
+}
+
+Class x::First<=T|-m>
+{
+    val: T[1];
+}

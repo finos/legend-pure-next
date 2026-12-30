@@ -195,7 +195,7 @@ function platform::pure::parser::mappings::buildMultiplicity(mulCtx: AntlrContex
 // Type-parameter + multiplicity-parameter declarations (e.g. `<T|m>` on
 // a Class). Each `typeParameterWithVariance` becomes a `TypeParameter`
 // (contravariant when MINUS prefixes the name, invariant when EQUAL does); each
-// multiplicity-parameter identifier becomes a `UserDefinedMultiplicityParameter`.
+// `multiplicityParameterWithVariance` a `UserDefinedMultiplicityParameter`, with the same marks.
 // -----------------------------------------------------------------------
 
 // Always set, as the aggregation of a property (buildAggregation): it is mandatory in the protocol.
@@ -211,8 +211,14 @@ function platform::pure::parser::mappings::buildTypeParameterWithVariance(ctx: A
 {
    ^platform::pure::protocol::grammar::type::generics::TypeParameter(
       name     = $ctx->getChild('identifier')->toOne()->getText(),
-      variance = if([pair(| $ctx->hasToken('MINUS'), | 'Contravariant'), pair(| $ctx->hasToken('EQUAL'), | 'Invariant')], | 'Covariant')->buildVariance()
+      variance = $ctx->varianceOf()
    )
+}
+
+// That of a parameter of a class: `-T` is contravariant, `=T` invariant.
+function platform::pure::parser::mappings::varianceOf(ctx: AntlrContext[1]): platform::pure::protocol::grammar::Enum_Pointer[1]
+{
+   if([pair(| $ctx->hasToken('MINUS'), | 'Contravariant'), pair(| $ctx->hasToken('EQUAL'), | 'Invariant')], | 'Covariant')->buildVariance()
 }
 
 // The type parameters of a class. `<=` is one token, which makes the first one invariant: `Class A<=T, -U>`.
@@ -233,7 +239,16 @@ function platform::pure::parser::mappings::buildTypeParameter(ctx: AntlrContext[
 function platform::pure::parser::mappings::buildMultParamDef(ctx: AntlrContext[1]): platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter[1]
 {
    ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(
-      name = $ctx->getText()
+      name     = $ctx->getText(),
+      variance = buildVariance('Covariant')
+   )
+}
+
+function platform::pure::parser::mappings::buildMultiplicityParameterWithVariance(ctx: AntlrContext[1]): platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter[1]
+{
+   ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(
+      name     = $ctx->getChild('identifier')->toOne()->getText(),
+      variance = $ctx->varianceOf()
    )
 }
 
@@ -249,7 +264,7 @@ function platform::pure::parser::mappings::parseMultiplicityArgument(argCtx: Ant
       | if($argCtx->hasToken('NOT'),
       | ^platform::pure::protocol::grammar::multiplicity::NilMultiplicity(),
       | if($argCtx->hasChild('identifier'),
-           | ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $argCtx->getChild('identifier')->toOne()->getText()),
+           | ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $argCtx->getChild('identifier')->toOne()->getText(), variance = buildVariance('Covariant')),
            | ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
                 lowerBound = ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(
                    value = if($fromMul->isNotEmpty(),

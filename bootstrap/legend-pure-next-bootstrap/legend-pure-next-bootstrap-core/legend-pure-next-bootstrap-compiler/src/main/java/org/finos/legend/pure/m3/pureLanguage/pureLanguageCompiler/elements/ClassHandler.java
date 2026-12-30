@@ -41,6 +41,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.Pro
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.QualifiedPropertyCompiler;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.VariableCompiler;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.VarianceValidator;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._G_PackageableElement;
 
@@ -72,8 +73,9 @@ public final class ClassHandler
 
         // Compile and set multiplicity parameters (e.g., m for Class<T|m>)
         MutableList<platform.pure.metamodel.multiplicity.MultiplicityParameter> multiplicityParameters = grammar._multiplicityParameters()
-                .collect(mp -> org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.MultiplicityCompiler.compileMultiplicityParameter(mp, result, model))
-                .select(Objects::nonNull);
+                .select(Objects::nonNull)
+                .collect(mp -> org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.MultiplicityCompiler.compileMultiplicityParameter(mp, result, model)
+                        ._variance(_Variance.compile(mp._variance(), model)));
         if (multiplicityParameters.notEmpty())
         {
             result._multiplicityParameters(multiplicityParameters);

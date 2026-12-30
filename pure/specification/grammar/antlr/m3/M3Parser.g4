@@ -438,8 +438,8 @@ typeAndMultiplicityParameters: LESSTHAN ((typeParameters multiplictyParameters?)
 ;
 
 // `<=` is one token: it opens the parameters of a class whose first one is invariant, `Class A<=T>`
-typeParametersWithVarianceAndMultiplicityParameters: ((LESSTHAN ((typeParametersWithVariance multiplictyParameters?) | multiplictyParameters))
-                                                      | (LESSTHANEQUAL typeParameter (COMMA typeParametersWithVariance)? multiplictyParameters?)) GREATERTHAN
+typeParametersWithVarianceAndMultiplicityParameters: ((LESSTHAN ((typeParametersWithVariance multiplicityParametersWithVariance?) | multiplicityParametersWithVariance))
+                                                      | (LESSTHANEQUAL typeParameter (COMMA typeParametersWithVariance)? multiplicityParametersWithVariance?)) GREATERTHAN
 ;
 
 typeParameters: typeParameter (COMMA typeParameter)*
@@ -452,6 +452,12 @@ typeParametersWithVariance: typeParameterWithVariance (COMMA typeParameterWithVa
 ;
 
 typeParameterWithVariance: (MINUS | EQUAL)? identifier
+;
+
+multiplicityParametersWithVariance: PIPE multiplicityParameterWithVariance (COMMA multiplicityParameterWithVariance)*
+;
+
+multiplicityParameterWithVariance: (MINUS | EQUAL)? identifier
 ;
 
 multiplicityArguments: multiplicityArgument (COMMA multiplicityArgument)*

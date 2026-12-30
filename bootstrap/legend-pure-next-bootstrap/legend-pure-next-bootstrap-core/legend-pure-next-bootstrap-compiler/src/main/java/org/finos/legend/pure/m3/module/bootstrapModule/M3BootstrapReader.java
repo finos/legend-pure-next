@@ -1025,10 +1025,10 @@ public class M3BootstrapReader
         return null;
     }
 
-    /** The variance of a type parameter: covariant when it says nothing. */
-    private static Variance getVariance(Model model, Resource typeParameter, MutableMap<String, PackageableElement> index)
+    /** The variance of a type or multiplicity parameter: covariant when it says nothing. */
+    private static Variance getVariance(Model model, Resource parameter, MutableMap<String, PackageableElement> index)
     {
-        Statement statement = getM3Statement(model, typeParameter, "variance");
+        Statement statement = getM3Statement(model, parameter, "variance");
         return (Variance) _Enumeration.resolveEnumValue((Enumeration) index.get("platform::pure::metamodel::type::generics::Variance"),
                 statement == null ? "Covariant" : getName(model, statement.getObject().asResource()));
     }
@@ -1179,6 +1179,7 @@ public class M3BootstrapReader
                 {
                     mp._classifierGenericType(buildGenericType(model, cgtStmt.getObject().asResource(), index));
                 }
+                mp._variance(getVariance(model, paramRes, index));
                 result.add(mp);
             }
         }
@@ -1253,6 +1254,7 @@ public class M3BootstrapReader
                 {
                     mp._classifierGenericType(buildGenericType(model, cgtStmt.getObject().asResource(), index));
                 }
+                mp._variance(getVariance(model, mulRes, index));
                 ft._returnMultiplicity(mp);
             }
             else
@@ -1384,6 +1386,7 @@ public class M3BootstrapReader
                 {
                     mp._classifierGenericType(buildGenericType(model, cgtStmt.getObject().asResource(), index));
                 }
+                mp._variance(getVariance(model, mulArgRes, index));
                 mulArgs.add(mp);
             }
             else

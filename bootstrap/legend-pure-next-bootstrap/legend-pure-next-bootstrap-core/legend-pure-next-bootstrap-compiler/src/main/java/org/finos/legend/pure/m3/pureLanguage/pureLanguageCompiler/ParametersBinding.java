@@ -17,6 +17,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler;
 
 import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
+import platform.pure.metamodel.multiplicity.UndefinedMultiplicity;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.type.generics.UndefinedGenericType;
@@ -50,6 +51,8 @@ public abstract class ParametersBinding
     protected final MutableMap<String, MutableList<Multiplicity>> multiplicityBindings = MapAdapter.adapt(new LinkedHashMap<>());
     // Those of the type bindings which are the arguments of invariant parameters: no other type will do, so that they decide.
     protected final MutableMap<String, MutableList<GenericType>> invariantTypeBindings = MapAdapter.adapt(new LinkedHashMap<>());
+
+    protected final MutableMap<String, MutableList<Multiplicity>> invariantMultiplicityBindings = MapAdapter.adapt(new LinkedHashMap<>());
 
     /**
      * What a type parameter is bound to: here, by its name. A call tells those of the same name apart by their owner
@@ -96,10 +99,27 @@ public abstract class ParametersBinding
         }
     }
 
+    /** The same for a multiplicity parameter. */
+    public void addInvariantMultiplicityBinding(MultiplicityParameter mulParam, Multiplicity argMul)
+    {
+        addMultiplicityBinding(mulParam, argMul);
+        String key = keyOf(mulParam);
+        if (key != null)
+        {
+            invariantMultiplicityBindings.getIfAbsentPut(key, org.eclipse.collections.impl.factory.Lists.mutable::empty).add(argMul);
+        }
+    }
+
     /** What a type parameter is bound by: null for one that is not to be. */
     protected String keyOf(TypeParameter typeParam)
     {
         return typeParam._name();
+    }
+
+    /** What a multiplicity parameter is bound by: see {@link #keyOf(TypeParameter)}. */
+    protected String keyOf(MultiplicityParameter mulParam)
+    {
+        return mulParam._name();
     }
 
     /** Whether a type parameter is the argument of an invariant one, of a type which is not known. */
@@ -109,9 +129,21 @@ public abstract class ParametersBinding
         return key != null && isUnknown(invariantTypeBindings.get(key));
     }
 
+    /** The same for a multiplicity parameter. */
+    public boolean isUnknown(MultiplicityParameter mulParam)
+    {
+        String key = keyOf(mulParam);
+        return key != null && isUnknownMultiplicity(invariantMultiplicityBindings.get(key));
+    }
+
     public boolean hasUnknown()
     {
-        return invariantTypeBindings.anySatisfy(ParametersBinding::isUnknown);
+        return invariantTypeBindings.anySatisfy(ParametersBinding::isUnknown) || invariantMultiplicityBindings.anySatisfy(ParametersBinding::isUnknownMultiplicity);
+    }
+
+    private static boolean isUnknownMultiplicity(MutableList<Multiplicity> multiplicities)
+    {
+        return multiplicities != null && multiplicities.anySatisfy(m -> m instanceof UndefinedMultiplicity);
     }
 
     private static boolean isUnknown(MutableList<GenericType> types)
@@ -119,7 +151,7 @@ public abstract class ParametersBinding
         return types != null && types.anySatisfy(t -> t instanceof UndefinedGenericType);
     }
 
-    /** Leaves out the parameters of a type which is not known: it tells nothing of them. */
+    /** Leaves out the parameters of a type or a multiplicity which is not known: it tells nothing of them. */
     public void removeUnknown()
     {
         MutableList<String> unknown = invariantTypeBindings.keysView().select(k -> isUnknown(invariantTypeBindings.get(k))).toList();
@@ -127,6 +159,11 @@ public abstract class ParametersBinding
         {
             typeBindings.remove(k);
             invariantTypeBindings.remove(k);
+        });
+        invariantMultiplicityBindings.keysView().select(k -> isUnknownMultiplicity(invariantMultiplicityBindings.get(k))).toList().forEach(k ->
+        {
+            multiplicityBindings.remove(k);
+            invariantMultiplicityBindings.remove(k);
         });
     }
 
@@ -152,6 +189,7 @@ public abstract class ParametersBinding
             result.multiplicityBindings.put(e.getKey(), org.eclipse.collections.impl.factory.Lists.mutable.withAll(e.getValue()));
         }
         invariantTypeBindings.forEachKeyValue((name, types) -> result.invariantTypeBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(types)));
+        invariantMultiplicityBindings.forEachKeyValue((name, multiplicities) -> result.invariantMultiplicityBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(multiplicities)));
         return result;
     }
 
@@ -161,6 +199,8 @@ public abstract class ParametersBinding
         typeBindings.clear();
         multiplicityBindings.clear();
         invariantTypeBindings.clear();
+        invariantMultiplicityBindings.clear();
+        earlier.invariantMultiplicityBindings.forEachKeyValue((name, multiplicities) -> invariantMultiplicityBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(multiplicities)));
         earlier.invariantTypeBindings.forEachKeyValue((name, types) -> invariantTypeBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(types)));
         earlier.typeBindings.forEachKeyValue((name, types) -> typeBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(types)));
         earlier.multiplicityBindings.forEachKeyValue((name, multiplicities) -> multiplicityBindings.put(name, org.eclipse.collections.impl.factory.Lists.mutable.withAll(multiplicities)));

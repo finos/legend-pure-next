@@ -73,9 +73,9 @@ function platform::pure::functions::printer::protocol::printTypeAndMulParams(typ
 {
     if ($typeParams->isEmpty() && $mulParams->isEmpty(),
         | '',
-        | // As it is declared: a contravariant one '-U', an invariant one '=U'.
+        | // As it is declared: a contravariant one '-U', an invariant one '=U', and the same for a multiplicity.
           let t = $typeParams->map(tp | printVariance($tp.variance) + $tp.name)->joinStrings(',');
-          let m = $mulParams->map(mp | $mp.name)->joinStrings(',');
+          let m = $mulParams->map(mp | printVariance($mp.variance) + $mp.name)->joinStrings(',');
           let sep = if ($mulParams->isEmpty(), | '', | '|');
           '<' + $t + $sep + $m + '>';
     );

@@ -729,13 +729,19 @@ public class M3MetamodelReader
         {
             throw new IllegalStateException("TypeParameter " + tpRes + " has no name");
         }
-        Statement variance = getM3Statement(tpRes, "variance");
-        return (variance == null ? "" : switch (variance.getObject().asResource().getLocalName())
+        return varianceMark(tpRes) + tpName;
+    }
+
+    /** As it is written before a type or multiplicity parameter: '-' for a contravariant one, '=' for an invariant one. */
+    private String varianceMark(Resource parameter)
+    {
+        Statement variance = getM3Statement(parameter, "variance");
+        return variance == null ? "" : switch (variance.getObject().asResource().getLocalName())
         {
             case "Variance_Contravariant" -> "-";
             case "Variance_Invariant" -> "=";
             default -> "";
-        }) + tpName;
+        };
     }
 
     private MutableList<String> extractMultiplicityParameters(Resource classRes)
@@ -761,7 +767,7 @@ public class M3MetamodelReader
             {
                 throw new IllegalStateException("multiplicityParameter " + mpRes + " on " + classRes + " has no name");
             }
-            result.add(name);
+            result.add(varianceMark(mpRes) + name);
         });
         return result;
     }

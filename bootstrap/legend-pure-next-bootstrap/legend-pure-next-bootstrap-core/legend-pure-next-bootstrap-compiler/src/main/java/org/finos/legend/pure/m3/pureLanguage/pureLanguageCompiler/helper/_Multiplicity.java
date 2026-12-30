@@ -150,6 +150,12 @@ public final class _Multiplicity
         return parameters.collect(_Multiplicity::scopeKey).toSet().withAll(parameters.collect(p -> "|" + p._name()));
     }
 
+    /** A parameter of a function, a covariant one: only those of a class have a mark. */
+    public static platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl newParameter(String name, MetadataAccess model)
+    {
+        return new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(name)._variance(_Variance.of("Covariant", model));
+    }
+
     /**
      * Check multiplicity compatibility with variance awareness.
      * Mirrors {@link _GenericType#isCompatible(GenericType, GenericType, MetadataAccess)}.
@@ -165,6 +171,34 @@ public final class _Multiplicity
     public static boolean isCompatible(Multiplicity declared, Multiplicity actual, boolean contravariant, MutableSet<String> inScope)
     {
         return contravariant ? subsumes(actual, declared, inScope) : subsumes(declared, actual, inScope);
+    }
+
+    /** The same for the arguments of a parameter of a class, whose variance decides. */
+    static boolean isCompatibleArgument(MultiplicityParameter parameter, Multiplicity declared, Multiplicity actual, boolean contravariant, MutableSet<String> inScope)
+    {
+        if (parameter != null && _Variance.isInvariant(parameter))
+        {
+            return contravariant ? isCompatibleInvariant(actual, declared, inScope) : isCompatibleInvariant(declared, actual, inScope);
+        }
+        return isCompatible(declared, actual, contravariant != (parameter != null && _Variance.isContravariant(parameter)), inScope);
+    }
+
+    /** The argument of an invariant parameter: a multiplicity fits itself only, and all fit the {@code ?} which stands for one not known. */
+    private static boolean isCompatibleInvariant(Multiplicity expected, Multiplicity given, MutableSet<String> inScope)
+    {
+        return expected instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity || subsumes(expected, given, inScope) && subsumes(given, expected, inScope);
+    }
+
+    /** The argument that values of a type have in common for an invariant parameter: {@code ?} if they do not all have the same. */
+    public static Multiplicity sameArgument(MutableList<Multiplicity> arguments, MutableSet<String> inScope, MetadataAccess model)
+    {
+        if (arguments.anySatisfy(a -> a == null || a instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity))
+        {
+            return null;
+        }
+        return arguments.allSatisfy(a -> isCompatibleInvariant(arguments.getFirst(), a, inScope) && isCompatibleInvariant(a, arguments.getFirst(), inScope))
+                ? arguments.getFirst()
+                : new platform.pure.metamodel.multiplicity.UndefinedMultiplicityImpl(model);
     }
 
     /**
@@ -409,6 +443,7 @@ public final class _Multiplicity
                 return multiplicity;
             }
             return new platform.pure.metamodel.multiplicity.InferredMultiplicityParameterImpl(model)
+                    ._variance(mp._variance())
                     ._name(mp._name())
                     ._owner(mp._owner());
         }

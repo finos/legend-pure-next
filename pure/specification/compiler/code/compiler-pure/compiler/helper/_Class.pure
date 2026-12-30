@@ -172,7 +172,7 @@ function platform::pure::compiler::helper::class::buildBindingsFromGenericType(o
     }, newPlainParametersBinding()->cast(@ParametersBinding));
 
     $ownerClass.multiplicityParameters->zip($mulArgs)->fold({pair, b |
-        $b->addMultiplicityBinding($pair.first, $pair.second);
+        if($pair.first->isInvariant(), | $b->addInvariantMultiplicityBinding($pair.first, $pair.second), | $b->addMultiplicityBinding($pair.first, $pair.second));
     }, $withTypes->cast(@ParametersBinding));
 }
 

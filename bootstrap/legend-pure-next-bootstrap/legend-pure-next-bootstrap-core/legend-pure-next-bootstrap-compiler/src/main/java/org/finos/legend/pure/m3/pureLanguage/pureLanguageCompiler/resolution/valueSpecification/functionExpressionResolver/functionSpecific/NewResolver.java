@@ -255,7 +255,7 @@ public class NewResolver
                     }
 
                     // Multiplicity check: does property multiplicity subsume value multiplicity?
-                    Multiplicity expectedMultiplicity = _Multiplicity.makeAsConcreteAsPossible(prop._multiplicity(), classBindings);
+                    Multiplicity expectedMultiplicity = _Variance.makeAsConcreteAsPossible(prop._multiplicity(), classBindings, _Variance.Position.TAKES, model);
                     if (expectedMultiplicity != null && keyValueVS._multiplicity() != null
                             && !_Multiplicity.subsumes(expectedMultiplicity, keyValueVS._multiplicity(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                     {

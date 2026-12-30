@@ -269,7 +269,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                             | $ctx, // unknown — already reported above
                                             | let p = $prop->toOne();
                                               // Multiplicity check, resolved through class bindings (e.g., m → 1)
-                                              let expectedMultiplicity = makeAsConcreteAsPossible($p.multiplicity->toOne(), $classBindings);
+                                              let expectedMultiplicity = makeAsConcreteAsPossible($p.multiplicity->toOne(), $classBindings, Position.TAKES);
                                               let ctx2 = if($keyValueVS.multiplicity->isNotEmpty() && !multiplicitySubsumes($expectedMultiplicity, $keyValueVS.multiplicity->toOne(), $context),
                                                   | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx);
                                                     ^$ctx(errors += 'Multiplicity mismatch for property \'' + $propName + '\': expected ' + printMultiplicity($expectedMultiplicity) + ', got ' + printMultiplicity($keyValueVS.multiplicity->toOne()) + $siCtx);,
