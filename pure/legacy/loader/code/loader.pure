@@ -989,9 +989,22 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(v | $v->asLegacyValue($imports, $context))),
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->placedIsland($imports, $context),
          k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),
+         l: platform::pure::protocol::grammar::function::LambdaFunction[1] | ^$l(expressionSequence = $l.expressionSequence->endingWithAValue()),
+         u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$u(expressionSequence = $u.expressionSequence->endingWithAValue()),
+         q: platform::pure::protocol::grammar::function::property::QualifiedProperty[1] | ^$q(expressionSequence = $q.expressionSequence->endingWithAValue()),
          a: Any[1] | $a
       ])
    );
+}
+
+// The expressions of a block, its last a value: legacy ends a block which never returns with the type it should have been
+// of ({| fail('...'); @T;}). Next's @T is no T: it is the T there is not.
+function meta::pure::bridge::loader::endingWithAValue(block: platform::pure::protocol::grammar::valuespecification::ValueSpecification[*]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[*]
+{
+   $block->init()->concatenate($block->last()->map(l | $l->match([
+      t: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1] | expression('[]->platform::pure::functions::lang::cast($__value)->platform::pure::functions::lang::toOne()')->substituted($t),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ])));
 }
 
 // A placed source with the positions its tests expect errors at (assertErrorAt()), those of the source, moved to where

@@ -21,6 +21,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -128,6 +129,41 @@ public final class PureLambda
                 new Handler(callable, elementPath, -1, java.util.Collections.emptyMap()));
     }
 
+    /**
+     * {@code function} called another way: what {@code shape} makes of it, a value which is still {@code function}
+     * for whoever reads its metadata. The translator passes a function so where the multiplicities of the
+     * parameter's type are not those of the function's own.
+     */
+    public static Object shaped(Function<Object, Object> shape, Object function)
+    {
+        Object callable = shape.apply(function);
+        if (function instanceof PureLambdaValue)
+        {
+            PureLambdaValue lambda = (PureLambdaValue) function;
+            return of(callable, lambda._owner(), lambda._index(), lambda._captures());
+        }
+        if (function != null && Proxy.isProxyClass(function.getClass()) && Proxy.getInvocationHandler(function) instanceof Handler)
+        {
+            Handler handler = (Handler) Proxy.getInvocationHandler(function);
+            return Proxy.newProxyInstance(PureLambda.class.getClassLoader(), function.getClass().getInterfaces(),
+                    new Handler(callable, handler.owner, handler.index, handler.captures, handler.ast));
+        }
+        if (function instanceof PureObject)
+        {
+            // A property or a column: its own metadata.
+            LinkedHashSet<Class<?>> interfaces = new LinkedHashSet<>();
+            for (Class<?> type = function.getClass(); type != null; type = type.getSuperclass())
+            {
+                interfaces.addAll(java.util.Arrays.asList(type.getInterfaces()));
+            }
+            interfaces.add(Supplier.class);
+            interfaces.add(byArity(callable));
+            return Proxy.newProxyInstance(PureLambda.class.getClassLoader(), interfaces.toArray(new Class<?>[0]),
+                    new Handler(callable, ((PureObject) function)._purePath(), 0, java.util.Collections.emptyMap(), function));
+        }
+        return callable;
+    }
+
     private static final java.util.Map<String, Class<?>[]> ELEMENT_INTERFACES =
             new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -161,7 +197,7 @@ public final class PureLambda
                 {
                     return fallback;
                 }
-                java.util.LinkedHashSet<Class<?>> all = new java.util.LinkedHashSet<>(java.util.Arrays.asList(own));
+                LinkedHashSet<Class<?>> all = new LinkedHashSet<>(java.util.Arrays.asList(own));
                 all.add(Supplier.class);
                 all.add(byArity);
                 Class<?>[] interfaces = all.toArray(new Class<?>[0]);
@@ -220,6 +256,13 @@ public final class PureLambda
 
         Handler(Object callable, String owner, long index, java.util.Map<?, ?> captures)
         {
+            this(callable, owner, index, captures, null);
+        }
+
+        /** {@code ast}: the metadata, when it is known already. */
+        Handler(Object callable, String owner, long index, java.util.Map<?, ?> captures, Object ast)
+        {
+            this.ast = ast;
             this.callable = callable;
             this.owner = owner;
             this.index = index;
@@ -253,7 +296,7 @@ public final class PureLambda
             }
             if (name.equals("_purePath"))
             {
-                return "platform::pure::metamodel::function::LambdaFunction";
+                return ast instanceof PureObject && !LAMBDA_FUNCTION.isInstance(ast) && !isElement() ? ((PureObject) ast)._purePath() : "platform::pure::metamodel::function::LambdaFunction";
             }
             if (name.equals("equals") && arguments.length == 1)
             {

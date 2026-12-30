@@ -218,3 +218,28 @@ function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAH
         $h.held->eval(1, 2, 3, 4, 5, 6, 7);
     ));
 }
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::applyToOne<T,V>(func:Function<{T[1]->V[1]}>[1], value:T[1]):V[1]
+{
+    $func->eval($value)
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::applyToTwo<T,U,V|m>(func:Function<{T[1], U[1]->V[m]}>[1], first:T[1], second:U[1]):V[m]
+{
+    $func->eval($first, $second)
+}
+
+// A function of several values, or of an optional one, is one of a value too: given for one, it is run on one.
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionOfSeveralValuesGivenForOneOfAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|{s:String[*] | $s->size()}->platform::pure::functions::lang::tests::eval::applyToOne('abc')));
+    assertEquals('abc', $f->eval(|{s:String[0..1] | if($s->isEmpty(), | 'none', | $s->toOne())}->platform::pure::functions::lang::tests::eval::applyToOne('abc')));
+    assertEquals(1, $f->eval(|let held = {s:String[*] | $s->size()}; $held->platform::pure::functions::lang::tests::eval::applyToOne('abc');));
+    assertEquals(4, $f->eval(|{a:Integer[1], b:Integer[*] | $a + $b->size()}->platform::pure::functions::lang::tests::eval::applyToTwo(3, 4)));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testMapAndFilterWithAFunctionOfSeveralValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([1, 1], $f->eval(|['a', 'b']->map({s:String[*] | $s->size()})));
+    assertEquals(['a', 'b'], $f->eval(|['a', 'b']->filter({s:String[*] | $s->size() == 1})));
+}
