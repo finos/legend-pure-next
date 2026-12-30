@@ -60,7 +60,7 @@ public final class _GenericTypeOperation
     }
 
     private static boolean isUnion(GenericTypeOperation gto) { return "Union".equals(opName(gto)); }
-    private static boolean isDifference(GenericTypeOperation gto) { return "Difference".equals(opName(gto)); }
+    public static boolean isDifference(GenericTypeOperation gto) { return "Difference".equals(opName(gto)); }
     private static boolean isSubset(GenericTypeOperation gto) { return "Subset".equals(opName(gto)); }
     private static boolean isEqual(GenericTypeOperation gto) { return "Equal".equals(opName(gto)); }
 
@@ -223,16 +223,16 @@ public final class _GenericTypeOperation
     /**
      * Check compatibility of a GenericTypeOperation against a concrete GenericType.
      */
-    public static boolean isCompatible(GenericTypeOperation gto, GenericType other, boolean contravariant, MetadataAccess model)
+    public static boolean isCompatible(GenericTypeOperation gto, GenericType other, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         GenericType right = gto._right();
         if (isEqual(gto))
         {
-            return _GenericType.isCompatible(right, other, contravariant, model);
+            return _GenericType.isCompatible(right, other, contravariant, inScope, model);
         }
         if (isSubset(gto))
         {
-            return _GenericType.isCompatible(other, right, contravariant, model);
+            return _GenericType.isCompatible(other, right, contravariant, inScope, model);
         }
         return true;
     }
@@ -240,11 +240,11 @@ public final class _GenericTypeOperation
     /**
      * Reconcile inferred types in matching GenericTypeOperations.
      */
-    public static GenericTypeOperation reconcileInferred(GenericTypeOperation expected, GenericTypeOperation actual, MetadataAccess model)
+    public static GenericTypeOperation reconcileInferred(GenericTypeOperation expected, GenericTypeOperation actual, MutableSet<String> inScope, MetadataAccess model)
     {
         return new GenericTypeOperationImpl(model)
-                ._left(_GenericType.reconcileInferred(expected._left(), actual._left(), model))
-                ._right(_GenericType.reconcileInferred(expected._right(), actual._right(), model))
+                ._left(_GenericType.reconcileInferred(expected._left(), actual._left(), inScope, model))
+                ._right(_GenericType.reconcileInferred(expected._right(), actual._right(), inScope, model))
                 ._operationType(actual._operationType());
     }
 }

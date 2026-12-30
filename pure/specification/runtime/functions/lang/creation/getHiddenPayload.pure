@@ -35,7 +35,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::getHiddenP
     title: String[0..1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::testGetHiddenPayload<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::testGetHiddenPayload(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let result = $f->eval(|
         new(@Document|1, [keyExpression('name', 'doc')], ^ConstraintsGetterOverride(hiddenPayload = 'a payload'))->getHiddenPayload()
@@ -43,7 +43,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::
     assertEquals('a payload', $result);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::testGetHiddenPayloadInAGetterOverride<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::testGetHiddenPayloadInAGetterOverride(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let result = $f->eval(|
         let getters = ^ConstraintsGetterOverride(
@@ -54,7 +54,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::
     assertEquals('a payload', $result);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::testGetHiddenPayloadOfAnObjectMadeWithoutOverride<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::getHiddenPayload::testGetHiddenPayloadOfAnObjectMadeWithoutOverride(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|^Document(name = 'doc')->getHiddenPayload()));
 }

@@ -18,6 +18,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.va
 import platform.pure.metamodel.PackageableElement;
 import platform.pure.metamodel.function.LambdaFunction;
 import platform.pure.metamodel.function.LambdaFunctionImpl;
+import platform.pure.metamodel.function.PackageableFunction;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.GenericTypeValue;
 import platform.pure.metamodel.valuespecification.AtomicValue;
@@ -37,6 +38,7 @@ import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Function;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._FunctionType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Lambda;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
@@ -77,9 +79,10 @@ public class AtomicValueResolver
         PackageableElement element = _PackageableElement.findElementOrReportError(pointerValue, context.imports(), model, context, av._sourceInformation());
         if (element != null)
         {
+            GenericType type = _GenericType.withUndefinedParameters(element._classifierGenericType(), model);
             return ((AtomicValueImpl) av._copy())
                     ._value(element)
-                    ._genericType(_GenericType.asInferred(_GenericType.withUndefinedParameters(element._classifierGenericType(), model), model));
+                    ._genericType(_GenericType.asInferred(element instanceof PackageableFunction function ? _FunctionType.ofReference(function, type, av._sourceInformation(), model) : type, model));
         }
         else if (context.currentErrorCount() == checkpoint)
         {
@@ -88,7 +91,21 @@ public class AtomicValueResolver
         return av;
     }
 
-    private static @Nullable AtomicValue processLambda(AtomicValue av, MetadataAccess model, CompilationContext context, LambdaFunction _lambda)
+    private static @Nullable AtomicValue processLambda(AtomicValue av, MetadataAccess model, CompilationContext context, LambdaFunction lambda)
+    {
+        PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
+        plcc.pushLambda(lambda);
+        try
+        {
+            return processLambdaInItsScope(av, model, context, lambda);
+        }
+        finally
+        {
+            plcc.popLambda();
+        }
+    }
+
+    private static @Nullable AtomicValue processLambdaInItsScope(AtomicValue av, MetadataAccess model, CompilationContext context, LambdaFunction _lambda)
     {
         // Lazily populate the lambda's _openVariables (structurally — names of var refs that
         // aren't lambda's own params). The lambda body resolution depends on the SCOPE-RESOLVED

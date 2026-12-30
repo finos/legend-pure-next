@@ -43,7 +43,7 @@ function platform::pure::functions::relation::printColumn(c:Column<Nil, Any|*>[1
      | $printed);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -56,7 +56,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toString::test
       2, , ee'''->csvToRelation(@(val:Integer, other:Integer[0..1], txt:String))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithTypesAndMultiplicities<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithTypesAndMultiplicities(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -67,7 +67,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toString::test
       1, 2.5'''->csvToRelation(@(val:Integer[0..1], other:Float))->toString(true)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithASpaceInAColumnName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithASpaceInAColumnName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -78,7 +78,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toString::test
       1, 2'''->csvToRelation(@('my col':Integer, b:Integer))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithoutRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithoutRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -88,7 +88,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toString::test
 }
 
 // Each number is read back from its cell as the kind it is.
-function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringOfDecimals<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringOfDecimals(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -109,7 +109,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toString::test
 }
 
 // A quote in the name of a column is a character like any other: the name is written in quotes, its own escaped.
-function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithAQuoteInAColumnName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toString::testToStringWithAQuoteInAColumnName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('#TDS\n   \'\\\'a\',\'it\\\'s\'\n   1,2\n#', $f->eval(| '\'a, it\'s\n1, 2'->csvToRelation(@('\'a':Integer, 'it\'s':Integer))->toString()));
 }

@@ -220,6 +220,10 @@ public class RdfFbsJavaGenerator
         // for genuinely-absent fields.
         sb.append("        if (obj._").append(prop.name).append("() != null)\n");
         sb.append("        {\n");
+        // The owner of a function type's own parameter is the function type around it that declares it, whatever copy of it
+        // the parameter holds.
+        boolean isParameterOwner = "TypeAndMultiplicityParametersOwner".equals(prop.typeName);
+        int dispatchStart = sb.length();
         boolean priorBranch = false;
         for (String member : dispatchOrder(u))
         {
@@ -280,6 +284,12 @@ public class RdfFbsJavaGenerator
             sb.append("                Object _v = obj._").append(prop.name).append("();\n");
             sb.append("                throw new IllegalStateException(\"PDB writer: '").append(prop.name).append("' on '").append(className).append("' got a value not handled by any FBS union arm: javaClass=\" + _v.getClass().getName() + \" pureType=\" + pureTypeOf(_v) + \", path=\" + pointerPath(obj) + sourceInfo(obj));\n");
             sb.append("            }\n");
+        }
+        if (isParameterOwner)
+        {
+            String dispatch = sb.substring(dispatchStart).replace("obj._" + prop.name + "()", "_scope");
+            sb.setLength(dispatchStart);
+            sb.append("            Object _scope = parameterOwner(obj._").append(prop.name).append("(), obj._name());\n").append(dispatch);
         }
         sb.append("        }\n");
     }
@@ -1255,6 +1265,25 @@ public class RdfFbsJavaGenerator
         sb.append("        AncestorRef.startAncestorRef(builder);\n");
         sb.append("        AncestorRef.addDepth(builder, _depth - _writing.get(obj) - 1);\n");
         sb.append("        return AncestorRef.endAncestorRef(builder);\n");
+        sb.append("    }\n\n");
+        // Function types nest, and the parameters of one hide those of the same name around it. A lambda is found by its
+        // parameters, which its copies share: a function type in its body can have one of the same name.
+        sb.append("    private Object parameterOwner(Object owner, String name)\n");
+        sb.append("    {\n");
+        sb.append("        if (!(owner instanceof platform.pure.metamodel.type.FunctionType || owner instanceof platform.pure.metamodel.function.LambdaFunction)) { return owner; }\n");
+        sb.append("        Object around = null;\n");
+        sb.append("        for (Object o : _writing.keySet())\n");
+        sb.append("        {\n");
+        sb.append("            if (declares(o, owner, name) && (around == null || _writing.get(o) > _writing.get(around))) { around = o; }\n");
+        sb.append("        }\n");
+        sb.append("        if (around == null) { throw new IllegalStateException(\"PDB writer: the parameter '\" + name + \"' of a function type or of a lambda is used outside of it\"); }\n");
+        sb.append("        return around;\n");
+        sb.append("    }\n\n");
+        sb.append("    private static boolean declares(Object around, Object owner, String name)\n");
+        sb.append("    {\n");
+        sb.append("        return owner instanceof platform.pure.metamodel.function.LambdaFunction\n");
+        sb.append("                ? around instanceof platform.pure.metamodel.function.LambdaFunction l && (l._typeParameters().anySatisfy(p -> p._owner() == owner) || l._multiplicityParameters().anySatisfy(p -> p._owner() == owner))\n");
+        sb.append("                : around instanceof platform.pure.metamodel.type.FunctionType ft && (ft._typeParameters().anySatisfy(p -> name.equals(p._name())) || ft._multiplicityParameters().anySatisfy(p -> name.equals(p._name())));\n");
         sb.append("    }\n\n");
         sb.append("    private static String pointerPath(Object obj)\n");
         sb.append("    {\n");

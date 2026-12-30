@@ -22,7 +22,7 @@ platform::pure::functions::collection::keys<U,V>(m:Map<U,V>[1]):U[*];
 //    $m._values.first;
 //}
 
-function <<PCT.test>> platform::pure::functions::collection::tests::keys::testKeys<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::keys::testKeys(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|newMap([]->cast(@Pair<String, Integer>))->keys()));
     assertEquals('key1', $f->eval(|newMap(pair('key1', 1))->keys()));

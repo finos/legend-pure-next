@@ -1088,7 +1088,7 @@ public class ValueSpecificationEvaluator
         }
 
         // A metamodel object that holds nothing for the property: its class's default, if any, computed now —
-        // as for any object (testUnsetDefaultedPropertyIsWrittenAbsent reads TypeParameter.contravariant).
+        // as for any object (testUnsetDefaultedPropertyIsWrittenAbsent reads Property.aggregation).
         if ((result == null || (result instanceof java.util.Collection<?> c && c.isEmpty()))
                 && effectiveTarget instanceof platform.pure.metamodel.type.Any metamodelObject
                 && metamodelObject._classifierGenericType() != null
@@ -1585,6 +1585,17 @@ public class ValueSpecificationEvaluator
             }
             return;
         }
+        // A function tells what it returns, where no value does: X of `f: Function<{->X[o]}>[1]`
+        if (declaredType instanceof platform.pure.metamodel.type.FunctionType declaredFunction && actualType instanceof platform.pure.metamodel.type.FunctionType actualFunction)
+        {
+            if (_GenericType.type(declaredFunction._returnType()) instanceof platform.pure.metamodel.type.generics.TypeParameter result
+                    && _GenericType.type(actualFunction._returnType()) != null
+                    && !(_GenericType.type(actualFunction._returnType()) instanceof platform.pure.metamodel.type.generics.TypeParameter))
+            {
+                bindings.putIfAbsent(result._name(), _GenericType.type(actualFunction._returnType()));
+            }
+            return;
+        }
         platform.pure.metamodel.type.generics.GenericType seen = declaredType == actualType ? actual : asAncestor(actual, declaredType);
         if (!(declared instanceof platform.pure.metamodel.type.generics.GenericTypeValue d)
                 || !(seen instanceof platform.pure.metamodel.type.generics.GenericTypeValue av)
@@ -1593,6 +1604,14 @@ public class ValueSpecificationEvaluator
             return;
         }
         d._typeArguments().zip(av._typeArguments()).forEach(pair -> bindTypeVariables(pair.getOne(), pair.getTwo(), bindings));
+    }
+
+    /** The function type that is the first argument of a type, or null. */
+    private static platform.pure.metamodel.type.Type functionTypeOf(platform.pure.metamodel.type.generics.GenericType type)
+    {
+        return type instanceof platform.pure.metamodel.type.generics.GenericTypeValue value && value._typeArguments() != null && value._typeArguments().notEmpty()
+                ? _GenericType.type(value._typeArguments().getFirst())
+                : null;
     }
 
     /**
@@ -1641,6 +1660,16 @@ public class ValueSpecificationEvaluator
         {
             VariableExpression p = params.get(i);
             if (p == null || p._multiplicity() == null) continue;
+            // A function tells how many values it returns, where no value does
+            if (args.get(i) != null && functionTypeOf(p._genericType()) instanceof platform.pure.metamodel.type.FunctionType declaredFunction
+                    && functionTypeOf(args.get(i)._genericType()) instanceof platform.pure.metamodel.type.FunctionType actualFunction
+                    && declaredFunction._returnMultiplicity() instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter result
+                    && actualFunction._returnMultiplicity() != null
+                    && !(actualFunction._returnMultiplicity() instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter))
+            {
+                if (bindings == null) bindings = new java.util.HashMap<>(n);
+                bindings.putIfAbsent(result._name(), actualFunction._returnMultiplicity());
+            }
             platform.pure.metamodel.multiplicity.Multiplicity pMul = p._multiplicity();
             if (!(pMul instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter mp)) continue;
             String mvName = mp._name();

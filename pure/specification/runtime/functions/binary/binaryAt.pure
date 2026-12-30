@@ -26,13 +26,13 @@ import platform::pure::functions::binary::*;
 // `at`.
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::binary::binaryAt(b:Binary[1], index:Integer[1]):Byte[1];
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryAt::testEachByte<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryAt::testEachByte(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // 0x8B is the one that matters: a signed byte would read back as -117.
     assertEquals([31, 139, 8], $f->eval(|[0, 1, 2]->map(i | 0x1F8B08->binaryAt($i))));
 }
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryAt::testArithmeticWithoutConversion<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryAt::testArithmeticWithoutConversion(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // A Byte is an Integer — the PDB reader's little-endian assembly shape.
     assertEquals(8075, $f->eval(|(0x1F8B08->binaryAt(0) * 256) + 0x1F8B08->binaryAt(1)));

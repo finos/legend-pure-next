@@ -45,12 +45,12 @@ Enum <<test.TestDependency>> platform::pure::functions::meta::tests::enumValues:
     default, class, value, name, VALUES
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuesReturnsAllInOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuesReturnsAllInOrder(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['RED', 'GREEN', 'BLUE'], $f->eval(|TestColor->enumValues().name));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuesMatchLiterals<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuesMatchLiterals(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([TestColor.RED, TestColor.GREEN, TestColor.BLUE], $f->eval(|TestColor->enumValues()));
 }
@@ -62,7 +62,7 @@ function <<test.TestDependency>> platform::pure::functions::meta::tests::enumVal
 }
 
 // An enumeration known only at run time has the same values: the instances its literals name.
-function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuesOfAnEnumerationKnownAtRunTime<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuesOfAnEnumerationKnownAtRunTime(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let values = $f->eval(|valuesOf(TestColor));
     assertIs(TestColor.RED, $values->at(0));
@@ -72,24 +72,24 @@ function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEn
 
 // Where an enumeration keeps a value — its property's default value — holds that value itself. Like any
 // default, it is a function of the object the property belongs to: here the enumeration.
-function <<test.TestDependency>> platform::pure::functions::meta::tests::enumValues::asColor(color: TestColor[1]): TestColor[1]
+function <<test.TestDependency>> platform::pure::functions::meta::tests::enumValues::returningAColor(func: Function<{Nil[1]->TestColor[1]}>[1]): Function<Any>[1]
 {
-    $color
+    $func
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuePropertyDefaultValueIsTheValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValuePropertyDefaultValueIsTheValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
-    // Enumeration<E>.properties is typed Property<Enumeration<E>, E|1>: the default takes the enumeration and
-    // returns an E, with no cast (asColor takes a TestColor). The `let` makes `.properties` a property read,
+    // Enumeration<E>.properties is typed Property<Nil, E|1>: the default returns an E, with no cast
+    // (returningAColor takes a function which returns a TestColor). The `let` makes `.properties` a property read,
     // not the name of a value.
     assertIs(TestColor.GREEN, $f->eval(|
         let colors = TestColor;
-        asColor($colors.properties->at(1).defaultValue->toOne()->eval($colors));
+        returningAColor($colors.properties->at(1).defaultValue->toOne())->evaluate(list($colors))->toOne();
     ));
 }
 
 // A value's name is the one it was declared with, whatever it is.
-function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValueNamesAreAsDeclared<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::enumValues::testEnumValueNamesAreAsDeclared(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['default', 'class', 'value', 'name', 'VALUES'], $f->eval(|TestKeywordNames->enumValues().name));
     assertEquals(['default', 'class', 'value', 'name', 'VALUES'], $f->eval(|valuesOf(TestKeywordNames).name));

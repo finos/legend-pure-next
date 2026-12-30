@@ -14,7 +14,7 @@
 ###Pure
 // The reduce lambda gives another type than it gets. The K and V of myGroupBy are the V and K of aggColSpec: neither is
 // taken for the other of its name.
-native function myGroupBy<T,Z,K,V,R>(r: Relation<T>[1], cols: ColSpec<Z⊆T>[1], agg: AggColSpec<{T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Relation<Z+R>[1];
+native function myGroupBy<T,Z,K,V,R>(r: Relation<T>[1], cols: ColSpec<Z⊆T>[1], agg: AggColSpec<T, K, V, R>[1]): Relation<Z+R>[1];
 
 native function mean(v: Integer[*]): Float[1];
 
@@ -24,7 +24,7 @@ function f(rel: Relation<(val:Integer, str:String)>[1]): Any[*]
 }
 
 ###CompiledGraph
-native function myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_(r:Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], cols:ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], agg:AggColSpec<{T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[1]->K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, {K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[*]->V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]):Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], AggColSpec<{T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[1]->K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, {K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[*]->V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]->Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]}>
+native function myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_(r:Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], cols:ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], agg:AggColSpec<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]):Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], AggColSpec<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]->Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]}>
 
 native function mean_Integer_MANY__Float_1_(v:@Integer@[*]):Float[1]  ~NativeFunction<{@Integer@[*]->Float[1]}>
 
@@ -40,11 +40,11 @@ function f_Relation_1__Any_MANY_(rel:Relation<(val:@Integer@[1], str:@String@[1]
       typeParam T -> #(str:@String@[1])#
       AtomicValue  'str' :@String@[1]  ~@AtomicValue@  @23:20-23:22
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(str:@String@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-    FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#(val:#Integer##[1]#, str:#String##[1]#)#[1]->#Integer#[0..1]}#, #{#Integer#[*]->#Float#[0..1]}#, #(newCol:#Float##[1]#)#>##[1]#  ~@FunctionInvocation@  @23:26-23:57
-      typeParam K -> #Float#
-      typeParam T -> #(newCol:#Float##[1]#)#
-      typeParam U -> #(val:#Integer##[1]#, str:#String##[1]#)#
-      typeParam V -> #Integer#
+    FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#(val:#Integer##[1]#, str:#String##[1]#)#, #Integer#, #Float#, #(newCol:#Float##[1]#)#>##[1]#  ~@FunctionInvocation@  @23:26-23:57
+      typeParam K -> #Integer#
+      typeParam R -> #(newCol:#Float##[1]#)#
+      typeParam T -> #(val:#Integer##[1]#, str:#String##[1]#)#
+      typeParam V -> #Float#
       Lambda(x:#(val:@Integer@[1], str:@String@[1])##[1]#) :#LambdaFunction<#{#(val:@Integer@[1], str:@String@[1])##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @23:35-23:42
         DotApplication column val :#Integer##[1]#  ~@DotApplication@  @23:39-23:42
           Variable x :#(val:@Integer@[1], str:@String@[1])##[1]#  ~@VariableExpression@  @23:37-23:38

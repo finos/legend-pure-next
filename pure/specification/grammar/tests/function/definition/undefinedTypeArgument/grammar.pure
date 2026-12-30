@@ -1,0 +1,5 @@
+###Pure
+function protocol::multiplicityOf<|m>(type: GenericTypeAndMultiplicityHolder<?|m>[1]): String[1]
+{
+  'type'
+}

@@ -1,0 +1,48 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+function test::run(f: Function<<Z>{Z[1]->Any[*]}>[1]): Any[*]
+{
+  $f->eval('one')
+}
+
+function test::go(): Any[*]
+{
+  run(z|$z)
+}
+
+###CompiledGraph
+function test::run_Function_1__Any_MANY_(f:Function<<Z>{Z~{}[1]->@Any@[*]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<<Z>{Z~{}[1]->@Any@[*]}>[1]->@Any@[*]}>
+  callsLambdaAtMostOnce f
+  passesThroughResultOfLambda f
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#Any##[*]#  ~@ArrowInvocation@  @19:5-19:17
+    typeParam T -> #String#
+    typeParam V -> @Any@
+    mulParam m -> [*]
+    mulParam n -> #[1]#
+    Variable f :#Function<<Z>{Z~{}[1]->@Any@[*]}>##[1]#  ~@VariableExpression@  @19:3-19:4
+    AtomicValue  'one' :@String@[1]  ~@AtomicValue@  @19:12-19:16
+
+function test::go__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  FunctionInvocation test::run_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @24:3-24:11
+    Lambda<Z>(z:#Z~{|}##[1]#) :#LambdaFunction<#<Z>{Z~{}#[1]#->Z~{}#[1]#}#>#[1]  ~@AtomicValue@  @24:7-24:10
+      Variable z :#Z~{|}##[1]#  ~@VariableExpression@  @24:9-24:10
+
+###ReverseIndex
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::run_Function_1__Any_MANY_
+test::run_Function_1__Any_MANY_:
+  test::go__Any_MANY_

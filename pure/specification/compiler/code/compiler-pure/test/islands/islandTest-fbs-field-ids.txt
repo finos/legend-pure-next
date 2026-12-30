@@ -2,15 +2,21 @@
 # Auto-maintained by RdfFbsSchemaGenerator. Append-only.
 # Format: TableName.field_name=ID
 
+EchoLiteralDef.classifier_generic_type_type=0
 EchoLiteralDef.classifier_generic_type=1
 EchoLiteralDef.source_information=2
+EchoLiteralDef.multiplicity_type=3
 EchoLiteralDef.multiplicity=4
+EchoLiteralDef.generic_type_type=5
 EchoLiteralDef.generic_type=6
 EchoLiteralDef.text=7
 
+RefLiteralDef.classifier_generic_type_type=0
 RefLiteralDef.classifier_generic_type=1
 RefLiteralDef.source_information=2
+RefLiteralDef.multiplicity_type=3
 RefLiteralDef.multiplicity=4
+RefLiteralDef.generic_type_type=5
 RefLiteralDef.generic_type=6
 RefLiteralDef.target=7
 

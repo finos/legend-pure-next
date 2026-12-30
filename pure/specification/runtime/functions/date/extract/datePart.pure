@@ -19,24 +19,24 @@ import platform::pure::functions::date::*;
 // Returns the date part of a date, i.e., the year, month, and day. For dates that are month or year precision, the date is returned unchanged.
 native function <<PCT.function>> platform::pure::functions::date::datePart(d:Date[1]):StrictDate[1];
 
-function <<PCT.test>> platform::pure::functions::date::tests::testDatePart<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testDatePart(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%1973-11-05, $f->eval(|%1973-11-05T13:01:25->datePart()));
     assertEquals(%2015-08-29, $f->eval(|%2015-08-29T22:22:22.9914234->datePart()));
 }
 
-function <<PCT.test>> platform::pure::functions::date::tests::testDatePartTrivial<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testDatePartTrivial(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%1973-11-05, $f->eval(|%1973-11-05->datePart()));
     assertEquals(%2015-08-29, $f->eval(|%2015-08-29->datePart()));
 }
 
-function <<PCT.test>> platform::pure::functions::date::tests::testDatePartYearMonthOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testDatePartYearMonthOnly(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%1973-11-01, $f->eval(|%1973-11->datePart()));
 }
 
-function <<PCT.test>> platform::pure::functions::date::tests::testDatePartYearOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testDatePartYearOnly(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%1973-01-01, $f->eval(|%1973->datePart()));
     assertEquals(%2015-01-01, $f->eval(|%2015->datePart()));

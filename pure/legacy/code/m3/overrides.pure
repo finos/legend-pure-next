@@ -260,6 +260,12 @@ function meta::pure::bridge::m3::overrides::Function_applications(this: meta::pu
    []
 }
 
+// Legacy has no invariant one: next's is not contravariant.
+function meta::pure::bridge::m3::overrides::TypeParameter_contravariant(this: meta::pure::metamodel::type::generics::TypeParameter[1]): Boolean[0..1]
+{
+   $this._next->cast(@platform::pure::metamodel::type::generics::TypeParameter).variance->map(v | $v == platform::pure::metamodel::type::generics::Variance.Contravariant)
+}
+
 function meta::pure::bridge::m3::overrides::TypeParameter_lowerBound(this: meta::pure::metamodel::type::generics::TypeParameter[1]): meta::pure::metamodel::type::generics::GenericType[0..1]
 {
    []

@@ -1,0 +1,49 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+function test::tst(f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]
+{
+  $f->eval(|'one') == 'one' && $f->eval(|true)
+}
+
+###CompiledGraph
+function test::tst_Function_1__Boolean_1_(f:Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>[1]->@Boolean@[1]}>
+  callsLambdaRepeatedly f
+  FunctionInvocation and_Boolean_1__Boolean_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @17:5-17:46
+    FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @17:5-17:27
+      ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[1]#  ~@ArrowInvocation@  @17:5-17:18
+        typeParam T -> #Function<#{->#String##[1]#}#>#
+        typeParam V -> @String@
+        mulParam m -> [1]
+        mulParam n -> #[1]#
+        Variable f :#Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>##[1]#  ~@VariableExpression@  @17:3-17:4
+        Lambda :#LambdaFunction<#{->@String@[1]}#>#[1]  ~@AtomicValue@  @17:12-17:17
+          AtomicValue  'one' :@String@[1]  ~@AtomicValue@  @17:13-17:17
+      AtomicValue  'one' :@String@[1]  ~@AtomicValue@  @17:23-17:27
+    ArrowInvocation eval_Function_1__T_n__V_m_ :#Boolean##[1]#  ~@ArrowInvocation@  @17:34-17:46
+      typeParam T -> #Function<#{->#Boolean##[1]#}#>#
+      typeParam V -> @Boolean@
+      mulParam m -> [1]
+      mulParam n -> #[1]#
+      Variable f :#Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>##[1]#  ~@VariableExpression@  @17:32-17:33
+      Lambda :#LambdaFunction<#{->@Boolean@[1]}#>#[1]  ~@AtomicValue@  @17:41-17:45
+        AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @17:42-17:45
+
+###ReverseIndex
+platform::pure::functions::boolean::and_Boolean_1__Boolean_1__Boolean_1_:
+  test::tst_Function_1__Boolean_1_
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+  test::tst_Function_1__Boolean_1_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::tst_Function_1__Boolean_1_

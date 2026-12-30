@@ -15,7 +15,7 @@
 ###Pure
 // As groupBy, in a function whose own type and multiplicity parameters are named like groupBy's (T, m):
 // groupBy's T, unbound, is not taken for the caller's, and is still the relation's row.
-native function myGroupBy<T,Z,K,V,R>(r: Relation<T>[1], cols: ColSpec<Z⊆T>[1], agg: AggColSpec<{T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Relation<Z+R>[1];
+native function myGroupBy<T,Z,K,V,R>(r: Relation<T>[1], cols: ColSpec<Z⊆T>[1], agg: AggColSpec<T, K, V, R>[1]): Relation<Z+R>[1];
 
 native function myGroupBy<T,Z,R>(r: Relation<T>[1], cols: ColSpec<Z⊆T>[1], agg: FuncColSpec<{Relation<T>[1]->Any[0..1]}, R>[1]): Relation<Z+R>[1];
 
@@ -27,7 +27,7 @@ function f<T|m>(rel: Relation<(val:Integer, str:String)>[1]): Any[*]
 }
 
 ###CompiledGraph
-native function myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_(r:Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], cols:ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], agg:AggColSpec<{T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[1]->K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, {K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[*]->V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]):Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], AggColSpec<{T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[1]->K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, {K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[*]->V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_[0..1]}, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]->Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]}>
+native function myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_(r:Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], cols:ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], agg:AggColSpec<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]):Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1], AggColSpec<T~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, K~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, V~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]->Relation<Z~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_>[1]}>
 
 native function myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_(r:Relation<T~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1], cols:ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1], agg:FuncColSpec<{Relation<T~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1]->@Any@[0..1]}, R~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1]):Relation<Z~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1], ColSpec<Z~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_⊆T~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1], FuncColSpec<{Relation<T~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1]->@Any@[0..1]}, R~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1]->Relation<Z~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_+R~myGroupBy_Relation_1__ColSpec_1__FuncColSpec_1__Relation_1_>[1]}>
 
@@ -45,10 +45,10 @@ function f_Relation_1__Any_MANY_(rel:Relation<(val:@Integer@[1], str:@String@[1]
       typeParam T -> #(str:@String@[1])#
       AtomicValue  'str' :@String@[1]  ~@AtomicValue@  @26:20-26:22
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(str:@String@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-    FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#(val:#Integer##[1]#, str:#String##[1]#)#[1]->#Integer#[0..1]}#, #{#Integer#[*]->#Integer#[0..1]}#, #(newCol:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @26:26-26:58
+    FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#(val:#Integer##[1]#, str:#String##[1]#)#, #Integer#, #Integer#, #(newCol:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @26:26-26:58
       typeParam K -> #Integer#
-      typeParam T -> #(newCol:#Integer##[1]#)#
-      typeParam U -> #(val:#Integer##[1]#, str:#String##[1]#)#
+      typeParam R -> #(newCol:#Integer##[1]#)#
+      typeParam T -> #(val:#Integer##[1]#, str:#String##[1]#)#
       typeParam V -> #Integer#
       Lambda(x:#(val:@Integer@[1], str:@String@[1])##[1]#) :#LambdaFunction<#{#(val:@Integer@[1], str:@String@[1])##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @26:35-26:42
         DotApplication column val :#Integer##[1]#  ~@DotApplication@  @26:39-26:42

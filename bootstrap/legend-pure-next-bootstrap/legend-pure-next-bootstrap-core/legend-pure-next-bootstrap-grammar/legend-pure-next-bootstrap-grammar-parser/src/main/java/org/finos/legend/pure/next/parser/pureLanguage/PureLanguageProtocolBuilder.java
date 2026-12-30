@@ -71,6 +71,7 @@ import platform.pure.protocol.grammar.type.FunctionTypeImpl;
 import platform.pure.protocol.grammar.type.PrimitiveTypeImpl;
 import platform.pure.protocol.grammar.type.Type_PointerImpl;
 import platform.pure.protocol.grammar.type.generics.GenericType;
+import platform.pure.protocol.grammar.type.generics.TypeParameter;
 import platform.pure.protocol.grammar.type.generics.TypeParameterImpl;
 import platform.pure.protocol.grammar.type.generics.UndefinedGenericTypeImpl;
 import platform.pure.protocol.grammar.type.generics.UserDefinedGenericTypeImpl;
@@ -753,15 +754,36 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected TypeParameterImpl buildTypeParameter(final M3Parser.TypeParameterContext ctx)
     {
-        // contravariant is Boolean[1] (mandatory) in the protocol — always set it.
-        return new TypeParameterImpl()._name(ctx.identifier().getText())._contravariant(false);
+        return new TypeParameterImpl()._name(ctx.identifier().getText())._variance(variance("Covariant"));
     }
 
     protected TypeParameterImpl buildTypeParameterWithVariance(final M3Parser.TypeParameterWithVarianceContext ctx)
     {
-        // contravariant is Boolean[1] (mandatory) — set it whether or not MINUS is present.
-        TypeParameterImpl __result = new TypeParameterImpl()._name(ctx.identifier().getText());
-        __result._contravariant(ctx.MINUS() != null);
+        return new TypeParameterImpl()
+                ._name(ctx.identifier().getText())
+                ._variance(variance(ctx.MINUS() != null ? "Contravariant" : ctx.EQUAL() != null ? "Invariant" : "Covariant"));
+    }
+
+    // Always set, as the aggregation of a property: it is mandatory in the protocol.
+    private static Enum_PointerImpl variance(final String name)
+    {
+        return new Enum_PointerImpl()
+                ._value("platform::pure::metamodel::type::generics::Variance")
+                ._extraPointerValues(Lists.mutable.with(new PointerValueImpl()._value(name)));
+    }
+
+    /** The type parameters of a class. {@code <=} is one token, which makes the first one invariant: {@code Class A<=T, -U>}. */
+    protected MutableList<TypeParameter> buildTypeParametersWithVariance(final M3Parser.TypeParametersWithVarianceAndMultiplicityParametersContext ctx)
+    {
+        MutableList<TypeParameter> __result = Lists.mutable.empty();
+        if (ctx.typeParameter() != null)
+        {
+            __result.add(buildTypeParameter(ctx.typeParameter())._variance(variance("Invariant")));
+        }
+        if (ctx.typeParametersWithVariance() != null)
+        {
+            __result.addAll(ListAdapter.adapt(ctx.typeParametersWithVariance().typeParameterWithVariance()).collect(this::buildTypeParameterWithVariance));
+        }
         return __result;
     }
 
@@ -774,7 +796,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     {
         ClassImpl __result = new ClassImpl()._p_sourceInformation(buildSourceInfo(ctx))._name((ctx.qualifiedName().getText().contains("::") ? ctx.qualifiedName().getText().substring(ctx.qualifiedName().getText().lastIndexOf("::") + 2) : ctx.qualifiedName().getText()));
         if (ctx.qualifiedName().getText().contains("::")) __result._package(new Package_PointerImpl()._value(ctx.qualifiedName().getText().substring(0, ctx.qualifiedName().getText().lastIndexOf("::"))));
-        if (ctx.typeParametersWithVarianceAndMultiplicityParameters() != null && ctx.typeParametersWithVarianceAndMultiplicityParameters().typeParametersWithVariance() != null) __result._typeParameters(ListAdapter.adapt(ctx.typeParametersWithVarianceAndMultiplicityParameters().typeParametersWithVariance().typeParameterWithVariance()).collect(this::buildTypeParameterWithVariance));
+        if (ctx.typeParametersWithVarianceAndMultiplicityParameters() != null) __result._typeParameters(buildTypeParametersWithVariance(ctx.typeParametersWithVarianceAndMultiplicityParameters()));
         if (ctx.typeParametersWithVarianceAndMultiplicityParameters() != null && ctx.typeParametersWithVarianceAndMultiplicityParameters().multiplictyParameters() != null) __result._multiplicityParameters(ListAdapter.adapt(ctx.typeParametersWithVarianceAndMultiplicityParameters().multiplictyParameters().identifier()).collect(this::buildMultParamDef));
         if (ctx.typeVariableParameters() != null) __result._typeVariables(ListAdapter.adapt(ctx.typeVariableParameters().functionVariableExpression()).collect(this::buildFunctionVariableExpression));
         if (!ctx.type().isEmpty()) __result._generalizations(ListAdapter.adapt(ctx.type()).collect(this::buildClassGeneralization));
@@ -986,7 +1008,13 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         }
         if (ctx.CURLY_BRACKET_OPEN() != null)
         {
-            return new UserDefinedGenericTypeImpl()._type(new FunctionTypeImpl()._parameters(ListAdapter.adapt(ctx.functionTypePureType()).collect(this::buildFunctionTypePureType))._returnType(buildGenericType(ctx.type()))._returnMultiplicity(buildMultiplicity(ctx.multiplicity())));
+            FunctionTypeImpl functionType = new FunctionTypeImpl()._parameters(ListAdapter.adapt(ctx.functionTypePureType()).collect(this::buildFunctionTypePureType))._returnType(buildGenericType(ctx.type()))._returnMultiplicity(buildMultiplicity(ctx.multiplicity()));
+            M3Parser.TypeAndMultiplicityParametersContext own = ctx.typeAndMultiplicityParameters();
+            // Where it is written tells its own parameters from those of another function type
+            if (own != null) functionType._p_sourceInformation(buildSourceInfo(ctx));
+            if (own != null && own.typeParameters() != null) functionType._typeParameters(ListAdapter.adapt(own.typeParameters().typeParameter()).collect(this::buildTypeParameter));
+            if (own != null && own.multiplictyParameters() != null) functionType._multiplicityParameters(ListAdapter.adapt(own.multiplictyParameters().identifier()).collect(this::buildMultParamDef));
+            return new UserDefinedGenericTypeImpl()._type(functionType);
         }
         if (ctx.GROUP_OPEN() != null)
         {

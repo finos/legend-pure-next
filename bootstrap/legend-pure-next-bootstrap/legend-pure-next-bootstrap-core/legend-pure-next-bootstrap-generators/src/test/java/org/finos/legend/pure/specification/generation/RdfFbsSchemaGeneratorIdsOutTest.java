@@ -31,9 +31,9 @@ import java.util.List;
  */
 public class RdfFbsSchemaGeneratorIdsOutTest
 {
-    private static final String DROPPED = "ArrowInvocationDef.func=";
+    private static final String DROPPED = "ArrowInvocationDef.elements_updatable_in_place=";
 
-    /** The tracked registry, without the `func` entry of ArrowInvocationDef, so a generation has an id to assign. */
+    /** The tracked registry, without the last entry of ArrowInvocationDef, so a generation has an id to assign. */
     private static Path registryMissingAnEntry(Path dir) throws IOException
     {
         List<String> lines = Files.readAllLines(specification().resolve("m3-fbs-field-ids.txt"), StandardCharsets.UTF_8);
@@ -61,6 +61,49 @@ public class RdfFbsSchemaGeneratorIdsOutTest
         RdfFbsSchemaGenerator.main(new String[]{specification().resolve("m3.ttl").toString(), dir.resolve("fbs").toString(),
                 "--ids", registry.toString()});
         Assertions.assertTrue(Files.readString(registry, StandardCharsets.UTF_8).contains(DROPPED), "the registry holds the id assigned");
+    }
+
+    /** A union takes two numbers, the first one for its type: both are in the registry, so that no number is missing or unused. */
+    @Test
+    public void everyNumberOfTheTrackedRegistryIsUsed(@TempDir Path dir) throws IOException
+    {
+        Path tracked = specification().resolve("m3-fbs-field-ids.txt");
+        Path out = dir.resolve("ids-out.txt");
+        generate(dir, tracked, out);
+        Assertions.assertEquals(Files.readString(tracked, StandardCharsets.UTF_8), Files.readString(out, StandardCharsets.UTF_8));
+        Assertions.assertTrue(Files.readString(out, StandardCharsets.UTF_8).contains("TypeParameterDef.owner_type=5\nTypeParameterDef.owner=6\n"), "the type of a union has its number");
+        String schema = Files.readString(dir.resolve("fbs").resolve("m3.fbs"), StandardCharsets.UTF_8);
+        Assertions.assertFalse(schema.contains("deprecated"), "a number is the one of a field which is no more");
+    }
+
+    @Test
+    public void aNumberNoFieldHasIsRefused(@TempDir Path dir) throws IOException
+    {
+        Path registry = registryWith(dir, "TypeParameterDef.variance=7", "TypeParameterDef.variance=8");
+        IllegalStateException e = Assertions.assertThrows(IllegalStateException.class, () -> generate(dir, registry, dir.resolve("ids-out.txt")));
+        Assertions.assertEquals("FBS field ids: no field of TypeParameterDef has id 7: renumber TypeParameterDef in m3-fbs-field-ids.txt", e.getMessage());
+    }
+
+    @Test
+    public void aUnionWhoseTypeHasNoNumberOfItsOwnIsRefused(@TempDir Path dir) throws IOException
+    {
+        Path registry = registryWith(dir, "TypeParameterDef.owner=6", "TypeParameterDef.owner=5");
+        IllegalStateException e = Assertions.assertThrows(IllegalStateException.class, () -> generate(dir, registry, dir.resolve("ids-out.txt")));
+        Assertions.assertTrue(e.getMessage().startsWith("FBS field ids: TypeParameterDef.owner is a union at id 5, whose type takes id 4, already TypeParameterDef.name's"), e.getMessage());
+    }
+
+    /** The tracked registry, one line of it being another; the type of the owner is left out, as it is before the field is a union. */
+    private static Path registryWith(Path dir, String line, String other) throws IOException
+    {
+        List<String> lines = Files.readAllLines(specification().resolve("m3-fbs-field-ids.txt"), StandardCharsets.UTF_8);
+        Path registry = dir.resolve("ids.txt");
+        Files.write(registry, org.eclipse.collections.impl.factory.Lists.adapt(lines).reject(l -> l.startsWith("TypeParameterDef.owner_type=")).collect(l -> l.equals(line) ? other : l), StandardCharsets.UTF_8);
+        return registry;
+    }
+
+    private static void generate(Path dir, Path registry, Path out) throws IOException
+    {
+        new RdfFbsSchemaGenerator(specification().resolve("m3.ttl").toString()).generate(dir.resolve("fbs"), java.util.List.of(), registry, out);
     }
 
     /** pure/specification, above the working directory. */

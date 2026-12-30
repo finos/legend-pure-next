@@ -42,9 +42,9 @@ public class _Property
             ParametersBinding bindings = _Class.buildBindingsFromGenericType(ownerClass, receiverType);
             if (!bindings.typeBindings().isEmpty() || !bindings.multiplicityBindings().isEmpty())
             {
-                resolvedGenericType = _GenericType.makeAsConcreteAsPossible(resolvedGenericType, bindings, model);
+                resolvedGenericType = _Variance.makeAsConcreteAsPossible(resolvedGenericType, bindings, _Variance.Position.GIVES, model);
                 resolvedMultiplicity = _Multiplicity.makeAsConcreteAsPossible(resolvedMultiplicity, bindings);
-                resolvedClassifierGenericType = _GenericType.makeAsConcreteAsPossible(resolvedClassifierGenericType, bindings, model);
+                resolvedClassifierGenericType = _Variance.makeAsConcreteAsPossible(resolvedClassifierGenericType, bindings, _Variance.Position.GIVES, model);
             }
         }
 

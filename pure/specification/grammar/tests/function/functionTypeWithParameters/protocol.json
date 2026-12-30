@@ -1,0 +1,706 @@
+{
+  "_type" : "PureFile",
+  "sections" : [ {
+    "_type" : "Section",
+    "elements" : [ {
+      "_type" : "UserDefinedFunction",
+      "expressionSequence" : [ {
+        "_type" : "ArrowInvocation",
+        "functionName" : "eval",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 19,
+          "endLine" : 4,
+          "startColumn" : 5,
+          "startLine" : 4
+        },
+        "parametersValues" : [ {
+          "_type" : "VariableExpression",
+          "name" : "f",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 4,
+            "endLine" : 4,
+            "startColumn" : 3,
+            "startLine" : 4
+          }
+        }, {
+          "_type" : "AtomicValue",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 18,
+            "endLine" : 4,
+            "startColumn" : 12,
+            "startLine" : 4
+          },
+          "value" : {
+            "expressionSequence" : [ {
+              "_type" : "AtomicValue",
+              "genericType" : {
+                "_type" : "UserDefinedGenericType",
+                "type" : {
+                  "_type" : "Type_Pointer",
+                  "value" : "platform::pure::metamodel::type::primitives::Boolean"
+                }
+              },
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 17,
+                "endLine" : 4,
+                "startColumn" : 14,
+                "startLine" : 4
+              },
+              "value" : true
+            } ],
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 18,
+              "endLine" : 4,
+              "startColumn" : 12,
+              "startLine" : 4
+            }
+          }
+        } ]
+      } ],
+      "functionName" : "takesFunction",
+      "name" : "takesFunction_Function_1__Boolean_1_",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 5,
+        "startColumn" : 1,
+        "startLine" : 2
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "protocol"
+      },
+      "parameters" : [ {
+        "_type" : "VariableExpression",
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 44,
+              "endLine" : 2,
+              "startColumn" : 37,
+              "startLine" : 2
+            },
+            "value" : "Function"
+          },
+          "typeArguments" : [ {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "FunctionType",
+              "multiplicityParameters" : [ {
+                "_type" : "UserDefinedMultiplicityParameter",
+                "name" : "y"
+              } ],
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 79,
+                "endLine" : 2,
+                "startColumn" : 46,
+                "startLine" : 2
+              },
+              "parameters" : [ {
+                "_type" : "VariableExpression",
+                "genericType" : {
+                  "_type" : "UserDefinedGenericType",
+                  "type" : {
+                    "_type" : "Type_Pointer",
+                    "p_sourceInformation" : {
+                      "_type" : "SourceInformation",
+                      "endColumn" : 59,
+                      "endLine" : 2,
+                      "startColumn" : 52,
+                      "startLine" : 2
+                    },
+                    "value" : "Function"
+                  },
+                  "typeArguments" : [ {
+                    "_type" : "UserDefinedGenericType",
+                    "type" : {
+                      "_type" : "FunctionType",
+                      "returnMultiplicity" : {
+                        "_type" : "UserDefinedMultiplicityParameter",
+                        "name" : "y"
+                      },
+                      "returnType" : {
+                        "_type" : "UserDefinedGenericType",
+                        "type" : {
+                          "_type" : "Type_Pointer",
+                          "p_sourceInformation" : {
+                            "_type" : "SourceInformation",
+                            "endColumn" : 64,
+                            "endLine" : 2,
+                            "startColumn" : 64,
+                            "startLine" : 2
+                          },
+                          "value" : "Z"
+                        }
+                      }
+                    }
+                  } ]
+                },
+                "multiplicity" : {
+                  "_type" : "UserDefinedAdHocMultiplicity",
+                  "lowerBound" : {
+                    "_type" : "MultiplicityValue",
+                    "value" : 1
+                  },
+                  "upperBound" : {
+                    "_type" : "MultiplicityValue",
+                    "value" : 1
+                  }
+                }
+              } ],
+              "returnMultiplicity" : {
+                "_type" : "UserDefinedMultiplicityParameter",
+                "name" : "y"
+              },
+              "returnType" : {
+                "_type" : "UserDefinedGenericType",
+                "type" : {
+                  "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 75,
+                    "endLine" : 2,
+                    "startColumn" : 75,
+                    "startLine" : 2
+                  },
+                  "value" : "Z"
+                }
+              },
+              "typeParameters" : [ {
+                "_type" : "TypeParameter",
+                "name" : "Z",
+                "variance" : {
+                  "_type" : "Enum_Pointer",
+                  "extraPointerValues" : [ {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  } ],
+                  "value" : "platform::pure::metamodel::type::generics::Variance"
+                }
+              } ]
+            }
+          } ]
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedAdHocMultiplicity",
+          "lowerBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          },
+          "upperBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          }
+        },
+        "name" : "f",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 83,
+          "endLine" : 2,
+          "startColumn" : 34,
+          "startLine" : 2
+        }
+      } ],
+      "returnGenericType" : {
+        "_type" : "UserDefinedGenericType",
+        "type" : {
+          "_type" : "Type_Pointer",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 93,
+            "endLine" : 2,
+            "startColumn" : 87,
+            "startLine" : 2
+          },
+          "value" : "Boolean"
+        }
+      },
+      "returnMultiplicity" : {
+        "_type" : "UserDefinedAdHocMultiplicity",
+        "lowerBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        },
+        "upperBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        }
+      }
+    }, {
+      "_type" : "UserDefinedFunction",
+      "expressionSequence" : [ {
+        "_type" : "ArrowInvocation",
+        "functionName" : "eval",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 19,
+          "endLine" : 9,
+          "startColumn" : 5,
+          "startLine" : 9
+        },
+        "parametersValues" : [ {
+          "_type" : "VariableExpression",
+          "name" : "f",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 4,
+            "endLine" : 9,
+            "startColumn" : 3,
+            "startLine" : 9
+          }
+        }, {
+          "_type" : "AtomicValue",
+          "genericType" : {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "Type_Pointer",
+              "value" : "platform::pure::metamodel::type::primitives::Boolean"
+            }
+          },
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 15,
+            "endLine" : 9,
+            "startColumn" : 12,
+            "startLine" : 9
+          },
+          "value" : true
+        }, {
+          "_type" : "AtomicValue",
+          "genericType" : {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "Type_Pointer",
+              "value" : "platform::pure::metamodel::type::primitives::Integer"
+            }
+          },
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 18,
+            "endLine" : 9,
+            "startColumn" : 18,
+            "startLine" : 9
+          },
+          "value" : 1
+        } ]
+      } ],
+      "functionName" : "takesPair",
+      "name" : "takesPair_Function_1__Boolean_1_",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 10,
+        "startColumn" : 1,
+        "startLine" : 7
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "protocol"
+      },
+      "parameters" : [ {
+        "_type" : "VariableExpression",
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 40,
+              "endLine" : 7,
+              "startColumn" : 33,
+              "startLine" : 7
+            },
+            "value" : "Function"
+          },
+          "typeArguments" : [ {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "FunctionType",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 63,
+                "endLine" : 7,
+                "startColumn" : 42,
+                "startLine" : 7
+              },
+              "parameters" : [ {
+                "_type" : "VariableExpression",
+                "genericType" : {
+                  "_type" : "UserDefinedGenericType",
+                  "type" : {
+                    "_type" : "Type_Pointer",
+                    "p_sourceInformation" : {
+                      "_type" : "SourceInformation",
+                      "endColumn" : 48,
+                      "endLine" : 7,
+                      "startColumn" : 48,
+                      "startLine" : 7
+                    },
+                    "value" : "T"
+                  }
+                },
+                "multiplicity" : {
+                  "_type" : "UserDefinedAdHocMultiplicity",
+                  "lowerBound" : {
+                    "_type" : "MultiplicityValue",
+                    "value" : 1
+                  },
+                  "upperBound" : {
+                    "_type" : "MultiplicityValue",
+                    "value" : 1
+                  }
+                }
+              }, {
+                "_type" : "VariableExpression",
+                "genericType" : {
+                  "_type" : "UserDefinedGenericType",
+                  "type" : {
+                    "_type" : "Type_Pointer",
+                    "p_sourceInformation" : {
+                      "_type" : "SourceInformation",
+                      "endColumn" : 53,
+                      "endLine" : 7,
+                      "startColumn" : 53,
+                      "startLine" : 7
+                    },
+                    "value" : "U"
+                  }
+                },
+                "multiplicity" : {
+                  "_type" : "UserDefinedAdHocMultiplicity",
+                  "lowerBound" : {
+                    "_type" : "MultiplicityValue",
+                    "value" : 1
+                  },
+                  "upperBound" : {
+                    "_type" : "MultiplicityValue",
+                    "value" : 1
+                  }
+                }
+              } ],
+              "returnMultiplicity" : {
+                "_type" : "UserDefinedAdHocMultiplicity",
+                "lowerBound" : {
+                  "_type" : "MultiplicityValue",
+                  "value" : 1
+                },
+                "upperBound" : {
+                  "_type" : "MultiplicityValue",
+                  "value" : 1
+                }
+              },
+              "returnType" : {
+                "_type" : "UserDefinedGenericType",
+                "type" : {
+                  "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 59,
+                    "endLine" : 7,
+                    "startColumn" : 59,
+                    "startLine" : 7
+                  },
+                  "value" : "T"
+                }
+              },
+              "typeParameters" : [ {
+                "_type" : "TypeParameter",
+                "name" : "T",
+                "variance" : {
+                  "_type" : "Enum_Pointer",
+                  "extraPointerValues" : [ {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  } ],
+                  "value" : "platform::pure::metamodel::type::generics::Variance"
+                }
+              }, {
+                "_type" : "TypeParameter",
+                "name" : "U",
+                "variance" : {
+                  "_type" : "Enum_Pointer",
+                  "extraPointerValues" : [ {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  } ],
+                  "value" : "platform::pure::metamodel::type::generics::Variance"
+                }
+              } ]
+            }
+          } ]
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedAdHocMultiplicity",
+          "lowerBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          },
+          "upperBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          }
+        },
+        "name" : "f",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 67,
+          "endLine" : 7,
+          "startColumn" : 30,
+          "startLine" : 7
+        }
+      } ],
+      "returnGenericType" : {
+        "_type" : "UserDefinedGenericType",
+        "type" : {
+          "_type" : "Type_Pointer",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 77,
+            "endLine" : 7,
+            "startColumn" : 71,
+            "startLine" : 7
+          },
+          "value" : "Boolean"
+        }
+      },
+      "returnMultiplicity" : {
+        "_type" : "UserDefinedAdHocMultiplicity",
+        "lowerBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        },
+        "upperBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        }
+      }
+    }, {
+      "_type" : "UserDefinedFunction",
+      "expressionSequence" : [ {
+        "_type" : "ArrowInvocation",
+        "functionName" : "eval",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 25,
+          "endLine" : 14,
+          "startColumn" : 5,
+          "startLine" : 14
+        },
+        "parametersValues" : [ {
+          "_type" : "VariableExpression",
+          "name" : "f",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 4,
+            "endLine" : 14,
+            "startColumn" : 3,
+            "startLine" : 14
+          }
+        }, {
+          "_type" : "Collection",
+          "multiplicity" : {
+            "_type" : "UserDefinedAdHocMultiplicity",
+            "lowerBound" : {
+              "_type" : "MultiplicityValue",
+              "value" : 2
+            },
+            "upperBound" : {
+              "_type" : "MultiplicityValue",
+              "value" : 2
+            }
+          },
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 24,
+            "endLine" : 14,
+            "startColumn" : 12,
+            "startLine" : 14
+          },
+          "values" : [ {
+            "_type" : "AtomicValue",
+            "genericType" : {
+              "_type" : "UserDefinedGenericType",
+              "type" : {
+                "_type" : "Type_Pointer",
+                "value" : "platform::pure::metamodel::type::primitives::Boolean"
+              }
+            },
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 16,
+              "endLine" : 14,
+              "startColumn" : 13,
+              "startLine" : 14
+            },
+            "value" : true
+          }, {
+            "_type" : "AtomicValue",
+            "genericType" : {
+              "_type" : "UserDefinedGenericType",
+              "type" : {
+                "_type" : "Type_Pointer",
+                "value" : "platform::pure::metamodel::type::primitives::Boolean"
+              }
+            },
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 23,
+              "endLine" : 14,
+              "startColumn" : 19,
+              "startLine" : 14
+            },
+            "value" : false
+          } ]
+        } ]
+      } ],
+      "functionName" : "takesMany",
+      "name" : "takesMany_Function_1__Boolean_1_",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 15,
+        "startColumn" : 1,
+        "startLine" : 12
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "protocol"
+      },
+      "parameters" : [ {
+        "_type" : "VariableExpression",
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 40,
+              "endLine" : 12,
+              "startColumn" : 33,
+              "startLine" : 12
+            },
+            "value" : "Function"
+          },
+          "typeArguments" : [ {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "FunctionType",
+              "multiplicityParameters" : [ {
+                "_type" : "UserDefinedMultiplicityParameter",
+                "name" : "m"
+              } ],
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 69,
+                "endLine" : 12,
+                "startColumn" : 42,
+                "startLine" : 12
+              },
+              "parameters" : [ {
+                "_type" : "VariableExpression",
+                "genericType" : {
+                  "_type" : "UserDefinedGenericType",
+                  "type" : {
+                    "_type" : "Type_Pointer",
+                    "p_sourceInformation" : {
+                      "_type" : "SourceInformation",
+                      "endColumn" : 53,
+                      "endLine" : 12,
+                      "startColumn" : 47,
+                      "startLine" : 12
+                    },
+                    "value" : "Boolean"
+                  }
+                },
+                "multiplicity" : {
+                  "_type" : "UserDefinedMultiplicityParameter",
+                  "name" : "m"
+                }
+              } ],
+              "returnMultiplicity" : {
+                "_type" : "UserDefinedAdHocMultiplicity",
+                "lowerBound" : {
+                  "_type" : "MultiplicityValue",
+                  "value" : 1
+                },
+                "upperBound" : {
+                  "_type" : "MultiplicityValue",
+                  "value" : 1
+                }
+              },
+              "returnType" : {
+                "_type" : "UserDefinedGenericType",
+                "type" : {
+                  "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 65,
+                    "endLine" : 12,
+                    "startColumn" : 59,
+                    "startLine" : 12
+                  },
+                  "value" : "Boolean"
+                }
+              }
+            }
+          } ]
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedAdHocMultiplicity",
+          "lowerBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          },
+          "upperBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          }
+        },
+        "name" : "f",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 73,
+          "endLine" : 12,
+          "startColumn" : 30,
+          "startLine" : 12
+        }
+      } ],
+      "returnGenericType" : {
+        "_type" : "UserDefinedGenericType",
+        "type" : {
+          "_type" : "Type_Pointer",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 83,
+            "endLine" : 12,
+            "startColumn" : 77,
+            "startLine" : 12
+          },
+          "value" : "Boolean"
+        }
+      },
+      "returnMultiplicity" : {
+        "_type" : "UserDefinedAdHocMultiplicity",
+        "lowerBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        },
+        "upperBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        }
+      }
+    } ],
+    "parserName" : "Pure"
+  } ],
+  "sourceId" : "testFile"
+}

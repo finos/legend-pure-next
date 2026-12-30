@@ -22,6 +22,8 @@ import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.type.generics.TypeParameterImpl;
+import platform.pure.metamodel.type.generics.Variance;
+import platform.pure.protocol.grammar.Enum_Pointer;
 import platform.pure.protocol.grammar.relation.GenericTypeOperation;
 import platform.pure.protocol.grammar.type.Type_Pointer;
 import platform.pure.protocol.grammar.type.generics.GenericTypeValue;
@@ -34,6 +36,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCo
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Enumeration;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 /**
  * Compiles a grammar-level {@link platform.pure.protocol.grammar.type.generics.GenericType}
@@ -218,7 +221,7 @@ public final class GenericTypeCompiler
         }
         return new TypeParameterImpl(model)
                 ._name(grammarTypeParameter._name())
-                ._contravariant(grammarTypeParameter._contravariant() != null ? grammarTypeParameter._contravariant() : false)
+                ._variance(compileVariance(grammarTypeParameter, model))
                 ._owner(owner);
     }
 
@@ -245,7 +248,12 @@ public final class GenericTypeCompiler
         }
         return new TypeParameterImpl(model)
                         ._name(grammarTypeParameter._name())
-                        ._contravariant(grammarTypeParameter._contravariant() != null ? grammarTypeParameter._contravariant() : false);
+                        ._variance(compileVariance(grammarTypeParameter, model));
+    }
 
+    private static Variance compileVariance(platform.pure.protocol.grammar.type.generics.TypeParameter grammarTypeParameter, MetadataAccess model)
+    {
+        Enum_Pointer pointer = grammarTypeParameter._variance();
+        return _Variance.of(pointer == null ? "Covariant" : pointer._extraPointerValues().getFirst()._value(), model);
     }
 }

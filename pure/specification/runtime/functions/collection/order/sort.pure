@@ -36,48 +36,48 @@ function <<PCT.function>> platform::pure::functions::collection::sort<T|m>(col:T
 
 
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSort<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSort(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Branche', 'Doe', 'Smith'], $f->eval(|['Smith', 'Branche', 'Doe']->sort({x, y | $x->compare($y)})));
     assertEquals([1, 2, 5, 171, 342], $f->eval(|[342, 5, 2, 171, 1]->sort({x, y | $x->compare($y)})));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortReversed<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortReversed(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Smith', 'Doe', 'Branche'], $f->eval(|['Smith', 'Branche', 'Doe']->sort({x, y | $y->compare($x)})));
     assertEquals([342, 171, 5, 2, 1], $f->eval(|[342, 5, 2, 171, 1]->sort({x, y | $y->compare($x)})));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortNoComparator<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortNoComparator(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Branche', 'Doe', 'Smith'], $f->eval(|['Smith', 'Doe', 'Branche']->sort()));
     assertEquals([1, 2, 5, 171, 342], $f->eval(|[342, 5, 2, 171, 1]->sort()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testMixedSortNoComparator<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testMixedSortNoComparator(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([-2.0, 1, 5.0, 171, 342], $f->eval(|[342, 5.0, -2.0, 171, 1]->sort()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortWithKey<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortWithKey(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Smith', 'Doe', 'Branche'], $f->eval(|['Doe', 'Smith', 'Branche']->sort({s | $s->substring(1, 2)}, {x:String[1], y:String[1] | $x->compare($y)})));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortWithFunctionVariables<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSimpleSortWithFunctionVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let key = {s:String[1] | $s->substring(1, 2)};
     let comp = {x:String[1], y:String[1] | $x->compare($y)};
     assertEquals(['Smith', 'Doe', 'Branche'], $f->eval(|['Doe', 'Smith', 'Branche']->sort($key, $comp)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortEmptySet<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortEmptySet(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|[]->sort()));
 }
 
 // The native itself, its key written empty: the values compare as they are, by the comparator given.
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortWithNoKey<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortWithNoKey(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([3, 2, 1], $f->eval(|[2, 3, 1]->sort([], {x:Integer[1], y:Integer[1] | $y->compare($x)})));
 }
@@ -93,25 +93,25 @@ Enum <<test.TestDependency>> platform::pure::functions::collection::tests::sort:
 }
 
 // As compare orders them: in time, whatever their precision.
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortDatesOfSeveralPrecisions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortDatesOfSeveralPrecisions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([%2025, %2025-02-10, %2025-02-10T20:10:20, %2025-02-11], $f->eval(|[%2025-02-11, %2025-02-10T20:10:20, %2025-02-10, %2025]->sort()));
     assertEquals([%2025-02-10, %2025-02-10T20:10:20, %2025-02-11], $f->eval(|[%2025-02-10, %2025-02-10T20:10:20, %2025-02-11]->sort()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortStringsWrittenLikeDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortStringsWrittenLikeDates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['10', '10999', '2025-01-02', '9999'], $f->eval(|['9999', '10999', '2025-01-02', '10']->sort()));
 }
 
 // As compare orders them: by name.
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortEnumValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortEnumValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['CLUBS', 'HEARTS', 'SPADES'], $f->eval(|[platform::pure::functions::collection::tests::sort::Suit.SPADES, platform::pure::functions::collection::tests::sort::Suit.CLUBS, platform::pure::functions::collection::tests::sort::Suit.HEARTS]->sort()->map(s|$s.name)));
 }
 
 // Numbers of every kind, by what they are worth.
-function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortDecimalsAmongNumbers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::sort::testSortDecimalsAmongNumbers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([1.0, 3, 4.23, 7.345d, 10.5d], $f->eval(|[4.23, 10.5d, 7.345d, 1.0, 3]->sort()));
     assertEquals([-2.5d, 9.0d, 10.0d], $f->eval(|[10.0d, 9.0d, -2.5d]->sort()));

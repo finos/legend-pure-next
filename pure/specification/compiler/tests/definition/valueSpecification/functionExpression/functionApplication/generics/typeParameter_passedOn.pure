@@ -1,0 +1,225 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+function test::same<T>(t: T[1]): T[1]
+{
+  $t
+}
+
+function test::takesAny(a: Any[1]): Any[1]
+{
+  $a
+}
+
+function test::passed<K>(k: K[1]): K[1]
+{
+  same($k)
+}
+
+function test::asAny<K>(k: K[1]): Any[1]
+{
+  takesAny($k)
+}
+
+function test::either<K>(c: Boolean[1], k: K[1]): K[1]
+{
+  if($c, |$k, |same($k))
+}
+
+function test::eitherOrAString<K>(c: Boolean[1], k: K[1]): Any[1]
+{
+  if($c, |$k, |'a')
+}
+
+function test::called<K>(f: Function<{K[1]->Any[*]}>[1], k: K[1]): Any[*]
+{
+  $f->eval($k)
+}
+
+function test::itself<K>(k: K[1], n: Integer[1]): K[1]
+{
+  if($n == 0, |$k, |itself($k, $n - 1))
+}
+
+function test::itselfWithAnother<K>(k: K[1], n: Integer[1]): Any[1]
+{
+  if($n == 0, |$k, |itselfWithAnother('a', $n - 1))
+}
+
+function test::itselfOfAnother<K>(k: K[1], n: Integer[1]): K[1]
+{
+  let length = if($n == 0, |0, |itselfOfAnother('a', $n - 1)->length());
+  if($length > 0, |$k, |itselfOfAnother($k, 1));
+}
+
+###CompiledGraph
+function test::same_T_1__T_1_(t:T~test::same_T_1__T_1_[1]):T~test::same_T_1__T_1_[1]  ~UserDefinedFunction<{T~test::same_T_1__T_1_[1]->T~test::same_T_1__T_1_[1]}>
+  Variable t :#T~test::same_T_1__T_1_##[1]#  ~@VariableExpression@  @19:3-19:4
+
+function test::takesAny_Any_1__Any_1_(a:@Any@[1]):@Any@[1]  ~UserDefinedFunction<{@Any@[1]->@Any@[1]}>
+  resultUpdatableInPlaceIf a
+  Variable a :#Any##[1]#  ~@VariableExpression@  @24:3-24:4
+
+function test::passed_K_1__K_1_(k:K~test::passed_K_1__K_1_[1]):K~test::passed_K_1__K_1_[1]  ~UserDefinedFunction<{K~test::passed_K_1__K_1_[1]->K~test::passed_K_1__K_1_[1]}>
+  FunctionInvocation test::same_T_1__T_1_ :#K~test::passed_K_1__K_1_##[1]#  ~@FunctionInvocation@  @29:3-29:10
+    typeParam T -> #K~test::passed_K_1__K_1_#
+    Variable k :#K~test::passed_K_1__K_1_##[1]#  ~@VariableExpression@  @29:8-29:9
+
+function test::asAny_K_1__Any_1_(k:K~test::asAny_K_1__Any_1_[1]):@Any@[1]  ~UserDefinedFunction<{K~test::asAny_K_1__Any_1_[1]->@Any@[1]}>
+  FunctionInvocation test::takesAny_Any_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @34:3-34:14
+    Variable k :#K~test::asAny_K_1__Any_1_##[1]#  ~@VariableExpression@  @34:12-34:13
+
+function test::either_Boolean_1__K_1__K_1_(c:@Boolean@[1], k:K~test::either_Boolean_1__K_1__K_1_[1]):K~test::either_Boolean_1__K_1__K_1_[1]  ~UserDefinedFunction<{@Boolean@[1], K~test::either_Boolean_1__K_1__K_1_[1]->K~test::either_Boolean_1__K_1__K_1_[1]}>
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#K~test::either_Boolean_1__K_1__K_1_##[1]#  ~@FunctionInvocation@  @39:3-39:24
+    typeParam T -> #K~test::either_Boolean_1__K_1__K_1_#
+    mulParam m -> #[1]#
+    Variable c :#Boolean##[1]#  ~@VariableExpression@  @39:6-39:7
+    Lambda :#LambdaFunction<#{->#K~test::either_Boolean_1__K_1__K_1_##[1]#}#>#[1]  ~@AtomicValue@  @39:10-39:12
+      openVar k :#K~test::either_Boolean_1__K_1__K_1_##[1]#
+      Variable k :#K~test::either_Boolean_1__K_1__K_1_##[1]#  ~@VariableExpression@  @39:11-39:12
+    Lambda :#LambdaFunction<#{->#K~test::either_Boolean_1__K_1__K_1_##[1]#}#>#[1]  ~@AtomicValue@  @39:15-39:23
+      openVar k :#K~test::either_Boolean_1__K_1__K_1_##[1]#
+      FunctionInvocation test::same_T_1__T_1_ :#K~test::either_Boolean_1__K_1__K_1_##[1]#  ~@FunctionInvocation@  @39:16-39:23
+        typeParam T -> #K~test::either_Boolean_1__K_1__K_1_#
+        Variable k :#K~test::either_Boolean_1__K_1__K_1_##[1]#  ~@VariableExpression@  @39:21-39:22
+
+function test::eitherOrAString_Boolean_1__K_1__Any_1_(c:@Boolean@[1], k:K~test::eitherOrAString_Boolean_1__K_1__Any_1_[1]):@Any@[1]  ~UserDefinedFunction<{@Boolean@[1], K~test::eitherOrAString_Boolean_1__K_1__Any_1_[1]->@Any@[1]}>
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Any##[1]#  ~@FunctionInvocation@  @44:3-44:19
+    typeParam T -> #Any#
+    mulParam m -> #[1]#
+    Variable c :#Boolean##[1]#  ~@VariableExpression@  @44:6-44:7
+    Lambda :#LambdaFunction<#{->#K~test::eitherOrAString_Boolean_1__K_1__Any_1_##[1]#}#>#[1]  ~@AtomicValue@  @44:10-44:12
+      openVar k :#K~test::eitherOrAString_Boolean_1__K_1__Any_1_##[1]#
+      Variable k :#K~test::eitherOrAString_Boolean_1__K_1__Any_1_##[1]#  ~@VariableExpression@  @44:11-44:12
+    Lambda :#LambdaFunction<#{->@String@[1]}#>#[1]  ~@AtomicValue@  @44:15-44:18
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @44:16-44:18
+
+function test::called_Function_1__K_1__Any_MANY_(f:Function<{K~test::called_Function_1__K_1__Any_MANY_[1]->@Any@[*]}>[1], k:K~test::called_Function_1__K_1__Any_MANY_[1]):@Any@[*]  ~UserDefinedFunction<{Function<{K~test::called_Function_1__K_1__Any_MANY_[1]->@Any@[*]}>[1], K~test::called_Function_1__K_1__Any_MANY_[1]->@Any@[*]}>
+  callsLambdaAtMostOnce f
+  passesThroughResultOfLambda f
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#Any##[*]#  ~@ArrowInvocation@  @49:5-49:14
+    typeParam T -> K~test::called_Function_1__K_1__Any_MANY_
+    typeParam V -> @Any@
+    mulParam m -> [*]
+    mulParam n -> #[1]#
+    Variable f :#Function<{K~test::called_Function_1__K_1__Any_MANY_[1]->@Any@[*]}>##[1]#  ~@VariableExpression@  @49:3-49:4
+    Variable k :#K~test::called_Function_1__K_1__Any_MANY_##[1]#  ~@VariableExpression@  @49:12-49:13
+
+function test::itself_K_1__Integer_1__K_1_(k:K~test::itself_K_1__Integer_1__K_1_[1], n:@Integer@[1]):K~test::itself_K_1__Integer_1__K_1_[1]  ~UserDefinedFunction<{K~test::itself_K_1__Integer_1__K_1_[1], @Integer@[1]->K~test::itself_K_1__Integer_1__K_1_[1]}>
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#K~test::itself_K_1__Integer_1__K_1_##[1]#  ~@FunctionInvocation@  @54:3-54:39
+    typeParam T -> #K~test::itself_K_1__Integer_1__K_1_#
+    mulParam m -> #[1]#
+    FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @54:6-54:12
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @54:6-54:7
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @54:12-54:12
+    Lambda :#LambdaFunction<#{->#K~test::itself_K_1__Integer_1__K_1_##[1]#}#>#[1]  ~@AtomicValue@  @54:15-54:17
+      openVar k :#K~test::itself_K_1__Integer_1__K_1_##[1]#
+      Variable k :#K~test::itself_K_1__Integer_1__K_1_##[1]#  ~@VariableExpression@  @54:16-54:17
+    Lambda :#LambdaFunction<#{->#K~test::itself_K_1__Integer_1__K_1_##[1]#}#>#[1]  ~@AtomicValue@  @54:20-54:38
+      openVar k :#K~test::itself_K_1__Integer_1__K_1_##[1]#
+      openVar n :#Integer##[1]#
+      FunctionInvocation test::itself_K_1__Integer_1__K_1_ :#K~test::itself_K_1__Integer_1__K_1_##[1]#  ~@FunctionInvocation@  @54:21-54:38
+        typeParam K -> #K~test::itself_K_1__Integer_1__K_1_#
+        Variable k :#K~test::itself_K_1__Integer_1__K_1_##[1]#  ~@VariableExpression@  @54:28-54:29
+        FunctionInvocation minus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @54:32-54:37
+          Variable n :#Integer##[1]#  ~@VariableExpression@  @54:32-54:33
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @54:37-54:37
+
+function test::itselfWithAnother_K_1__Integer_1__Any_1_(k:K~test::itselfWithAnother_K_1__Integer_1__Any_1_[1], n:@Integer@[1]):@Any@[1]  ~UserDefinedFunction<{K~test::itselfWithAnother_K_1__Integer_1__Any_1_[1], @Integer@[1]->@Any@[1]}>
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Any##[1]#  ~@FunctionInvocation@  @59:3-59:51
+    typeParam T -> #Any#
+    mulParam m -> #[1]#
+    FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @59:6-59:12
+      Variable n :#Integer##[1]#  ~@VariableExpression@  @59:6-59:7
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @59:12-59:12
+    Lambda :#LambdaFunction<#{->#K~test::itselfWithAnother_K_1__Integer_1__Any_1_##[1]#}#>#[1]  ~@AtomicValue@  @59:15-59:17
+      openVar k :#K~test::itselfWithAnother_K_1__Integer_1__Any_1_##[1]#
+      Variable k :#K~test::itselfWithAnother_K_1__Integer_1__Any_1_##[1]#  ~@VariableExpression@  @59:16-59:17
+    Lambda :#LambdaFunction<#{->#Any##[1]#}#>#[1]  ~@AtomicValue@  @59:20-59:50
+      openVar n :#Integer##[1]#
+      FunctionInvocation test::itselfWithAnother_K_1__Integer_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @59:21-59:50
+        typeParam K -> @String@
+        AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @59:39-59:41
+        FunctionInvocation minus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @59:44-59:49
+          Variable n :#Integer##[1]#  ~@VariableExpression@  @59:44-59:45
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @59:49-59:49
+
+function test::itselfOfAnother_K_1__Integer_1__K_1_(k:K~test::itselfOfAnother_K_1__Integer_1__K_1_[1], n:@Integer@[1]):K~test::itselfOfAnother_K_1__Integer_1__K_1_[1]  ~UserDefinedFunction<{K~test::itselfOfAnother_K_1__Integer_1__K_1_[1], @Integer@[1]->K~test::itselfOfAnother_K_1__Integer_1__K_1_[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @64:3-64:71
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    AtomicValue  'length' :@String@[1]  ~@AtomicValue@  @64:7-64:12
+    FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @64:16-64:71
+      typeParam T -> #Integer#
+      mulParam m -> #[1]#
+      FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @64:19-64:25
+        Variable n :#Integer##[1]#  ~@VariableExpression@  @64:19-64:20
+        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @64:25-64:25
+      Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @64:28-64:29
+        AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @64:29-64:29
+      Lambda :#LambdaFunction<#{->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @64:32-64:70
+        openVar n :#Integer##[1]#
+        ArrowInvocation length_String_1__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @64:61-64:70
+          FunctionInvocation test::itselfOfAnother_K_1__Integer_1__K_1_ :#String##[1]#  ~@FunctionInvocation@  @64:33-64:60
+            typeParam K -> @String@
+            AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @64:49-64:51
+            FunctionInvocation minus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @64:54-64:59
+              Variable n :#Integer##[1]#  ~@VariableExpression@  @64:54-64:55
+              AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @64:59-64:59
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#  ~@FunctionInvocation@  @65:3-65:47
+    typeParam T -> #K~test::itselfOfAnother_K_1__Integer_1__K_1_#
+    mulParam m -> #[1]#
+    FunctionInvocation greaterThan_Number_1__Number_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @65:6-65:16
+      Variable length :#Integer##[1]#  ~@VariableExpression@  @65:6-65:12
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @65:16-65:16
+    Lambda :#LambdaFunction<#{->#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#}#>#[1]  ~@AtomicValue@  @65:19-65:21
+      openVar k :#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#
+      Variable k :#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#  ~@VariableExpression@  @65:20-65:21
+    Lambda :#LambdaFunction<#{->#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#}#>#[1]  ~@AtomicValue@  @65:24-65:46
+      openVar k :#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#
+      FunctionInvocation test::itselfOfAnother_K_1__Integer_1__K_1_ :#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#  ~@FunctionInvocation@  @65:25-65:46
+        typeParam K -> #K~test::itselfOfAnother_K_1__Integer_1__K_1_#
+        Variable k :#K~test::itselfOfAnother_K_1__Integer_1__K_1_##[1]#  ~@VariableExpression@  @65:41-65:42
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @65:45-65:45
+
+###ReverseIndex
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+  test::itselfOfAnother_K_1__Integer_1__K_1_
+  test::itselfWithAnother_K_1__Integer_1__Any_1_
+  test::itself_K_1__Integer_1__K_1_
+platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_:
+  test::itselfOfAnother_K_1__Integer_1__K_1_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::called_Function_1__K_1__Any_MANY_
+platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_:
+  test::eitherOrAString_Boolean_1__K_1__Any_1_
+  test::either_Boolean_1__K_1__K_1_
+  test::itselfOfAnother_K_1__Integer_1__K_1_
+  test::itselfWithAnother_K_1__Integer_1__Any_1_
+  test::itself_K_1__Integer_1__K_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::itselfOfAnother_K_1__Integer_1__K_1_
+platform::pure::functions::math::minus_Integer_1__Integer_1__Integer_1_:
+  test::itselfOfAnother_K_1__Integer_1__K_1_
+  test::itselfWithAnother_K_1__Integer_1__Any_1_
+  test::itself_K_1__Integer_1__K_1_
+platform::pure::functions::string::length_String_1__Integer_1_:
+  test::itselfOfAnother_K_1__Integer_1__K_1_
+test::same_T_1__T_1_:
+  test::either_Boolean_1__K_1__K_1_
+  test::passed_K_1__K_1_
+test::takesAny_Any_1__Any_1_:
+  test::asAny_K_1__Any_1_

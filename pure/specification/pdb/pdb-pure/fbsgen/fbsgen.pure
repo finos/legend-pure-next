@@ -356,7 +356,7 @@ function platform::pure::pdb::fbsgen::renderTable(table:String[1], pureClass:Str
                                 ^IdAssignment(id = -1, ids = $st.ids));
    let lines = $fields->map(f | pair(platform::pure::pdb::fbsgen::idOf($assigned.ids, $table, $f.first),
                                      '    ' + $f.first + ': ' + $f.second + ' (id: ' + platform::pure::pdb::fbsgen::idOf($assigned.ids, $table, $f.first)->toString() + ');\n'))
-      ->concatenate(deprecatedFields($assigned.ids, $table, $fields.first)
+      ->concatenate(deprecatedFields($assigned.ids, $table, $fields.first->concatenate($fields->filter(f | platform::pure::pdb::fbsgen::isUnionType($f.second))->map(f | typeOfUnion($f.first))))
          ->map(d | pair($d.id, '    ' + $d.field + ': bool (deprecated, id: ' + $d.id->toString() + ');\n')));
    let header = $pureClass->map(c | '// pure-class ' + $table + ' ' + $c + '\n')->joinStrings('');
    let block  = $header + 'table ' + $table + ' {\n'
@@ -437,7 +437,7 @@ function platform::pure::pdb::fbsgen::generateFbs(own:Class<Any>[*], universe:Cl
           + if($isM3, | platform::pure::pdb::fbsgen::m3PreludeUnions(), | '')
           + $unioned.unions->concatenate($taxonomy)->map(u | 'union ' + $u.name + ' { ' + $u.members->joinStrings(', ') + ' }\n\n')->joinStrings('')
           + $end.tables->map(t | $t + '\n')->joinStrings(''),
-      ids = renderFieldIds($end.ids));
+      ids = renderFieldIds(checkNoNumberIsMissing($end.ids)));
 }
 
 // Entry point for `pure-interpreted execute`: the fragment and the updated registry between markers.

@@ -29,7 +29,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::cast::Cont
   val : P8[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCast(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(1, $f->eval(|^Container(val=1->cast(@P8)).val));
 }
@@ -44,17 +44,17 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::cast::Cont
     val : P(8)[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithConstraint<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithConstraint(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|^Container2(val=1->cast(@P(8))).val));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithConstraintError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithConstraintError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|^Container2(val=10->cast(@P(8)))), 'Constraint :[0] violated in the Class P');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithAdd<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithAdd(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(4, $f->eval(|3->cast(@P(8)) + 1));
 }
@@ -69,7 +69,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::cast::Cont
     val : NP(8)[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithConstraintErrorMessage<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveExtensionCastWithConstraintErrorMessage(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertError(|$f->eval(|^Container3(val=10->cast(@NP(8)))), 'Constraint :[id] violated in the Class NP, Message: the value is greater than 8');
 }
@@ -83,20 +83,20 @@ Primitive <<test.TestDependency>> platform::pure::functions::lang::tests::cast::
 
 Class <<test.TestDependency>> platform::pure::functions::lang::tests::cast::Container4 {val : OP8[1];}
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSimpleConstraintCastErrorWithMessageSimpleInheritance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Any[*]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSimpleConstraintCastErrorWithMessageSimpleInheritance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Any[*]
 {
    assertError(|$f->eval(|^Container4(val=10->cast(@OP8))), 'Constraint :[id] violated in the Class OP, Message: the value is greater than 8')
 }
 
 Primitive <<test.TestDependency>> platform::pure::functions::lang::tests::cast::StringP extends String
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testExtendedPrimitiveTypeError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Any[*]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testExtendedPrimitiveTypeError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Any[*]
 {
    assertError(|$f->eval(|10->cast(@StringP)), 'Cast exception: Integer cannot be cast to StringP')
 }
 
 // TypeParameters and collections should pass through cast without type-check errors
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastTypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastTypeParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assert($f->eval(|
        let tp = Class.typeParameters->at(0);
@@ -104,7 +104,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastType
    ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(2, $f->eval(|[Integer, String]->cast(@Type)->size()));
 }
@@ -142,7 +142,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::t
    $tagged->cast(@T);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testGenericCopyThroughUpcastPreservesType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testGenericCopyThroughUpcastPreservesType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // The dynamic instance is still CR_Sub — the upcast→copy→downcast
    // round-trip must preserve its concrete type so subclass properties
@@ -174,7 +174,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::c
    $value->cast(@T)
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testGenericCastResolvesTypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testGenericCastResolvesTypeParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // T is bound to CR_Sub via $hint; 'wrong-type' is a String. With T
    // resolved at runtime this must throw.
@@ -197,7 +197,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::c
    castAsHint($value, $hint)
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCrossBoundaryCastTypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCrossBoundaryCastTypeParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // T binds to CR_Sub via $hint two calls up; casting a String must throw at
    // the deepest boundary.
@@ -224,7 +224,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::c
    $probe->cast(@T)
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequenceTypeParameterHomogeneous<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequenceTypeParameterHomogeneous(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // Both elements are CR_Sub → T binds to CR_Sub. Casting a String must throw.
    assertError(
@@ -236,7 +236,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequence
    );
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequenceTypeParameterHeterogeneousCommonSupertype<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequenceTypeParameterHeterogeneousCommonSupertype(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // CR_Sub and CR_OtherSub both extend CR_Base; their meet is CR_Base.
    // T binds to CR_Base — casting a String still throws.
@@ -249,7 +249,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequence
    );
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequenceTypeParameterAcceptsCommonSupertype<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testSequenceTypeParameterAcceptsCommonSupertype(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // Same heterogeneous sequence; T = CR_Base. A bare CR_Base value satisfies
    // T and the cast should succeed (return the value unchanged).
@@ -274,7 +274,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::c
    $probe->cast(@T|m)
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultiplicityParameterRejectsCountMismatchScalarWitness<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultiplicityParameterRejectsCountMismatchScalarWitness(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // Witness is a single CR_Sub → T=CR_Sub, m=PureOne. Probe is a 2-element
    // sequence: count violates m=[1..1]. The cast-side multiplicity check
@@ -289,7 +289,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultipli
 }
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultiplicityParameterAcceptsMatchingScalarWitness<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultiplicityParameterAcceptsMatchingScalarWitness(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // Witness is single → m=PureOne. Probe is a single element of matching T.
    // Cast must accept and return the singleton unchanged.
@@ -300,7 +300,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultipli
    ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultiplicityParameterAcceptsMatchingSequenceWitness<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testMultiplicityParameterAcceptsMatchingSequenceWitness(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // Two-element witness → m=[2..2] (or any range that allows 2). A
    // 2-element probe of matching T fits. Use a homogeneous CR_Sub sequence
@@ -318,7 +318,7 @@ function <<test.Test>> platform::pure::functions::lang::tests::cast::testCastFai
     assertError(| 10->cast(@StringP), 'Cast exception: Integer cannot be cast to StringP\nPure stack trace:\n    at lambda (lang/cast/cast.pure:318c21)');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveCastError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveCastError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|1->cast(@Any)->cast(@String)), 'Cast exception: Integer cannot be cast to String');
     assertError(|$f->eval(|'a'->cast(@Any)->cast(@Number)), 'Cast exception: String cannot be cast to Number');
@@ -326,21 +326,21 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiv
     assertError(|$f->eval(|1.5->cast(@Any)->cast(@Integer)), 'Cast exception: Float cannot be cast to Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveCastToItsSupertype<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPrimitiveCastToItsSupertype(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|1->cast(@Any)->cast(@Number)));
     assertEquals(%2020-01-01, $f->eval(|%2020-01-01->cast(@Any)->cast(@Date)));
 }
 
 // `@Integer|1` asks for a count too.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastCountError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastCountError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|[1, 2]->cast(@Integer|1)), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
     assertError(|$f->eval(|[]->cast(@Integer|1)), 'Cast exception: multiplicity violation — value count 0 does not fit [1..1]');
     assertError(|$f->eval(|[]->cast(@Integer|1..*)), 'Cast exception: multiplicity violation — value count 0 does not fit [1..*]');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastCount<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastCount(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|[1]->concatenate([])->cast(@Integer|1)));
     assertEquals(2, $f->eval(|[1, 2]->cast(@Integer|*)->size()));
@@ -352,7 +352,7 @@ function <<test.Test>> platform::pure::functions::lang::tests::cast::testPrimiti
     assertError(| size([1, 2]->cast(@Integer|1)), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]\nPure stack trace:\n    at lambda (lang/cast/cast.pure:352c30)');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToBinary<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToBinary(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('ab', $f->eval(|platform::pure::functions::binary::stringToUtf8Bytes('ab')->cast(@Any)->cast(@Binary)->platform::pure::functions::binary::utf8BytesToString()));
     assertError(|$f->eval(|platform::pure::functions::binary::stringToUtf8Bytes('ab')->cast(@Any)->cast(@String)), 'Cast exception: Binary cannot be cast to String');
@@ -369,7 +369,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::c
 }
 
 // The type and the multiplicity to cast to, held in a variable.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAHeldTypeAndMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAHeldTypeAndMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a', $f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a'], @String|1)));
     assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a', 'b'], @String|1..2)));
@@ -378,7 +378,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAH
     assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeld(['a'], @Integer|1)), 'Cast exception: String cannot be cast to Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAHeldMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAHeldMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], @[1..*])));
     assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], @[1])), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
@@ -386,7 +386,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAH
 }
 
 // One kept in a list, a value like any other.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAMultiplicityHeldInAList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToAMultiplicityHeldInAList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], ^List<GenericTypeAndMultiplicityHolder<?|1..*>>(values = @[1..*]).values->toOne())));
     assertError(|$f->eval(|platform::pure::functions::lang::tests::cast::castToHeldCount(['a', 'b'], ^List<GenericTypeAndMultiplicityHolder<?|1>>(values = @[1]).values->toOne())), 'Cast exception: multiplicity violation — value count 2 does not fit [1..1]');
@@ -403,14 +403,14 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::p
 }
 
 // One value of a collection cast to [1] is that value: its properties are read.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPropertyOfACollectionCastToOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testPropertyOfACollectionCastToOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a', $f->eval(|platform::pure::functions::lang::tests::cast::pairsAsManyAs([pair('a', 1), pair('b', 2)]->filter(p|$p.second == 1), 1).first));
     assertEquals('a', $f->eval(|[pair('a', 1), pair('b', 2)]->filter(p|$p.second == 1)->cast(@[1]).first));
 }
 
 // A multiplicity parameter stands for how many values the argument that has it holds.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToTheMultiplicityOfAnArgument<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToTheMultiplicityOfAnArgument(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::asManyAs(['a', 'b'], [1, 2])));
     assertEquals('a', $f->eval(|platform::pure::functions::lang::tests::cast::asManyAs(['a'], 1)));
@@ -419,7 +419,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToTh
 }
 
 // A relation cast to columns of a constrained type: each of their cells is checked, as a value cast to that type is.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationToAConstrainedColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationToAConstrainedColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let rel = '''
               val,name
@@ -429,7 +429,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARel
     assertEquals([1, 3], $f->eval(|$rel->platform::pure::functions::relation::csvToRelation(@(val:Integer, name:String))->cast(@platform::pure::metamodel::relation::Relation<(val:P(8), name:String)>)->platform::pure::functions::relation::map(x|$x.val)));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationToAConstrainedColumnError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationToAConstrainedColumnError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let rel = '''
               val,name
@@ -439,7 +439,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARel
     assertError(|$f->eval(|$rel->platform::pure::functions::relation::csvToRelation(@(val:Integer, name:String))->cast(@platform::pure::metamodel::relation::Relation<(val:P(8), name:String)>)), 'Constraint :[0] violated in the Class P');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationWithAnEmptyCellToAConstrainedColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationWithAnEmptyCellToAConstrainedColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let rel = '''
               val,name
@@ -450,7 +450,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARel
 }
 
 // The constraint is the one of the type the column extends.
-function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationToAnInheritedConstraintError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARelationToAnInheritedConstraintError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let rel = '''
               name,val
@@ -458,4 +458,16 @@ function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastARel
               b,10
               ''';
     assertError(|$f->eval(|$rel->platform::pure::functions::relation::csvToRelation(@(name:String, val:Integer))->cast(@platform::pure::metamodel::relation::Relation<(name:String, val:OP8)>)), 'Constraint :[id] violated in the Class OP, Message: the value is greater than 8');
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::cast::asTheResultOf<X|o>(values:Any[*], like:Function<{->X[o]}>[1]):X[o]
+{
+    $values->cast(@X|o)
+}
+
+// The parameters are known from what the function given returns.
+function <<PCT.test>> platform::pure::functions::lang::tests::cast::testCastToTheResultOfAFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(1, $f->eval(|platform::pure::functions::lang::tests::cast::asTheResultOf(1, |2)));
+    assertEquals(['a', 'b'], $f->eval(|platform::pure::functions::lang::tests::cast::asTheResultOf(['a', 'b'], |['c', 'd'])));
 }

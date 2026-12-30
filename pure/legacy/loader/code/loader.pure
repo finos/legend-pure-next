@@ -126,6 +126,8 @@ Class meta::pure::bridge::loader::Context
    // next's functions returning metamodel objects, by name#arity (those its imports find) and path#arity, to
    // the legacy type their result is adapted to ('path[m]')
    nextReturns: Map<String, String>[1];
+   // the variance of the type parameters of generic classes, by path (variance.pure)
+   variances: Map<String, List<String>>[1];
 }
 
 function meta::pure::bridge::loader::set(keys: String[*]): Map<String, Boolean>[1]
@@ -253,13 +255,13 @@ function meta::pure::bridge::loader::namedLegacy(g: platform::pure::protocol::gr
 
 // A function's parameters, as overloading tells them apart: '(Type[m], ...)', a legacy metamodel type as
 // legacy:Name (a simple name in a legacy source means the legacy one), a legacy type routed to next's as that
-// one, a type parameter as _, a function type as next's Function.
+// one, a type parameter as _, a function type as next's Function, an aggregate as next's class of it.
 function meta::pure::bridge::loader::signature(f: platform::pure::protocol::grammar::function::PackageableFunction[1], legacy: Boolean[1], context: Context[1]): String[1]
 {
    let legacyNames = $context.wraps->keys()->map(k | $k->split('::')->last()->toOne());
    $f.parameters->map(p | $p.genericType->toOne()->match([
          v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] |
-            if($v->isFunctionType() && !$v->namedLegacy($context), | 'Function', | $v.type->match([
+            if([pair(| $v->aggregateClass()->isNotEmpty(), | $v->aggregateClass()->toOne()), pair(| $v->isFunctionType() && !$v->namedLegacy($context), | 'Function')], | $v.type->match([
                t: platform::pure::protocol::grammar::type::Type_Pointer[1] |
                   let name = $t.value->split('::')->last()->toOne();
                   if($f.typeParameters.name->contains($t.value), | '_',
@@ -270,6 +272,23 @@ function meta::pure::bridge::loader::signature(f: platform::pure::protocol::gram
          o: Any[1] | '?'
       ]) + printMultiplicity($p.multiplicity->toOne()))
       ->joinStrings('(', ', ', ')');
+}
+
+// Next's class of an aggregate type, legacy's or next's: legacy's one class, by the types of its functions, is next's of the rows, or of
+// the rows of a window when the first takes the window too.
+function meta::pure::bridge::loader::aggregateClass(g: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1]): String[0..1]
+{
+   let name = $g.type->match([t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $t.value->split('::')->last(), o: Any[1] | []]);
+   let overAWindow = $g.typeArguments->head()->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         f: platform::pure::protocol::grammar::type::FunctionType[1] | $f.parameters->size() == 3,
+         o: Any[1] | false
+      ]),
+      o: Any[*] | false
+   ]);
+   if([pair(| $name->isEmpty() || !['AggColSpec', 'AggColSpecArray', 'WindowAggColSpec', 'WindowAggColSpecArray']->contains($name->toOne()), | []),
+       pair(| $overAWindow, | 'Window' + $name->toOne())],
+      | $name);
 }
 
 // The name of a type a legacy function declares: of next's one it is routed to, if it is (written in full, or of the
@@ -801,7 +820,7 @@ function meta::pure::bridge::loader::isFunctionType(g: platform::pure::protocol:
 // functions it is given, are next's.
 function meta::pure::bridge::loader::asFunctionType(g: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], imports: String[*], context: Context[1]): platform::pure::protocol::grammar::type::generics::GenericTypeValue[1]
 {
-   let functionTyped = $g->isFunctionType();
+   let functionTyped = $g->isFunctionType() && $g->aggregateClass()->isEmpty();
    $g.type->match([
       p: platform::pure::protocol::grammar::type::Type_Pointer[1] |
          if(!$functionTyped, | $g, |
@@ -984,17 +1003,45 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          a: Any[1] | $a
       ]),
       post = x: Any[1] | $x->match([
-         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction(),
-         p: platform::pure::protocol::grammar::function::property::Property[1] | if($context.renamedProperties->get($p.name)->isEmpty(), | $p, | ^$p(name = $context.renamedProperties->get($p.name)->toOne())),
+         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context),
+         p: platform::pure::protocol::grammar::function::property::Property[1] | ^$p(name = $context.renamedProperties->get($p.name)->orElse($p.name), genericType = $p.genericType->ofAnyArgument($context)),
+         v: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | ^$v(genericType = $v.genericType->map(g | $g->ofAnyArgument($context))),
+         t: platform::pure::protocol::grammar::type::Class[1] | $t->withVariances($context),
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(v | $v->asLegacyValue($imports, $context))),
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->placedIsland($imports, $context),
          k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),
          l: platform::pure::protocol::grammar::function::LambdaFunction[1] | ^$l(expressionSequence = $l.expressionSequence->endingWithAValue()),
-         u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$u(expressionSequence = $u.expressionSequence->endingWithAValue()),
-         q: platform::pure::protocol::grammar::function::property::QualifiedProperty[1] | ^$q(expressionSequence = $q.expressionSequence->endingWithAValue()),
+         u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$u(expressionSequence = $u.expressionSequence->endingWithAValue(), returnGenericType = $u.returnGenericType->ofAnyArgument($context))->givenAnAdapterOfAnyType(),
+         q: platform::pure::protocol::grammar::function::property::QualifiedProperty[1] | ^$q(expressionSequence = $q.expressionSequence->endingWithAValue(), genericType = $q.genericType->ofAnyArgument($context)),
          a: Any[1] | $a
       ])
    );
+}
+
+// A PCT test runs what it tests through the function it is given, on values of several types: the type parameters legacy declares
+// on the test are of that function's type, worked out at each call. One is known by that function's type: legacy has tests it has
+// not marked as PCT.test yet.
+function meta::pure::bridge::loader::givenAnAdapterOfAnyType(f: platform::pure::protocol::grammar::function::UserDefinedFunction[1]): platform::pure::protocol::grammar::function::UserDefinedFunction[1]
+{
+   let adapter = $f.parameters.genericType->map(g | printGenericType($g)->split('platform::pure::metamodel::function::')->joinStrings(''));
+   let value = $f.typeParameters.name->joinStrings(',') + '[' + $f.multiplicityParameters.name->joinStrings(',') + ']';
+   if($f.parameters->size() != 1 || $adapter != 'Function<{Function<{->' + $value + '}>[1]->' + $value + '}>', | $f, |
+      let p = $f.parameters->toOne();
+      ^$f(typeParameters = [], multiplicityParameters = [],
+         parameters = ^$p(genericType = $p.genericType->map(g | $g->withParametersOf($f))));
+   );
+}
+
+// A function's type (Function<{...}>), with the type and multiplicity parameters another function declares its own.
+function meta::pure::bridge::loader::withParametersOf(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], f: platform::pure::protocol::grammar::function::UserDefinedFunction[1]): platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         t: platform::pure::protocol::grammar::type::FunctionType[1] | ^$v(type = ^$t(typeParameters = $f.typeParameters, multiplicityParameters = $f.multiplicityParameters)),
+         o: Any[1] | ^$v(typeArguments = $v.typeArguments->map(a | $a->withParametersOf($f)))
+      ]),
+      o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+   ]);
 }
 
 // The expressions of a block, its last a value: legacy ends a block which never returns with the type it should have been
@@ -1773,7 +1820,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
    let wraps = newMap($lines->planned('wraps')->map(w | pair($w->split(' ')->at(0), $w->split(' ')->at(1))));
    let signing = ^Context(imports = [], nextImports = [], has = set([]), next = set([]), nextProfiles = set([]), legacy = set([]), legacyFunctions = set([]),
       legacyFunctionIds = set([]), legacySignatures = newMap([]->cast(@Pair<String, List<String>>)), legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)), nextPackages = set([]), nextDefaultSignatures = set([]),
-      nextDefaultFunctions = newMap([]->cast(@Pair<String, String>)), wraps = $wraps, nextSignatures = set([]), functionProperties = set([]), legacyProperties = newMap([]->cast(@Pair<String, String>)), keptLegacyClasses = set([]), notCompiling = set([]), nexts = newMap([]->cast(@Pair<String, String>)),
+      nextDefaultFunctions = newMap([]->cast(@Pair<String, String>)), wraps = $wraps, nextSignatures = set([]), functionProperties = set([]), variances = newMap([]->cast(@Pair<String, List<String>>)), legacyProperties = newMap([]->cast(@Pair<String, String>)), keptLegacyClasses = set([]), notCompiling = set([]), nexts = newMap([]->cast(@Pair<String, String>)),
       renamedProperties = newMap([]->cast(@Pair<String, String>)), typeWitnesses = set([]), legacyTypes = newMap([]->cast(@Pair<String, String>)),
       elementTypes = newMap([]->cast(@Pair<String, String>)), nextReturns = newMap([]->cast(@Pair<String, String>)));
    let base = ^Context(
@@ -1791,7 +1838,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
          ->cast(@platform::pure::protocol::grammar::function::PackageableFunction)->map(f | $f->path() + $f->signature(false, $signing))),
       wraps = $wraps,
       nextPackages = set($next->map(e | $e.package->map(p | $p.value))->removeDuplicates()),
-      functionProperties = set([]), legacyProperties = newMap([]->cast(@Pair<String, String>)),
+      functionProperties = set([]), variances = newMap([]->cast(@Pair<String, List<String>>)), legacyProperties = newMap([]->cast(@Pair<String, String>)),
       keptLegacyClasses = set($sources.file->map(f | $f->declared())->classesRicherThanNexts($next)),
       typeWitnesses = set($sources.file->map(f | $f->typeWitnesses())),
       renamedProperties = newMap($sources.file->map(f | $f->declared())->renamedProperties($next->filter(e | $e->path() == 'platform::pure::metamodel::type::Any')
@@ -1818,6 +1865,8 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
    ^$base(
       languages = $languages,
       islands = $islands,
+      variances = $loaded->filter(e | $e->instanceOf(platform::pure::protocol::grammar::type::Class))->cast(@platform::pure::protocol::grammar::type::Class)
+         ->variancesOf($next->concatenate($bridge)->filter(e | $e->instanceOf(platform::pure::protocol::grammar::type::Class))->cast(@platform::pure::protocol::grammar::type::Class), $legacyClasses, $nextImports),
       legacyTypes = newMap($classes->map(c | pair($c->path(), $c->path() + $c->anyArguments()))->removeDuplicatesBy(p | $p.first)),
       elementTypes = newMap($next->concatenate($legacy)->map(e | $e->legacyElementType($legacyOf)->map(t | pair($e->path(), $t)))
          ->concatenate($lines->planned('nextElement')->bootstrapElementTypes($legacyOf))

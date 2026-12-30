@@ -19,6 +19,7 @@ import platform::pure::compiler::*;
 import platform::pure::compiler::elements::*;
 import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::helper::parametersBinding::*;
+import platform::pure::compiler::helper::variance::*;
 import platform::pure::metamodel::*;
 import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::type::generics::*;
@@ -294,7 +295,7 @@ function platform::pure::compiler::runCompilePass1(e:platform::pure::protocol::g
             let packagePath = if($c.package->isEmpty(), | '', | $c.package->toOne().value);
             let className = if($packagePath == '', | $c.name, | $packagePath + '::' + $c.name);
             let pkgRes = getOrCreatePackagePath($ctx, $packagePath);
-            let typeParams = $c.typeParameters->map(tp | buildTypeParameter($tp.name, $tp.contravariant));
+            let typeParams = $c.typeParameters->map(tp | buildTypeParameter($tp.name, $tp->compileVariance()));
             let mulParams = $c.multiplicityParameters->map(mp | buildUserDefinedMultiplicityParameter($mp.name)->cast(@MultiplicityParameter));
             // Pass-1 class skeleton built with a {@link ClassPointer} self-ref
             // for {@code classifierGenericType.typeArguments[0].type} — avoids
@@ -772,9 +773,8 @@ function platform::pure::compiler::resolveFunctionDefinition(fn:UserDefinedFunct
         | $context,
         | debug($context, | 'resolveAndValidate: function \'' + $fn.functionName->toOne() + '\'');
           // Set ownerTypeParams/ownerMulParams for pass 3 — matches Java UserDefinedFunctionHandler.thirdPass setEnclosingOwner
-          let enclosingBinding = ^EnclosingOwnerParametersBinding(owner = $fn, typeBindings = newMap([]->cast(@Pair<String,List<GenericType>>)), multiplicityBindings = newMap([]->cast(@Pair<String,List<Multiplicity>>)));
-          let ctxWithOwner = ^$context(ownerTypeParams = $fn.typeParameters->cast(@TypeParameter), ownerMulParams = $fn.multiplicityParameters->cast(@MultiplicityParameter), enclosingOwnerBinding = $enclosingBinding);
-          let result = platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence($fn.expressionSequence, $fn.parameters->cast(@VariableExpression), $ctxWithOwner->debugSpaceInc(), true);
+          let ctxWithOwner = ^$context(ownerTypeParams = $fn.typeParameters->cast(@TypeParameter), ownerMulParams = $fn.multiplicityParameters->cast(@MultiplicityParameter), enclosingOwner = $fn->elementToPath());
+          let result = platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence($fn.expressionSequence, $fn.parameters->cast(@VariableExpression), $ctxWithOwner->debugSpaceInc());
           let resultCtx = $result.context;
           // Validate return type and multiplicity of the last expression. Mirrors
           // Java FunctionDefinitionResolver.{validateReturnType, validateReturnMultiplicity}:
@@ -818,7 +818,7 @@ function platform::pure::compiler::resolveFunctionDefinition(fn:UserDefinedFunct
           let finalCtx = $postResult.context;
           let updatedCtx = ^$finalCtx(elementMap = $finalCtx.elementMap->put($fnPath, $resolvedFn));
           // Clear ownerTypeParams/ownerMulParams — matches Java clearEnclosingOwner
-          ^$updatedCtx(debugState = $context.debugState, ownerTypeParams = [], ownerMulParams = [], enclosingOwnerBinding = []);
+          ^$updatedCtx(debugState = $context.debugState, ownerTypeParams = [], ownerMulParams = [], enclosingOwner = []);
     );
 }
 
@@ -828,9 +828,9 @@ function platform::pure::compiler::resolveClass(cls:Class<Any>[1], context:Compi
     let clsPath = $cls->elementToPath();
     let currentCls = $context.elementMap->get($clsPath)->toOne()->cast(@Class<Any>);
     // Set ownerTypeParams/ownerMulParams for pass 3 — matches Java ClassHandler.thirdPass setEnclosingOwner
-    let enclosingBinding = ^EnclosingOwnerParametersBinding(owner = $currentCls, typeBindings = newMap([]->cast(@Pair<String,List<GenericType>>)), multiplicityBindings = newMap([]->cast(@Pair<String,List<Multiplicity>>)));
-    let ctxWithOwner = ^$context(ownerTypeParams = $currentCls.typeParameters->cast(@TypeParameter), ownerMulParams = $currentCls.multiplicityParameters->cast(@MultiplicityParameter), enclosingOwnerBinding = $enclosingBinding);
-    let qpResult = platform::pure::compiler::structural::qualifiedPropertyCompiler::compileQualifiedProperties($currentCls.qualifiedProperties, $currentCls.typeVariables->cast(@VariableExpression), $ctxWithOwner);
+    let ctxWithOwner = ^$context(ownerTypeParams = $currentCls.typeParameters->cast(@TypeParameter), ownerMulParams = $currentCls.multiplicityParameters->cast(@MultiplicityParameter), enclosingOwner = $currentCls->elementToPath());
+    let ctx1 = platform::pure::compiler::structural::varianceValidator::validateVariance($currentCls, $ctxWithOwner);
+    let qpResult = platform::pure::compiler::structural::qualifiedPropertyCompiler::compileQualifiedProperties($currentCls.qualifiedProperties, $currentCls.typeVariables->cast(@VariableExpression), $ctx1);
     let ctx2 = platform::pure::compiler::structural::qualifiedPropertyCompiler::compileQualifiedPropertyOverrides($currentCls, $qpResult.context);
     let constraintResult = platform::pure::compiler::structural::constraintCompiler::resolveConstraints($currentCls.constraints, $ctx2);
     let propResult = platform::pure::compiler::structural::propertyCompiler::resolvePropertyDefaultValues($currentCls.properties, $constraintResult.context);
@@ -848,7 +848,7 @@ function platform::pure::compiler::resolveClass(cls:Class<Any>[1], context:Compi
     );
     let updatedCtx = ^$ctx5(elementMap = $ctx5.elementMap->put($clsPath, $resolvedCls));
     // Clear ownerTypeParams/ownerMulParams — matches Java clearEnclosingOwner
-    ^$updatedCtx(ownerTypeParams = [], ownerMulParams = [], enclosingOwnerBinding = []);
+    ^$updatedCtx(ownerTypeParams = [], ownerMulParams = [], enclosingOwner = []);
 }
 
 function platform::pure::compiler::resolveAssociation(assoc:Association[1], context:CompilerContext[1]):CompilerContext[1]

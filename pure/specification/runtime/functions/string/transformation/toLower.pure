@@ -17,7 +17,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::string::toLower(source:String[1]):String[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::tolower::testToLower<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::tolower::testToLower(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('test', $f->eval(|'TesT'->toLower()));
     assertEquals('test', $f->eval(|'test'->toLower()));

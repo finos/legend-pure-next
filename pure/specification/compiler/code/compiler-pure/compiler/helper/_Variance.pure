@@ -1,0 +1,216 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::compiler::helper::functionType::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::multiplicity::*;
+import platform::pure::compiler::helper::parametersBinding::*;
+import platform::pure::compiler::helper::type::*;
+import platform::pure::compiler::helper::variance::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::relation::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+import platform::pure::functions::collection::*;
+
+// The variance of type parameters: `T` is covariant, `-T` contravariant, `=T` invariant — mirrors Java _Variance.
+//
+// The argument of an invariant parameter can be `?`: a type which is not known. Where the parameter is resolved to it, what
+// is given of that type is an Any, and nothing but a Nil can be taken.
+
+// Whether a value of a type is given, taken, or both.
+Enum platform::pure::compiler::helper::variance::Position
+{
+    GIVES,
+    TAKES,
+    BOTH
+}
+
+function platform::pure::compiler::helper::variance::isContravariant(typeParameter:TypeParameter[1]):Boolean[1]
+{
+    $typeParameter.variance == Variance.Contravariant
+}
+
+function platform::pure::compiler::helper::variance::isInvariant(typeParameter:TypeParameter[1]):Boolean[1]
+{
+    $typeParameter.variance == Variance.Invariant
+}
+
+// How a parameter is used where it is found.
+function platform::pure::compiler::helper::variance::use(position:Position[1]):String[1]
+{
+    if([pair(| $position == Position.GIVES, | 'a covariant one'),
+        pair(| $position == Position.TAKES, | 'a contravariant one')],
+       | 'an invariant one')
+}
+
+function platform::pure::compiler::helper::variance::opposite(position:Position[1]):Position[1]
+{
+    if([pair(| $position == Position.GIVES, | Position.TAKES),
+        pair(| $position == Position.TAKES, | Position.GIVES)],
+       | Position.BOTH)
+}
+
+// The position of the argument of a parameter, for a class which is here.
+function platform::pure::compiler::helper::variance::ofArgument(position:Position[1], parameter:TypeParameter[0..1]):Position[1]
+{
+    if([pair(| $parameter->exists(p | $p->isInvariant()), | Position.BOTH),
+        pair(| $parameter->exists(p | $p->isContravariant()), | $position->opposite())],
+       | $position)
+}
+
+function platform::pure::compiler::helper::variance::allows(position:Position[1], parameter:TypeParameter[1]):Boolean[1]
+{
+    $parameter->isInvariant() || $position == if($parameter->isContravariant(), | Position.TAKES, | Position.GIVES)
+}
+
+// The type parameters of the class a type is of.
+function platform::pure::compiler::helper::variance::typeParametersOf(type:Type[0..1], context:platform::pure::compiler::CompilerContext[1]):TypeParameter[*]
+{
+    $type->derefTypeIfPointer($context)->match([c : Class<Any>[1] | $c.typeParameters, a : Any[*] | []])
+}
+
+function platform::pure::compiler::helper::variance::parameterAt(parameters:TypeParameter[*], index:Integer[1]):TypeParameter[0..1]
+{
+    if($index < $parameters->size(), | $parameters->at($index), | [])
+}
+
+// As makeAsConcreteAsPossible, for a type which is given (the one of a result), or taken (the one an argument is expected
+// to have): a parameter resolved to `?` is replaced by what its position tells of it.
+function platform::pure::compiler::helper::variance::makeAsConcreteAsPossible(type:GenericType[1], bindings:ParametersBinding[1], position:Position[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
+{
+    makeAsConcreteAsPossible(if($bindings->hasUnknown(), | $type->withoutUnknown($bindings, $position, $context), | $type), $bindings, $context)
+}
+
+function platform::pure::compiler::helper::variance::withoutUnknown(type:GenericType[1], bindings:ParametersBinding[1], position:Position[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
+{
+    $type->match([
+        value : GenericTypeValue[1] |
+            $value.type->match([
+                tp : TypeParameter[1] | if($bindings->isUnknown($tp), | $position->unknown(), | $value),
+                ft : FunctionType[1] |
+                    buildInferredGenericType(^$ft(
+                        parameters = $ft.parameters->map(p | ^$p(genericType = $p.genericType->toOne()->withoutUnknown($bindings, $position->opposite(), $context))),
+                        returnType = $ft.returnType->toOne()->withoutUnknown($bindings, $position, $context)
+                    )),
+                rt : RelationType<Any>[1] |
+                    let here = $rt.columns->map(c | $c.genericType->toOne()->collectReferencedTypeParameters())->filter(tp | $bindings->isUnknown($tp))
+                                          ->fold({tp, b | ^$b(typeBindings = $b.typeBindings->put($tp.name, ^List<GenericType>(values = $position->unknown())))}, newPlainParametersBinding()->cast(@ParametersBinding));
+                    if($here.typeBindings->keys()->isEmpty(), | $value, | $value->makeAsConcreteAsPossible($here, $context));,
+                other : Type[0..1] |
+                    if($value.typeArguments->isEmpty(),
+                        | $value,
+                        | let declared = $other->typeParametersOf($context);
+                          ^InferredGenericType(
+                              type = $other->toOne(),
+                              typeArguments = integerRange($value.typeArguments->size())->map(i |
+                                  $value.typeArguments->at($i)->withoutUnknown($bindings, $position->ofArgument($declared->parameterAt($i)), $context)),
+                              multiplicityArguments = $value.multiplicityArguments
+                          );
+                    )
+            ]),
+        other : GenericType[1] | $other
+    ])
+}
+
+function platform::pure::compiler::helper::variance::unknown(position:Position[1]):GenericType[1]
+{
+    if([pair(| $position == Position.GIVES, | buildInferredGenericType(Any)->cast(@GenericType)),
+        pair(| $position == Position.TAKES, | buildInferredGenericType(Nil)->cast(@GenericType))],
+       | ^UndefinedGenericType()->cast(@GenericType))
+}
+
+// Whether a call can resolve a parameter of the function to a type which is not known: it is then the one of a single value,
+// that no other can be said to have. The parameter is the argument of an invariant one once in the types of the parameters of
+// the function, directly in the one of a parameter which takes one value at most.
+function platform::pure::compiler::helper::variance::canBeUnknown(functionType:FunctionType[1], typeParameter:TypeParameter[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $functionType.parameters->map(p | $p.genericType->invariantUses($typeParameter, $context))->fold({n, total | $total + $n}, 0) == 1
+        && $functionType.parameters->exists(p | $p->takesOneAtMost() && $p.genericType->isInvariantArgument($typeParameter, $context))
+}
+
+// The parameters of the function which are the argument of an invariant one in the types of its own parameters.
+function platform::pure::compiler::helper::variance::invariantArguments(functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):TypeParameter[*]
+{
+    $functionType.parameters->map(p | $p.genericType->toOne()->collectReferencedTypeParameters())
+        ->filter(tp | $functionType.parameters->exists(p | $p.genericType->invariantUses($tp, $context) > 0))
+}
+
+// The bindings of a call already resolved, those of the arguments of invariant parameters known as such.
+function platform::pure::compiler::helper::variance::withInvariantArguments(bindings:ParametersBinding[1], functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):ParametersBinding[1]
+{
+    $functionType->invariantArguments($context)->fold({tp, b |
+        let bound = $b.typeBindings->get($tp.name).values;
+        if($bound->isEmpty() || $b.invariantTypeBindings->get($tp.name)->isNotEmpty(),
+            | $b,
+            | ^$b(typeBindings = $b.typeBindings->withoutKeys($tp.name))->addInvariantTypeBinding($tp, $bound->at(0))
+        );
+    }, $bindings);
+}
+
+function platform::pure::compiler::helper::variance::takesOneAtMost(parameter:VariableExpression[1]):Boolean[1]
+{
+    $parameter.multiplicity->match([
+        c : ConcreteMultiplicity[1]  | $c.upperBound->exists(u | $u.value <= 1),
+        m : Multiplicity[0..1]       | false
+    ])
+}
+
+function platform::pure::compiler::helper::variance::isInvariantArgument(type:GenericType[0..1], typeParameter:TypeParameter[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $type->match([
+        value : GenericTypeValue[1] | $value.type->typeParametersOf($context)->zip($value.typeArguments)->exists(p | $p.first->isInvariant() && $p.second->isParameter($typeParameter)),
+        other : GenericType[0..1]   | false
+    ])
+}
+
+function platform::pure::compiler::helper::variance::invariantUses(type:GenericType[0..1], typeParameter:TypeParameter[1], context:platform::pure::compiler::CompilerContext[1]):Integer[1]
+{
+    $type->match([
+        value : GenericTypeValue[1] |
+            $value.type->match([
+                ft : FunctionType[1] | $ft.parameters->map(p | $p.genericType->invariantUses($typeParameter, $context))->fold({n, total | $total + $n}, 0) + $ft.returnType->invariantUses($typeParameter, $context),
+                other : Type[0..1] |
+                    let declared = $other->typeParametersOf($context);
+                    integerRange($value.typeArguments->size())->map(i |
+                        let argument = $value.typeArguments->at($i);
+                        if($declared->parameterAt($i)->exists(p | $p->isInvariant()) && $argument->isParameter($typeParameter),
+                            | 1,
+                            | $argument->invariantUses($typeParameter, $context));
+                    )->fold({n, total | $total + $n}, 0);
+            ]),
+        other : GenericType[0..1] | 0
+    ])
+}
+
+function platform::pure::compiler::helper::variance::isParameter(type:GenericType[1], typeParameter:TypeParameter[1]):Boolean[1]
+{
+    $type->match([
+        value : GenericTypeValue[1] | $value.type->match([
+            tp : TypeParameter[1] | scopeKey($tp.owner, $tp.name) == scopeKey($typeParameter.owner, $typeParameter.name),
+            other : Type[0..1]    | false
+        ]),
+        other : GenericType[1] | false
+    ])
+}
+
+// The variance written for a type parameter.
+function platform::pure::compiler::helper::variance::compileVariance(typeParameter:platform::pure::protocol::grammar::type::generics::TypeParameter[1]):Variance[1]
+{
+    let name = $typeParameter.variance.extraPointerValues.value;
+    if([pair(| $name == 'Contravariant', | Variance.Contravariant),
+        pair(| $name == 'Invariant', | Variance.Invariant)],
+       | Variance.Covariant);
+}

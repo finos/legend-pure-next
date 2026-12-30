@@ -44,6 +44,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
          'meta::pure::metamodel::type::run', 'meta::pure::metamodel::type::run#1']),
       legacyFunctionIds = set(['meta::pure::metamodel::type::genericType_Any_MANY__GenericType_1_', 'a::g__Integer_1_']),
       legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)),
+      variances = newMap([]->cast(@Pair<String, List<String>>)),
       nextPackages = set(['platform::pure::test::pct', 'platform::pure::profiles', 'platform::pure::metamodel::type', 'platform::pure::metamodel::function', 'platform::pure::metamodel',
          'platform::pure::functions::lang', 'platform::pure::functions::date', 'platform::pure::functions::meta', 'platform::pure::functions::asserts', 'platform::pure::functions::collection', 'platform::pure::functions::relation']),
       legacySignatures = newMap([pair('meta::pure::metamodel::type::genericType#1', ^List<String>(values = '(Any[*])')),
@@ -267,6 +268,17 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionTypeNamed
    let f = platform::pure::functions::meta::parse('test', 'function a::eval<T,V|m,n>(func: meta::pure::metamodel::function::Function<{T[n]->V[m]}>[1], param: T[n]): V[m]\n{\n  []->toOne()\n}\n'
       + 'function a::run(f: Function<{->Integer[1]}>[1]): Integer[1]\n{\n  1\n}\n')->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
    assertEquals(['(legacy:Function[1], _[n])', '(Function[1])'], $f->map(x | $x->signature(true, context())));
+}
+
+// Legacy has one class of aggregates; next has another over the rows of a window.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnAggregateIsSignedAsNexts(): Boolean[1]
+{
+   let legacy = platform::pure::functions::meta::parse('test', 'function a::f<T,K,V,R>(agg: AggColSpec<{T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Any[1]\n{\n  1\n}\n'
+      + 'function a::f<T,K,V,R>(agg: AggColSpecArray<{Integer[1], String[1], T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Any[1]\n{\n  1\n}\n')->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
+   let next = platform::pure::functions::meta::parse('test', 'function a::f<T,K,V,R>(agg: AggColSpec<T, K, V, R>[1]): Any[1]\n{\n  1\n}\n'
+      + 'function a::f<T,V,R>(agg: WindowAggColSpecArray<T, V, R>[1]): Any[1]\n{\n  1\n}\n')->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
+   assertEquals(['(AggColSpec[1])', '(WindowAggColSpecArray[1])'], $legacy->map(x | $x->signature(true, context())));
+   assertEquals($legacy->map(x | $x->signature(true, context())), $next->map(x | $x->signature(false, context())));
 }
 
 function <<test.Test>> meta::pure::bridge::loader::tests::testNoAdapterIsWhatNextAlreadyHas(): Boolean[1]

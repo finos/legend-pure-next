@@ -1,0 +1,157 @@
+{
+  "_type" : "PureFile",
+  "sections" : [ {
+    "_type" : "Section",
+    "elements" : [ {
+      "_type" : "Class",
+      "multiplicityParameters" : [ {
+        "_type" : "UserDefinedMultiplicityParameter",
+        "name" : "m"
+      } ],
+      "name" : "Box",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 5,
+        "startColumn" : 1,
+        "startLine" : 2
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "x"
+      },
+      "properties" : [ {
+        "_type" : "Property",
+        "aggregation" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "None"
+          } ],
+          "value" : "platform::pure::metamodel::function::property::AggregationKind"
+        },
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 10,
+              "endLine" : 4,
+              "startColumn" : 10,
+              "startLine" : 4
+            },
+            "value" : "T"
+          }
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedMultiplicityParameter",
+          "name" : "m"
+        },
+        "name" : "val",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 14,
+          "endLine" : 4,
+          "startColumn" : 5,
+          "startLine" : 4
+        }
+      } ],
+      "typeParameters" : [ {
+        "_type" : "TypeParameter",
+        "name" : "T",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Invariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
+      }, {
+        "_type" : "TypeParameter",
+        "name" : "U",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Contravariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
+      } ]
+    }, {
+      "_type" : "Class",
+      "name" : "Alone",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 10,
+        "startColumn" : 1,
+        "startLine" : 7
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "x"
+      },
+      "properties" : [ {
+        "_type" : "Property",
+        "aggregation" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "None"
+          } ],
+          "value" : "platform::pure::metamodel::function::property::AggregationKind"
+        },
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 10,
+              "endLine" : 9,
+              "startColumn" : 10,
+              "startLine" : 9
+            },
+            "value" : "T"
+          }
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedAdHocMultiplicity",
+          "lowerBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          },
+          "upperBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          }
+        },
+        "name" : "val",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 14,
+          "endLine" : 9,
+          "startColumn" : 5,
+          "startLine" : 9
+        }
+      } ],
+      "typeParameters" : [ {
+        "_type" : "TypeParameter",
+        "name" : "T",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Invariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
+      } ]
+    } ],
+    "parserName" : "Pure"
+  } ],
+  "sourceId" : "testFile"
+}

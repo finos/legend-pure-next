@@ -133,7 +133,7 @@ class test::new::support::MyClassWithK extends Any  ~Class<test::new::support::M
 
 class test::new::support::MyClassWithKandM extends Any  ~Class<test::new::support::MyClassWithKandM<K~test::new::support::MyClassWithKandM|m~test::new::support::MyClassWithKandM>>  @50:1-54:1
   property name :@String@[1]  ~Property<test::new::support::MyClassWithKandM<K~test::new::support::MyClassWithKandM|m~test::new::support::MyClassWithKandM>, @String@|1>
-  property value :K~test::new::support::MyClassWithKandM[m]  ~Property<test::new::support::MyClassWithKandM<K~test::new::support::MyClassWithKandM|m~test::new::support::MyClassWithKandM>, K~test::new::support::MyClassWithKandM|m>
+  property value :K~test::new::support::MyClassWithKandM[m~test::new::support::MyClassWithKandM]  ~Property<test::new::support::MyClassWithKandM<K~test::new::support::MyClassWithKandM|m~test::new::support::MyClassWithKandM>, K~test::new::support::MyClassWithKandM|m~test::new::support::MyClassWithKandM>
 
 ###ReverseIndex
 platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:

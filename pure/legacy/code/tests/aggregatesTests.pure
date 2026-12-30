@@ -1,0 +1,90 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy has one class of aggregates, whatever its map takes, and one of several of them. Next has two of each: over the rows, and
+// over the rows of a window. Legacy code matches, reads and rebuilds legacy's.
+
+import meta::pure::bridge::tests::aggregates::*;
+
+function <<test.TestDependency>> meta::pure::bridge::tests::aggregates::overRows(): Any[1]
+{
+   ~total : x: (v: Integer[1])[1] | $x.v : y: Integer[*] | $y->size()
+}
+
+function <<test.TestDependency>> meta::pure::bridge::tests::aggregates::overAWindow(): Any[1]
+{
+   ~total : {p: platform::pure::metamodel::relation::Relation<(v: Integer[1])>[1], w: platform::pure::functions::relation::Window<(v: Integer[1])>[1], r: (v: Integer[1])[1] | $r.v} : y: Integer[*] | $y->size()
+}
+
+// As the engine does: one arm for all.
+function <<test.TestDependency>> meta::pure::bridge::tests::aggregates::described(x: Any[1]): String[1]
+{
+   $x->match([
+      a: meta::pure::metamodel::relation::AggColSpec<Any, Any, Any>[1] | $a.name + ' of ' + $a.map->meta::pure::bridge::tests::aggregates::parameterCount() + ', ' + $a.reduce->meta::pure::bridge::tests::aggregates::parameterCount(),
+      s: meta::pure::metamodel::relation::AggColSpecArray<Any, Any, Any>[1] | $s.aggSpecs->map(a | $a->meta::pure::bridge::tests::aggregates::described())->joinStrings('[', '; ', ']'),
+      o: Any[1] | 'not an aggregate'
+   ])
+}
+
+function <<test.TestDependency>> meta::pure::bridge::tests::aggregates::parameterCount(f: platform::pure::metamodel::function::Function<Any>[1]): String[1]
+{
+   $f->cast(@platform::pure::metamodel::function::LambdaFunction<Any>).parameters->size()->toString()
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testAnAggregateIsLegacys(): Boolean[1]
+{
+   assertEquals('total of 1, 1', overRows()->meta::pure::bridge::m3::adapt()->described());
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testAnAggregateOverAWindowIsLegacys(): Boolean[1]
+{
+   assertEquals('total of 3, 1', overAWindow()->meta::pure::bridge::m3::adapt()->described());
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testSeveralAggregatesAreLegacys(): Boolean[1]
+{
+   assertEquals('[a of 1, 1; b of 1, 1]', ~[a : x: (v: Integer[1])[1] | $x.v : y: Integer[*] | $y->size(), b : x: (v: Integer[1])[1] | $x.v : y: Integer[*] | $y->size()]->meta::pure::bridge::m3::adapt()->described());
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testAnAggregateIsRebuilt(): Boolean[1]
+{
+   let rebuilt = [overRows(), overAWindow()]->map(a | let legacy = $a->meta::pure::bridge::m3::adapt()->cast(@meta::pure::metamodel::relation::AggColSpec<Any, Any, Any>);
+                                                       ^$legacy(name = 'sum', reduce = {| 1});)->map(a | $a->described());
+   assertEquals(['sum of 1, 0', 'sum of 3, 0'], $rebuilt);
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testAnAggregateIsRebuiltFromItsType(): Boolean[1]
+{
+   let rebuilt = [overRows(), overAWindow()]->map(a |
+      let legacy = $a->meta::pure::bridge::m3::adapt()->cast(@meta::pure::metamodel::relation::AggColSpec<Any, Any, Any>);
+      $legacy->meta::pure::bridge::m3::classifierGenericType()->toOne()->meta::pure::functions::lang::dynamicNew([
+         ^meta::pure::functions::lang::KeyValue(key = 'name', value = 'sum'),
+         ^meta::pure::functions::lang::KeyValue(key = 'map', value = $legacy.map),
+         ^meta::pure::functions::lang::KeyValue(key = 'reduce', value = $legacy.reduce)
+      ]);)->map(a | $a->described());
+   assertEquals(['sum of 1, 1', 'sum of 3, 1'], $rebuilt);
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testAnExpressionEvaluatedGivesLegacysAggregate(): Boolean[1]
+{
+   let f = {| ~total : x: (v: Integer[1])[1] | $x.v : y: Integer[*] | $y->size()};
+   let body = meta::pure::bridge::m3::adapt($f)->cast(@meta::pure::metamodel::function::FunctionDefinition<Any>).expressionSequence->toOne();
+   assertEquals('total of 1, 1', $body->meta::pure::functions::meta::reactivate($f->meta::pure::functions::meta::openVariableValues())->toOne()->described());
+}
+
+function <<test.Test>> meta::pure::bridge::tests::aggregates::testTheClassOfAnAggregateIsLegacys(): Boolean[1]
+{
+   assertEquals([true, true], [overRows(), overAWindow()]->map(a | $a->meta::pure::bridge::m3::adapt()->meta::pure::bridge::m3::classifierGenericType()->toOne().rawType->toOne()
+      ->is(meta::pure::bridge::m3::adapt(meta::pure::metamodel::relation::AggColSpec))));
+}

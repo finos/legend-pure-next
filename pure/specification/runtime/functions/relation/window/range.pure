@@ -66,7 +66,7 @@ function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure
   ^Range(offsetFrom = ^FrameIntervalValue(value = $offsetFrom, durationUnit = $offsetFromUnit), offsetTo = $offsetTo);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRange<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRange(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -86,7 +86,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeDescending<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeDescending(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -106,7 +106,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->descending(), range(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->descending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeFromTheFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -126,7 +126,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(unbounded(), 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeToTheLast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeToTheLast(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -146,7 +146,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(0, unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfTheWholePartition<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfTheWholePartition(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -166,7 +166,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), range(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfFloats<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfFloats(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -182,7 +182,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2.1, 4'''->csvToRelation(@(k:Float, v:Integer))->extend(over(~k->ascending(), range(-0.5, 0.5)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~k->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeWithEmptyValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeWithEmptyValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -198,7 +198,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 4'''->csvToRelation(@(k:Integer[0..1], v:Integer))->extend(over(~k->ascending(), range(-1, 1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~k->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeWithEmptyValuesFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeWithEmptyValuesFromTheFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -214,7 +214,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2, 4'''->csvToRelation(@(k:Integer[0..1], v:Integer))->extend(over(~k->descending(), range(unbounded(), 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~k->descending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -230,7 +230,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2024-02-02, 4'''->csvToRelation(@(d:StrictDate, v:Integer))->extend(over(~d->ascending(), range(-1, platform::pure::functions::date::DurationUnit.DAYS, 0, platform::pure::functions::date::DurationUnit.DAYS)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~d->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDatesFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDatesFromTheFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -246,7 +246,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::range::testVal
                    2024-02-02, 4'''->csvToRelation(@(d:StrictDate, v:Integer))->extend(over(~d->ascending(), range(unbounded(), 1, platform::pure::functions::date::DurationUnit.DAYS)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~d->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDatesToTheLast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::range::testValueRangeOfDatesToTheLast(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

@@ -39,7 +39,7 @@ function <<PCT.function>> platform::pure::functions::relation::joinStrings<T,X>(
   $rel->sort($sortInfo)->joinStrings($f, $separator);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStrings<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStrings(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('x, y, z',
                $f->eval(| '''
@@ -49,7 +49,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::t
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(~name, ', ')));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsSkipsEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsSkipsEmptyCells(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('x-z',
                $f->eval(| '''
@@ -59,7 +59,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::t
                    3, z'''->csvToRelation(@(a:Integer, b:String[0..1]))->joinStrings(~b, '-')));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsInAnOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsInAnOrder(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('z,y,x',
                $f->eval(| '''
@@ -69,7 +69,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::t
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(~name, ',', ~id->descending())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsOfAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsOfAFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('x1,y2,z3',
                $f->eval(| '''
@@ -79,7 +79,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::t
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->joinStrings(r | $r.name + $r.id->toString(), ',')));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsOfAFunctionInAnOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::joinStrings::testJoinStringsOfAFunctionInAnOrder(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('x1,z3,y2',
                $f->eval(| '''

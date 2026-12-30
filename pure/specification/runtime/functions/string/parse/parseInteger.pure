@@ -17,7 +17,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::string::parseInteger(string:String[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|parseInteger('17')));
     assertEquals(17, $f->eval(|parseInteger('+00000017')));
@@ -26,19 +26,19 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::te
     assertEquals(9999999999999992, $f->eval(|parseInteger('9999999999999992')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerOfTheBounds<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerOfTheBounds(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('9223372036854775807', $f->eval(|parseInteger('9223372036854775807')->toString()));
     assertEquals('-9223372036854775808', $f->eval(|parseInteger('-9223372036854775808')->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerBeyond64BitsFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerBeyond64BitsFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|parseInteger('9223372036854775808')), 'For input string: "9223372036854775808"');
     assertError(|$f->eval(|parseInteger('-9223372036854775809')), 'For input string: "-9223372036854775809"');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseInteger::testParseIntegerOfAnotherTextFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|parseInteger('')), 'For input string: ""');
     assertError(|$f->eval(|parseInteger('1.5')), 'For input string: "1.5"');

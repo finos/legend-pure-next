@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Pure
-native function test<Z,V,K>(z: Relation<Z>[1], x: AggColSpec<{Z[1]->V[0..1]}, {V[*]->K[0..1]}, Any>[1]): Any[1];
+native function test<Z,V,K>(z: Relation<Z>[1], x: AggColSpec<Z, V, K, Any>[1]): Any[1];
 
 native function _sum(x: Integer[*]): Integer[1];
 
@@ -23,7 +23,7 @@ function test(): Any[1]
 }
 
 ###CompiledGraph
-native function test_Relation_1__AggColSpec_1__Any_1_(z:Relation<Z~test_Relation_1__AggColSpec_1__Any_1_>[1], x:AggColSpec<{Z~test_Relation_1__AggColSpec_1__Any_1_[1]->V~test_Relation_1__AggColSpec_1__Any_1_[0..1]}, {V~test_Relation_1__AggColSpec_1__Any_1_[*]->K~test_Relation_1__AggColSpec_1__Any_1_[0..1]}, @Any@>[1]):@Any@[1]  ~NativeFunction<{Relation<Z~test_Relation_1__AggColSpec_1__Any_1_>[1], AggColSpec<{Z~test_Relation_1__AggColSpec_1__Any_1_[1]->V~test_Relation_1__AggColSpec_1__Any_1_[0..1]}, {V~test_Relation_1__AggColSpec_1__Any_1_[*]->K~test_Relation_1__AggColSpec_1__Any_1_[0..1]}, @Any@>[1]->@Any@[1]}>
+native function test_Relation_1__AggColSpec_1__Any_1_(z:Relation<Z~test_Relation_1__AggColSpec_1__Any_1_>[1], x:AggColSpec<Z~test_Relation_1__AggColSpec_1__Any_1_, V~test_Relation_1__AggColSpec_1__Any_1_, K~test_Relation_1__AggColSpec_1__Any_1_, @Any@>[1]):@Any@[1]  ~NativeFunction<{Relation<Z~test_Relation_1__AggColSpec_1__Any_1_>[1], AggColSpec<Z~test_Relation_1__AggColSpec_1__Any_1_, V~test_Relation_1__AggColSpec_1__Any_1_, K~test_Relation_1__AggColSpec_1__Any_1_, @Any@>[1]->@Any@[1]}>
 
 native function _sum_Integer_MANY__Integer_1_(x:@Integer@[*]):@Integer@[1]  ~NativeFunction<{@Integer@[*]->@Integer@[1]}>
 
@@ -37,10 +37,10 @@ function test__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
       mulParam m -> [1]
       AtomicValue  '' :@String@[1]  ~@AtomicValue@  @22:8-22:9
       TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Relation<(ok:@String@[1])>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Relation<(ok:@String@[1])>|?>  @22:17-22:38
-    FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#(ok:#String##[1]#)#[1]->#Integer#[0..1]}#, #{#Integer#[*]->#Integer#[0..1]}#, #(name:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @22:43-22:67
+    FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#(ok:#String##[1]#)#, #Integer#, #Integer#, #(name:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @22:43-22:67
       typeParam K -> #Integer#
-      typeParam T -> #(name:#Integer##[1]#)#
-      typeParam U -> #(ok:#String##[1]#)#
+      typeParam R -> #(name:#Integer##[1]#)#
+      typeParam T -> #(ok:#String##[1]#)#
       typeParam V -> #Integer#
       Lambda(x:#(ok:@String@[1])##[1]#) :#LambdaFunction<#{#(ok:@String@[1])##[1]#->@Integer@[1]}#>#[1]  ~@AtomicValue@  @22:50-22:52
         AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @22:52-22:52

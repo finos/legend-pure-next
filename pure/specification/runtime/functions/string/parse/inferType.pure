@@ -23,7 +23,7 @@ import platform::pure::test::pct::*;
 // with a Decimal → Decimal; Integer and Float only → Float; StrictDate and Date → Date; any other mix → String; no cell telling anything → String.
 native function <<PCT.function>> platform::pure::functions::string::inferType(values:String[*]):platform::pure::metamodel::type::Type[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeOfEachKind<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeOfEachKind(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Boolean, $f->eval(|inferType(['true', 'FALSE'])));
     assertEquals(Integer, $f->eval(|inferType(['1', '-17', '+3'])));
@@ -32,7 +32,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::inferType::testI
     assertEquals(String, $f->eval(|inferType(['a', 'b'])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeCombinesTheCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeCombinesTheCells(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Float, $f->eval(|inferType(['1', '2.5'])));
     assertEquals(String, $f->eval(|inferType(['1', 'true'])));
@@ -41,14 +41,14 @@ function <<PCT.test>> platform::pure::functions::string::tests::inferType::testI
     assertEquals(String, $f->eval(|inferType([])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeIntegerWithin64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeIntegerWithin64Bits(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Integer, $f->eval(|inferType('9223372036854775807')));
     assertEquals(Integer, $f->eval(|inferType('-9223372036854775808')));
     assertEquals(Float, $f->eval(|inferType('9223372036854775808')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeDecimal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeDecimal(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Decimal, $f->eval(|inferType(['21d', '-41.14D', '+.5d'])));
     assertEquals(Decimal, $f->eval(|inferType(['21d', '5'])));
@@ -57,7 +57,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::inferType::testI
     assertEquals(String, $f->eval(|inferType(['d', '1dd'])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeStrictDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeStrictDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(StrictDate, $f->eval(|inferType(['2020-01-01', '', '2024-02-29'])));
     assertEquals(Date, $f->eval(|inferType(['2020-01-01', '2021-11-07T09:00:00Z'])));
@@ -67,7 +67,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::inferType::testI
 }
 
 // A day the calendar does not have is a text.
-function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeOfNoDay<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::inferType::testInferTypeOfNoDay(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(String, $f->eval(|inferType('2020-02-30')));
     assertEquals(String, $f->eval(|inferType('2021-02-29')));

@@ -41,17 +41,17 @@ platform::pure::functions::meta::tests::value4Tag::TaggedClass
 {
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagPresent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagPresent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('sample class', $f->eval(|TaggedClass->value4Tag('doc', TagProfile)->toOne().value));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagDistinguishesTags<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagDistinguishesTags(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('pierre', $f->eval(|TaggedClass->value4Tag('owner', TagProfile)->toOne().value));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagMissing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagMissing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|TaggedClass->value4Tag('nonexistent', TagProfile)->isEmpty()));
 }
@@ -65,7 +65,7 @@ platform::pure::functions::meta::tests::value4Tag::EscapedClass
 }
 
 // The escapes of a tagged value stand for what they do in any string.
-function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagWithEscapes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::value4Tag::testValue4TagWithEscapes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('It\'s\non two lines', $f->eval(|EscapedClass->value4Tag('doc', TagProfile)->toOne().value));
 }

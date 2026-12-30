@@ -15,8 +15,8 @@
 ###Pure
 import test::*;
 
-// The caller's own type parameters named like the callee's (eval<T,V|m,n>): its T is bound by the call as
-// a Z would be, the lambda's type, not taken for eval's T.
+// The parameters of a function type named like those of the function called (eval<T,V|m,n>): its T is bound by the call
+// as a Z would be, the lambda's type, not taken for eval's T.
 
 Class test::TPR_Person
 {
@@ -24,7 +24,7 @@ Class test::TPR_Person
   lastName: String[1];
 }
 
-function test::testTypeParamResolution<T|m>(f: Function<{Function<{->T[m]}>[1]->T[m]}>[1]): Any[*]
+function test::testTypeParamResolution(f: Function<<T|m>{Function<{->T[m]}>[1]->T[m]}>[1]): Any[*]
 {
   $f->eval(|^TPR_Person(firstName = 'A', lastName = 'B')).lastName
 }
@@ -34,15 +34,15 @@ class test::TPR_Person extends Any  ~Class<test::TPR_Person>  @21:1-25:1
   property firstName :@String@[1]  ~Property<test::TPR_Person, @String@|1>
   property lastName :@String@[1]  ~Property<test::TPR_Person, @String@|1>
 
-function test::testTypeParamResolution_Function_1__Any_MANY_(f:Function<{Function<{->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<{Function<{->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->@Any@[*]}>
+function test::testTypeParamResolution_Function_1__Any_MANY_(f:Function<<T|m>{Function<{->T~{}[m~{}]}>[1]->T~{}[m~{}]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<<T|m>{Function<{->T~{}[m~{}]}>[1]->T~{}[m~{}]}>[1]->@Any@[*]}>
   callsLambdaAtMostOnce f
   DotApplication test::TPR_Person.lastName :#String##[1]#  ~@DotApplication@  @29:58-29:66
     ArrowInvocation eval_Function_1__T_n__V_m_ :#test::TPR_Person##[1]#  ~@ArrowInvocation@  @29:5-29:57
-      typeParam T -> #Function<#{->#test::TPR_Person##[*]#}#>#
+      typeParam T -> #Function<#{->#test::TPR_Person##[1]#}#>#
       typeParam V -> #test::TPR_Person#
       mulParam m -> #[1]#
       mulParam n -> #[1]#
-      Variable f :#Function<{Function<{->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>[1]->T~test::testTypeParamResolution_Function_1__Any_MANY_[m~test::testTypeParamResolution_Function_1__Any_MANY_]}>##[1]#  ~@VariableExpression@  @29:3-29:4
+      Variable f :#Function<<T|m>{Function<{->T~{}[m~{}]}>[1]->T~{}[m~{}]}>##[1]#  ~@VariableExpression@  @29:3-29:4
       Lambda :#LambdaFunction<#{->#test::TPR_Person##[1]#}#>#[1]  ~@AtomicValue@  @29:12-29:56
         resultUpdatableInPlace
         FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::TPR_Person##[1]#  ~@FunctionInvocation@  @29:13-29:56

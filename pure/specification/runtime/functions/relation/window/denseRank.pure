@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::denseRank<T>(rel:
                                  ->removeDuplicatesBy(r | $r->rowKey($window.sortInfo->map(s | $s.column.name)))->size() + 1;
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::denseRank::testDenseRank<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::denseRank::testDenseRank(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

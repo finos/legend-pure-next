@@ -47,6 +47,7 @@ import platform.pure.metamodel.type.generics.TypeParameterImpl;
 import platform.pure.metamodel.type.generics.UserDefinedGenericType;
 import platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl;
 import platform.pure.metamodel.type.generics.UserDefinedPackageableGenericTypeImpl;
+import platform.pure.metamodel.type.generics.Variance;
 import platform.pure.metamodel.valuespecification.AtomicValueImpl;
 import platform.pure.metamodel.valuespecification.VariableExpressionImpl;
 import org.apache.jena.rdf.model.Model;
@@ -62,6 +63,7 @@ import org.apache.jena.vocabulary.RDF;
 import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.map.MutableMap;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Enumeration;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -126,6 +128,10 @@ public class M3BootstrapReader
             bootstrapMultiplicities(model, m3UserDefinedPackageableMultiplicity, root, index, UserDefinedPackageableMultiplicityImpl::new);
             bootstrapMultiplicities(model, m3InferredPackageableMultiplicity, root, index, InferredPackageableMultiplicityImpl::new);
 
+            // Enum values are properties of their Enumeration: before the type parameters, which have a Variance, and the
+            // properties, which have an AggregationKind
+            bootstrapEnumValues(model, m3Enumeration, index);
+
             // Second pass: wire parameters and generalizations now that all types exist
             wireTypeParameters(model, m3Class, index);
             wireGeneralizations(model, m3Class, index);
@@ -160,11 +166,7 @@ public class M3BootstrapReader
             // Wire tagged values onto matching elements ({ProtocolInfo.nonPointerSubtypes = '…'})
             wireTaggedValuesToElements(model, index);
 
-            // Third pass: wire enum values as properties on their Enumeration
-            // Must run before property wiring so AggregationKind values are available
-            bootstrapEnumValues(model, m3Enumeration, index);
-
-            // Fourth pass: wire properties to their owner types
+            // Third pass: wire properties to their owner types
             Resource m3Property = model.createResource(M3_NS + "Property");
             bootstrapProperties(model, m3Property, index);
         }
@@ -1023,6 +1025,14 @@ public class M3BootstrapReader
         return null;
     }
 
+    /** The variance of a type parameter: covariant when it says nothing. */
+    private static Variance getVariance(Model model, Resource typeParameter, MutableMap<String, PackageableElement> index)
+    {
+        Statement statement = getM3Statement(model, typeParameter, "variance");
+        return (Variance) _Enumeration.resolveEnumValue((Enumeration) index.get("platform::pure::metamodel::type::generics::Variance"),
+                statement == null ? "Covariant" : getName(model, statement.getObject().asResource()));
+    }
+
     /**
      * Extract a string value from a statement, handling both raw RDF literals
      * and typed primitive nodes (blank nodes with :classifierGenericType and :data).
@@ -1139,23 +1149,14 @@ public class M3BootstrapReader
             String paramName = getName(model, paramRes);
             if (paramName != null)
             {
-                TypeParameterImpl tp = new TypeParameterImpl()._name(paramName)._contravariant(false)._owner(owner);
+                TypeParameterImpl tp = new TypeParameterImpl()._name(paramName)._owner(owner);
                 Statement cgtStmt = getM3Statement(model, paramRes, "classifierGenericType");
                 if (cgtStmt != null && cgtStmt.getObject().isResource())
                 {
                     tp._classifierGenericType(buildGenericType(model, cgtStmt.getObject().asResource(), index));
                 }
 
-                Statement contravariantStmt = getM3Statement(model, paramRes, "contravariant");
-                if (contravariantStmt != null)
-                {
-                    String contraVal = getLiteralString(model, contravariantStmt);
-                    tp._contravariant("true".equals(contraVal));
-                }
-                else
-                {
-                    tp._contravariant(false);
-                }
+                tp._variance(getVariance(model, paramRes, index));
 
                 result.add(tp);
             }
@@ -1333,16 +1334,7 @@ public class M3BootstrapReader
                             tp._classifierGenericType(buildGenericType(model, cgtStmt.getObject().asResource(), index));
                         }
 
-                        Statement contravariantStmt = getM3Statement(model, rawTypeRes, "contravariant");
-                        if (contravariantStmt != null)
-                        {
-                            String contraVal = getLiteralString(model, contravariantStmt);
-                            tp._contravariant("true".equals(contraVal));
-                        }
-                        else
-                        {
-                            tp._contravariant(false);
-                        }
+                        tp._variance(getVariance(model, rawTypeRes, index));
 
                         gt._type(tp);
                     }

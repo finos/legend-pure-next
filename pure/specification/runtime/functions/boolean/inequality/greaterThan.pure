@@ -104,7 +104,7 @@ function <<PCT.function>> platform::pure::functions::boolean::greaterThan(left:B
 }
 
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_Number<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_Number(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|4 > 3));
     assert($f->eval(|greaterThan(4, 3)));
@@ -116,7 +116,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::g
 }
 
 // Two integers a double cannot tell apart (beyond 2^53) are compared as integers, declared as such or as numbers.
-function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_LargeIntegers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_LargeIntegers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|9007199254740992 > 9007199254740993));
     assertFalse($f->eval(|9007199254740993 > 9007199254740993));
@@ -126,7 +126,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::g
     assert($f->eval(|[9007199254740993, 1.5]->at(0) > [9007199254740992, 1.5]->at(0)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_Date<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_Date(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assert($f->eval(|%2012-10-02 > %2012-10-01));
    assert($f->eval(|greaterThan(%2012-10-02, %2012-10-01)));
@@ -137,7 +137,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::g
    assertFalse($f->eval(|greaterThan(%2012-10-02, %2012-10-02)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_String<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_String(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|'b' > 'a'));
     assert($f->eval(|greaterThan('b', 'a')));
@@ -148,7 +148,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::g
     assertFalse($f->eval(|greaterThan('a', 'a')));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_Boolean<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::inequalities::greaterThan::testGreaterThan_Boolean(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true > false));
     assert($f->eval(|greaterThan(true, false)));

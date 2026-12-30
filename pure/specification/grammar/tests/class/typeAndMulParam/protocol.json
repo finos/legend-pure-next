@@ -59,8 +59,15 @@
       } ],
       "typeParameters" : [ {
         "_type" : "TypeParameter",
-        "contravariant" : false,
-        "name" : "T"
+        "name" : "T",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Covariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
       } ]
     } ],
     "parserName" : "Pure"

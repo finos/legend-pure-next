@@ -1,0 +1,104 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+Class test::Parent
+{
+  name: String[1];
+}
+
+Class test::Child extends Parent
+{
+  extra: String[1];
+}
+
+function test::processParent(p: Parent[1], s: String[1]): Parent[1]
+{
+  ^Parent(name = $p.name + $s)
+}
+
+// The start is a Child and the lambda gives a Parent: the lambda is typed again, its accumulator being the Parent the
+// result is (see lambdaTypedAgain_E_parameterTypeWritten for one whose type is written).
+function test::tst(): Any[*]
+{
+  ['a', 'b', 'c']->fold({val, acc|processParent($acc, $val)}, ^Child(name = 'init:', extra = 'x'))
+}
+
+###CompiledGraph
+class test::Parent extends Any  ~Class<test::Parent>  @18:1-21:1
+  property name :@String@[1]  ~Property<test::Parent, @String@|1>
+
+class test::Child extends test::Parent  ~Class<test::Child>  @23:1-26:1
+  property extra :@String@[1]  ~Property<test::Child, @String@|1>
+
+function test::processParent_Parent_1__String_1__Parent_1_(p:test::Parent[1], s:@String@[1]):test::Parent[1]  ~UserDefinedFunction<{test::Parent[1], @String@[1]->test::Parent[1]}>
+  resultUpdatableInPlace
+  doesNotKeep p
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::Parent##[1]#  ~@FunctionInvocation@  @30:3-30:30
+    typeParam T -> test::Parent
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::Parent|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::Parent|1>  @30:3-30:30
+    Collection :#KeyExpression#[1]  ~@Collection@  @30:3-30:30
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @30:11-30:29
+        AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @30:11-30:29
+        FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @30:20-30:29
+          DotApplication test::Parent.name :#String##[1]#  ~@DotApplication@  @30:20-30:24
+            Variable p :#test::Parent##[1]#  ~@VariableExpression@  @30:18-30:19
+          Variable s :#String##[1]#  ~@VariableExpression@  @30:28-30:29
+
+function test::tst__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  ArrowInvocation fold_T_MANY__Function_1__V_1__V_1_ :#test::Parent##[1]#  ~@ArrowInvocation@  @37:18-37:98
+    typeParam T -> #String#
+    typeParam V -> #test::Parent#
+    Collection :#String#[3]  ~@Collection@  @37:3-37:17
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @37:4-37:6
+      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @37:9-37:11
+      AtomicValue  'c' :@String@[1]  ~@AtomicValue@  @37:14-37:16
+    Lambda(val:#String##[1]#, acc:#test::Parent##[1]#) :#LambdaFunction<#{#String##[1]#, #test::Parent##[1]#->#test::Parent##[1]#}#>#[1]  ~@AtomicValue@  @37:25-37:60
+      resultUpdatableInPlace
+      FunctionInvocation test::processParent_Parent_1__String_1__Parent_1_ :#test::Parent##[1]#  ~@FunctionInvocation@  @37:35-37:59
+        Variable acc :#test::Parent##[1]#  ~@VariableExpression@  @37:49-37:52  updatableInPlaceIf acc
+        Variable val :#String##[1]#  ~@VariableExpression@  @37:55-37:58
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::Child##[1]#  ~@FunctionInvocation@  @37:63-37:97
+      typeParam T -> test::Child
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::Child|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::Child|1>  @37:63-37:97
+      Collection :#KeyExpression#[2]  ~@Collection@  @37:63-37:97
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @37:70-37:83
+          AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @37:70-37:83
+          AtomicValue  'init:' :@String@[1]  ~@AtomicValue@  @37:77-37:83
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @37:86-37:96
+          AtomicValue  'extra' :@String@[1]  ~@AtomicValue@  @37:86-37:96
+          AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @37:94-37:96
+
+###ReverseIndex
+platform::pure::functions::collection::fold_T_MANY__Function_1__V_1__V_1_:
+  test::tst__Any_MANY_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  test::processParent_Parent_1__String_1__Parent_1_
+  test::tst__Any_MANY_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  test::processParent_Parent_1__String_1__Parent_1_
+  test::tst__Any_MANY_
+platform::pure::functions::string::plus_String_1__String_1__String_1_:
+  test::processParent_Parent_1__String_1__Parent_1_
+test::Child:
+  test::tst__Any_MANY_
+test::Parent:
+  test::Child
+  test::processParent_Parent_1__String_1__Parent_1_
+test::Parent.name:
+  test::processParent_Parent_1__String_1__Parent_1_
+test::processParent_Parent_1__String_1__Parent_1_:
+  test::tst__Any_MANY_

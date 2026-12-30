@@ -24,12 +24,12 @@ function <<PCT.function>> {doc.doc = 'Returns the subject with the specified pat
 native function <<PCT.function>> {doc.doc = 'Returns the subject with the specified pattern — or all occurrences of the pattern, if replaceAll is true — either removed or replaced by a replacement string. By default, it does case-sensitive matching and single-line mode, and POSIX wildcard character . does not match \n newline characters. The platform supports the full POSIX ERE (Extended Regular Expression) syntax.'}
   platform::pure::functions::string::regexpReplace(string:String[1], regexp:String[1], replacement:String[1], replaceAll:Boolean[1], regexpParameters:RegexpParameter[1..*]):String[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpReplace::testregexpReplace<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpReplace::testregexpReplace(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('aXc', $f->eval(|'abc'->regexpReplace('(b|c)', 'X', false)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpReplace::testregexpReplaceAll<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpReplace::testregexpReplaceAll(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('aXX', $f->eval(|'abc'->regexpReplace('(b|c)', 'X', true)));
 }

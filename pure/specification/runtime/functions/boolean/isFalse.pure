@@ -22,17 +22,17 @@ function platform::pure::functions::boolean::isFalse(b:Boolean[0..1]): Boolean[1
     !$b->isEmpty() && !$b->toOne();
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::isFalse::testIsFalseOnFalse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::isFalse::testIsFalseOnFalse(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|isFalse(false)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::isFalse::testIsFalseOnTrue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::isFalse::testIsFalseOnTrue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|isFalse(true)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::isFalse::testIsFalseOnEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::isFalse::testIsFalseOnEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|isFalse([])));
 }

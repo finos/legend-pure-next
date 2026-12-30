@@ -21,6 +21,7 @@ import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::helper::property::*;
 import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::helper::class::*;
+import platform::pure::compiler::helper::variance::*;
 
 // Property helpers
 
@@ -36,10 +37,10 @@ function platform::pure::compiler::helper::property::resolveProperty(prop:Proper
                 let bindings = $ownerClass->buildBindingsFromGenericType($receiverType);
                 if($bindings.typeBindings->isNotEmpty() || $bindings.multiplicityBindings->isNotEmpty(),
                     | pair(
-                        $resolvedGenericType->makeAsConcreteAsPossible($bindings, $context),
+                        $resolvedGenericType->makeAsConcreteAsPossible($bindings, Position.GIVES, $context),
                         pair(
                             $resolvedMultiplicity->makeAsConcreteAsPossible($bindings),
-                            $resolvedClassifierGenericType->toOne()->makeAsConcreteAsPossible($bindings, $context)
+                            $resolvedClassifierGenericType->toOne()->makeAsConcreteAsPossible($bindings, Position.GIVES, $context)
                         )
                       ),
                     | pair($resolvedGenericType, pair($resolvedMultiplicity, $resolvedClassifierGenericType->toOne()))

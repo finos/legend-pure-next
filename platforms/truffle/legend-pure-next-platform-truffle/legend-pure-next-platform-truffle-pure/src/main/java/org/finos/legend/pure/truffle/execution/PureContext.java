@@ -892,7 +892,7 @@ public final class PureContext
                 ParamShapePlan shapePlan = computeParamShapePlan(fd);
                 PureFunctionRootNode root = new PureFunctionRootNode(language, name, layout, body, rootSource,
                         mayBindTypeVars, plan.paramIndices, plan.tvNames,
-                        plan.mulParamIndices, plan.mvNames,
+                        plan.mulParamIndices, plan.mvNames, plan.resultsOf,
                         shapePlan.upperBounds, shapePlan.lowerBounds);
                 if (mayBindTypeVars)
                 {
@@ -984,13 +984,32 @@ public final class PureContext
                     }
                 }
             }
-            if (tIdx.isEmpty() && mIdx.isEmpty()) return FunctionTypeVarPlan.EMPTY;
+            // The parameters which no argument is a value of are known from what a function given returns: `f:Function<{->X[o]}>[1]`
+            java.util.ArrayList<ResultOf> resultsOf = new java.util.ArrayList<>();
+            for (int i = 0; i < params.size(); i++)
+            {
+                Object type = functionTypeOf(params.getBoxed(i));
+                if (type != null)
+                {
+                    String tName = parameterName(org.finos.legend.pure.truffle.compiler.helper._GenericType.type(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "returnType")),
+                            "platform::pure::metamodel::type::generics::TypeParameter");
+                    String mName = parameterName(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "returnMultiplicity"),
+                            "platform::pure::metamodel::multiplicity::MultiplicityParameter");
+                    tName = tNames.contains(tName) ? null : tName;
+                    mName = mNames.contains(mName) ? null : mName;
+                    if (tName != null || mName != null)
+                    {
+                        resultsOf.add(new ResultOf(i, tName, mName));
+                    }
+                }
+            }
+            if (tIdx.isEmpty() && mIdx.isEmpty() && resultsOf.isEmpty()) return FunctionTypeVarPlan.EMPTY;
             int[] tArr = new int[tIdx.size()];
             for (int i = 0; i < tArr.length; i++) tArr[i] = tIdx.get(i);
             int[] mArr = new int[mIdx.size()];
             for (int i = 0; i < mArr.length; i++) mArr[i] = mIdx.get(i);
             return new FunctionTypeVarPlan(tArr, tNames.toArray(new String[0]),
-                    mArr, mNames.toArray(new String[0]));
+                    mArr, mNames.toArray(new String[0]), resultsOf.toArray(new ResultOf[0]));
         }
         catch (RuntimeException e)
         {
@@ -998,6 +1017,32 @@ public final class PureContext
             // compile — degrade to no binding (matches pre-fix behavior).
             return FunctionTypeVarPlan.EMPTY;
         }
+    }
+
+    /** The type {@code {A[m]->B[n]}} of a parameter declared as a function of it, or null. */
+    private static Object functionTypeOf(Object param)
+    {
+        Object genericType = param == null ? null : org.finos.legend.pure.truffle.compiler.helper._Any.read(param, "genericType");
+        return genericType == null ? null : functionTypeArgument(genericType);
+    }
+
+    /** The function type that is the first argument of a type, or null. */
+    public static Object functionTypeArgument(Object genericType)
+    {
+        org.finos.legend.pure.truffle.execution.types.PureSequence arguments = org.finos.legend.pure.truffle.compiler.helper._GenericType.typeArguments(genericType);
+        Object type = arguments == null || arguments.isEmpty() ? null : org.finos.legend.pure.truffle.compiler.helper._GenericType.type(arguments.getBoxed(0));
+        return type != null && org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(type, "platform::pure::metamodel::type::FunctionType") ? type : null;
+    }
+
+    private String parameterName(Object value, String parameterPath)
+    {
+        return value != null && org.finos.legend.pure.truffle.compiler.helper._Any.isType(value, parameterPath, resolver)
+                && org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(value, SLOT_NAME) instanceof String name ? name : null;
+    }
+
+    /** The argument which is a function whose result tells a type parameter, a multiplicity parameter, or both. */
+    public record ResultOf(int argument, String typeParameter, String multiplicityParameter)
+    {
     }
 
     /**
@@ -1077,18 +1122,20 @@ public final class PureContext
     /** Compile-time plan: which arg index supplies which `<T>`/`<T|m>` binding. */
     public static final class FunctionTypeVarPlan
     {
-        static final FunctionTypeVarPlan EMPTY = new FunctionTypeVarPlan(new int[0], new String[0], new int[0], new String[0]);
+        static final FunctionTypeVarPlan EMPTY = new FunctionTypeVarPlan(new int[0], new String[0], new int[0], new String[0], new ResultOf[0]);
         public final int[] paramIndices;
         public final String[] tvNames;
         public final int[] mulParamIndices;
         public final String[] mvNames;
+        public final ResultOf[] resultsOf;
         FunctionTypeVarPlan(int[] paramIndices, String[] tvNames,
-                            int[] mulParamIndices, String[] mvNames)
+                            int[] mulParamIndices, String[] mvNames, ResultOf[] resultsOf)
         {
             this.paramIndices = paramIndices;
             this.tvNames = tvNames;
             this.mulParamIndices = mulParamIndices;
             this.mvNames = mvNames;
+            this.resultsOf = resultsOf;
         }
     }
 

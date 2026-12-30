@@ -36,7 +36,7 @@ function <<PCT.function>> platform::pure::functions::relation::reduce<T,V,U>(rel
   if($values->isEmpty(), | [], | $agg->eval($values));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduce<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduce(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(6,
                $f->eval(| '''
@@ -46,7 +46,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->reduce(x | $x.id, y | $y->fold({v, s | $v + $s}, 0))));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceSkipsEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceSkipsEmptyCells(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(1,
                $f->eval(| '''
@@ -56,7 +56,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    1,'''->csvToRelation(@(grp:Integer, id:Integer[0..1]))->reduce(x | $x.id, y | $y->size())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceInAnOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceInAnOrder(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('zyx',
                $f->eval(| '''
@@ -66,7 +66,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->reduce(x | $x.name, y | $y->joinStrings(''), ~id->descending())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceToSeveralValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceToSeveralValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(['x', 'z'],
                $f->eval(| '''
@@ -76,7 +76,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->reduce(x | $x.name, y | $y->filter(n | $n != 'y'))));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverAWindow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverAWindow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -96,7 +96,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->reduce($w, $r, x | $x.v, y | $y->fold({v, s | $v + $s}, 0))})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverAWindowThenCompute<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverAWindowThenCompute(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -116,7 +116,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->reduce($w, $r, x | $x.v, y | $y->fold({v, s | $v + $s}, 0))->toOne() - $r.v})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverAFrameWithoutRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverAFrameWithoutRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -136,7 +136,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testRe
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(-1, -1)), ~x: {p, w, r | $p->reduce($w, $r, x | $x.v, y | $y->fold({v, s | $v + $s}, 0))})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverRowsWithoutValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::reduce::testReduceOverRowsWithoutValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

@@ -32,7 +32,7 @@ function test::myCheck(expected: Any[*], actual: Any[*]): Boolean[1]
   true
 }
 
-function test::testChainedAutomap<Z|y>(f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]
+function test::testChainedAutomap(f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]
 {
   let addressParis = ^CA_Address(name = 'Paris, FR');
   let addressHoboken = ^CA_Address(name = 'Hoboken, NJ, US');
@@ -54,7 +54,7 @@ function test::myCheck_Any_MANY__Any_MANY__Boolean_1_(expected:@Any@[*], actual:
   doesNotKeep expected, actual
   AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @32:3-32:6
 
-function test::testChainedAutomap_Function_1__Boolean_1_(f:Function<{Function<{->Z~test::testChainedAutomap_Function_1__Boolean_1_[y~test::testChainedAutomap_Function_1__Boolean_1_]}>[1]->Z~test::testChainedAutomap_Function_1__Boolean_1_[y~test::testChainedAutomap_Function_1__Boolean_1_]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<{Function<{->Z~test::testChainedAutomap_Function_1__Boolean_1_[y~test::testChainedAutomap_Function_1__Boolean_1_]}>[1]->Z~test::testChainedAutomap_Function_1__Boolean_1_[y~test::testChainedAutomap_Function_1__Boolean_1_]}>[1]->@Boolean@[1]}>
+function test::testChainedAutomap_Function_1__Boolean_1_(f:Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>[1]->@Boolean@[1]}>
   callsLambdaAtMostOnce f
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#test::CA_Address##[1]#  ~@FunctionInvocation@  @37:3-37:52
     typeParam T -> #test::CA_Address#
@@ -121,7 +121,7 @@ function test::testChainedAutomap_Function_1__Boolean_1_(f:Function<{Function<{-
       typeParam V -> #String#
       mulParam m -> #[*]#
       mulParam n -> #[1]#
-      Variable f :#Function<{Function<{->Z~test::testChainedAutomap_Function_1__Boolean_1_[y~test::testChainedAutomap_Function_1__Boolean_1_]}>[1]->Z~test::testChainedAutomap_Function_1__Boolean_1_[y~test::testChainedAutomap_Function_1__Boolean_1_]}>##[1]#  ~@VariableExpression@  @41:45-41:46
+      Variable f :#Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>##[1]#  ~@VariableExpression@  @41:45-41:46
       Lambda :#LambdaFunction<#{->#String##[*]#}#>#[1]  ~@AtomicValue@  @41:54-41:81
         openVar smith :#test::CA_Person##[1]#
         openVar roe :#test::CA_Person##[1]#

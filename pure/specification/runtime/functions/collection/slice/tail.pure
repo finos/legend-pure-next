@@ -24,22 +24,22 @@ native function
     platform::pure::functions::collection::tail<T>(set:T[*]):T[*];
 
 
-function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTail<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTail(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['b', 'c'], $f->eval(|['a', 'b', 'c']->tail()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOneElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOneElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|['a']->tail()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOnEmptySet<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOnEmptySet(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|[]->tail()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOfOneValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::tail::testTailOfOneValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|'abc'->tail()));
 }

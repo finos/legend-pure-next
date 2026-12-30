@@ -24,7 +24,7 @@ function <<PCT.function>> {doc.doc = 'Returns true or false depending on whether
 native function <<PCT.function>> {doc.doc = 'Returns true or false depending on whether its pattern matches the given string. Unlike the function, platform::pure::functions::string::matches, it does not require the entire string to match. It succeeds if the string merely contains the pattern, unless the special tokens ^ and $ are used to anchor the regular expression to the start and end of the string. By default, it does case-sensitive matching and single-line mode, and POSIX wildcard character . does not match \n newline characters. The platform supports the full POSIX ERE (Extended Regular Expression) syntax.'}
   platform::pure::functions::string::regexpLike(string:String[1], regexp:String[1], regexpParameters:RegexpParameter[1..*]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'hello'->regexpLike('hello')));
   assert($f->eval(|'abcd'->regexpLike('[a-z][a-z][a-z]')));
@@ -36,47 +36,47 @@ function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::test
   assertFalse($f->eval(|'abc'->regexpLike('^(b|c).*')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseSensitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseSensitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'aBcd'->regexpLike('[A-Z][a-z][a-z]', [RegexpParameter.CASE_SENSITIVE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'abc'->regexpLike('A', [RegexpParameter.CASE_INSENSITIVE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_Multiline<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_Multiline(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'abc\ndef'->regexpLike('^def', [RegexpParameter.MULTILINE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_NonNewlineSensitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_NonNewlineSensitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'abc\ndef'->regexpLike('abc.def', [RegexpParameter.NON_NEWLINE_SENSITIVE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive_Multiline<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive_Multiline(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'Hello\nworld'->regexpLike('^WORLD', [RegexpParameter.CASE_INSENSITIVE, RegexpParameter.MULTILINE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive_NonNewlineSensitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive_NonNewlineSensitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'foo\nbar'->regexpLike('FOO.BAR', [RegexpParameter.CASE_INSENSITIVE, RegexpParameter.NON_NEWLINE_SENSITIVE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_Multiline_NonNewlineSensitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_Multiline_NonNewlineSensitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'start\nend'->regexpLike('^end', [RegexpParameter.MULTILINE, RegexpParameter.NON_NEWLINE_SENSITIVE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive_Multiline_NonNewlineSensitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLike_CaseInsensitive_Multiline_NonNewlineSensitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'Foo\nBar'->regexpLike('^BAR', [RegexpParameter.CASE_INSENSITIVE, RegexpParameter.MULTILINE, RegexpParameter.NON_NEWLINE_SENSITIVE])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLikeOfNoRegularExpressionFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpLike::testRegexpLikeOfNoRegularExpressionFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|'abc'->regexpLike('[')), '"[" is not a regular expression');
 }

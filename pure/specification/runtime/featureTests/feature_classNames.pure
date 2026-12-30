@@ -42,7 +42,7 @@ function <<test.TestDependency>> platform::pure::functions::tests::classNames::d
     ])
 }
 
-function <<PCT.test>> platform::pure::functions::tests::classNames::testClassNamedObject<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::tests::classNames::testClassNamedObject(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let object = ^platform::pure::functions::tests::classNames::Object(name = 'a', parts = [1, 'two'], inner = ^platform::pure::functions::tests::classNames::Object(name = 'b'));
     assertEquals('object a/b', $f->eval(|$object->platform::pure::functions::tests::classNames::describe()));

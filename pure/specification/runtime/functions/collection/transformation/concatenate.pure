@@ -24,17 +24,17 @@ native function
     }
     platform::pure::functions::collection::concatenate<T>(set1:T[*], set2:T[*]):T[*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::concatenate::testConcatenateSimple<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::concatenate::testConcatenateSimple(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([1, 2, 3, 4, 5], $f->eval(|concatenate([1, 2, 3], [4, 5])));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::concatenate::testConcatenateMixedType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::concatenate::testConcatenateMixedType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([1, 2, 3, 'a', 'b'], $f->eval(|concatenate([1, 2, 3], ['a', 'b'])));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::concatenate::testConcatenateTypeInference<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::concatenate::testConcatenateTypeInference(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let a = $f->eval(|concatenate([1, 2, 3], [4, 5]));
     assertIs(Integer, $a->type()->toOne());

@@ -49,7 +49,7 @@ function <<PCT.function>> platform::pure::functions::meta::creation::newClass(ty
     );
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let cls = platform::pure::functions::meta::creation::newClass([], []);
@@ -65,10 +65,10 @@ function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewC
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassWithTypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassWithTypeParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
-        let tp = ^TypeParameter(name='T', contravariant=false);
+        let tp = ^TypeParameter(name='T');
         let cls = platform::pure::functions::meta::creation::newClass([$tp], []);
         // Type parameters should be set
         assertEquals(1, $cls.typeParameters->size());
@@ -83,11 +83,11 @@ function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewC
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassWithMultipleTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassWithMultipleTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
-        let tp1 = ^TypeParameter(name='T', contravariant=false);
-        let tp2 = ^TypeParameter(name='U', contravariant=false);
+        let tp1 = ^TypeParameter(name='T');
+        let tp2 = ^TypeParameter(name='U');
         let cls = platform::pure::functions::meta::creation::newClass([$tp1, $tp2], []);
         assertEquals(2, $cls.typeParameters->size());
         // Both TypeParameters should have owner set to cls
@@ -96,10 +96,10 @@ function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewC
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassWithMultiplicityParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewClassWithMultiplicityParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
-        let tp = ^TypeParameter(name='K', contravariant=false);
+        let tp = ^TypeParameter(name='K');
         let mp = ^UserDefinedMultiplicityParameter(name='m');
         let cls = platform::pure::functions::meta::creation::newClass([$tp], [$mp]);
         assertEquals(1, $cls.typeParameters->size());

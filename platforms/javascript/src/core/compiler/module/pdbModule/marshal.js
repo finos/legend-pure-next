@@ -55,13 +55,13 @@ const VALUE_DEFS = new Set(["IntegerValueDef", "FloatValueDef", "BooleanValueDef
 
 // Enum-typed properties are stored as bare name strings (the writer emits
 // value._name()); rehydrate them to the runtime's enum-value singletons so
-// `.name` access and `==` against the constants work. Same two fields the
-// reference reader resolves (generated wrappers call resolveEnumValue for
-// exactly GenericTypeOperationType and AggregationKind). The singletons are
+// `.name` access and `==` against the constants work. These are the fields of
+// the metamodel typed by an enumeration. The singletons are
 // the generated core-metamodel exports, merged onto globalThis by loadCompiler.
 const ENUM_STRING_FIELDS = {
     operation_type: "platform$pure$metamodel$relation$GenericTypeOperationType",
     aggregation: "platform$pure$metamodel$function$property$AggregationKind",
+    variance: "platform$pure$metamodel$type$generics$Variance",
 };
 function rehydrateEnum(fieldName, v) {
     const enumType = ENUM_STRING_FIELDS[fieldName];

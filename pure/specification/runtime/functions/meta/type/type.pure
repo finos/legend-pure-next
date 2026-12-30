@@ -22,7 +22,7 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::meta::typ
 }
 
 
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypePrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypePrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Integer, $f->eval(|1->type()));
     assertEquals(String, $f->eval(|'the quick brown fox jumps over the lazy dog'->type()));
@@ -31,38 +31,38 @@ function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypePrim
     assertEquals(Date, $f->eval(|%2014-01->type()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeOfATime<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeOfATime(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(StrictTime, $f->eval(|%12:30:45->type()));
     assertEquals(StrictTime, $f->eval(|%12:30->type()));
 }
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(CC_Person, $f->eval(|^CC_Person(firstName='Pierre', lastName='Doe')->type()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeFromType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeFromType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Class, $f->eval(|CC_Person->type()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeFromEnum<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeFromEnum(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(Enumeration, $f->eval(|CC_GeographicEntityType->type()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeFromEnumVal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeFromEnumVal(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(CC_GeographicEntityType, $f->eval(|CC_GeographicEntityType.CITY->type()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeWithGenerics<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeWithGenerics(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(CC_List, $f->eval(|^CC_List<String>(values=['a', 'b', 'c'])->type()));
 }
 
 // The class of a value the host builds is the class itself, with all it declares.
-function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeOfAVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::type::testTypeOfAVariant(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(platform::pure::metamodel::variant::Variant, $f->eval(|platform::pure::functions::variant::convert::fromJson('1')->type()));
     assertEquals([], $f->eval(|platform::pure::functions::variant::convert::fromJson('1')->type()->cast(@platform::pure::metamodel::type::Class<Any>).qualifiedProperties.name));

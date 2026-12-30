@@ -96,7 +96,7 @@ public class _RelationType
      * @param contravariant if true, the check is in a contravariant position
      * @return true if actual is compatible with declared
      */
-    public static boolean isCompatible(RelationType declared, RelationType actual, boolean contravariant, MetadataAccess model)
+    public static boolean isCompatible(RelationType declared, RelationType actual, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         if (declared._columns() == null || actual._columns() == null)
         {
@@ -118,7 +118,7 @@ public class _RelationType
             // Check type compatibility (covariant: actual column type must be subtype of declared)
             if (declaredCol._genericType() != null && actualCol._genericType() != null)
             {
-                if (!_GenericType.isCompatible(declaredCol._genericType(), actualCol._genericType(), contravariant, model))
+                if (!_GenericType.isCompatible(declaredCol._genericType(), actualCol._genericType(), contravariant, inScope, model))
                 {
                     return false;
                 }
@@ -275,6 +275,7 @@ public class _RelationType
      */
     public static RelationType reconcileInferred(platform.pure.metamodel.relation.RelationType expectedRT,
                                                  platform.pure.metamodel.relation.RelationType actualRT,
+                                                 MutableSet<String> inScope,
                                                  MetadataAccess model)
     {
         if (expectedRT._columns() == null || actualRT._columns() == null)
@@ -296,9 +297,10 @@ public class _RelationType
                                         ._genericType(_GenericType.reconcileInferred(expectedCol._genericType(),
                                                 actualCol._genericType() instanceof Inferred
                                                         && expectedCol._genericType() != null
-                                                        && _GenericType.isCompatible(expectedCol._genericType(), actualCol._genericType(), model)
+                                                        && _GenericType.isCompatible(expectedCol._genericType(), actualCol._genericType(), inScope, model)
                                                         ? _GenericType.asInferred(expectedCol._genericType(), model)
                                                         : actualCol._genericType(),
+                                                inScope,
                                                 model))
                                         ._multiplicity(actualCol._multiplicity() instanceof Inferred
                                                 && expectedCol._multiplicity() != null

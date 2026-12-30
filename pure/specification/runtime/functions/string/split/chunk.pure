@@ -21,38 +21,38 @@ import platform::pure::functions::string::*;
 native function <<PCT.function>> platform::pure::functions::string::chunk(str:String[1], chunkSize:Integer[1]):String[*];
 
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testEvenSplit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testEvenSplit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['abcd', 'efgh'], $f->eval(|'abcdefgh'->chunk(4)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testUnevenSplit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testUnevenSplit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['abc', 'def', 'g'], $f->eval(|'abcdefg'->chunk(3)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeLargerThanString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeLargerThanString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['abc'], $f->eval(|'abc'->chunk(99)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b', 'c'], $f->eval(|'abc'->chunk(1)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testEmptyString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testEmptyString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|''->chunk(3)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeBelowOneFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeBelowOneFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|'abc'->chunk(0)), 'chunk size must be at least 1, got 0');
     assertError(|$f->eval(|'abc'->chunk(-1)), 'chunk size must be at least 1, got -1');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeBeyond32Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::chunk::testChunkSizeBeyond32Bits(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['abc'], $f->eval(|'abc'->chunk(4294967296)));
 }

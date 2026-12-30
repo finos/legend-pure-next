@@ -93,7 +93,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::memoize
 }
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeGivesTheResultOfTheFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeGivesTheResultOfTheFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals('Ada', memoize(person_String_1__LA_Person_1_, 'Ada').firstName);
@@ -101,7 +101,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeCallsTheFunctionOncePerArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeCallsTheFunctionOncePerArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         // called directly, each call builds a new person; memoized, the second call gives the first one
@@ -111,7 +111,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeDistinguishesArgumentsAndFunctions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeDistinguishesArgumentsAndFunctions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertIsNot(memoize(person_String_1__LA_Person_1_, 'Ada'), memoize(person_String_1__LA_Person_1_, 'Grace'));
@@ -120,7 +120,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeComparesPrimitivesByValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeComparesPrimitivesByValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let built = 'Ad' + 'a';
@@ -128,7 +128,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeComparesObjectsByIdentity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeComparesObjectsByIdentity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         // two pairs equal by their equality keys are still two arguments
@@ -140,7 +140,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeComparesCollectionsElementByElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeComparesCollectionsElementByElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertIs(memoize(personOf_String_MANY__LA_Person_1_, ['Ada', 'Lovelace']), memoize(personOf_String_MANY__LA_Person_1_, ['Ada', 'Lovelace']));
@@ -149,15 +149,15 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeOfAPropertyReadsIt<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeOfAPropertyReadsIt(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
-        let firstName = LA_Person.properties->filter(p | $p.name == 'firstName')->toOne();
+        let firstName = LA_Person.properties->filter(p | $p.name == 'firstName')->toOne()->cast(@platform::pure::metamodel::function::property::Property<LA_Person, Any|*>);
         assertEquals('Ada', memoize($firstName, ^LA_Person(firstName = 'Ada', lastName = 'Lovelace')));
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeCachesNothingWhenTheCallFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeCachesNothingWhenTheCallFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertError(| memoize(failing_String_1__String_1_, 'x'), 'failing x');
@@ -165,7 +165,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeAllowsNestedCallsButNotACycle<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeAllowsNestedCallsButNotACycle(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals(3, memoize(countDown_Integer_1__Integer_1_, 3));
@@ -184,7 +184,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::memoize
 }
 
 // A function named as a value is the element at its path: the same argument.
-function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeOnAFunctionNamedAsAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeOnAFunctionNamedAsAValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         is(memoize(holding_Any_1__List_1_, failing_String_1__String_1_),

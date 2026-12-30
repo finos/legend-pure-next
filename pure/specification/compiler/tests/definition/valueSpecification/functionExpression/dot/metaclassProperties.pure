@@ -1,3 +1,17 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 import test::metaclass::*;
 
@@ -12,37 +26,37 @@ Enum test::metaclass::Color
   GREEN
 }
 
-function test::metaclass::classProperties(): Property<Person, Any|*>[*]
+function test::metaclass::classProperties(): Property<Nil, Any|*>[*]
 {
   Person.properties
 }
 
-function test::metaclass::enumerationProperties(): Property<Enumeration<Color>, Color|1>[*]
+function test::metaclass::enumerationProperties(): Property<Nil, Color|1>[*]
 {
   let colors = Color;
   $colors.properties;
 }
 
 ###CompiledGraph
-class test::metaclass::Person extends Any  ~Class<test::metaclass::Person>  @4:1-7:1
+class test::metaclass::Person extends Any  ~Class<test::metaclass::Person>  @18:1-21:1
   property name :@String@[1]  ~Property<test::metaclass::Person, @String@|1>
 
-enumeration test::metaclass::Color extends Enum  ~Enumeration<test::metaclass::Color>  @9:1-13:1
-  property RED  ~Property<Enumeration<test::metaclass::Color>, test::metaclass::Color|1>  = ^test::metaclass::Color(name='RED')  ~lambda:#LambdaFunction<#{Enumeration<test::metaclass::Color>[1]->test::metaclass::Color[1]}#>#  @11:3-11:5
-  property GREEN  ~Property<Enumeration<test::metaclass::Color>, test::metaclass::Color|1>  = ^test::metaclass::Color(name='GREEN')  ~lambda:#LambdaFunction<#{Enumeration<test::metaclass::Color>[1]->test::metaclass::Color[1]}#>#  @12:3-12:7
+enumeration test::metaclass::Color extends Enum  ~Enumeration<test::metaclass::Color>  @23:1-27:1
+  property RED  ~Property<Enumeration<test::metaclass::Color>, test::metaclass::Color|1>  = ^test::metaclass::Color(name='RED')  ~lambda:#LambdaFunction<#{Enumeration<test::metaclass::Color>[1]->test::metaclass::Color[1]}#>#  @25:3-25:5
+  property GREEN  ~Property<Enumeration<test::metaclass::Color>, test::metaclass::Color|1>  = ^test::metaclass::Color(name='GREEN')  ~lambda:#LambdaFunction<#{Enumeration<test::metaclass::Color>[1]->test::metaclass::Color[1]}#>#  @26:3-26:7
 
-function test::metaclass::classProperties__Property_MANY_():Property<test::metaclass::Person, @Any@|*>[*]  ~UserDefinedFunction<{->Property<test::metaclass::Person, @Any@|*>[*]}>
-  DotApplication platform::pure::metamodel::type::Class.properties :#Property<test::metaclass::Person, @Any@|*>##[*]#  ~@DotApplication@  @17:9-17:19
-    AtomicValue  test::metaclass::Person :#Class<test::metaclass::Person>#[1]  ~@AtomicValue@  @17:3-17:8
+function test::metaclass::classProperties__Property_MANY_():Property<@Nil@, @Any@|*>[*]  ~UserDefinedFunction<{->Property<@Nil@, @Any@|*>[*]}>
+  DotApplication platform::pure::metamodel::type::Class.properties :#Property<@Nil@, @Any@|*>##[*]#  ~@DotApplication@  @31:9-31:19
+    AtomicValue  test::metaclass::Person :#Class<test::metaclass::Person>#[1]  ~@AtomicValue@  @31:3-31:8
 
-function test::metaclass::enumerationProperties__Property_MANY_():Property<Enumeration<test::metaclass::Color>, test::metaclass::Color|1>[*]  ~UserDefinedFunction<{->Property<Enumeration<test::metaclass::Color>, test::metaclass::Color|1>[*]}>
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Enumeration<test::metaclass::Color>##[1]#  ~@FunctionInvocation@  @22:3-22:20
+function test::metaclass::enumerationProperties__Property_MANY_():Property<@Nil@, test::metaclass::Color|1>[*]  ~UserDefinedFunction<{->Property<@Nil@, test::metaclass::Color|1>[*]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Enumeration<test::metaclass::Color>##[1]#  ~@FunctionInvocation@  @36:3-36:20
     typeParam T -> #Enumeration<test::metaclass::Color>#
     mulParam m -> [1]
-    AtomicValue  'colors' :@String@[1]  ~@AtomicValue@  @22:7-22:12
-    AtomicValue  test::metaclass::Color :#Enumeration<test::metaclass::Color>#[1]  ~@AtomicValue@  @22:16-22:20
-  DotApplication platform::pure::metamodel::type::Enumeration.properties :#Property<#Enumeration<test::metaclass::Color>#, test::metaclass::Color|1>##[*]#  ~@DotApplication@  @23:10-23:20
-    Variable colors :#Enumeration<test::metaclass::Color>##[1]#  ~@VariableExpression@  @23:3-23:9
+    AtomicValue  'colors' :@String@[1]  ~@AtomicValue@  @36:7-36:12
+    AtomicValue  test::metaclass::Color :#Enumeration<test::metaclass::Color>#[1]  ~@AtomicValue@  @36:16-36:20
+  DotApplication platform::pure::metamodel::type::Enumeration.properties :#Property<@Nil@, test::metaclass::Color|1>##[*]#  ~@DotApplication@  @37:10-37:20
+    Variable colors :#Enumeration<test::metaclass::Color>##[1]#  ~@VariableExpression@  @37:3-37:9
 
 ###ReverseIndex
 platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:

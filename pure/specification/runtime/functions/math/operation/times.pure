@@ -30,29 +30,29 @@ native function <<PCT.function>> platform::pure::functions::math::times(left:Dec
 
 native function <<PCT.function>> platform::pure::functions::math::times(left:Number[1], right:Number[1]):Number[1];
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testSimpleTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testSimpleTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(6, $f->eval(|3 * 2));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testComplexTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testComplexTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(420, $f->eval(|3 * (4 * 5) * 7));
     assertEquals(420, $f->eval(|3 * 4 * 5 * 7));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testNegativeTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testNegativeTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-6, $f->eval(|3 * -2));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testFloatTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testFloatTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEqWithinTolerance(0.75, $f->eval(|1.5 * 0.5), 0.001);
     assertEqWithinTolerance(2.1, $f->eval(|3 * 0.7), 0.001);
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(353791.470d, $f->eval(|times(19.905d,17774)));
     assertEquals(353791.470d, $f->eval(|19.905d*17774));
@@ -64,7 +64,7 @@ function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimal
 // In BigDecimal it's 0.02 exactly. If times_Decimal unwraps to Double for the
 // multiply (as it did before the BigDecimal-everywhere fix), the test fails;
 // if it stays in BigDecimal end-to-end, it passes.
-function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimesPreservesPrecision<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimesPreservesPrecision(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.02d, $f->eval(|0.1d * 0.2d));
 }
@@ -76,7 +76,7 @@ function <<test.TestDependency>> platform::pure::functions::math::tests::times::
     $a * $b
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesOfNumbers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesOfNumbers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(15, $f->eval(|platform::pure::functions::math::tests::times::timesNumbers(5, 3)));
     assertEquals(5.0, $f->eval(|platform::pure::functions::math::tests::times::timesNumbers(2.5, 2.0)));
@@ -88,14 +88,14 @@ function <<test.TestDependency>> platform::pure::functions::math::tests::times::
     $a * $b
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesOfAnIntegerAndANumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesOfAnIntegerAndANumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(30, $f->eval(|platform::pure::functions::math::tests::times::timesIntegerAndNumber(10, 3)));
     assertEquals(25.0, $f->eval(|platform::pure::functions::math::tests::times::timesIntegerAndNumber(10, 2.5)));
 }
 
 // The scale of a product is the sum of the scales of its operands; an Integer operand has none.
-function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimesScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimalTimesScale(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.00', $f->eval(|(1.5d * 2.0d)->toString()));
     assertEquals('353791.470', $f->eval(|(19.905d * 17774)->toString()));
@@ -103,7 +103,7 @@ function <<PCT.test>> platform::pure::functions::math::tests::times::testDecimal
 }
 
 // An Integer has 64 bits: beyond them it wraps, without a failure.
-function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::times::testTimesWraps(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-2, $f->eval(|9223372036854775807 * 2));
 }

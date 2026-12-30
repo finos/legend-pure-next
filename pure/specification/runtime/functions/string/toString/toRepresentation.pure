@@ -30,44 +30,44 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::string::t
                 ])
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testIntegerToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testIntegerToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['1', '-1'], $f->eval(|[1, -1]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['3.14', '3.14159'], $f->eval(|[3.14, 3.14159]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithExcessTrailingZeros<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithExcessTrailingZeros(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['17.0', '17.0'], $f->eval(|[17.0, 17.000]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithNoLeadingZero<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithNoLeadingZero(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['0.01', '0.01'], $f->eval(|[0.01, .01]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithPositiveExponent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithPositiveExponent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['134210000.0', '134210000.0', '134210000.0', '134210000.0'],
                  $f->eval(|[134.21e6, 1.3421e8, 0.13421e9, 134210000.0]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithNegativeExponent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFloatToRepresentationWithNegativeExponent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['0.000000013421', '0.000000013421', '0.000000013421', '0.000000013421'],
                  $f->eval(|[134.21e-10, 1.3421e-8, 0.13421e-7, 0.000000013421]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testBooleanToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testBooleanToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['true', 'false'], $f->eval(|[true, false]->map(v | $v->toRepresentation())));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testStringToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testStringToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         ['\'the quick brown fox jumps over the lazy dog\'',
@@ -79,12 +79,12 @@ function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation
     );
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testSimpleDateToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testSimpleDateToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('%2014-01-02T01:54:27.352', $f->eval(|%2014-01-01T20:54:27.352-0500->toRepresentation()));
 }
 
-function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentation::testDateTimeWithTimezoneToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentation::testDateTimeWithTimezoneToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         ['%2014-01-01T00:00:00.0000', '%2014-01-01T00:00:00.0000',
@@ -100,7 +100,7 @@ function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentatio
     );
 }
 
-function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentation::testDateTimeToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentation::testDateTimeToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         ['%2014-01-01T00:00:00.000', '%2014-01-01T00:00:00.00', '%2014-01-01T00:00:00.0', '%2014-01-01T00:00:00'],
@@ -108,7 +108,7 @@ function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentatio
     );
 }
 
-function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentation::testDateToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentation::testDateToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         ['%2014-01-01', '%2014-01-01', '%2014-01', '%2014-01', '%2014'],
@@ -116,7 +116,7 @@ function <<PCT.test>>  platform::pure::functions::string::tests::toRepresentatio
     );
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testStrictTimeToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testStrictTimeToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['%12:30:45', '%12:30'], $f->eval(|[%12:30:45, %12:30]->map(t | $t->toRepresentation())));
 }
@@ -130,12 +130,12 @@ function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation
 //    assert($personRepr->startsWith('<Anonymous_') || $personRepr->startsWith('<@_'), 'Expected %r to start with \'<Anonymous_\'', $personRepr);
 //}
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testClassToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testClassToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('platform::pure::functions::string::tests::toRepresentation::ST_Person', $f->eval(|ST_Person->toRepresentation()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFunctionToRepresentation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toRepresentation::testFunctionToRepresentation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('platform::pure::functions::string::toRepresentation_Any_1__String_1_', $f->eval(|platform::pure::functions::string::toRepresentation_Any_1__String_1_->toRepresentation()));
 }

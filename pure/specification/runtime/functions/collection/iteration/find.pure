@@ -18,19 +18,19 @@ import platform::pure::functions::collection::tests::model::*;
 
 native function <<PCT.function>> {inPlaceUpdate.callsLambdaRepeatedly='func', inPlaceUpdate.resultMayHoldElementsOf='value', inPlaceUpdate.callsLambdaWithElementsOf='value'} platform::pure::functions::collection::find<T>(value:T[*], func:Function<{T[1]->Boolean[1]}>[1]):T[0..1];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindLiteral<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindLiteral(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('Doe', $f->eval(|['Smith', 'Doe', 'Oth', 'Branche']->find(s | equal($s->length(), 3))));
     assertEquals('Branche', $f->eval(|['Smith', 'Branche', 'Doe']->find(s | $s != 'Smith')));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindLiteralFromVar<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindLiteralFromVar(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let set = ['Smith', 'Branche', 'Doe'];
     assertEquals('Smith', $f->eval(|$set->find(s | $s->length() < 6)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let smith = ^CO_Person(firstName='Fabrice', lastName='Smith');
     let doe = ^CO_Person(firstName='Pierre', lastName='Doe');
@@ -38,7 +38,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::find::testFi
     assertEquals($smith, $f->eval(|[$smith, $branche, $doe]->find(p | !$p.lastName->isEmpty() && ($p.lastName->toOne()->length() < 6))));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindUsingVarForFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::find::testFindUsingVarForFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let smith = ^CO_Person(firstName='Fabrice', lastName='Smith');
     let doe = ^CO_Person(firstName='Pierre', lastName='Doe');

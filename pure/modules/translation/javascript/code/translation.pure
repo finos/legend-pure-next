@@ -2152,7 +2152,7 @@ function platform::extensions::language::javascript::translation::genericTypeToC
    //  - Non-PE structural rawType (FunctionType / RelationType / TypeParameter):
    //    emit a self-describing object literal carrying every slot, via
    //    `classInstanceToObjectLiteral`. Without this, downstream code that
-   //    reads `.returnType` / `.parameters` / `.columns` / `.contravariant`
+   //    reads `.returnType` / `.parameters` / `.columns` / `.variance`
    //    finds them missing — Type's `nonPointerSubtypes` metadata tag lists
    //    exactly these three classes as the ones whose meaning is structural.
    //  - Empty rawType: emit nothing.
@@ -2316,7 +2316,7 @@ function platform::extensions::language::javascript::translation::equalityKeyNam
 }
 
 // Every property of a class of the metamodel, inherited ones included (allUserProperties stops at them).
-function platform::extensions::language::javascript::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any|*>[*]
+function platform::extensions::language::javascript::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
 {
    let supers = $cls.generalizations->map(g | $g.general->rawType())
                     ->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))
@@ -2332,7 +2332,7 @@ function platform::extensions::language::javascript::translation::allMetamodelPr
 // leak into an instance literal. Deduped by name so a subclass override wins.
 function platform::extensions::language::javascript::translation::allUserProperties(
    cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]
-): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Any, platform::pure::metamodel::type::Any|*>[*]
+): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*]
 {
    let supers = $cls.generalizations
                     ->map(g | $g.general->rawType())
@@ -4882,11 +4882,11 @@ function platform::extensions::language::javascript::translation::classInstanceT
         let ofMetamodel = $cls->elementToPath()->startsWith('platform::pure::metamodel::');
         let isParameter = $v->instanceOf(platform::pure::metamodel::type::generics::TypeParameter) || $v->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter);
         let properties  = if ($ofMetamodel,
-           | $cls->allMetamodelProperties()->filter(p | $p.name != 'classifierGenericType' && !($isParameter && $p.name == 'owner') && $p->eval($v)->isNotEmpty()),
+           | $cls->allMetamodelProperties()->filter(p | $p.name != 'classifierGenericType' && !($isParameter && $p.name == 'owner') && $p->evaluate(list($v))->isNotEmpty()),
            | $cls->allUserProperties());
         let entries = $properties->map(p |
            let propName  = $p.name->toOne();
-           let propValue = $p->eval($v);
+           let propValue = $p->evaluate(list($v));
            jsEntry($propName, $propValue->translatePureValuesToTs($conv));
         );
         // Self-describing classifier tag — same as newCoder emits for `^X(...)`
@@ -5191,7 +5191,7 @@ function platform::extensions::language::javascript::translation::collectEnumFro
            | if ($rawType->instanceOf(platform::pure::metamodel::type::Class)
                   && !$v->instanceOf(platform::pure::metamodel::PackageableElement),
                 | $rawType->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->allUserProperties()
-                     ->fold({p, acc | $p->eval($v)->fold({pv, a | $pv->collectEnumFromValue($a)}, $acc)}, $seen),
+                     ->fold({p, acc | $p->evaluate(list($v))->fold({pv, a | $pv->collectEnumFromValue($a)}, $acc)}, $seen),
                 | $seen));
         );
 }

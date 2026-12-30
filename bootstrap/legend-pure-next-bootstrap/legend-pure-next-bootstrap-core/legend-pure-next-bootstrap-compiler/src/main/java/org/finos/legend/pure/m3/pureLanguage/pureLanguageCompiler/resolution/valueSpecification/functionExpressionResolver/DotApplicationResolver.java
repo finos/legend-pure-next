@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.functionExpressionResolver;
 
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import platform.pure.metamodel.function.Function;
 import platform.pure.metamodel.function.property.AbstractProperty;
 import platform.pure.metamodel.function.property.Property;
@@ -45,6 +46,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Generi
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Property;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._VariableExpression;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.ValueSpecificationResolver;
 
 import static org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext.lazy;
@@ -167,7 +169,7 @@ public final class DotApplicationResolver
                 ParametersBinding bindings = _Class.buildBindingsFromGenericType(ownerClass, receiver._genericType());
                 if (!bindings.typeBindings().isEmpty() || !bindings.multiplicityBindings().isEmpty())
                 {
-                    resolvedGT = _GenericType.makeAsConcreteAsPossible(resolvedGT, bindings, model);
+                    resolvedGT = _Variance.makeAsConcreteAsPossible(resolvedGT, bindings, _Variance.Position.GIVES, model);
                     resolvedMul = _Multiplicity.makeAsConcreteAsPossible(resolvedMul, bindings);
                 }
             }
@@ -348,10 +350,10 @@ public final class DotApplicationResolver
                         {
                             continue;
                         }
-                        GenericType paramGT = _GenericType.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, model);
+                        GenericType paramGT = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
                         Multiplicity paramMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
                         
-                        if (!_GenericType.isCompatible(paramGT, argGT, model) || !_Multiplicity.subsumes(paramMul, argMul))
+                        if (!_GenericType.isCompatible(paramGT, argGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model) || !_Multiplicity.subsumes(paramMul, argMul))
                         {
                             return false;
                         }
@@ -364,11 +366,11 @@ public final class DotApplicationResolver
                 {
                     for (int i = 1; i < paramCount; i++)
                     {
-                        GenericType otherGT = _GenericType.makeAsConcreteAsPossible(other._parameters().get(i)._genericType(), classBindings, model);
-                        GenericType qpGT = _GenericType.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, model);
+                        GenericType otherGT = _Variance.makeAsConcreteAsPossible(other._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
+                        GenericType qpGT = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
                         Multiplicity otherMul = _Multiplicity.makeAsConcreteAsPossible(other._parameters().get(i)._multiplicity(), classBindings);
                         Multiplicity qpMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
-                        if (!_GenericType.isCompatible(otherGT, qpGT, model) || !_Multiplicity.subsumes(otherMul, qpMul))
+                        if (!_GenericType.isCompatible(otherGT, qpGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model) || !_Multiplicity.subsumes(otherMul, qpMul))
                         {
                             return false;
                         }
@@ -394,8 +396,8 @@ public final class DotApplicationResolver
                         QualifiedProperty other = matched.get(j);
                         for (int i = 1; i < paramCount; i++)
                         {
-                            GenericType msParamGT = _GenericType.makeAsConcreteAsPossible(mostSpecific._parameters().get(i)._genericType(), classBindings, model);
-                            GenericType otherParamGT = _GenericType.makeAsConcreteAsPossible(other._parameters().get(i)._genericType(), classBindings, model);
+                            GenericType msParamGT = _Variance.makeAsConcreteAsPossible(mostSpecific._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
+                            GenericType otherParamGT = _Variance.makeAsConcreteAsPossible(other._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
                             String msPrint = msParamGT != null ? _GenericType.print(msParamGT) : "";
                             String otherPrint = otherParamGT != null ? _GenericType.print(otherParamGT) : "";
                             if (!msPrint.equals(otherPrint))
@@ -411,7 +413,7 @@ public final class DotApplicationResolver
                             Multiplicity msReturnMul = _Multiplicity.makeAsConcreteAsPossible(mostSpecific._multiplicity(), classBindings);
                             Multiplicity otherReturnMul = _Multiplicity.makeAsConcreteAsPossible(other._multiplicity(), classBindings);
 
-                            if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, model))
+                            if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
                             {
                                 allOverridden = false;
                             }

@@ -23,43 +23,43 @@ native function
     }
     platform::pure::functions::string::format(format:String[1], args:Any[*]):String[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', 'dog'])));
     assertEquals('the quick brown fox jumps over the lazy box', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', 'box'])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 3', $f->eval(|format('the quick brown %s jumps over the lazy %d', ['fox', 3])));
     assertEquals('the quick brown fox jumps over the lazy -3', $f->eval(|format('the quick brown %s jumps over the lazy %d', ['fox', -3])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatIntegerWithZeroPadding<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatIntegerWithZeroPadding(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 00003', $f->eval(|format('the quick brown %s jumps over the lazy %05d', ['fox', 3])));
     assertEquals('the quick brown fox jumps over the lazy -00003', $f->eval(|format('the quick brown %s jumps over the lazy %05d', ['fox', -3])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 1.5', $f->eval(|format('the quick brown %s jumps over the lazy %f', ['fox', 1.5])));
     assertEquals('the quick brown fox jumps over the lazy -1.5', $f->eval(|format('the quick brown %s jumps over the lazy %f', ['fox', -1.5])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithZeroPadding<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithZeroPadding(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 1.5000', $f->eval(|format('the quick brown %s jumps over the lazy %.4f', ['fox', 1.5])));
     assertEquals('the quick brown fox jumps over the lazy -1.5000', $f->eval(|format('the quick brown %s jumps over the lazy %.4f', ['fox', -1.5])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithTruncation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithTruncation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 1.1', $f->eval(|format('the quick brown %s jumps over the lazy %.1f', ['fox', 1.11])));
     assertEquals('the quick brown fox jumps over the lazy -1.1', $f->eval(|format('the quick brown %s jumps over the lazy %.1f', ['fox', -1.11])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithRounding<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithRounding(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 1.34', $f->eval(|format('the quick brown %s jumps over the lazy %.2f', ['fox', 1.338])));
     assertEquals('the quick brown fox jumps over the lazy -1.34', $f->eval(|format('the quick brown %s jumps over the lazy %.2f', ['fox', -1.338])));
@@ -77,13 +77,13 @@ function <<PCT.test>> platform::pure::functions::string::tests::format::testForm
     assertEquals('the quick brown fox jumps over the lazy 0.00', $f->eval(|format('the quick brown %s jumps over the lazy %.2f', ['fox', -0.000553])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testSimpleFormatDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testSimpleFormatDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy 2014-01-01T00:00:00.000', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', %2014-01-01T00:00:00.000])));
     assertEquals('the quick brown fox jumps over the lazy 2014-01-01T00:00:00.000', $f->eval(|format('the quick brown %s jumps over the lazy %t', ['fox', %2014-01-01T00:00:00.000])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('on 2014-03-10', $f->eval(|format('on %t{yyyy-MM-dd}', %2014-03-10)));
     assertEquals('on 2014-03-10', $f->eval(|format('on %t{yyyy-MM-dd}', %2014-03-10T12:00:00)));
@@ -95,51 +95,51 @@ function <<PCT.test>> platform::pure::functions::string::tests::format::testForm
     assertEquals('on 2014-03-10 14:07:44.001+0100', $f->eval(|format('on %t{[CET]yyyy-MM-dd HH:mm:ss.SSSZ}', %2014-03-10T13:07:44.001)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatBoolean<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatBoolean(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy true', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', true])));
     assertEquals('the quick brown fox jumps over the lazy false', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', false])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy [dog, [cat, mouse]]', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', ^List<Any>(values=['dog', ^List<String>(values=['cat', 'mouse'])])])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatPair<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatPair(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy <dog, <cat, mouse>>', $f->eval(|format('the quick brown %s jumps over the lazy %s', ['fox', ^Pair<Any, Any>(first='dog', second=^Pair<String, String>(first='cat', second='mouse'))])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatRepr<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatRepr(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy \'dog \\\\ \\\'dog\\\'\'', $f->eval(|format('the quick brown %s jumps over the lazy %r', ['fox', 'dog \\ \'dog\''])));
     assertEquals('the quick brown fox jumps over the lazy %2014-01-01T00:00:00.000', $f->eval(|format('the quick brown %s jumps over the lazy %r', ['fox', %2014-01-01T00:00:00.000])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatInEval<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatInEval(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|format_String_1__Any_MANY__String_1_->eval('the quick brown %s jumps over the lazy %s', ['fox', 'dog'])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatInEvaluate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatInEvaluate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|format_String_1__Any_MANY__String_1_->evaluate([^List<String>(values='the quick brown %s jumps over the lazy %s'), ^List<Any>(values=['fox', 'dog'])])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatWithTooFewValuesFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatWithTooFewValuesFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|format('%s %s', ['x'])), 'Too few arguments passed to format function. Format expression "%s %s", number of arguments [1]');
     assertError(|$f->eval(|format('%d', [])), 'Too few arguments passed to format function. Format expression "%d", number of arguments [0]');
 }
 
 // More values than formats are left out.
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatWithMoreValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatWithMoreValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|format('%s', ['x', 'y'])));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatOfNoNumberFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatOfNoNumberFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|format('%d', ['x'])), '%d takes a number, got x');
     assertError(|$f->eval(|format('%05d', ['x'])), '%05d takes a number, got x');
@@ -147,20 +147,20 @@ function <<PCT.test>> platform::pure::functions::string::tests::format::testForm
     assertError(|$f->eval(|format('%.2f', [true])), '%.2f takes a number, got true');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testUnknownFormatFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testUnknownFormatFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|format('a %q', ['x'])), '%q is not a format, in "a %q"');
     assertError(|$f->eval(|format('%5d', [1])), '%5 is not a format, in "%5d"');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatPercent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatPercent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('100% of x', $f->eval(|format('100%% of %s', ['x'])));
     assertEquals('100%', $f->eval(|format('100%', [])));
 }
 
 // A half is rounded down.
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithHalf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatFloatWithHalf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('0.2', $f->eval(|format('%.1f', [0.25])));
     assertEquals('-0.2', $f->eval(|format('%.1f', [-0.25])));
@@ -170,7 +170,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::format::testForm
 }
 
 // An Integer is written as a Float where one is asked for, and the other way round.
-function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatOfTheOtherNumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::format::testFormatOfTheOtherNumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.0', $f->eval(|format('%f', [3])));
     assertEquals('3.00', $f->eval(|format('%.2f', [3])));

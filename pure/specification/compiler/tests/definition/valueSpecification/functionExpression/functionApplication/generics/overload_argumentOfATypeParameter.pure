@@ -85,8 +85,12 @@ function pack::table_Table_1__Integer_1_(x:pack::Table<T~pack::table_Table_1__In
 
 function pack::reference__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
   ArrowInvocation pack::count_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @53:37-53:45
-    ArrowInvocation pack::apply_Function_1__T_n__V_m_ :#V~pack::apply_Function_1__T_n__V_m_##[m~pack::apply_Function_1__T_n__V_m_]#  ~@ArrowInvocation@  @53:23-53:36
-      AtomicValue  pack::all_Class_1__T_MANY_ :#NativeFunction<{Class<T~pack::all_Class_1__T_MANY_>[1]->T~pack::all_Class_1__T_MANY_[*]}>#[1]  ~@AtomicValue@  @53:3-53:22
+    ArrowInvocation pack::apply_Function_1__T_n__V_m_ :#pack::Table<?>##[*]#  ~@ArrowInvocation@  @53:23-53:36
+      typeParam T -> #Class<#pack::Table<?>#>#
+      typeParam V -> #pack::Table<?>#
+      mulParam m -> [*]
+      mulParam n -> #[1]#
+      AtomicValue  pack::all_Class_1__T_MANY_ :#NativeFunction<<T>{#Class<T~{}>#[1]->T~{}[*]}>#[1]  ~@AtomicValue@  @53:3-53:22
       AtomicValue  pack::Table :#Class<#pack::Table<?>#>#[1]  ~@AtomicValue@  @53:31-53:35
 
 ###ReverseIndex

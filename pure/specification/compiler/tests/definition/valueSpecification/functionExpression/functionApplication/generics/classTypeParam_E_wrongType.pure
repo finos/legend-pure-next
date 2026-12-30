@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-No matching function 'plus' found for argument types (String[1], Integer[1]) (at valueSpecification/functionExpression/functionApplication/generics/classTypeParam_E_wrongType:31c17-31c26)
+No matching function 'plus' found for argument types (String[1], Integer[1]) (at valueSpecification/functionExpression/functionApplication/generics/classTypeParam_E_wrongType:31c11-31c20)
 
 ###Pure
 Class MyClass<Z>
@@ -21,14 +21,14 @@ Class MyClass<Z>
     value:Z[1];
 }
 
-function f<T>(s:T[*]):MyClass<T>[1]
+function f<T>(s:T[1]):MyClass<T>[1]
 {
-    ^MyClass<T>(value='ok')
+    ^MyClass<T>(value=$s)
 }
 
 function test():Any[*]
 {
-    f(['a','b']).value + 1;
+    f('a').value + 1;
 }
 
 ###CompilerStats

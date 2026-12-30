@@ -71,7 +71,7 @@ function nextClasses(text)
       classes.set(classPath, {
          path: classPath,
          abstract: (stereotypes ?? '').includes('typemodifiers.abstract'),
-         typeParams: (typeParams ?? '').split(',').map((s) => s.trim().replace(/^-/, '')).filter(Boolean),
+         typeParams: (typeParams ?? '').split(',').map((s) => s.trim().replace(/^[-=]/, '')).filter(Boolean),
          multParams: (multParams ?? '').split(',').map((s) => s.trim()).filter(Boolean),
          generalizations: extendsList ? splitTopLevel(extendsList).map((g) => g.trim().replace(/<.*$/, '')) : [],
          properties: [...body.matchAll(/^\s*(?:<<[^>]*>>\s*)?(\w+)\s*:\s*(.+)\[([^\]]+)\];\s*$/gm)].map((p) => ({ name: p[1], type: p[2].trim(), multiplicity: p[3] })),
@@ -106,6 +106,16 @@ const definedIn = (file, pkg) => new Set(fs.existsSync(file)
    : []);
 const overrides = definedIn(overridesFile, OVERRIDES);
 const legacyByPath = new Map(legacy.map((c) => [c.path, c]));
+
+// A property gives values. Where the type of one takes a type parameter of the class which is only given (the T of Class<T>,
+// in Property<T, Any|*>), what it takes is not known: Nil, as next types its own.
+const NIL = { path: 'meta::pure::metamodel::type::Nil' };
+const isOnlyGiven = (c, name) => c.typeParams.some((t) => t.name === name && !t.contravariant);
+const givenBy = (c, gt) => (!gt.typeArguments ? gt : {
+   ...gt,
+   typeArguments: gt.typeArguments.map((a, i) => (legacyByPath.get(gt.path)?.typeParams[i]?.contravariant && a.typeParam && isOnlyGiven(c, a.typeParam) ? NIL : givenBy(c, a))),
+});
+legacy.forEach((c) => c.properties.forEach((p) => { p.genericType = givenBy(c, p.genericType); }));
 
 const modeOf = (legacyPath) =>
 {

@@ -18,7 +18,7 @@ import platform::pure::functions::date::*;
 
 native function <<PCT.function>> platform::pure::functions::date::dayOfMonth(d:Date[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::date::tests::testDayOfMonth<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testDayOfMonth(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(15, $f->eval(|%2015-04-15->dayOfMonth()));
     assertEquals(15, $f->eval(|%2015-04-15T17->dayOfMonth()));

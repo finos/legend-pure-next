@@ -19,7 +19,7 @@ import platform::pure::functions::collection::tests::model::*;
 
 native function <<PCT.function>> {inPlaceUpdate.callsLambdaRepeatedly='func', inPlaceUpdate.doesNotKeep='value'} platform::pure::functions::collection::exists<T>(value:T[*], func:Function<{T[1]->Boolean[1]}>[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::exists::testExists<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::exists::testExists(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let s = [^CO_Firm(legalName='f', employees=[^CO_Person(firstName='p1', lastName='p1'), ^CO_Person(firstName='p2', lastName='p2')]), ^CO_Firm(legalName='f2', employees=[^CO_Person(firstName='p3', lastName='p3'), ^CO_Person(firstName='p4', lastName='p4')])];
     assert($f->eval(|$s->exists(v | $v.legalName == 'f')));
@@ -27,7 +27,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::exists::test
     assertFalse($f->eval(|$s->exists(p | $p.legalName == 'f4')));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::exists::testExistsInSelect<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::exists::testExistsInSelect(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let s = [^CO_Firm(legalName='f', employees=[^CO_Person(firstName='p1', lastName='p1'), ^CO_Person(firstName='p2', lastName='p2')]), ^CO_Firm(legalName='f2', employees=[^CO_Person(firstName='p3', lastName='p3'), ^CO_Person(firstName='p3', lastName='p4')])];
     assertEquals('f', $f->eval(|$s->filter(v|$v.employees->exists(e|$e.lastName == 'p1')).legalName));

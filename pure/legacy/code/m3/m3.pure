@@ -26,9 +26,9 @@ Class meta::pure::bridge::Wrapper
 
 Class meta::pure::metamodel::type::Class<T> extends meta::pure::metamodel::type::Type, meta::pure::metamodel::PropertyOwner, meta::pure::metamodel::extension::ElementWithConstraints, meta::pure::metamodel::PackageableElement, meta::pure::metamodel::testable::Testable
 {
-   properties : meta::pure::metamodel::function::property::Property<T, platform::pure::metamodel::type::Any|*>[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).properties->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::property::Property<T, platform::pure::metamodel::type::Any|*>);
-   originalMilestonedProperties : meta::pure::metamodel::function::property::Property<T, platform::pure::metamodel::type::Any|*>[*] = meta::pure::bridge::m3::overrides::Class_originalMilestonedProperties($this);
-   propertiesFromAssociations : meta::pure::metamodel::function::property::Property<T, platform::pure::metamodel::type::Any|*>[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).propertiesFromAssociations->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::property::Property<T, platform::pure::metamodel::type::Any|*>);
+   properties : meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).properties->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>);
+   originalMilestonedProperties : meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*] = meta::pure::bridge::m3::overrides::Class_originalMilestonedProperties($this);
+   propertiesFromAssociations : meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).propertiesFromAssociations->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>);
    qualifiedProperties : meta::pure::metamodel::function::property::QualifiedProperty<platform::pure::metamodel::type::Any>[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).qualifiedProperties->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::property::QualifiedProperty<platform::pure::metamodel::type::Any>);
    qualifiedPropertiesFromAssociations : meta::pure::metamodel::function::property::QualifiedProperty<platform::pure::metamodel::type::Any>[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).qualifiedPropertiesFromAssociations->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::function::property::QualifiedProperty<platform::pure::metamodel::type::Any>);
    typeParameters : meta::pure::metamodel::type::generics::TypeParameter[*] = $this._next->cast(@platform::pure::metamodel::type::Class<T>).typeParameters->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::type::generics::TypeParameter);
@@ -39,7 +39,7 @@ Class meta::pure::metamodel::type::Class<T> extends meta::pure::metamodel::type:
 Class meta::pure::metamodel::type::generics::TypeParameter extends meta::pure::bridge::Wrapper
 {
    name : String[1] = $this._next->cast(@platform::pure::metamodel::type::generics::TypeParameter).name->toOne();
-   contravariant : Boolean[0..1] = $this._next->cast(@platform::pure::metamodel::type::generics::TypeParameter).contravariant;
+   contravariant : Boolean[0..1] = meta::pure::bridge::m3::overrides::TypeParameter_contravariant($this);
    lowerBound : meta::pure::metamodel::type::generics::GenericType[0..1] = meta::pure::bridge::m3::overrides::TypeParameter_lowerBound($this);
    upperBound : meta::pure::metamodel::type::generics::GenericType[0..1] = meta::pure::bridge::m3::overrides::TypeParameter_upperBound($this);
 }
@@ -302,8 +302,8 @@ Class meta::pure::metamodel::type::FunctionType extends meta::pure::metamodel::t
    parameters : meta::pure::metamodel::valuespecification::VariableExpression[*] = $this._next->cast(@platform::pure::metamodel::type::FunctionType).parameters->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::valuespecification::VariableExpression);
    returnType : meta::pure::metamodel::type::generics::GenericType[1] = $this._next->cast(@platform::pure::metamodel::type::FunctionType).returnType->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::type::generics::GenericType)->toOne();
    returnMultiplicity : meta::pure::metamodel::multiplicity::Multiplicity[1] = $this._next->cast(@platform::pure::metamodel::type::FunctionType).returnMultiplicity->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::multiplicity::Multiplicity)->toOne();
-   typeParameters : meta::pure::metamodel::type::generics::TypeParameter[*] = []->toOne('not bridged: FunctionType.typeParameters');
-   multiplicityParameters : meta::pure::metamodel::valuespecification::InstanceValue[*] = []->toOne('not bridged: FunctionType.multiplicityParameters');
+   typeParameters : meta::pure::metamodel::type::generics::TypeParameter[*] = $this._next->cast(@platform::pure::metamodel::type::FunctionType).typeParameters->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::type::generics::TypeParameter);
+   multiplicityParameters : meta::pure::metamodel::valuespecification::InstanceValue[*] = $this._next->cast(@platform::pure::metamodel::type::FunctionType).multiplicityParameters->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::valuespecification::InstanceValue);
 }
 
 Class meta::pure::metamodel::function::property::AbstractProperty<T> extends meta::pure::metamodel::function::Function<T>, meta::pure::metamodel::ModelElement
@@ -486,7 +486,7 @@ Class meta::pure::metamodel::relation::GenericTypeOperation extends meta::pure::
 
 Class meta::pure::metamodel::relation::RelationType<T> extends meta::pure::metamodel::type::Type, meta::pure::metamodel::Referenceable
 {
-   columns : meta::pure::metamodel::relation::Column<T, platform::pure::metamodel::type::Any|*>[*] = $this._next->cast(@platform::pure::metamodel::relation::RelationType<T>).columns->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::relation::Column<T, platform::pure::metamodel::type::Any|*>);
+   columns : meta::pure::metamodel::relation::Column<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*] = $this._next->cast(@platform::pure::metamodel::relation::RelationType<T>).columns->map(x | meta::pure::bridge::m3::adapt($x))->cast(@meta::pure::metamodel::relation::Column<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>);
 }
 
 Class meta::pure::metamodel::relation::RelationElementAccessor<T> extends platform::pure::metamodel::relation::Relation<T>, meta::pure::metamodel::Referenceable
@@ -533,14 +533,15 @@ function meta::pure::bridge::m3::newAdapter(x: Any[1]): Any[1]
       n: platform::pure::metamodel::PackageableElement[1] | ^meta::pure::metamodel::PackageableElement(_next = $n),
       n: platform::pure::metamodel::relation::Column<Any, Any|*>[1] | ^meta::pure::metamodel::relation::Column<Any, Any|*>(_next = $n),
       n: platform::pure::metamodel::type::generics::InferredGenericType[1] | ^meta::pure::metamodel::type::generics::InferredGenericType(_next = $n),
-      n: platform::pure::metamodel::type::ConstraintsGetterOverride[1] | ^meta::pure::metamodel::type::ConstraintsGetterOverride(_next = $n),
       n: platform::pure::metamodel::function::LambdaFunction<Any>[1] | ^meta::pure::metamodel::function::LambdaFunction<Any>(_next = $n),
+      n: platform::pure::metamodel::type::ConstraintsGetterOverride[1] | ^meta::pure::metamodel::type::ConstraintsGetterOverride(_next = $n),
       n: platform::pure::metamodel::type::generics::TypeParameter[1] | ^meta::pure::metamodel::type::generics::TypeParameter(_next = $n),
       n: platform::pure::metamodel::extension::AnnotatedElement[1] | ^meta::pure::metamodel::extension::AnnotatedElement(_next = $n),
       n: platform::pure::metamodel::valuespecification::VariableExpression[1] | ^meta::pure::metamodel::valuespecification::VariableExpression(_next = $n),
       n: platform::pure::metamodel::valuespecification::DotApplication[1] | ^meta::pure::metamodel::valuespecification::SimpleFunctionExpression(_next = $n),
       n: platform::pure::metamodel::valuespecification::FunctionApplication[1] | ^meta::pure::metamodel::valuespecification::SimpleFunctionExpression(_next = $n),
       n: platform::pure::metamodel::function::FunctionDefinition<Any>[1] | ^meta::pure::metamodel::function::FunctionDefinition<Any>(_next = $n),
+      n: platform::pure::metamodel::type::FunctionType[1] | ^meta::pure::metamodel::type::FunctionType(_next = $n),
       n: platform::pure::metamodel::PropertyOwner[1] | ^meta::pure::metamodel::PropertyOwner(_next = $n),
       n: platform::pure::metamodel::type::GetterOverride[1] | ^meta::pure::metamodel::type::GetterOverride(_next = $n),
       n: platform::pure::metamodel::type::ConstraintsOverride[1] | ^meta::pure::metamodel::type::ConstraintsOverride(_next = $n),
@@ -548,7 +549,6 @@ function meta::pure::bridge::m3::newAdapter(x: Any[1]): Any[1]
       n: platform::pure::metamodel::valuespecification::Collection[1] | ^meta::pure::metamodel::valuespecification::InstanceValue(_next = $n),
       n: platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|*>[1] | ^meta::pure::metamodel::valuespecification::InstanceValue(_next = $n),
       n: platform::pure::metamodel::valuespecification::FunctionExpression[1] | ^meta::pure::metamodel::valuespecification::FunctionExpression(_next = $n),
-      n: platform::pure::metamodel::type::FunctionType[1] | ^meta::pure::metamodel::type::FunctionType(_next = $n),
       n: platform::pure::metamodel::extension::Stereotype[1] | ^meta::pure::metamodel::extension::Stereotype(_next = $n),
       n: platform::pure::metamodel::extension::Tag[1] | ^meta::pure::metamodel::extension::Tag(_next = $n),
       n: platform::pure::metamodel::relation::GenericTypeOperation[1] | ^meta::pure::metamodel::relation::GenericTypeOperation(_next = $n),

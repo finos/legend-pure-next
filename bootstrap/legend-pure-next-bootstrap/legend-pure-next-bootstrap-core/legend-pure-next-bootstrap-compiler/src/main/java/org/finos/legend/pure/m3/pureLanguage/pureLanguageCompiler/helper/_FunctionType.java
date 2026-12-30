@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper;
 
+import platform.pure.metamodel.type.generics.GenericTypeValue;
 import platform.pure.metamodel.Inferred;
 import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
@@ -23,13 +24,21 @@ import platform.pure.metamodel.type.FunctionTypeImpl;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.valuespecification.VariableExpression;
 import platform.pure.metamodel.valuespecification.VariableExpressionImpl;
+import platform.pure.metamodel.function.LambdaFunction;
+import platform.pure.metamodel.function.LambdaFunctionImpl;
+import platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner;
+import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.TypeParameter;
+import platform.pure.metamodel.type.generics.TypeParameterImpl;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.set.MutableSet;
 import org.eclipse.collections.impl.factory.Lists;
 import org.eclipse.collections.impl.factory.Sets;
 import org.finos.legend.pure.m3.module.MetadataAccess;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.RenamedParametersBinding;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.EnclosedParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PlainParametersBinding;
 
 /**
  * Utility methods for {@link FunctionType}.
@@ -57,7 +66,7 @@ public final class _FunctionType
      *
      * @param contravariant if true, the check is in a contravariant position (directions are flipped)
      */
-    public static boolean isCompatible(FunctionType declared, FunctionType actual, boolean contravariant, MetadataAccess model)
+    public static boolean isCompatible(FunctionType declared, FunctionType actual, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         int declaredParamCount = declared._parameters() != null ? declared._parameters().size() : 0;
         int actualParamCount = actual._parameters() != null ? actual._parameters().size() : 0;
@@ -65,6 +74,21 @@ public final class _FunctionType
         {
             return false;
         }
+
+        // Parameters of a function type itself: what is given for it works for whatever they are, so that they are as those
+        // in scope; the ones of what is given are resolved, as an application would.
+        if (hasOwnParameters(declared) || hasOwnParameters(actual))
+        {
+            FunctionType required = contravariant ? actual : declared;
+            FunctionType given = contravariant ? declared : actual;
+            MutableSet<String> fixed = Sets.mutable.withAll(inScope).withAll(ownTypeParamKeys(required));
+            return isCompatibleSignature(required, instantiate(given, required, fixed, model), false, fixed, model);
+        }
+        return isCompatibleSignature(declared, actual, contravariant, inScope, model);
+    }
+
+    private static boolean isCompatibleSignature(FunctionType declared, FunctionType actual, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
+    {
 
         // Parameters are contravariant: flip direction
         if (declared._parameters() != null && actual._parameters() != null)
@@ -77,7 +101,7 @@ public final class _FunctionType
                 {
                     return true;
                 }
-                return _GenericType.isCompatible(declaredParam._genericType(), actualParam._genericType(), !contravariant, model)
+                return _GenericType.isCompatible(declaredParam._genericType(), actualParam._genericType(), !contravariant, inScope, model)
                         && isCompatibleParameterMultiplicity(declaredParam._multiplicity(), actualParam._multiplicity(), !contravariant);
             }))
             {
@@ -86,7 +110,7 @@ public final class _FunctionType
         }
 
         // Return type and multiplicity: covariant
-        return _GenericType.isCompatible(declared._returnType(), actual._returnType(), contravariant, model)
+        return _GenericType.isCompatible(declared._returnType(), actual._returnType(), contravariant, inScope, model)
                 && _Multiplicity.isCompatible(declared._returnMultiplicity(), actual._returnMultiplicity(), contravariant);
     }
 
@@ -209,7 +233,7 @@ public final class _FunctionType
      */
     public static String print(FunctionType ft, boolean fullPath)
     {
-        StringBuilder sb = new StringBuilder("{");
+        StringBuilder sb = new StringBuilder(printOwnParameters(ft)).append("{");
         if (ft._parameters() != null && ft._parameters().notEmpty())
         {
             boolean first = true;
@@ -241,11 +265,127 @@ public final class _FunctionType
         return sb.toString();
     }
 
+    private static String printOwnParameters(FunctionType ft)
+    {
+        if (!hasOwnParameters(ft))
+        {
+            return "";
+        }
+        String multiplicities = ft._multiplicityParameters().isEmpty() ? "" : "|" + ft._multiplicityParameters().collect(platform.pure.metamodel.multiplicity.MultiplicityParameter::_name).makeString(",");
+        return "<" + ft._typeParameters().collect(TypeParameter::_name).makeString(",") + multiplicities + ">";
+    }
+
+    /** Whether a function type has parameters of its own, resolved by each application: {@code <Z|y>{Z[y]->Z[y]}}. */
+    static boolean hasOwnParameters(FunctionType ft)
+    {
+        return ft._typeParameters().notEmpty() || ft._multiplicityParameters().notEmpty();
+    }
+
+    public static boolean hasOwnParameters(LambdaFunction lambda)
+    {
+        return lambda._typeParameters().notEmpty() || lambda._multiplicityParameters().notEmpty();
+    }
+
+    /** Gives an owner copies of the type and multiplicity parameters of another one. */
+    private static void copyParameters(TypeAndMultiplicityParametersOwner from, TypeAndMultiplicityParametersOwner to, TypeAndMultiplicityParametersOwner owner, MetadataAccess model)
+    {
+        to._typeParameters(from._typeParameters().collect(tp -> (TypeParameter) new TypeParameterImpl(model)._name(tp._name())._variance(tp._variance())._owner(owner)));
+        to._multiplicityParameters(from._multiplicityParameters().collect(mp -> (platform.pure.metamodel.multiplicity.MultiplicityParameter) new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(mp._name())._owner(owner)));
+    }
+
     /**
-     * Check whether all parameter types and the return type of a FunctionType are concrete.
+     * What a lambda given for a function type has at the place of its parameters: those of the function type itself become
+     * parameters of the lambda. For {@code <Z>{Z[1]->Any[*]}}, {@code {z | $z}} takes a {@code Z}, whatever it is.
+     */
+    public static FunctionType asSeenBy(FunctionType expected, LambdaFunction lambda, MetadataAccess model)
+    {
+        return hasOwnParameters(expected) ? renamed(withoutOwnParameters(expected, model), expected, lambda, model) : expected;
+    }
+
+    /**
+     * The parameters of the function type a lambda is given for become its own. Their owner stands for the lambda, at the
+     * same place: typing the body makes other copies of it.
+     */
+    public static void giveParameters(FunctionType expected, LambdaFunction lambda, MetadataAccess model)
+    {
+        copyParameters(expected, lambda, new LambdaFunctionImpl()
+                ._classifierGenericType(_GenericType.buildInferredGenericType((Type) model.getElement("platform::pure::metamodel::function::LambdaFunction"), model))
+                ._sourceInformation(lambda._sourceInformation()), model);
+    }
+
+    /** The type of a function with parameters of its own, written at a place: they become those of the function type. */
+    static FunctionTypeImpl withParametersOf(TypeAndMultiplicityParametersOwner function, FunctionType ft, platform.pure.metamodel.SourceInformation at, MetadataAccess model)
+    {
+        FunctionTypeImpl result = newFunctionType(model)._sourceInformation(at);
+        copyParameters(function, result, result, model);
+        FunctionType renamed = renamed(ft, function, result, model);
+        return result._parameters(renamed._parameters())._returnType(renamed._returnType())._returnMultiplicity(renamed._returnMultiplicity());
+    }
+
+    /**
+     * The type of a function referred to at a place: the one of {@code same<Z>(z:Z[1]):Z[1]} is
+     * {@code UserDefinedFunction<<Z>{Z[1]->Z[1]}>}, known without what {@code Z} is.
+     */
+    public static GenericType ofReference(platform.pure.metamodel.function.PackageableFunction function, GenericType type, platform.pure.metamodel.SourceInformation at, MetadataAccess model)
+    {
+        return function._typeParameters().isEmpty() && function._multiplicityParameters().isEmpty()
+                || !(type instanceof GenericTypeValue value && value._typeArguments().size() == 1 && _GenericType.type(value._typeArguments().getFirst()) instanceof FunctionType ft)
+                ? type
+                : ((GenericTypeValue) _GenericType.asInferred(type, model))._typeArguments(Lists.mutable.with(_GenericType.buildUserDefinedGenericType(withParametersOf(function, ft, at, model), model)));
+    }
+
+    private static FunctionType renamed(FunctionType ft, TypeAndMultiplicityParametersOwner from, TypeAndMultiplicityParametersOwner to, MetadataAccess model)
+    {
+        GenericType resolved = makeAsConcreteAsPossible(_GenericType.buildUserDefinedGenericType(ft, model), ft, new RenamedParametersBinding(from, to, model), model);
+        return resolved == null ? ft : (FunctionType) _GenericType.type(resolved);
+    }
+
+    /** Where a function type with parameters of its own is written, which tells them from those of another: a copy keeps it. */
+    static platform.pure.metamodel.SourceInformation ownSourceInformation(FunctionType ft)
+    {
+        return hasOwnParameters(ft) ? ft._sourceInformation() : null;
+    }
+
+    private static MutableSet<String> ownTypeParamKeys(FunctionType ft)
+    {
+        return ft._typeParameters().collect(tp -> _GenericType.scopeKey(tp._owner(), tp._name())).toSet();
+    }
+
+    private static MutableSet<String> ownParamKeys(FunctionType ft)
+    {
+        return ownTypeParamKeys(ft).withAll(ft._multiplicityParameters().collect(mp -> _GenericType.scopeKey(mp._owner(), mp._name())));
+    }
+
+    private static FunctionType withoutOwnParameters(FunctionType ft, MetadataAccess model)
+    {
+        return newFunctionType(model)._parameters(ft._parameters())._returnType(ft._returnType())._returnMultiplicity(ft._returnMultiplicity());
+    }
+
+    /**
+     * A function type as one other sees it: its parameters, which are not those of the function or class being compiled,
+     * resolved to what the other has at their place.
+     */
+    private static FunctionType instantiate(FunctionType generic, FunctionType other, MutableSet<String> inScope, MetadataAccess model)
+    {
+        ParametersBinding bindings = PlainParametersBinding.empty();
+        FunctionType open = withoutOwnParameters(generic, model);
+        collectTypeParameterBindings(open, other, bindings);
+        collectReferencedTypeParameters(generic)
+                .select(tp -> inScope.contains(_GenericType.scopeKey(tp._owner(), tp._name())))
+                .forEach(tp -> bindings.typeBindings().remove(tp._name()));
+        GenericType resolved = makeAsConcreteAsPossible(_GenericType.buildUserDefinedGenericType(open, model), open, bindings, model);
+        return resolved == null ? open : (FunctionType) _GenericType.type(resolved);
+    }
+
+    /**
+     * Check whether all parameter types and the return type of a FunctionType are concrete: parameters of its own are.
      */
     public static boolean isConcrete(FunctionType ft)
     {
+        if (hasOwnParameters(ft))
+        {
+            return collectReferencedTypeParameters(ft).isEmpty();
+        }
         if (ft._parameters() != null)
         {
             for (VariableExpression p : ft._parameters())
@@ -296,9 +436,10 @@ public final class _FunctionType
      * Pure functional — no in-place mutation.
      * The caller is responsible for integrating the returned copy into the tree.
      */
-    public static FunctionType reconcileInferred(FunctionType expectedFT, FunctionType actualFT, MetadataAccess model)
+    public static FunctionType reconcileInferred(FunctionType expectedFT, FunctionType actualFT, MutableSet<String> inScope, MetadataAccess model)
     {
         return new FunctionTypeImpl(model)._classifierGenericType(actualFT._classifierGenericType()).
+                _typeParameters(actualFT._typeParameters())._multiplicityParameters(actualFT._multiplicityParameters())._sourceInformation(ownSourceInformation(actualFT)).
                 _parameters(expectedFT._parameters().zip(actualFT._parameters())
                         .collect(pair -> {
                             VariableExpression ep = pair.getOne();
@@ -308,12 +449,12 @@ public final class _FunctionType
                                     ._name(ap._name())
                                     ._genericType(ap._genericType() instanceof Inferred
                                             && ep._genericType() != null
-                                            && _GenericType.isCompatible(ep._genericType(), ap._genericType(), model) ? _GenericType.asInferred(ep._genericType(), model) : ap._genericType())
+                                            && _GenericType.isCompatible(ep._genericType(), ap._genericType(), inScope, model) ? _GenericType.asInferred(ep._genericType(), model) : ap._genericType())
                                     ._multiplicity(ap._multiplicity() instanceof Inferred
                                             && ep._multiplicity() != null
                                             && _Multiplicity.subsumes(ep._multiplicity(), ap._multiplicity()) ? _Multiplicity.asInferred(ep._multiplicity(), model) : ap._multiplicity());
                         })).
-                _returnType(_GenericType.reconcileInferred(expectedFT._returnType(), actualFT._returnType(), model)).
+                _returnType(_GenericType.reconcileInferred(expectedFT._returnType(), actualFT._returnType(), inScope, model)).
                 _returnMultiplicity(actualFT._returnMultiplicity());
     }
 
@@ -324,12 +465,13 @@ public final class _FunctionType
      *
      * @param genericType the GenericType whose rawType is the FunctionType
      * @param ft          the FunctionType to resolve
-     * @param bindings    parameter bindings
+     * @param outerBindings parameter bindings, which say nothing of the parameters of the function type itself
      * @param model       the model
      * @return resolved GenericType, or null if unchanged
      */
-    public static GenericType makeAsConcreteAsPossible(GenericType genericType, FunctionType ft, ParametersBinding bindings, MetadataAccess model)
+    public static GenericType makeAsConcreteAsPossible(GenericType genericType, FunctionType ft, ParametersBinding outerBindings, MetadataAccess model)
     {
+        ParametersBinding bindings = hasOwnParameters(ft) ? new EnclosedParametersBinding(outerBindings, ownParamKeys(ft)) : outerBindings;
         boolean changed = false;
 
         // Resolve parameters
@@ -357,7 +499,7 @@ public final class _FunctionType
 
         if (changed)
         {
-            FunctionTypeImpl newFT = newFunctionType(model);
+            FunctionTypeImpl newFT = newFunctionType(model)._typeParameters(ft._typeParameters())._multiplicityParameters(ft._multiplicityParameters())._sourceInformation(ownSourceInformation(ft));
             if (resolvedParams != null)
             {
                 newFT._parameters(resolvedParams);
@@ -367,6 +509,18 @@ public final class _FunctionType
             return new platform.pure.metamodel.type.generics.InferredGenericTypeImpl(model)._type(newFT)._typeArguments(_GenericType.typeArguments(genericType));
         }
         return null;
+    }
+
+    /** The type of a function, its type and multiplicity parameters without their owner: those a call to it resolves. */
+    public static FunctionType withParametersOfNoOwner(FunctionType ft, MetadataAccess model)
+    {
+        ParametersBinding bindings = PlainParametersBinding.empty();
+        collectReferencedTypeParameters(ft).distinctBy(TypeParameter::_name).forEach(tp ->
+                bindings.addTypeBinding(tp, _GenericType.buildUserDefinedGenericType(new TypeParameterImpl(model)._name(tp._name()), model)));
+        collectReferencedMultiplicityParameters(ft).distinctBy(platform.pure.metamodel.multiplicity.MultiplicityParameter::_name).forEach(mp ->
+                bindings.addMultiplicityBinding(mp, new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(mp._name())));
+        GenericType resolved = makeAsConcreteAsPossible(_GenericType.buildUserDefinedGenericType(ft, model), ft, bindings, model);
+        return resolved == null ? ft : (FunctionType) _GenericType.type(resolved);
     }
 
     /**
@@ -385,7 +539,8 @@ public final class _FunctionType
             ft._parameters().forEach(p -> { if (p != null) _GenericType.collectReferencedTypeParameters(p._genericType(), names); });
         }
         _GenericType.collectReferencedTypeParameters(ft._returnType(), names);
-        return names;
+        MutableSet<String> own = ownTypeParamKeys(ft);
+        return own.isEmpty() ? names : names.reject(tp -> own.contains(_GenericType.scopeKey(tp._owner(), tp._name())));
     }
 
     /**
@@ -418,6 +573,7 @@ public final class _FunctionType
             names.add(retMp);
         }
         _GenericType.collectReferencedMultiplicityParameters(ft._returnType(), names);
-        return names;
+        MutableSet<String> own = ft._multiplicityParameters().collect(mp -> _GenericType.scopeKey(mp._owner(), mp._name())).toSet();
+        return own.isEmpty() ? names : names.reject(mp -> own.contains(_GenericType.scopeKey(mp._owner(), mp._name())));
     }
 }

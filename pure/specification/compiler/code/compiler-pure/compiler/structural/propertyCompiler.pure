@@ -51,7 +51,7 @@ function platform::pure::compiler::structural::propertyCompiler::compileProperty
 
     if($updatedContext.errors->size() > $context.errors->size(),
         | ^CompilerResult<Property<Nil, Any|*>>(context = $updatedContext),
-        | let mMult = $protocolProperty.multiplicity->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity();
+        | let mMult = $protocolProperty.multiplicity->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($context);
 
           let propClassifierGT = ^UserDefinedGenericType(
               type = Property,

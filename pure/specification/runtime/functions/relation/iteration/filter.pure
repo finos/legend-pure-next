@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::filter<T>(rel:Rel
   ^RelationValue<T>(columns = $value.columns, rows = $value.rows->filter(r | $f->eval($r)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFilter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFilter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -39,7 +39,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFi
                    3, z'''->csvToRelation(@(a:Integer, b:String))->filter(r | $r.a > 1)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFilterAnEmptyCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFilterAnEmptyCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -54,7 +54,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFi
                    2, w'''->csvToRelation(@(a:Integer[0..1], b:String[0..1]))->filter(r | $r.a->isEmpty())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFilterOutEveryRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::filter::testFilterOutEveryRow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

@@ -33,7 +33,7 @@ function test::use(): Any[*]
 
 ###CompiledGraph
 class test::Container extends Any  ~Class<test::Container<T~test::Container|m~test::Container>>  @18:1-21:1
-  property items :T~test::Container[m]  ~Property<test::Container<T~test::Container|m~test::Container>, T~test::Container|m>
+  property items :T~test::Container[m~test::Container]  ~Property<test::Container<T~test::Container|m~test::Container>, T~test::Container|m~test::Container>
 
 class test::StringList extends test::Container<@String@|*>  ~Class<test::StringList>  @23:1-26:1
   property label :@String@[1]  ~Property<test::StringList, @String@|1>
@@ -56,7 +56,7 @@ function test::use__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
         FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @30:49-30:62
           AtomicValue  'label' :@String@[1]  ~@AtomicValue@  @30:49-30:62
           AtomicValue  'test' :@String@[1]  ~@AtomicValue@  @30:57-30:62
-  DotApplication test::Container.items :#T~test::Container##[m]#  ~@DotApplication@  @31:6-31:11
+  DotApplication test::Container.items :#T~test::Container##[m~test::Container]#  ~@DotApplication@  @31:6-31:11
     Variable sl :#test::StringList##[1]#  ~@VariableExpression@  @31:3-31:5
 
 ###ReverseIndex

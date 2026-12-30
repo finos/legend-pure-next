@@ -43,6 +43,8 @@ function <<test.Test>> platform::pure::pdb::fbsgen::tests::testAssignIdUnionTake
    assertEquals(1, $a.id);
    let b = assignId($a.ids, 'TypeViewDef', 'source_information', false);
    assertEquals(2, $b.id);
+   assertEquals(['classifier_generic_type_type=0', 'classifier_generic_type=1', 'source_information=2'],
+                $b.ids->sort({x, y | $x.id - $y.id})->map(i | $i.field + '=' + $i.id->toString()));
 }
 
 function <<test.Test>> platform::pure::pdb::fbsgen::tests::testRenderFieldIds():Boolean[1]
@@ -71,4 +73,19 @@ function <<test.Test>> platform::pure::pdb::fbsgen::tests::testAssignIdRefusesAU
    assertEquals(1, assignId($ids, 'BoxDef', 'source', false).id);
    let refused = platform::pure::functions::lang::tryEval(| assignId($ids, 'BoxDef', 'source', true));
    assertEquals('The union BoxDef.source=1 needs the id 0 for its type, and BoxDef.id has it: give BoxDef.source another id', $refused.failure->toOne().message);
+}
+
+// A registry which does not have the number of the type of a union is completed.
+function <<test.Test>> platform::pure::pdb::fbsgen::tests::testAssignIdLocksTheTypeOfAnExistingUnion():Boolean[1]
+{
+   let a = assignId(parseFieldIds('BoxDef.id=0\nBoxDef.source=2\n'), 'BoxDef', 'source', true);
+   assertEquals(2, $a.id);
+   assertEquals(['id=0', 'source_type=1', 'source=2'], $a.ids->sort({x, y | $x.id - $y.id})->map(i | $i.field + '=' + $i.id->toString()));
+   assertEquals($a.ids, assignId($a.ids, 'BoxDef', 'source', true).ids);
+}
+
+function <<test.Test>> platform::pure::pdb::fbsgen::tests::testANumberNoFieldHasIsRefused():Boolean[1]
+{
+   let refused = platform::pure::functions::lang::tryEval(| checkNoNumberIsMissing(parseFieldIds('BoxDef.id=0\nBoxDef.source=2\n')));
+   assertEquals('No field of BoxDef has the id 1: renumber BoxDef', $refused.failure->toOne().message);
 }

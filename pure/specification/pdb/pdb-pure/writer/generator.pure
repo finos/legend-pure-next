@@ -177,14 +177,14 @@ function platform::pure::pdb::generator::classByName(classes:Class<Any>[*], name
 }
 
 // Type-argument suffix for using a generic class in a signature or cast:
-// covariant params -> Any, contravariant -> Nil, multiplicity params -> *.
+// covariant params -> Any, contravariant -> Nil, invariant -> ?, multiplicity params -> *.
 function platform::pure::pdb::generator::typeArgsSuffix(cls:Class<Any>[1]):String[1]
 {
    let tps = $cls.typeParameters;
    let mps = $cls.multiplicityParameters;
    if($tps->isEmpty() && $mps->isEmpty(),
       | '',
-      | '<' + $tps->map(tp | if($tp.contravariant == true, |'Nil', |'Any'))->joinStrings(', ')
+      | '<' + $tps->map(tp | if([pair(| $tp.variance == Variance.Contravariant, | 'Nil'), pair(| $tp.variance == Variance.Invariant, | '?')], | 'Any'))->joinStrings(', ')
             + if($mps->isEmpty(), |'', |'|' + $mps->map(m | '*')->joinStrings(','))
             + '>');
 }
@@ -283,6 +283,7 @@ Class platform::pure::pdb::generator::PropPlan
    writeName : String[0..1];   // simple class name (table kind)
    ns        : String[0..1];   // namespace of the called writeX / writeUnion_X (table, union kinds)
    idx       : Integer[1];
+   holdsParameterOwner : Boolean[0..1];   // the owner of a type or multiplicity parameter (union kind)
 }
 
 Class platform::pure::pdb::generator::EmitAcc
@@ -303,7 +304,8 @@ function platform::pure::pdb::generator::buildPlan(target:WriterTarget[1], clsNa
    if(($clsName == 'AtomicValue') && ($pname == 'value'),
       | ^PropPlan(name = $pname, id = $field.id, vector = false, kind = 'value', idx = $idx),
       | if($cat == 'union',
-         | ^PropPlan(name = $pname, id = $field.id, vector = $field.vector, kind = 'union', unionName = $field.type, ns = nsFor($target, $field.type), idx = $idx),
+         | ^PropPlan(name = $pname, id = $field.id, vector = $field.vector, kind = 'union', unionName = $field.type, ns = nsFor($target, $field.type), idx = $idx,
+                     holdsParameterOwner = $prop.genericType->toOne()->rawType() == platform::pure::metamodel::type::generics::TypeAndMultiplicityParametersOwner),
          | if(['PointerRef', 'ExtensionValueDef']->contains($field.type),
             | ^PropPlan(name = $pname, id = $field.id, vector = $field.vector, kind = if($field.type == 'PointerRef', | 'pointer', | 'extension'), idx = $idx),
             | if($cat == 'table',
@@ -363,6 +365,15 @@ function platform::pure::pdb::generator::emitValidation(p:PropPlan[1], prop:Prop
               | '')););
 }
 
+// The value of a union field: that of the property, but for the owner of a type or multiplicity parameter, see
+// writerHelper::parameterOwner.
+function platform::pure::pdb::generator::unionValue(p:PropPlan[1]):String[1]
+{
+   if($p.holdsParameterOwner == true,
+      | 'platform::pure::pdb::writerHelper::parameterOwner($stack, $obj.' + $p.name + ', $obj.name)',
+      | '$obj.' + $p.name);
+}
+
 function platform::pure::pdb::generator::emitPhase1Step(p:PropPlan[1], prev:String[1]):EmitAcc[1]
 {
    let i = $p.idx->toString();
@@ -374,7 +385,7 @@ function platform::pure::pdb::generator::emitPhase1Step(p:PropPlan[1], prev:Stri
       pair(| ($p.kind == 'union') && ($p.vector == false),
            | ^EmitAcc(prev = $r + '.builder', code =
                 ['   platform::pure::pdb::writerHelper::checkGtvAnchor($obj.', $p.name, ', $obj);\n',
-                 '   let r', $i, ' = ', $p.ns->toOne(), '::writeUnion_', $p.unionName->toOne(), '(', $prev, ', $obj.', $p.name, ', $stack);\n']->joinStrings(''))),
+                 '   let r', $i, ' = ', $p.ns->toOne(), '::writeUnion_', $p.unionName->toOne(), '(', $prev, ', ', unionValue($p), ', $stack);\n']->joinStrings(''))),
       pair(| $p.kind == 'union',
            | ^EmitAcc(prev = $r + '.builder', code =
                 ['   let r', $i, ' = $obj.', $p.name, '->fold({item, acc | let u = ', $p.ns->toOne(), '::writeUnion_', $p.unionName->toOne(), '($acc.builder, $item, $stack); ^platform::pure::pdb::writerHelper::UnionListAcc(builder = $u.builder, offsets = $acc.offsets->concatenate($u.offset), types = $acc.types->concatenate($u.typeByte));}, ^platform::pure::pdb::writerHelper::UnionListAcc(builder = ', $prev, ', offsets = [], types = []));\n']->joinStrings(''))),
@@ -465,7 +476,7 @@ function platform::pure::pdb::generator::emitClass(target:WriterTarget[1], cls:C
 
    // Semantic validations first (reference order): declared-[1]/[1..*] null checks,
    // then the FunctionExpression unresolved-`func` check ('~' parent-ref chains exempt).
-   // A property with a default (m3: Property.aggregation, TypeParameter.contravariant) is written as what the
+   // A property with a default (m3: Property.aggregation, TypeParameter.variance) is written as what the
    // object HOLDS — rawEvalProperty, never the default a read computes — and may be unset: the field is then
    // left out, and a reader computes the default when the property is read (testUnsetDefaultedPropertyIsWrittenAbsent).
    let defaulted = $props->filter(p | $p.defaultValue->isNotEmpty());

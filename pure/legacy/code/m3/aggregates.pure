@@ -1,0 +1,76 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Legacy's aggregates, as views of next's. Legacy has one class of them, by the types of its two functions, whatever the first
+// takes; next has one over the rows and one over the rows of a window, by the types of what they take and give. Legacy code matches
+// an aggregate on legacy's class, reads its functions and rebuilds it: any of next's is one.
+
+Class meta::pure::metamodel::relation::AggColSpec<Z,V,T> extends meta::pure::bridge::Wrapper
+{
+   name : String[1] = $this._next->toOne()->match([
+      a: platform::pure::metamodel::relation::AggColSpec<Nil, ?, Any, Any>[1] | $a.name,
+      w: platform::pure::metamodel::relation::WindowAggColSpec<Nil, ?, Any, Any>[1] | $w.name
+   ]);
+   map : platform::pure::metamodel::function::Function<Z>[1] = $this._next->toOne()->match([
+      a: platform::pure::metamodel::relation::AggColSpec<Nil, ?, Any, Any>[1] | $a.map,
+      w: platform::pure::metamodel::relation::WindowAggColSpec<Nil, ?, Any, Any>[1] | $w.map
+   ])->cast(@platform::pure::metamodel::function::Function<Z>);
+   reduce : platform::pure::metamodel::function::Function<V>[1] = $this._next->toOne()->match([
+      a: platform::pure::metamodel::relation::AggColSpec<Nil, ?, Any, Any>[1] | $a.reduce,
+      w: platform::pure::metamodel::relation::WindowAggColSpec<Nil, ?, Any, Any>[1] | $w.reduce
+   ])->cast(@platform::pure::metamodel::function::Function<V>);
+}
+
+Class meta::pure::metamodel::relation::AggColSpecArray<A,B,T> extends meta::pure::bridge::Wrapper
+{
+   aggSpecs : meta::pure::metamodel::relation::AggColSpec<A, B, Any>[*] = $this._next->toOne()->match([
+      a: platform::pure::metamodel::relation::AggColSpecArray<Nil, Any, Any>[1] | $a.aggSpecs->map(s | meta::pure::bridge::m3::adapt($s)),
+      w: platform::pure::metamodel::relation::WindowAggColSpecArray<Nil, Any, Any>[1] | $w.aggSpecs->map(s | meta::pure::bridge::m3::adapt($s))
+   ])->cast(@meta::pure::metamodel::relation::AggColSpec<A, B, Any>);
+}
+
+// Legacy's view of an aggregate of next's; nothing for another value.
+function meta::pure::bridge::m3::legacyAggregate(x: Any[1]): Any[0..1]
+{
+   $x->match([
+      a: platform::pure::metamodel::relation::AggColSpec<Nil, ?, Any, Any>[1] | ^meta::pure::metamodel::relation::AggColSpec<Any, Any, Any>(_next = $a),
+      w: platform::pure::metamodel::relation::WindowAggColSpec<Nil, ?, Any, Any>[1] | ^meta::pure::metamodel::relation::AggColSpec<Any, Any, Any>(_next = $w),
+      s: platform::pure::metamodel::relation::AggColSpecArray<Nil, Any, Any>[1] | ^meta::pure::metamodel::relation::AggColSpecArray<Any, Any, Any>(_next = $s),
+      t: platform::pure::metamodel::relation::WindowAggColSpecArray<Nil, Any, Any>[1] | ^meta::pure::metamodel::relation::AggColSpecArray<Any, Any, Any>(_next = $t),
+      o: Any[1] | []
+   ])
+}
+
+// Values next made for legacy code (an expression evaluated, an object built by reflection): the aggregates, legacy's.
+function meta::pure::bridge::m3::withLegacyAggregates<|m>(values: Any[m]): Any[m]
+{
+   $values->meta::pure::bridge::m3::eachAggregateAsLegacys()->cast(@[m])
+}
+
+// Apart, for map to be the one of [*]: that of [0..1] is chosen for a [m].
+function meta::pure::bridge::m3::eachAggregateAsLegacys(values: Any[*]): Any[*]
+{
+   $values->map(v | if($v->meta::pure::bridge::m3::legacyAggregate()->isEmpty(), | $v, | meta::pure::bridge::m3::adapt($v)))
+}
+
+// Legacy's class of aggregates for one of next's, by next's path.
+function meta::pure::bridge::m3::legacyAggregateClasses(): Map<String, platform::pure::metamodel::type::Class<Any>>[1]
+{
+   newMap([
+      pair('platform::pure::metamodel::relation::AggColSpec', meta::pure::metamodel::relation::AggColSpec->cast(@platform::pure::metamodel::type::Class<Any>)),
+      pair('platform::pure::metamodel::relation::WindowAggColSpec', meta::pure::metamodel::relation::AggColSpec->cast(@platform::pure::metamodel::type::Class<Any>)),
+      pair('platform::pure::metamodel::relation::AggColSpecArray', meta::pure::metamodel::relation::AggColSpecArray->cast(@platform::pure::metamodel::type::Class<Any>)),
+      pair('platform::pure::metamodel::relation::WindowAggColSpecArray', meta::pure::metamodel::relation::AggColSpecArray->cast(@platform::pure::metamodel::type::Class<Any>))
+   ])
+}

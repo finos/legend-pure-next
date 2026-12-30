@@ -71,7 +71,7 @@ public final class QualifiedPropertyCompiler
             return null;
         }
 
-        Multiplicity multiplicity = MultiplicityCompiler.compile(grammarQP._multiplicity(), model);
+        Multiplicity multiplicity = MultiplicityCompiler.compile(grammarQP._multiplicity(), model, context);
 
         // Compile explicit parameters
         MutableList<VariableExpression> parameters = grammarQP._parameters()

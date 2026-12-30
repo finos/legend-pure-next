@@ -1,0 +1,146 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The variance of the type parameters of legacy's classes. Legacy has every one covariant, whatever its class does with it; next
+// wants a mark on one a class takes (-T), or both takes and gives (=T). The mark of each follows from its class, and where legacy
+// declares a type with Any there, for any type, next says so: ? for a type it does not know, Nil for one only taken.
+
+import platform::pure::functions::printer::protocol::*;
+import meta::pure::bridge::loader::*;
+
+// A type parameter used in a type: whether it is taken there, or given.
+Class meta::pure::bridge::loader::ParameterUse
+{
+   name: String[1];
+   taken: Boolean[1];
+}
+
+// The marks of classes by their path, a mark for each type parameter: those next's or the bridge's declare, and those legacy's
+// follow from what they do. One class is used by another: they are worked out again until none changes.
+function meta::pure::bridge::loader::variancesOf(legacy: platform::pure::protocol::grammar::type::Class[*], declared: platform::pure::protocol::grammar::type::Class[*], classes: LegacyClasses[1], nextImports: String[*]): Map<String, List<String>>[1]
+{
+   let known = $declared->map(c | pair($c->path(), ^List<String>(values = $c.typeParameters->map(p | $p.variance.extraPointerValues->at(0).value))));
+   let generic = $legacy->filter(c | $c.typeParameters->isNotEmpty());
+   $generic->settled($known, $generic->map(c | pair($c->path(), ^List<String>(values = $c.typeParameters->map(p | 'Covariant')))), $classes, $nextImports, $generic->size() + 1);
+}
+
+function meta::pure::bridge::loader::settled(generic: platform::pure::protocol::grammar::type::Class[*], known: Pair<String, List<String>>[*], found: Pair<String, List<String>>[*], classes: LegacyClasses[1], nextImports: String[*], rounds: Integer[1]): Map<String, List<String>>[1]
+{
+   let variances = newMap($known->concatenate($found));
+   let again = $generic->map(c | pair($c->path(), ^List<String>(values = $c->variancesFrom($variances, $classes, $nextImports))));
+   let same = $again->map(p | $p.second.values->joinStrings(',')) == $found->map(p | $p.second.values->joinStrings(','));
+   if($same || $rounds == 0, | $variances, | $generic->settled($known, $again, $classes, $nextImports, $rounds - 1));
+}
+
+// The mark of each type parameter of a class, by how its properties and the classes it extends use it.
+function meta::pure::bridge::loader::variancesFrom(c: platform::pure::protocol::grammar::type::Class[1], variances: Map<String, List<String>>[1], classes: LegacyClasses[1], nextImports: String[*]): String[*]
+{
+   let varianceOf = {name: String[1] | $name->legacyClassPath($c, $classes)->variancesAt($variances, $nextImports)};
+   let names = $c.typeParameters.name;
+   let uses = $c.properties->map(p | $p.genericType->usesIn(false, $names, $varianceOf))
+      ->concatenate($c.qualifiedProperties->map(q | $q.genericType->usesIn(false, $names, $varianceOf)))
+      ->concatenate($c.qualifiedProperties.parameters->filter(p | $p.name != 'this')->map(p | $p.genericType->map(g | $g->usesIn(true, $names, $varianceOf))))
+      ->concatenate($c.generalizations.general->map(g | $g->usesIn(false, $names, $varianceOf)));
+   $names->map(n |
+      let own = $uses->filter(u | $u.name == $n).taken;
+      if([pair(| $own->contains(true) && $own->contains(false), | 'Invariant'), pair(| $own->contains(true), | 'Contravariant')], | 'Covariant'););
+}
+
+// The marks of the class a type names, by its path or, for one of next's, as next's imports find it.
+function meta::pure::bridge::loader::variancesAt(name: String[1], variances: Map<String, List<String>>[1], nextImports: String[*]): String[*]
+{
+   $name->concatenate($name->asNext())->concatenate($nextImports->map(i | $i + '::' + $name))->map(p | $variances->get($p))->head().values;
+}
+
+// Where a type uses the type parameters of these names, being taken or given itself. What a function takes is taken from who gives
+// the function; the parameters it declares hide them.
+function meta::pure::bridge::loader::usesIn(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], taken: Boolean[1], names: String[*], varianceOf: Function<{String[1]->String[*]}>[1]): ParameterUse[*]
+{
+   $g->match([
+      o: platform::pure::protocol::grammar::relation::GenericTypeOperation[1] |
+         let removed = $o.operationType.extraPointerValues.value == 'Difference';
+         $o.left->usesIn($taken, $names, $varianceOf)->concatenate($o.right->usesIn($taken != $removed, $names, $varianceOf));,
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         f: platform::pure::protocol::grammar::type::FunctionType[1] |
+            let others = $names->filter(n | !$f.typeParameters.name->contains($n));
+            $f.parameters->map(p | $p.genericType->map(t | $t->usesIn(!$taken, $others, $varianceOf)))->concatenate($f.returnType->usesIn($taken, $others, $varianceOf));,
+         r: platform::pure::protocol::grammar::relation::RelationType[1] | $r.columns->map(c | $c.genericType->map(t | $t->usesIn($taken, $names, $varianceOf))),
+         t: platform::pure::protocol::grammar::type::Type_Pointer[1] |
+            if($names->contains($t.value),
+               | ^ParameterUse(name = $t.value, taken = $taken),
+               | let marks = $varianceOf->eval($t.value);
+                 integerRange(0, $v.typeArguments->size())->map(i | $v.typeArguments->at($i)->usesOfArgument($marks->drop($i)->head()->orElse('Covariant'), $taken, $names, $varianceOf));),
+         a: Any[1] | []
+      ]),
+      a: Any[1] | []
+   ]);
+}
+
+function meta::pure::bridge::loader::usesOfArgument(argument: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], variance: String[1], taken: Boolean[1], names: String[*], varianceOf: Function<{String[1]->String[*]}>[1]): ParameterUse[*]
+{
+   if([pair(| $variance == 'Invariant', | $argument->usesIn($taken, $names, $varianceOf)->concatenate($argument->usesIn(!$taken, $names, $varianceOf))),
+       pair(| $variance == 'Contravariant', | $argument->usesIn(!$taken, $names, $varianceOf))],
+      | $argument->usesIn($taken, $names, $varianceOf));
+}
+
+// A class with the marks of its type parameters.
+function meta::pure::bridge::loader::withVariances(c: platform::pure::protocol::grammar::type::Class[1], context: Context[1]): platform::pure::protocol::grammar::type::Class[1]
+{
+   let marks = $context.variances->get($c->path()).values;
+   if($marks->isEmpty(), | $c, |
+      ^$c(typeParameters = integerRange(0, $c.typeParameters->size())->map(i |
+         let p = $c.typeParameters->at($i);
+         let variance = $p.variance;
+         ^$p(variance = ^$variance(extraPointerValues = ^platform::pure::protocol::grammar::PointerValue(value = $marks->at($i))));)));
+}
+
+// A type as it is declared, of a parameter, a property or a result: legacy's Any where the class marks its type parameter is any type.
+function meta::pure::bridge::loader::ofAnyArgument(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], context: Context[1]): platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         f: platform::pure::protocol::grammar::type::FunctionType[1] |
+            ^$v(type = ^$f(parameters = $f.parameters->map(p | ^$p(genericType = $p.genericType->map(t | $t->ofAnyArgument($context)))), returnType = $f.returnType->ofAnyArgument($context))),
+         t: platform::pure::protocol::grammar::type::Type_Pointer[1] |
+            let marks = $t.value->variancesAt($context.variances, $context.nextImports);
+            ^$v(typeArguments = integerRange(0, $v.typeArguments->size())->map(i | $v.typeArguments->at($i)->anyArgument($marks->drop($i)->head()->orElse('Covariant'), $context)));,
+         a: Any[1] | $v
+      ]),
+      o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+   ]);
+}
+
+function meta::pure::bridge::loader::anyArgument(argument: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], variance: String[1], context: Context[1]): platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]
+{
+   let isAny = $argument->printGenericType()->split('::')->last() == 'Any';
+   if([pair(| $isAny && $variance == 'Invariant', | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType()),
+       pair(| $isAny && $variance == 'Contravariant', | $argument->match([
+          v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | ^$v(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = 'platform::pure::metamodel::type::Nil')),
+          o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+       ]))],
+      | $argument->ofAnyArgument($context));
+}
+
+// A cast to a type legacy declares with Any: to one of any type there.
+function meta::pure::bridge::loader::castingToAnyArgument(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   $v->match([
+      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
+         if($f.functionName->map(n | $n->split('::')->last()) != 'cast', | $f, | ^$f(parametersValues = $f.parametersValues->map(p | $p->match([
+            h: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1] | ^$h(genericType = $h.genericType->map(g | $g->ofAnyArgument($context))),
+            o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+         ])))),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ]);
+}

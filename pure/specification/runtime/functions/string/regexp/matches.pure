@@ -18,24 +18,24 @@ import platform::pure::test::pct::*;
 native function <<PCT.function>> {doc.doc = 'Returns true or false depending on whether its pattern matches the given string. It only succeeds if its pattern matches the entire string. The platform supports the full POSIX ERE (Extended Regular Expression) syntax.'}
   platform::pure::functions::string::matches(string:String[1], regexp:String[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatches<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatches(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assert($f->eval(|'hello'->matches('hello')));
   assert($f->eval(|'abc'->matches('[a-z][a-z][a-z]')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesNoMatch<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesNoMatch(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertFalse($f->eval(|'abc'->matches('[a-z][a-z][a-z][a-z]')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesAlternatives<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesAlternatives(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|'b'->matches('a|b')));
     assertFalse($f->eval(|'axx'->matches('a|b')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesOfNoRegularExpressionFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::matches::testMatchesOfNoRegularExpressionFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|'abc'->matches('[')), '"[" is not a regular expression');
 }

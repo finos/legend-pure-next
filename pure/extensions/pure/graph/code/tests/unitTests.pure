@@ -66,7 +66,7 @@ function <<platform::pure::profiles::test.Test>> platform::extensions::pure::gra
    let trees = evaluateGraph('#{Person{name, employer{legalName}, called(1)}}#', 'cg::functions').subTrees;
    let name = Person.properties->filter(p | $p.name == 'name')->toOne();
    assertEquals($name, $trees->at(0).property);
-   assertEquals('Ada', $trees->at(0).property->cast(@platform::pure::metamodel::function::property::Property<Nil, Any|*>)->eval(^Person(name = 'Ada')));
+   assertEquals('Ada', $trees->at(0).property->cast(@platform::pure::metamodel::function::property::Property<Person, Any|*>)->eval(^Person(name = 'Ada')));
    assertEquals(Employment.properties->filter(p | $p.name == 'employer')->toOne(), $trees->at(1).property);
    assertEquals('called_Integer_1_', $trees->at(2).property->cast(@platform::pure::metamodel::function::property::QualifiedProperty<Any>).id);
 }

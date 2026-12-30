@@ -25,38 +25,38 @@ native function
     platform::pure::functions::boolean::not(first:Boolean[1]):Boolean[1];
 
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotTrue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotTrue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|true->not()));
     assertFalse($f->eval(|!true));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotFalse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotFalse(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|false->not()));
     assert($f->eval(|!false));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotFalseExpression<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotFalseExpression(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|not(1 == 3)));
     assert($f->eval(|!(1 == 3)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotTrueExpression<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotTrueExpression(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|not(3 == 3)));
     assertFalse($f->eval(|!(3 == 3)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testOperatorScope<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testOperatorScope(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|!false && true));
     assertFalse($f->eval(|!true && false));
     assert($f->eval(|!(true && false)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotInCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::not::testNotInCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|[false, !false]->at(1)));
 }

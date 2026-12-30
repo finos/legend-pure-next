@@ -34,19 +34,19 @@ native function <<PCT.function, PCT.platformOnly>> {inPlaceUpdate.callsLambdaAtM
 
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEval<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEval(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('test', $f->eval(|{|'test'}->eval()));
     // TODO fix this - it doesn't even compile
     // assertEquals('test', SimpleFunctionDefinition.all()->filter(f | $f->functionType().parameters->isEmpty())->at(0)->eval());
 }
 
-function <<PCT.test>>  platform::pure::functions::lang::tests::evaluate::minus::testSingleExpressionMinus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::lang::tests::evaluate::minus::testSingleExpressionMinus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-1, $f->eval(|-({| 1}->eval())));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalWithCollectionWithOneElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|platform::pure::functions::lang::tests::eval::doSomething_Integer_1__Boolean_1_->eval(getInts()->at(0))));
 }
@@ -61,13 +61,13 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::d
    true;
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalTwo<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalTwo(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3, $f->eval(|{x, y | $x + $y}->eval(1, 2)));
     assertEquals('12', $f->eval(|{x, y | $x + $y}->eval('1', '2')));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::evaluate::testEvaluateMultiplicityInference<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::evaluate::testEvaluateMultiplicityInference(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([2], $f->eval(|
         let lambda = {i:Integer[1] | 'p' + $i->toString()};
@@ -85,7 +85,7 @@ function <<test.Test>> platform::pure::functions::lang::tests::evaluate::copy::t
     assertIsNot($f1, $f2);
     assertEquals($type->cast(@GenericTypeValue).type, $f2->genericType().type);
     assertEquals($type->cast(@GenericTypeValue).typeArguments->size(), $f2->genericType().typeArguments->size());
-    assertEmpty($type->properties()->filter(p | $p->eval($f1) != $p->eval($f2)));
+    assertEmpty($type->properties()->filter(p | $p->evaluate(list($f1)) != $p->evaluate(list($f2))));
 }
 
 function <<test.Test>> platform::pure::functions::lang::tests::evaluate::copy::testFunctionDefinitionWithInstanceCopy():Boolean[1]
@@ -98,7 +98,7 @@ function <<test.Test>> platform::pure::functions::lang::tests::evaluate::copy::t
     assertIsNot($f1, $f2);
     assertEquals($type->cast(@GenericTypeValue).type, $f2->genericType().type);
     assertEquals($type->cast(@GenericTypeValue).typeArguments->size(), $f2->genericType().typeArguments->size());
-    assertEmpty($type->properties()->filter(p | $p->eval($f1) != $p->eval($f2)));
+    assertEmpty($type->properties()->filter(p | $p->evaluate(list($f1)) != $p->evaluate(list($f2))));
 }
 
 Class <<test.TestDependency>> platform::pure::functions::lang::tests::eval::MyClass
@@ -106,17 +106,17 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::eval::MyCl
     name: String[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testPropertyAsFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testPropertyAsFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('TestName', $f->eval(|
-        let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne();
+        let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne()->cast(@platform::pure::metamodel::function::property::Property<platform::pure::functions::lang::tests::eval::MyClass, Any|*>);
         let instance = ^platform::pure::functions::lang::tests::eval::MyClass(name='TestName');
         $prop->eval($instance);
     ));
 }
 
 // Every arity is a native of its own: each is implemented, not only the short ones.
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalWithFourToSevenParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalWithFourToSevenParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(10, $f->eval(|{a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1] | $a + $b + $c + $d}->eval(1, 2, 3, 4)));
     assertEquals(15, $f->eval(|{a:Integer[1], b:Integer[1], c:Integer[1], d:Integer[1], e:Integer[1] | $a + $b + $c + $d + $e}->eval(1, 2, 3, 4, 5)));
@@ -130,10 +130,10 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::p
     $func->eval($param)
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAPropertyPassedOn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAPropertyPassedOn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('TestName', $f->eval(|
-        let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne();
+        let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne()->cast(@platform::pure::metamodel::function::property::Property<platform::pure::functions::lang::tests::eval::MyClass, Any|*>);
         $prop->platform::pure::functions::lang::tests::eval::passOn(^platform::pure::functions::lang::tests::eval::MyClass(name='TestName'));
     ));
 }
@@ -149,7 +149,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::e
     $holder.held->eval($param)
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3, $f->eval(|
         let holder = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1]->Integer[1]}>(held = {x:Integer[1] | $x + 1});
@@ -163,7 +163,7 @@ function <<test.Test>> platform::pure::functions::lang::tests::eval::testEvalFai
 }
 
 // One value given to a parameter of many is a collection of it.
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldLambdaWithManyValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldLambdaWithManyValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2, $f->eval(|let count = {a:String[1], b:Any[*] | $b->concatenate($a)->size()}; $count->eval('x', 1);));
     assertEquals([false, true], $f->eval(|let none = {b:Integer[0..1] | $b->isEmpty()}; [$none->eval(1), $none->eval([])];));
@@ -176,9 +176,9 @@ function <<test.Test>> platform::pure::functions::lang::tests::eval::testEvalOfA
 }
 
 // A property found outside of the function run, which holds it as a value.
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfACapturedProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfACapturedProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
-    let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne();
+    let prop = platform::pure::functions::lang::tests::eval::MyClass.properties->filter(p | $p.name == 'name')->toOne()->cast(@platform::pure::metamodel::function::property::Property<platform::pure::functions::lang::tests::eval::MyClass, Any|*>);
     assertEquals('name', $f->eval(|$prop.name));
     assertEquals('TestName', $f->eval(|$prop->eval(^platform::pure::functions::lang::tests::eval::MyClass(name='TestName'))));
     assertIs($prop, $f->eval(|$prop));
@@ -191,7 +191,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::j
 }
 
 // A function that is a value, not only called where it is written, whatever its number of parameters.
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldFunctionOfThreeToSevenParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAHeldFunctionOfThreeToSevenParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(6, $f->eval(|
         let h = ^platform::pure::functions::lang::tests::eval::FunctionHolder<{Integer[1], Integer[1], Integer[1]->Integer[1]}>(held = {a:Integer[1], b:Integer[1], c:Integer[1] | $a + $b + $c});
@@ -230,7 +230,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::a
 }
 
 // A function of several values, or of an optional one, is one of a value too: given for one, it is run on one.
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionOfSeveralValuesGivenForOneOfAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionOfSeveralValuesGivenForOneOfAValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|{s:String[*] | $s->size()}->platform::pure::functions::lang::tests::eval::applyToOne('abc')));
     assertEquals('abc', $f->eval(|{s:String[0..1] | if($s->isEmpty(), | 'none', | $s->toOne())}->platform::pure::functions::lang::tests::eval::applyToOne('abc')));
@@ -238,7 +238,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAF
     assertEquals(4, $f->eval(|{a:Integer[1], b:Integer[*] | $a + $b->size()}->platform::pure::functions::lang::tests::eval::applyToTwo(3, 4)));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testMapAndFilterWithAFunctionOfSeveralValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testMapAndFilterWithAFunctionOfSeveralValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([1, 1], $f->eval(|['a', 'b']->map({s:String[*] | $s->size()})));
     assertEquals(['a', 'b'], $f->eval(|['a', 'b']->filter({s:String[*] | $s->size() == 1})));
@@ -250,8 +250,26 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::a
 }
 
 // A function given as one of whatever parameter (Nil[!]) is handed what it takes, once it is known.
-function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionGivenAsOneOfAnyParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionGivenAsOneOfAnyParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('abcd', $f->eval(|{s:String[1] | $s + 'd'}->platform::pure::functions::lang::tests::eval::applyWhateverItTakes('abc')));
     assertEquals(4, $f->eval(|let held = {i:Integer[1] | $i + 1}; $held->platform::pure::functions::lang::tests::eval::applyWhateverItTakes(3);));
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::applyToAnyType(func:Function<<Z|y>{Z[y]->Z[y]}>[1]):String[1]
+{
+    $func->eval('one') + ' ' + $func->eval([1, 2, 3])->size()->toString()
+}
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::same<Z|y>(value:Z[y]):Z[y]
+{
+    $value
+}
+
+// A function which has type parameters of its own is applied to values of any type, each application resolving them.
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionWithTypeParametersOfItsOwn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('one 3', $f->eval(|platform::pure::functions::lang::tests::eval::applyToAnyType(z | $z)));
+    assertEquals('one 3', $f->eval(|platform::pure::functions::lang::tests::eval::applyToAnyType(platform::pure::functions::lang::tests::eval::same_Z_y__Z_y_)));
+    assertEquals([1, 2], $f->eval(|platform::pure::functions::lang::tests::eval::same_Z_y__Z_y_->eval([1, 2])));
 }

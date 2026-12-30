@@ -17,19 +17,19 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> {doc.doc='Compute the modulo as defined mathematically.  The result is never negative.  This is different from the % operation on computer languages, where for negative inputs it will return negative numbers.  For that operation in Pure, please see the function reminder - rem()'} platform::pure::functions::math::mod(dividend:Integer[1], divisor:Integer[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::math::tests::mod::testMod<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testMod(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2, $f->eval(|mod(12, 5)));
     assertEquals(5, $f->eval(|mod(5, 12)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::mod::testModWithNegativeNumbers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testModWithNegativeNumbers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3, $f->eval(|mod(-12, 5)));
     assertEquals(7, $f->eval(|mod(-5, 12)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::mod::testModInEval<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testModInEval(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let dividend = 12;
     let divisor = 5;
@@ -38,13 +38,13 @@ function <<PCT.test>> platform::pure::functions::math::tests::mod::testModInEval
     assertEquals(2, $f->eval(|mod_Integer_1__Integer_1__Integer_1_->eval($dividend, $divisor)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::mod::testModByZeroFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testModByZeroFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|mod(5, 0)), 'Cannot divide 5 by zero');
 }
 
 // Never negative: a negative divisor too.
-function <<PCT.test>> platform::pure::functions::math::tests::mod::testModByNegative<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::mod::testModByNegative(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2, $f->eval(|mod(5, -3)));
     assertEquals(1, $f->eval(|mod(-5, -3)));

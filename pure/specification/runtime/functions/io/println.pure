@@ -33,22 +33,22 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::io::print
 // Tests — reuses TestPerson / TestNested classes defined in `print.pure`.
 // =============================================================================
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('42\n', $f->eval(|println(42)));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('hello\n', $f->eval(|println('hello')));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnBoolean<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnBoolean(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('true\n', $f->eval(|println(true)));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         '''
@@ -60,7 +60,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnList<Z|y>
     );
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnObject<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintlnObject(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         'TestPerson\n' +

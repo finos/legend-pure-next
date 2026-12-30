@@ -37,7 +37,7 @@ Primitive platform::pure::functions::binary::Byte extends Integer
    $this >= 0 && $this <= 255
 ]
 
-function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastInRange<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastInRange(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0, $f->eval(|0->cast(@Byte)));
     assertEquals(139, $f->eval(|139->cast(@Byte)));
@@ -46,12 +46,12 @@ function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastIn
 
 // The narrowing check is the type's constraint, not a hand-written range test:
 // `cast` evaluates it, so an out-of-range Integer cannot become a Byte.
-function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastAboveRangeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastAboveRangeFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(| $f->eval(|256->cast(@Byte)), 'Constraint :[0] violated in the Class Byte');
 }
 
-function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastBelowRangeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::byte::testCastBelowRangeFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(| $f->eval(|(-1)->cast(@Byte)), 'Constraint :[0] violated in the Class Byte');
 }

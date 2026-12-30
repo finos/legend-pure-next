@@ -22,6 +22,7 @@ import platform::pure::metamodel::multiplicity::*;
 import platform::pure::compiler::resolution::functionDefinitionResolver::*;
 import platform::pure::compiler::structural::sourceInformationCompiler::*;
 import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::helper::pointer::*;
 import platform::pure::compiler::helper::multiplicity::*;
 import platform::pure::compiler::*;
@@ -63,8 +64,9 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                       // rejected such lambdas and emitted "Can't resolve lambda
                       // parameter types" — see
                       // known_issues/lambda_generic_inference_through_fold.
+                      let inside = $context->insideOf($lambda);
                       let paramsAreConcrete = $lambdaParams->forAll(p |
-                          isConcreteInContext($p.genericType, $p.multiplicity, $context)
+                          isConcreteInContext($p.genericType, $p.multiplicity, $inside)
                       );
                       if(!$paramsAreConcrete,
                           | debug($context, | 'resolveAtomicValue: LAMBDA params not concrete in context, deferring');
@@ -98,11 +100,11 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                           | ^$c(errors += 'Variable \'' + $p.name + '\' is already defined' + $siCtx),
                                           | $c
                                       );
-                                  }, $context);
+                                  }, $inside);
                                   debug($conflictCtx, | 'resolveAtomicValue: LAMBDA resolving body');
                                   let innerScope = $scope->concatenate($lambdaParams);
                                   let resolveResult = resolveLambdaBody($lambda.expressionSequence, $innerScope, $conflictCtx);
-                                  let ctx1 = $resolveResult.context;
+                                  let ctx1 = $resolveResult.context->outOf($lambda, $context);
                                   let bodyReturnGT = if($resolveResult.resolvedSpecs->isEmpty(),
                                       | ^CompilerNotSetGenericType(),
                                       | let lastExpr = $resolveResult.resolvedSpecs->at($resolveResult.resolvedSpecs->size() - 1);
@@ -119,7 +121,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                   let lambdaFT = platform::pure::functions::lang::new(
                                       ^UserDefinedGenericType(type = FunctionType)
                                   )->cast(@FunctionType);
-                                  let ft = ^$lambdaFT(parameters = $lambdaParams, returnType = $bodyReturnGT, returnMultiplicity = $bodyReturnMul);
+                                  let ft = ^$lambdaFT(parameters = $lambdaParams, returnType = $bodyReturnGT, returnMultiplicity = $bodyReturnMul)->withParametersOf($lambda, $lambda.sourceInformation, $context);
                                   let lambdaInnerGT = buildInferredGenericType($ft);
                                   let lambdaBaseGT = buildInferredGenericType(LambdaFunction);
                                   let lambdaGT = ^$lambdaBaseGT(typeArguments = [$lambdaInnerGT]);
@@ -170,7 +172,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                             let resolvedCGT = $resolved->cast(@Any).classifierGenericType;
                             let updatedGT = if($resolvedCGT->isEmpty(),
                                 | $av.genericType,
-                                | asInferredGenericType(withUndefinedParameters($resolvedCGT->toOne()))
+                                | asInferredGenericType(withUndefinedParameters($resolvedCGT->toOne())->ofReference($resolved, $av.sourceInformation, $context))
                             );
                             // Keep the pass-2 pointer in .value; only refresh .genericType
                             // from the resolved element's CGT. PointerGraphResolver
@@ -201,7 +203,7 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                   let resolvedCGT = $resolved->cast(@Any).classifierGenericType;
                                   let updatedGT = if($resolvedCGT->isEmpty(),
                                       | $av.genericType,
-                                      | asInferredGenericType(withUndefinedParameters($resolvedCGT->toOne()))
+                                      | asInferredGenericType(withUndefinedParameters($resolvedCGT->toOne())->ofReference($resolved, $av.sourceInformation, $context))
                                   );
                                   // Retry path: pass-2 may have left the AtomicValue with
                                   // a grammar Package_Pointer ({@code value = $pp}). Now
@@ -220,6 +222,20 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                 )
         ]
     );
+}
+
+// The body of a lambda: its parameters are given there, as those of the function or class around it — mirrors Java pushLambda.
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::insideOf(context:CompilerContext[1], lambda:LambdaFunction<Any>[1]):CompilerContext[1]
+{
+    if($lambda->hasOwnParameters(),
+        | ^$context(ownerTypeParams = $context.ownerTypeParams->concatenate($lambda.typeParameters), ownerMulParams = $context.ownerMulParams->concatenate($lambda.multiplicityParameters)),
+        | $context
+    );
+}
+
+function platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::outOf(inside:CompilerContext[1], lambda:LambdaFunction<Any>[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    if($lambda->hasOwnParameters(), | ^$inside(ownerTypeParams = $context.ownerTypeParams, ownerMulParams = $context.ownerMulParams), | $inside);
 }
 
 // Returns a stable cache key for a lambda AtomicValue keyed by

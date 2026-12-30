@@ -28,7 +28,7 @@ native function
 
 
 // No host has a store of instances: a call fails when it is made, and only then.
-function <<PCT.test>> platform::pure::functions::collection::tests::getAll::testGetAllFailsWhenCalled<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::getAll::testGetAllFailsWhenCalled(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|if([1, 2]->size() == 2, | 1, | platform::pure::functions::collection::tests::getAll::Stored.all()->size())));
     assert(tryEval(| $f->eval(|platform::pure::functions::collection::tests::getAll::Stored.all()->size())).failure.message->toOne()->contains('is not implemented on'));

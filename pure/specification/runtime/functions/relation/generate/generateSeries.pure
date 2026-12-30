@@ -32,7 +32,7 @@ function <<PCT.function>> platform::pure::functions::relation::generateSeries<Z>
   ^RelationValue<Z>(columns = $col.columns, rows = $values->map(v | ^RelationRow<Z>(values = newMap(pair($col.name, $v->cast(@Any))))->asRow()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeries<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeries(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -44,19 +44,19 @@ function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries
                $f->eval(| generateSeries(1, 3, ~n)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeriesWithAStep<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeriesWithAStep(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 4, 7],
                $f->eval(| generateSeries(1, 9, 3, ~n)->map(r | $r.n)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeriesDown<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeriesDown(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([5, 3, 1],
                $f->eval(| generateSeries(5, 1, -2, ~n)->map(r | $r.n)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeriesOfNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::generateSeries::testGenerateSeriesOfNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([],
                $f->eval(| generateSeries(3, 1, ~n)->map(r | $r.n)));

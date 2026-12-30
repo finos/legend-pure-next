@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::slice<T>(rel:Rela
   ^RelationValue<T>(columns = $value.columns, rows = $value.rows->slice($start, $stop));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::slice::testSlice<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::slice::testSlice(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -38,7 +38,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::slice::testSli
                    3, z'''->csvToRelation(@(a:Integer, b:String))->slice(1, 2)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::slice::testSlicePastTheLastRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::slice::testSlicePastTheLastRow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

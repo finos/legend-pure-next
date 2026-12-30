@@ -1,0 +1,15 @@
+###Pure
+function protocol::takesFunction(f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]
+{
+  $f->eval({|true})
+}
+
+function protocol::takesPair(f: Function<<T,U>{T[1],U[1]->T[1]}>[1]): Boolean[1]
+{
+  $f->eval(true, 1)
+}
+
+function protocol::takesMany(f: Function<<|m>{Boolean[m]->Boolean[1]}>[1]): Boolean[1]
+{
+  $f->eval([true, false])
+}

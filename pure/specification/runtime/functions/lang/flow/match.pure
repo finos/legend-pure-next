@@ -30,7 +30,7 @@ native function
 native function <<PCT.function>> {inPlaceUpdate.callsLambdaAtMostOnce='functions', inPlaceUpdate.passesThroughResultOfLambda='functions'} platform::pure::functions::lang::match<T,P|m,o>(var:Any[*], functions:Function<{Nil[!],P[o]->T[m]}>[1..*], with:P[o]):T[m];
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneWithZeroOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneWithZeroOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(1, $f->eval(|[1]->match([
                                              i:Integer[0..1] | [1],
@@ -38,7 +38,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
                                        ])))
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneWith<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneWith(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals('address:Digby', $f->eval(|'Digby'->match([
                                                  i:Integer[1..4] | [1,2,3],
@@ -46,7 +46,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
                                            ])))
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneWithMany<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneWithMany(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals('address:Digby', $f->eval(|'Digby'->match([
                                                  i:Integer[1..4] | [1,2,3],
@@ -54,7 +54,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
                                            ])))
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchZeroWithZero<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchZeroWithZero(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals('address', $f->eval(|[]->cast(@String)->match([
                                                                      i:Integer[1..4] | [1,2,3],
@@ -62,7 +62,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchZe
                                                                ])))
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchZeroWithMany<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchZeroWithMany(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals('address', $f->eval(|[]->cast(@String)->match([
                                                                      i:Integer[1..4] | [1,2,3],
@@ -70,7 +70,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchZe
                                                                ])))
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchManyWithMany<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchManyWithMany(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals('address:3', $f->eval(|['w','w','w']->match([
                                                                  i:Integer[1..4] | 'z',
@@ -78,7 +78,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchMa
                                                            ])))
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctionsAsParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctionsAsParam(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let lambdas = [{a:Integer[1]|1}, {a:String[1]|[1,2]}, {a:Date[1]|[4,5,6]}];
     assertEquals([1], $f->eval(|1->match($lambdas)));
@@ -86,7 +86,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWi
     assertEquals([4,5,6], $f->eval(|%2005->match($lambdas)));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctionsAsParamManyMatch<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctionsAsParamManyMatch(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let lambdas = [{a:Integer[1]|1}, {a:String[1]|[6,7,1,2]}, {a:String[*]|$a}, {a:Date[1]|[4,5,6]}];
     assertEquals([1], $f->eval(|1->match($lambdas)));
@@ -101,14 +101,14 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWi
     assertEquals([4,5,6], $f->eval(|%2005->match($lambdas2)));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([1], $f->eval(|1->match([{a:Integer[1]|1}, {a:String[1]|[1,2]}, {a:Date[1]|[4,5,6]}])));
     assertEquals([1,2], $f->eval(|'1'->match([{a:Integer[1]|1}, {a:String[1]|[1,2]}, {a:Date[1]|[4,5,6]}])));
     assertEquals([4,5,6], $f->eval(|%2005->match([{a:Integer[1]|1}, {a:String[1]|[1,2]}, {a:Date[1]|[4,5,6]}])));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctionsManyMatch<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithFunctionsManyMatch(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
 
     assertEquals([1], $f->eval(|1->match([{a:Integer[1]|1}, {a:String[1]|[6,7,1,2]}, {a:String[*]|$a}, {a:Date[1]|[4,5,6]}])));
@@ -149,7 +149,7 @@ Enum <<test.TestDependency>> platform::pure::functions::lang::tests::match::MA_G
     CITY
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatch<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatch(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('address', $f->eval(|^MA_Address(name='Hoboken, NJ', type=MA_GeographicEntityType.CITY)->match([a:MA_Address[1] | 'address', l:MA_Location[1] | 'location', a:Any[1] | 'Any1'])));
     assertEquals('location', $f->eval(|^MA_Location(place='Hoboken, NJ', type=MA_GeographicEntityType.CITY)->match([a:MA_Address[1] | 'address', l:MA_Location[1] | 'location', a:Any[1] | 'Any1'])));
@@ -161,7 +161,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatch<Z
 
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithExtraParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithExtraParam(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals('good_other', $f->eval(|[1]->match([{i:Integer[1], b:String[1]|'good_'+$b},
                                           {s:String[1], b:String[1]|'bad'}
@@ -174,7 +174,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWi
    );
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithExtraParamsAndFunctionsAsParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithExtraParamsAndFunctionsAsParam(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let lambdas = [{a:String[1],b:String[1]|'1'+$b},{a:Integer[1],b:String[1]|$b},{a:Date[1],b:String[1]|'5'+$b}];
     assertEquals('11', $f->eval(|'1'->match($lambdas, '1')));
@@ -182,13 +182,13 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWi
     assertEquals('53', $f->eval(|%2005->match($lambdas, '3')));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithMixedReturnType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchWithMixedReturnType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let z = $f->eval(|^LA_Location(place='Hoboken, NJ', type=LA_GeographicEntityType.CITY)->match([a:LA_Address[1] | 'address', l:LA_Location[1] | 1, a:Any[1] | 'Any1']));
     assertIs(Integer, $z->genericType().type->toOne());
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('enum:CITY', $f->eval(|LA_GeographicEntityType.CITY->match(
                                                 [
@@ -201,12 +201,12 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchEn
 }
 
 // A string is a String whatever it says: one naming an enum value takes the String arm.
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchStringNamingAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchStringNamingAnEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('string', $f->eval(|'platform::pure::functions::lang::tests::model::LA_GeographicEntityType.CITY'->match([e:Enum[1] | 'enum', s:String[1] | 'string'])));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchUserDefinedGenericType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchUserDefinedGenericType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('gtv', $f->eval(|
         let cgt = platform::pure::metamodel::type::generics::UserDefinedGenericType.classifierGenericType->toOne()
@@ -244,7 +244,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::match::
     [^M_Node(name=$name), ^M_Node(name='_decoy_')]->filter(n | $n.name == $name);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneArmFeedsScalarParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneArmFeedsScalarParam(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('alpha', $f->eval(|useNodeAsScalar(singleNodeNamed('alpha')->match(
                                                 [
@@ -276,7 +276,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::match::
     [^MA_Node(name=$name), ^MA_Node(name='_other_')]->filter(n | $n.name == $name);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneArmPassedToScalarParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOneArmPassedToScalarParam(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('alpha', $f->eval(|useAsScalar(singletonSeq('alpha')->match([
         n0 : MA_Node[0] | ^MA_Node(name='missing'),
@@ -289,7 +289,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
 // `testGenericTypeOnCapturingLambda` in meta/type/genericType.pure — both
 // stem from the same root: `classifierGenericType` must be stamped on a
 // lambda PDO for downstream dispatch.
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOnLambda<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOnLambda(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('lambda',
                  $f->eval(|let lambda = {| 1 + 2}; $lambda->match([
@@ -301,7 +301,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
 // REGRESSION: capturing-lambda match. Currently fails — the runtime path
 // that captures open variables produces a value without classifierGenericType,
 // so the LambdaFunction case is skipped and we hit the Any catch-all.
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOnCapturingLambda<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOnCapturingLambda(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('lambda',
                  $f->eval(|let a = 5; let lambda = {| $a + 1}; $lambda->match([
@@ -311,36 +311,36 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchOn
 }
 
 // A value no arm takes is named with its type.
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailure<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailure(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|42->match([s:String[1] | 'string', d:Boolean[1] | 'boolean'])), 'Match failure: 42 instanceOf Integer');
     assertError(|$f->eval(|4.5->match([s:String[1] | 'string', i:Integer[1] | 'integer'])), 'Match failure: 4.5 instanceOf Float');
     assertError(|$f->eval(|'text'->match([i:Integer[1] | 'integer', d:Boolean[1] | 'boolean'])), 'Match failure: text instanceOf String');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfAnEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|LA_GeographicEntityType.CITY->match([i:Integer[1] | 'integer', s:String[1] | 'string'])), 'Match failure: CITY instanceOf LA_GeographicEntityType');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfAnInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfAnInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|^LA_Location(place='Hoboken, NJ', type=LA_GeographicEntityType.CITY)->match([i:Integer[1] | 'integer', s:String[1] | 'string'])), ' instanceOf LA_Location');
 }
 
 // Several values, or none, are written between brackets.
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfACollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureOfACollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|['a', 'b']->match([i:Integer[*] | 'integers', s:String[1] | 'string'])), 'Match failure: [a instanceOf String, b instanceOf String]');
     assertError(|$f->eval(|[]->cast(@String)->match([i:Integer[1] | 'integer', s:String[1] | 'string'])), 'Match failure: []');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureWithExtraParam<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchFailureWithExtraParam(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|42->match([{s:String[1], p:String[1] | $s + $p}], 'extra')), 'Match failure: 42 instanceOf Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchAClassNamedAsAPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchAClassNamedAsAPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('primitive', $f->eval(|['a']->cast(@Any)->toOne()->match([
         c: platform::pure::functions::meta::tests::instanceOf::sameName::Any[1] | 'class',
@@ -358,7 +358,31 @@ function <<test.Test>> platform::pure::functions::lang::tests::match::testMatchF
     assertError(| 42->match([s: String[1] | 'string', b: Boolean[1] | 'boolean']), 'Match failure: 42 instanceOf Integer\nPure stack trace:\n    at lambda (lang/flow/match.pure:358c21)');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchAVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchAVariant(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('variant [1,2]', $f->eval(|platform::pure::functions::variant::convert::fromJson('[1, 2]')->cast(@Any)->match([s:String[1] | 'string', v:platform::pure::metamodel::variant::Variant[1] | 'variant ' + $v->toString(), a:Any[1] | 'any'])));
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::match::LA_Named
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::match::LA_Tagged
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::match::LA_City extends LA_Named, LA_Tagged
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::match::LA_Country extends LA_Named, LA_Tagged
+{
+}
+
+// Several values are of a type when each of them is, whichever type is found first above all of them.
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchSeveralValuesWithMoreThanOneCommonType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('named', $f->eval(|[^LA_City(), ^LA_Country()]->cast(@Any)->match([n:LA_Named[*] | 'named', a:Any[*] | 'any'])));
+    assertEquals('tagged', $f->eval(|[^LA_City(), ^LA_Country()]->cast(@Any)->match([t:LA_Tagged[*] | 'tagged', a:Any[*] | 'any'])));
+    assertEquals('any', $f->eval(|[^LA_City(), 'a']->cast(@Any)->match([t:LA_Tagged[*] | 'tagged', a:Any[*] | 'any'])));
 }

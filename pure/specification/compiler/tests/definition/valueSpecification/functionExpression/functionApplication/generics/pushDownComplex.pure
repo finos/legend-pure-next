@@ -19,7 +19,7 @@ native function sum(s: Number[*]): Number[1];
 
 native function count(s: Any[*]): Integer[1];
 
-Class test::AggregateValue<A,B,C>
+Class test::AggregateValue<-A,=B,C>
 {
   mapFn: FunctionDefinition<{A[1]->B[1]}>[1];
   aggregateFn: FunctionDefinition<{B[*]->C[1]}>[1];
@@ -40,7 +40,7 @@ function test::agg<K,L,M>(mapFn: FunctionDefinition<{K[1]->L[1]}>[1], aggregateF
   ^AggregateValue<K, L, M>(mapFn = $mapFn, aggregateFn = $aggregateFn)
 }
 
-function test::groupBy<T,U,V>(set: T[*], functions: Function<{T[1]->Any[*]}>[*], aggValues: AggregateValue<T, V, U>[*], ids: String[*]): TabularDataSet[1]
+function test::groupBy<T,U>(set: T[*], functions: Function<{T[1]->Any[*]}>[*], aggValues: AggregateValue<T, ?, U>[*], ids: String[*]): TabularDataSet[1]
 {
   ^TabularDataSet()
 }
@@ -55,9 +55,9 @@ native function sum_Number_MANY__Number_1_(s:@Number@[*]):@Number@[1]  ~NativeFu
 
 native function count_Any_MANY__Integer_1_(s:@Any@[*]):@Integer@[1]  ~NativeFunction<{@Any@[*]->@Integer@[1]}>
 
-class test::AggregateValue extends Any  ~Class<test::AggregateValue<A~test::AggregateValue, B~test::AggregateValue, C~test::AggregateValue>>  @22:1-26:1
-  property mapFn :FunctionDefinition<{A~test::AggregateValue[1]->B~test::AggregateValue[1]}>[1]  ~Property<test::AggregateValue<A~test::AggregateValue, B~test::AggregateValue, C~test::AggregateValue>, FunctionDefinition<{A~test::AggregateValue[1]->B~test::AggregateValue[1]}>|1>
-  property aggregateFn :FunctionDefinition<{B~test::AggregateValue[*]->C~test::AggregateValue[1]}>[1]  ~Property<test::AggregateValue<A~test::AggregateValue, B~test::AggregateValue, C~test::AggregateValue>, FunctionDefinition<{B~test::AggregateValue[*]->C~test::AggregateValue[1]}>|1>
+class test::AggregateValue extends Any  ~Class<test::AggregateValue<-A~test::AggregateValue, =B~test::AggregateValue, C~test::AggregateValue>>  @22:1-26:1
+  property mapFn :FunctionDefinition<{-A~test::AggregateValue[1]->=B~test::AggregateValue[1]}>[1]  ~Property<test::AggregateValue<-A~test::AggregateValue, =B~test::AggregateValue, C~test::AggregateValue>, FunctionDefinition<{-A~test::AggregateValue[1]->=B~test::AggregateValue[1]}>|1>
+  property aggregateFn :FunctionDefinition<{=B~test::AggregateValue[*]->C~test::AggregateValue[1]}>[1]  ~Property<test::AggregateValue<-A~test::AggregateValue, =B~test::AggregateValue, C~test::AggregateValue>, FunctionDefinition<{=B~test::AggregateValue[*]->C~test::AggregateValue[1]}>|1>
 
 class test::TabularDataSet extends Any  ~Class<test::TabularDataSet>  @28:1-30:1
 
@@ -78,7 +78,7 @@ function test::agg_FunctionDefinition_1__FunctionDefinition_1__AggregateValue_1_
         AtomicValue  'aggregateFn' :@String@[1]  ~@AtomicValue@  @40:44-40:69
         Variable aggregateFn :#FunctionDefinition<{L~test::agg_FunctionDefinition_1__FunctionDefinition_1__AggregateValue_1_[*]->M~test::agg_FunctionDefinition_1__FunctionDefinition_1__AggregateValue_1_[1]}>##[1]#  ~@VariableExpression@  @40:58-40:69
 
-function test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_(set:T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[*], functions:Function<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[1]->@Any@[*]}>[*], aggValues:test::AggregateValue<T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, V~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, U~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_>[*], ids:@String@[*]):test::TabularDataSet[1]  ~UserDefinedFunction<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[*], Function<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[1]->@Any@[*]}>[*], test::AggregateValue<T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, V~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, U~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_>[*], @String@[*]->test::TabularDataSet[1]}>
+function test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_(set:T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[*], functions:Function<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[1]->@Any@[*]}>[*], aggValues:test::AggregateValue<T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, ?, U~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_>[*], ids:@String@[*]):test::TabularDataSet[1]  ~UserDefinedFunction<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[*], Function<{T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_[1]->@Any@[*]}>[*], test::AggregateValue<T~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_, ?, U~test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_>[*], @String@[*]->test::TabularDataSet[1]}>
   resultUpdatableInPlace
   doesNotKeep set, aggValues, ids
   callsLambdaAtMostOnce functions
@@ -91,7 +91,6 @@ function go__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
   ArrowInvocation test::groupBy_T_MANY__Function_MANY__AggregateValue_MANY__String_MANY__TabularDataSet_1_ :#test::TabularDataSet##[1]#  ~@ArrowInvocation@  @50:18-50:142
     typeParam T -> #Trade#
     typeParam U -> #Number#
-    typeParam V -> #Number#
     ArrowInvocation getAll_Class_1__T_MANY_ :#Trade##[*]#  ~@ArrowInvocation@  @50:8-50:17
       typeParam T -> Trade
       AtomicValue  Trade :#Class<Trade>#[1]  ~@AtomicValue@  @50:3-50:7
@@ -99,7 +98,7 @@ function go__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
       Lambda(f:#Trade##[1]#) :#LambdaFunction<#{#Trade##[1]#->#Float##[1]#}#>#[1]  ~@AtomicValue@  @50:29-50:41
         DotApplication Trade.quantity :#Float##[1]#  ~@DotApplication@  @50:33-50:41
           Variable f :#Trade##[1]#  ~@VariableExpression@  @50:31-50:32
-    Collection :#test::AggregateValue<#Trade#, #Number#, #Number#>#[2]  ~@Collection@  @50:45-50:111
+    Collection :#test::AggregateValue<#Trade#, ?, #Number#>#[2]  ~@Collection@  @50:45-50:111
       FunctionInvocation test::agg_FunctionDefinition_1__FunctionDefinition_1__AggregateValue_1_ :#test::AggregateValue<#Trade#, #Integer#, #Integer#>##[1]#  ~@FunctionInvocation@  @50:46-50:77
         typeParam K -> #Trade#
         typeParam L -> #Integer#

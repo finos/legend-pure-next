@@ -64,7 +64,7 @@ public final class _Lambda
                     ? lastExpr._multiplicity()
                     : new CompilerNotSetMultiplicityImpl());
         }
-        return ft;
+        return _FunctionType.hasOwnParameters(lambda) ? _FunctionType.withParametersOf(lambda, ft, lambda._sourceInformation(), model) : ft;
     }
 
     public static InferredGenericTypeImpl getLambdaClassifierGenericType(MetadataAccess model, LambdaFunction lambda)

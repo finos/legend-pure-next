@@ -71,3 +71,23 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testOnlyWhatLegacyRead
    assertEquals('function a::ada(): a::Person[1]\n{\n  ^a::Person(name=\'Ada\', level=a::Level.SENIOR, address=^a::Address(city=\'London\'))\n}\nfunction a::select(people: a::Person[*]): String[*]\n{\n  let q = {p: a::Person[1]|$p.level == a::Level.SENIOR};\n  $people->filter(p|$q->eval($p) && $p.name != \'x\')->map(p|$p.name);\n}\n',
       'function a::ada(): a::Person[1]\n{\n  ^a::Person(name = \'Ada\', level = a::Level.SENIOR, address = ^a::Address(city = \'London\'))\n}\nfunction a::select(people: a::Person[*]): String[*]\n{\n  let q = {p: a::Person[1] | $p.level == a::Level.SENIOR};\n  $people->filter(p | $q->eval($p) && !$p.name == \'x\')->map(p | $p.name);\n}\n'->converted());
 }
+
+// A PCT test calls the function it is given on values of several types: its type parameters are that function's, not the test's.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPctTestIsGivenAnAdapterOfAnyType(): Boolean[1]
+{
+   assertEquals('function <<platform::pure::test::pct::PCT.test>> a::testRun(f: platform::pure::metamodel::function::Function<<T|m>{platform::pure::metamodel::function::Function<{->T[m]}>[1]->T[m]}>[1]): Boolean[1]\n{\n  $f->eval({|1}) == 1\n}\n',
+      'function <<meta::pure::test::pct::PCT.test>> a::testRun<T|m>(f: Function<{Function<{->T[m]}>[1]->T[m]}>[1]): Boolean[1]\n{\n  $f->eval({|1}) == 1\n}\n'->converted());
+}
+
+// Legacy has some it has not marked yet, and names their parameters in its own way.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPctTestIsKnownByItsAdapter(): Boolean[1]
+{
+   assertEquals('function a::testRun(f: platform::pure::metamodel::function::Function<<Z|y>{platform::pure::metamodel::function::Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]\n{\n  $f->eval({|1}) == 1\n}\n',
+      'function a::testRun<Z|y>(f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]\n{\n  $f->eval({|1}) == 1\n}\n'->converted());
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionTakingAnotherKeepsItsParameters(): Boolean[1]
+{
+   assertEquals('function a::run<T|m>(f: platform::pure::metamodel::function::Function<{T[m]->Boolean[1]}>[1], v: T[m]): Boolean[1]\n{\n  $f->eval($v)\n}\n',
+      'function a::run<T|m>(f: Function<{T[m]->Boolean[1]}>[1], v: T[m]): Boolean[1]\n{\n  $f->eval($v)\n}\n'->converted());
+}

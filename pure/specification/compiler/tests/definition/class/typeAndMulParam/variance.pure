@@ -1,0 +1,55 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Consumer<-U>
+{
+  takes: Function<{U[1]->Any[*]}>[1];
+  accepts(value: U[1]) {true}: Boolean[1];
+}
+
+Class pack::Producer<T>
+{
+  value: T[1];
+  gives: Function<{Integer[1]->T[*]}>[1];
+  takesAConsumer: Function<{Consumer<T>[1]->Any[*]}>[1];
+  read() {$this.value}: T[1];
+}
+
+Class pack::Both<-U,V> extends Function<{U[1]->V[1]}>
+{
+}
+
+###CompiledGraph
+class pack::Consumer extends Any  ~Class<pack::Consumer<-U~pack::Consumer>>  @17:1-21:1
+  property takes :Function<{-U~pack::Consumer[1]->@Any@[*]}>[1]  ~Property<pack::Consumer<-U~pack::Consumer>, Function<{-U~pack::Consumer[1]->@Any@[*]}>|1>
+  qualifiedProperty accepts(value:-U~pack::Consumer[1]) :@Boolean@[1]
+    AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @20:25-20:28
+
+class pack::Producer extends Any  ~Class<pack::Producer<T~pack::Producer>>  @23:1-29:1
+  property value :T~pack::Producer[1]  ~Property<pack::Producer<T~pack::Producer>, T~pack::Producer|1>
+  property gives :Function<{@Integer@[1]->T~pack::Producer[*]}>[1]  ~Property<pack::Producer<T~pack::Producer>, Function<{@Integer@[1]->T~pack::Producer[*]}>|1>
+  property takesAConsumer :Function<{pack::Consumer<T~pack::Producer>[1]->@Any@[*]}>[1]  ~Property<pack::Producer<T~pack::Producer>, Function<{pack::Consumer<T~pack::Producer>[1]->@Any@[*]}>|1>
+  qualifiedProperty read() :T~pack::Producer[1]
+    DotApplication pack::Producer.value :#T~pack::Producer##[1]#  ~@DotApplication@  @28:16-28:21
+      Variable this :#pack::Producer<T~pack::Producer>##[1]#  ~@VariableExpression@  @28:11-28:15
+
+class pack::Both extends Function<{-U~pack::Both[1]->V~pack::Both[1]}>  ~Class<pack::Both<-U~pack::Both, V~pack::Both>>  @31:1-33:1
+
+###ReverseIndex
+pack::Consumer:
+  pack::Producer.takesAConsumer
+pack::Producer.value:
+  pack::Producer.read_

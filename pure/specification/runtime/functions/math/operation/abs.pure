@@ -29,41 +29,41 @@ native function <<PCT.function>> platform::pure::functions::math::abs(number:Num
 native function <<PCT.function>> platform::pure::functions::math::abs(decimal:Decimal[1]):Decimal[1];
 
 
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testIntAbs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testIntAbs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2, $f->eval(|abs(-2)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testBigIntAbs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testBigIntAbs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(123456789123456789, $f->eval(|abs(-123456789123456789)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testFloatAbs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testFloatAbs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2.222, $f->eval(|abs(-2.222)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testBigFloatAbs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testBigFloatAbs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(123456789123456789.99, $f->eval(|abs(-123456789123456789.99)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testDecimalAbs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testDecimalAbs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(3.0d, $f->eval(|abs(-3.0d)));
    assertEquals(3.0d, $f->eval(|abs(3.0d)));
 }
 
 // The absolute value of a Decimal keeps its scale.
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testDecimalAbsScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testDecimalAbsScale(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.10', $f->eval(|abs(-3.10d)->toString()));
     assertEquals('3.0', $f->eval(|abs(3.0d)->toString()));
 }
 
 // An Integer has 64 bits: beyond them it wraps, without a failure.
-function <<PCT.test>> platform::pure::functions::math::tests::abs::testAbsWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::abs::testAbsWraps(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('-9223372036854775808', $f->eval(|abs((-9223372036854775807 - 1))->toString()));
 }

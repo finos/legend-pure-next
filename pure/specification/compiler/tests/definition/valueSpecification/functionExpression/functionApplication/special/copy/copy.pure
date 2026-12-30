@@ -22,7 +22,7 @@ function test::new::testNew(): Any[*]
   let n = ^$c(name = 'bla');
   let z = $n.name;
   let a = ^$c(names += 'added');
-  let x = newClass(^TypeParameter(contravariant = false, name = 'T'), []);
+  let x = newClass(^TypeParameter(variance = Variance.Covariant, name = 'T'), []);
 }
 
 Class test::new::support::MyClass
@@ -74,22 +74,23 @@ function test::new::testNew__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@
           AtomicValue  'names' :@String@[1]  ~@AtomicValue@  @24:15-24:30
           AtomicValue  'added' :@String@[1]  ~@AtomicValue@  @24:24-24:30
           AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @24:15-24:30
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Class<@Any@>##[1]#  ~@FunctionInvocation@  @25:3-25:73
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Class<@Any@>##[1]#  ~@FunctionInvocation@  @25:3-25:81
     typeParam T -> #Class<@Any@>#
     mulParam m -> #[1]#
     AtomicValue  'x' :@String@[1]  ~@AtomicValue@  @25:7-25:7
-    FunctionInvocation newClass_TypeParameter_MANY__MultiplicityParameter_MANY__Class_1_ :#Class<@Any@>##[1]#  ~@FunctionInvocation@  @25:11-25:73
-      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#TypeParameter##[1]#  ~@FunctionInvocation@  @25:20-25:68
+    FunctionInvocation newClass_TypeParameter_MANY__MultiplicityParameter_MANY__Class_1_ :#Class<@Any@>##[1]#  ~@FunctionInvocation@  @25:11-25:81
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#TypeParameter##[1]#  ~@FunctionInvocation@  @25:20-25:76
         typeParam T -> @TypeParameter@
-        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<@TypeParameter@|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<@TypeParameter@|1>  @25:20-25:68
-        Collection :#KeyExpression#[2]  ~@Collection@  @25:20-25:68
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:35-25:55
-            AtomicValue  'contravariant' :@String@[1]  ~@AtomicValue@  @25:35-25:55
-            AtomicValue  false :@Boolean@[1]  ~@AtomicValue@  @25:51-25:55
-          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:58-25:67
-            AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @25:58-25:67
-            AtomicValue  'T' :@String@[1]  ~@AtomicValue@  @25:65-25:67
-      Collection :#Nil#[0]  ~@Collection@  @25:71-25:72
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<@TypeParameter@|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<@TypeParameter@|1>  @25:20-25:76
+        Collection :#KeyExpression#[2]  ~@Collection@  @25:20-25:76
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:35-25:63
+            AtomicValue  'variance' :@String@[1]  ~@AtomicValue@  @25:35-25:63
+            DotApplication platform::pure::metamodel::type::generics::Variance.Covariant :#Variance##[1]#  ~@DotApplication@  @25:54-25:63
+              AtomicValue  platform::pure::metamodel::type::generics::Variance :#Enumeration<@Variance@>#[1]  ~@AtomicValue@  @25:46-25:53
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:66-25:75
+            AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @25:66-25:75
+            AtomicValue  'T' :@String@[1]  ~@AtomicValue@  @25:73-25:75
+      Collection :#Nil#[0]  ~@Collection@  @25:79-25:80
 
 class test::new::support::MyClass extends Any  ~Class<test::new::support::MyClass>  @28:1-33:1
   property name :@String@[1]  ~Property<test::new::support::MyClass, @String@|1>

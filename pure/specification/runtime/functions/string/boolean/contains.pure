@@ -17,13 +17,13 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::string::contains(source:String[1], val:String[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::contains::testTrueContains<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::contains::testTrueContains(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|contains('the quick brown fox jumps over the lazy dog', 'lazy dog')));
     assert($f->eval(|contains('the quick brown fox jumps over the lazy dog', 'brown fox')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::contains::testFalseContains<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::contains::testFalseContains(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|contains('the quick brown fox jumps over the lazy dog', 'lazy fox')));
 }

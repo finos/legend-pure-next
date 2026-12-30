@@ -75,7 +75,7 @@ function <<test.TestDependency>>
    let funcType   = $canonical.classifierGenericType.typeArguments
                        ->at(0)->rawType()->toOne()
                        ->cast(@platform::pure::metamodel::type::FunctionType);
-   $source->compileModule()->execute('execute', [], $funcType.returnType, $funcType.returnMultiplicity, [$canonical]);
+   $source->compileModule()->execute('execute', [], $funcType.returnType, $funcType.returnMultiplicity, [$canonical])->cast(@X|o);
 }
 
 // Convenience: run every `<<PCT.test>>` under `rootPackagePath` through the

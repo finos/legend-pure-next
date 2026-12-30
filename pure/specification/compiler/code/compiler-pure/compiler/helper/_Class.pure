@@ -30,6 +30,7 @@ import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::helper::property::*;
 import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::helper::class::*;
+import platform::pure::compiler::helper::variance::*;
 import platform::pure::compiler::*;
 import platform::pure::functions::asserts::*;
 
@@ -181,7 +182,7 @@ function platform::pure::compiler::helper::class::buildBindingsFromGenericType(o
     let mulArgs = $receiverType->genericTypeMultiplicityArguments();
 
     let withTypes = $ownerClass.typeParameters->zip($typeArgs)->fold({pair, b |
-        $b->addTypeBinding($pair.first, $pair.second);
+        if($pair.first->isInvariant(), | $b->addInvariantTypeBinding($pair.first, $pair.second), | $b->addTypeBinding($pair.first, $pair.second));
     }, newPlainParametersBinding()->cast(@ParametersBinding));
 
     $ownerClass.multiplicityParameters->zip($mulArgs)->fold({pair, b |

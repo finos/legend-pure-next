@@ -25,127 +25,127 @@ native function
     }
 platform::pure::functions::variant::convert::to<T>(variant: Variant[0..1], type: GenericTypeAndMultiplicityHolder<T|?>[1]): T[0..1];
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToNull<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToNull(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|fromJson('null')->to(@Integer)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|fromJson('1')->to(@Integer)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|fromJson('"1"')->to(@Integer)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('1.25')->to(@Integer)), 'Variant of type \'NUMBER\' cannot be converted to Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromStringFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromStringFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"1.25"')->to(@Integer)), 'For input string: "1.25"');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromStringBeyond64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToIntegerFromStringBeyond64Bits(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"9223372036854775808"')->to(@Integer)), 'For input string: "9223372036854775808"');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1.25, $f->eval(|fromJson('1.25')->to(@Float)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloatFromInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloatFromInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1.0, $f->eval(|fromJson('1')->to(@Float)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloatFromString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToFloatFromString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1.25, $f->eval(|fromJson('"1.25"')->to(@Float)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanTrue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanTrue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|fromJson('true')->to(@Boolean)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanFalse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanFalse(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(false, $f->eval(|fromJson('false')->to(@Boolean)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanFromString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanFromString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(false, $f->eval(|fromJson('"false"')->to(@Boolean)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanFromBadString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToBooleanFromBadString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"hello"')->to(@Boolean)), 'Invalid Pure Boolean: \'hello\'');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStrictDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStrictDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2020-01-01, $f->eval(|fromJson('"2020-01-01"')->to(@StrictDate)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStrictDateFromWrongString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStrictDateFromWrongString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"2020"')->to(@StrictDate)), 'StrictDate must be a calendar day, got: 2020');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToDateTime<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToDateTime(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2020-01-01T01:01:00.000, $f->eval(|fromJson('"2020-01-01T01:01:00.000"')->to(@DateTime)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToDateTimeFromWrongString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToDateTimeFromWrongString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"2020-01-01"')->to(@DateTime)), 'DateTime must include time information, got: 2020-01-01');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('Hello', $f->eval(|fromJson('"Hello"')->to(@String)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStringFromNumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStringFromNumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('1', $f->eval(|fromJson('1')->to(@String)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStringFromBoolean<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToStringFromBoolean(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('true', $f->eval(|fromJson('true')->to(@String)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapWithVariantValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapWithVariantValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|fromJson('{"hello":1}')->to(@Map<String, Variant>)->toOne()->get('hello')->toOne()->to(@Integer)));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapWithIntegerValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapWithIntegerValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|fromJson('{"hello":1}')->to(@Map<String, Integer>)->toOne()->get('hello')->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapFromNonObjectVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapFromNonObjectVariant(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"not an object"')->to(@Map<String, Variant>)), 'Variant of type \'STRING\' cannot be converted to Map<String, Variant>');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapWithNonStringKeys<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToMapWithNonStringKeys(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('{}')->to(@Map<Integer, Variant>)), 'Map<Integer, Variant> is not managed yet!');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToListOfVariants<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToListOfVariants(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let result = $f->eval(|fromJson('[1, 2, 3]')->to(@List<Variant>));
     assertEquals(1, $result.values->at(0)->to(@Integer));
@@ -153,7 +153,7 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::te
     assertEquals(3, $result.values->at(2)->to(@Integer));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToListOfIntegers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToListOfIntegers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let result = $f->eval(|fromJson('[1, 2, 3]')->to(@List<Integer>));
     assertEquals(1, $result.values->at(0));
@@ -161,17 +161,17 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::te
     assertEquals(3, $result.values->at(2));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToListFromNonArrayVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToListFromNonArrayVariant(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"not an array"')->to(@List<Variant>)), 'Variant of type \'STRING\' cannot be converted to List<Variant>');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToEnum<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToEnum(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"January"')->to(@platform::pure::functions::date::Month)), 'Month is not managed yet!');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToAny(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"hello"')->to(@Any)), 'Any is not managed yet!');
 }
@@ -182,7 +182,7 @@ function <<test.Test>> platform::pure::functions::variant::convert::tests::to::t
     assertError(| toString(to(fromJson('[1]'), @Integer)->toOne()), 'Variant of type \'ARRAY\' cannot be converted to Integer\nPure stack trace:\n    at lambda (variant/convert/to.pure:182c28)');
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testIntegerBeyond64BitsFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testIntegerBeyond64BitsFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('12345678901234567890')->to(@Integer)), 'For input string: "12345678901234567890"');
 }
@@ -193,7 +193,7 @@ function <<test.TestDependency>> platform::pure::functions::variant::convert::te
     $variant->to($type);
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToATypeGivenAsAParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToATypeGivenAsAParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|fromJson('1')->platform::pure::functions::variant::convert::tests::to::converted(@Integer)));
     assertEquals('a', $f->eval(|fromJson('"a"')->platform::pure::functions::variant::convert::tests::to::converted(@String)));
@@ -201,7 +201,7 @@ function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::te
     assertEquals([1, 2], $f->eval(|fromJson('[1, 2]')->platform::pure::functions::variant::convert::tests::to::converted(@List<Integer>).values));
 }
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToATypeGivenAsAParameterError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::to::testToATypeGivenAsAParameterError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|fromJson('"a"')->platform::pure::functions::variant::convert::tests::to::converted(@List<Variant>)), 'Variant of type \'STRING\' cannot be converted to List<Variant>');
     assertError(|$f->eval(|fromJson('"a"')->platform::pure::functions::variant::convert::tests::to::converted(@platform::pure::functions::date::Month)), 'Month is not managed yet!');

@@ -18,13 +18,13 @@ import platform::pure::test::pct::*;
 // A row, as the T it is a row of. It is the same value: only the compiler tells one from the other.
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation::asRow<T>(row:RelationRow<T>[1]):T[1];
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asRow::testReadTheColumnsOfARowMade<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asRow::testReadTheColumnsOfARowMade(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('x1', $f->eval(| let row = ^RelationRow<(a:Integer, b:String)>(values = newMap([pair('a', 1), pair('b', 'x')]))->asRow();
                                 $row.b + $row.a->toString();));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asRow::testGiveARowMadeToAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asRow::testGiveARowMadeToAFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(| {r:(a:Integer, b:Integer)[1] | $r.a + $r.b}->eval(^RelationRow<(a:Integer, b:Integer)>(values = newMap([pair('a', 1), pair('b', 2)]))->asRow())));
 }

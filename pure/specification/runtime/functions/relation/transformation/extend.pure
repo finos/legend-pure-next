@@ -40,7 +40,7 @@ function <<PCT.function>> platform::pure::functions::relation::extend<T,Z>(r:Rel
 }
 
 // An aggregate over every row, the same on each.
-function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r:Relation<T>[1], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<T+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r:Relation<T>[1], agg:AggColSpec<T, K, V, R>[1]):Relation<T+R>[1]
 {
   let value = $r->toRelationValue();
   let cell  = $value.rows->groupAggregateOf($agg);
@@ -52,7 +52,7 @@ function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r
 }
 
 // Several aggregates over every row.
-function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r:Relation<T>[1], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<T+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::extend<T,V,R>(r:Relation<T>[1], agg:AggColSpecArray<T, V, R>[1]):Relation<T+R>[1]
 {
   let value = $r->toRelationValue();
   let cells = $agg.aggSpecs->map(a | $value.rows->groupAggregateOf($a));
@@ -88,7 +88,7 @@ function <<PCT.function>> platform::pure::functions::relation::extend<T,R>(r:Rel
 }
 
 // An aggregate over the rows each row looks at.
-function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r:Relation<T>[1], window:Window<T>[1], agg:AggColSpec<{Relation<T>[1],Window<T>[1],T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<T+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r:Relation<T>[1], window:Window<T>[1], agg:WindowAggColSpec<T, K, V, R>[1]):Relation<T+R>[1]
 {
   let value = $r->toRelationValue();
   let cells = $value->windowCells($window, {p, row | $p->windowAggregateOf($window, $row, $agg)});
@@ -100,7 +100,7 @@ function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r
 }
 
 // Several of them.
-function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r:Relation<T>[1], window:Window<T>[1], agg:AggColSpecArray<{Relation<T>[1],Window<T>[1],T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<T+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::extend<T,V,R>(r:Relation<T>[1], window:Window<T>[1], agg:WindowAggColSpecArray<T, V, R>[1]):Relation<T+R>[1]
 {
   let value = $r->toRelationValue();
   let cells = $value->windowCells($window, {p, row | $agg.aggSpecs->map(a | $p->windowAggregateOf($window, $row, $a))});
@@ -111,7 +111,7 @@ function <<PCT.function>> platform::pure::functions::relation::extend<T,K,V,R>(r
   );
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtend<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtend(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -127,7 +127,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    3, z'''->csvToRelation(@(a:Integer, b:String))->extend(~c : r | $r.b + $r.a->toString())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithSeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithSeveralColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -143,7 +143,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    3, z'''->csvToRelation(@(a:Integer, b:String))->extend(~[c : r | $r.a + 1, d : r | $r.a == 1])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithAnEmptyCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithAnEmptyCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -161,7 +161,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    2, w'''->csvToRelation(@(a:Integer[0..1], b:String[0..1]))->extend(~c : r | $r.a)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendThenReadTheColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendThenReadTheColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([4, 6, 8], $f->eval(| '''
       a, b
@@ -170,7 +170,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
       3, z'''->csvToRelation(@(a:Integer, b:String))->extend(~c : r | $r.a + 1)->map(r | $r.c->toOne() * 2)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testTheColumnsOfAnExtendedRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testTheColumnsOfAnExtendedRelation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -182,7 +182,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testTh
                    1'''->csvToRelation(@(a:Integer))->extend(~c : r | $r.a + 1)->toString(true)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithAnAggregate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithAnAggregate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -198,7 +198,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->extend(~total : x | $x.id : y | $y->fold({v, s | $v + $s}, 0))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithSeveralAggregates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithSeveralAggregates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -214,7 +214,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->extend(~[n : x | $x.id : y | $y->size(), names : x | $x.name : y | $y->joinStrings('')])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -234,7 +234,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->lag($r).v})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowWithSeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowWithSeveralColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -254,7 +254,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~[n: {p, w, r | $p->size()}, i: {p, w, r | $p->rowNumber($r)}])->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithAnAggregateOverAWindow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithAnAggregateOverAWindow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -274,7 +274,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithSeveralAggregatesOverAWindow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendWithSeveralAggregatesOverAWindow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -294,7 +294,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~[s: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0), n: {p, w, r | $r.v} : y | $y->size()])->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowOfNoRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowOfNoRow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -310,7 +310,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->filter(r | $r.id > 9)->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->rowNumber($r)})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowOfEqualRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowOfEqualRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -327,7 +327,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::extend::testEx
 }
 
 // The rows stay in the order they were in, whatever the window sorts them by.
-function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowKeepsTheOrderOfTheRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::extend::testExtendOverAWindowKeepsTheOrderOfTheRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

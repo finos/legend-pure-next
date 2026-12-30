@@ -1,0 +1,105 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+Class test::Agg<-T,=K,V>
+{
+  map: Function<{T[1]->K[0..1]}>[1];
+  reduce: Function<{K[*]->V[0..1]}>[1];
+}
+
+function test::agg<U,V,K>(map: Function<{U[1]->V[0..1]}>[1], reduce: Function<{V[*]->K[0..1]}>[1]): Agg<U, V, K>[1]
+{
+  ^Agg<U, V, K>(map = $map, reduce = $reduce)
+}
+
+function test::takesNumber(a: Agg<Any, Number, Integer>[1]): Any[1]
+{
+  $a
+}
+
+function test::same(): Any[1]
+{
+  agg(x:Any[1]|1, y:Integer[*]|$y->size())
+}
+
+function test::wider(): Any[1]
+{
+  takesNumber(agg(x:Any[1]|1, y:Number[*]|$y->size()))
+}
+
+###CompiledGraph
+class test::Agg extends Any  ~Class<test::Agg<-T~test::Agg, =K~test::Agg, V~test::Agg>>  @17:1-21:1
+  property map :Function<{-T~test::Agg[1]->=K~test::Agg[0..1]}>[1]  ~Property<test::Agg<-T~test::Agg, =K~test::Agg, V~test::Agg>, Function<{-T~test::Agg[1]->=K~test::Agg[0..1]}>|1>
+  property reduce :Function<{=K~test::Agg[*]->V~test::Agg[0..1]}>[1]  ~Property<test::Agg<-T~test::Agg, =K~test::Agg, V~test::Agg>, Function<{=K~test::Agg[*]->V~test::Agg[0..1]}>|1>
+
+function test::agg_Function_1__Function_1__Agg_1_(map:Function<{U~test::agg_Function_1__Function_1__Agg_1_[1]->V~test::agg_Function_1__Function_1__Agg_1_[0..1]}>[1], reduce:Function<{V~test::agg_Function_1__Function_1__Agg_1_[*]->K~test::agg_Function_1__Function_1__Agg_1_[0..1]}>[1]):test::Agg<U~test::agg_Function_1__Function_1__Agg_1_, V~test::agg_Function_1__Function_1__Agg_1_, K~test::agg_Function_1__Function_1__Agg_1_>[1]  ~UserDefinedFunction<{Function<{U~test::agg_Function_1__Function_1__Agg_1_[1]->V~test::agg_Function_1__Function_1__Agg_1_[0..1]}>[1], Function<{V~test::agg_Function_1__Function_1__Agg_1_[*]->K~test::agg_Function_1__Function_1__Agg_1_[0..1]}>[1]->test::Agg<U~test::agg_Function_1__Function_1__Agg_1_, V~test::agg_Function_1__Function_1__Agg_1_, K~test::agg_Function_1__Function_1__Agg_1_>[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::Agg<U~test::agg_Function_1__Function_1__Agg_1_, V~test::agg_Function_1__Function_1__Agg_1_, K~test::agg_Function_1__Function_1__Agg_1_>##[1]#  ~@FunctionInvocation@  @25:3-25:45
+    typeParam T -> test::Agg<U~test::agg_Function_1__Function_1__Agg_1_, V~test::agg_Function_1__Function_1__Agg_1_, K~test::agg_Function_1__Function_1__Agg_1_>
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::Agg<U~test::agg_Function_1__Function_1__Agg_1_, V~test::agg_Function_1__Function_1__Agg_1_, K~test::agg_Function_1__Function_1__Agg_1_>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::Agg<U~test::agg_Function_1__Function_1__Agg_1_, V~test::agg_Function_1__Function_1__Agg_1_, K~test::agg_Function_1__Function_1__Agg_1_>|1>  @25:3-25:45
+    Collection :#KeyExpression#[2]  ~@Collection@  @25:3-25:45
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:17-25:26
+        AtomicValue  'map' :@String@[1]  ~@AtomicValue@  @25:17-25:26
+        Variable map :#Function<{U~test::agg_Function_1__Function_1__Agg_1_[1]->V~test::agg_Function_1__Function_1__Agg_1_[0..1]}>##[1]#  ~@VariableExpression@  @25:23-25:26
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @25:29-25:44
+        AtomicValue  'reduce' :@String@[1]  ~@AtomicValue@  @25:29-25:44
+        Variable reduce :#Function<{V~test::agg_Function_1__Function_1__Agg_1_[*]->K~test::agg_Function_1__Function_1__Agg_1_[0..1]}>##[1]#  ~@VariableExpression@  @25:38-25:44
+
+function test::takesNumber_Agg_1__Any_1_(a:test::Agg<@Any@, @Number@, @Integer@>[1]):@Any@[1]  ~UserDefinedFunction<{test::Agg<@Any@, @Number@, @Integer@>[1]->@Any@[1]}>
+  resultUpdatableInPlaceIf a
+  Variable a :#test::Agg<@Any@, @Number@, @Integer@>##[1]#  ~@VariableExpression@  @30:3-30:4
+
+function test::same__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation test::agg_Function_1__Function_1__Agg_1_ :#test::Agg<@Any@, #Integer#, #Integer#>##[1]#  ~@FunctionInvocation@  @35:3-35:42
+    typeParam K -> #Integer#
+    typeParam U -> @Any@
+    typeParam V -> #Integer#
+    Lambda(x:@Any@[1]) :#LambdaFunction<#{@Any@[1]->@Integer@[1]}#>#[1]  ~@AtomicValue@  @35:7-35:16
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @35:16-35:16
+    Lambda(y:@Integer@[*]) :#LambdaFunction<#{@Integer@[*]->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @35:19-35:41
+      ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @35:34-35:41
+        Variable y :#Integer##[*]#  ~@VariableExpression@  @35:32-35:33  updatableInPlaceIf y
+
+function test::wider__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation test::takesNumber_Agg_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @40:3-40:54
+    FunctionInvocation test::agg_Function_1__Function_1__Agg_1_ :#test::Agg<@Any@, #Number#, #Integer#>##[1]#  ~@FunctionInvocation@  @40:15-40:53
+      typeParam K -> #Integer#
+      typeParam U -> @Any@
+      typeParam V -> #Number#
+      Lambda(x:@Any@[1]) :#LambdaFunction<#{@Any@[1]->@Integer@[1]}#>#[1]  ~@AtomicValue@  @40:19-40:28
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @40:28-40:28
+      Lambda(y:@Number@[*]) :#LambdaFunction<#{@Number@[*]->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @40:31-40:52
+        ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @40:45-40:52
+          Variable y :#Number##[*]#  ~@VariableExpression@  @40:43-40:44  updatableInPlaceIf y
+
+###ReverseIndex
+platform::pure::functions::collection::size_Any_MANY__Integer_1_:
+  test::same__Any_1_
+  test::wider__Any_1_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  test::agg_Function_1__Function_1__Agg_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  test::agg_Function_1__Function_1__Agg_1_
+test::Agg:
+  test::agg_Function_1__Function_1__Agg_1_
+  test::takesNumber_Agg_1__Any_1_
+test::agg_Function_1__Function_1__Agg_1_:
+  test::same__Any_1_
+  test::wider__Any_1_
+test::takesNumber_Agg_1__Any_1_:
+  test::wider__Any_1_

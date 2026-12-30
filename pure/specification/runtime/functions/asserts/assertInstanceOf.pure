@@ -38,13 +38,13 @@ function platform::pure::functions::asserts::assertInstanceOf(instance:Any[1], t
 
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertInstanceOf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertInstanceOf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertInstanceOf(1, Integer)));
     assert($f->eval(|assertInstanceOf('the quick' + ' ' + 'brown fox', String)));
 }
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertInstanceOfDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertInstanceOfDates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertInstanceOf(%2015-03-14, Date)));
     assert($f->eval(|assertInstanceOf(%2015-03-14, StrictDate)));

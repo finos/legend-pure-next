@@ -1,0 +1,178 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Aggregate<-T,=V,U>
+{
+  map: Function<{T[1]->V[1]}>[1];
+  reduce: Function<{V[*]->U[1]}>[1];
+}
+
+Class pack::Trade
+{
+  id: Integer[1];
+  quantity: Float[1];
+}
+
+function pack::run<T,V,U>(a: Aggregate<T, V, U>[1], rows: T[*]): U[1]
+{
+  $a.reduce->eval($rows->map(r|$a.map->eval($r)))
+}
+
+function pack::agg<T,V,U>(map: Function<{T[1]->V[1]}>[1], reduce: Function<{V[*]->U[1]}>[1]): Aggregate<T, V, U>[1]
+{
+  ^Aggregate<T, V, U>(map = $map, reduce = $reduce)
+}
+
+function pack::groupBy<T,U>(rows: T[*], aggregates: Aggregate<T, ?, U>[*]): U[*]
+{
+  $aggregates->map(a|run($a, $rows))
+}
+
+function pack::go(trades: Trade[*]): Number[*]
+{
+  $trades->groupBy([agg(x|$x.id, y|$y->size()), agg(x|$x.quantity, y|$y->toOne())])
+}
+
+###CompiledGraph
+class pack::Aggregate extends Any  ~Class<pack::Aggregate<-T~pack::Aggregate, =V~pack::Aggregate, U~pack::Aggregate>>  @17:1-21:1
+  property map :Function<{-T~pack::Aggregate[1]->=V~pack::Aggregate[1]}>[1]  ~Property<pack::Aggregate<-T~pack::Aggregate, =V~pack::Aggregate, U~pack::Aggregate>, Function<{-T~pack::Aggregate[1]->=V~pack::Aggregate[1]}>|1>
+  property reduce :Function<{=V~pack::Aggregate[*]->U~pack::Aggregate[1]}>[1]  ~Property<pack::Aggregate<-T~pack::Aggregate, =V~pack::Aggregate, U~pack::Aggregate>, Function<{=V~pack::Aggregate[*]->U~pack::Aggregate[1]}>|1>
+
+class pack::Trade extends Any  ~Class<pack::Trade>  @23:1-27:1
+  property id :@Integer@[1]  ~Property<pack::Trade, @Integer@|1>
+  property quantity :Float[1]  ~Property<pack::Trade, Float|1>
+
+function pack::run_Aggregate_1__T_MANY__U_1_(a:pack::Aggregate<T~pack::run_Aggregate_1__T_MANY__U_1_, V~pack::run_Aggregate_1__T_MANY__U_1_, U~pack::run_Aggregate_1__T_MANY__U_1_>[1], rows:T~pack::run_Aggregate_1__T_MANY__U_1_[*]):U~pack::run_Aggregate_1__T_MANY__U_1_[1]  ~UserDefinedFunction<{pack::Aggregate<T~pack::run_Aggregate_1__T_MANY__U_1_, V~pack::run_Aggregate_1__T_MANY__U_1_, U~pack::run_Aggregate_1__T_MANY__U_1_>[1], T~pack::run_Aggregate_1__T_MANY__U_1_[*]->U~pack::run_Aggregate_1__T_MANY__U_1_[1]}>
+  doesNotKeep a
+  resultMayHoldElementsOf rows
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#U~pack::run_Aggregate_1__T_MANY__U_1_##[1]#  ~@ArrowInvocation@  @31:12-31:49
+    typeParam T -> V~pack::run_Aggregate_1__T_MANY__U_1_
+    typeParam V -> U~pack::run_Aggregate_1__T_MANY__U_1_
+    mulParam m -> [1]
+    mulParam n -> #[*]#
+    DotApplication pack::Aggregate.reduce :#Function<#{V~pack::run_Aggregate_1__T_MANY__U_1_[*]->U~pack::run_Aggregate_1__T_MANY__U_1_[1]}#>##[1]#  ~@DotApplication@  @31:5-31:11
+      Variable a :#pack::Aggregate<T~pack::run_Aggregate_1__T_MANY__U_1_, V~pack::run_Aggregate_1__T_MANY__U_1_, U~pack::run_Aggregate_1__T_MANY__U_1_>##[1]#  ~@VariableExpression@  @31:3-31:4
+    ArrowInvocation map_T_m__Function_1__V_m_ :#V~pack::run_Aggregate_1__T_MANY__U_1_##[*]#  ~@ArrowInvocation@  @31:24-31:48
+      typeParam T -> #T~pack::run_Aggregate_1__T_MANY__U_1_#
+      typeParam V -> #V~pack::run_Aggregate_1__T_MANY__U_1_#
+      mulParam m -> #[*]#
+      Variable rows :#T~pack::run_Aggregate_1__T_MANY__U_1_##[*]#  ~@VariableExpression@  @31:19-31:23  updatableInPlaceIf rows
+      Lambda(r:#T~pack::run_Aggregate_1__T_MANY__U_1_##[1]#) :#LambdaFunction<#{#T~pack::run_Aggregate_1__T_MANY__U_1_##[1]#->#V~pack::run_Aggregate_1__T_MANY__U_1_##[1]#}#>#[1]  ~@AtomicValue@  @31:30-31:47
+        openVar a :#pack::Aggregate<T~pack::run_Aggregate_1__T_MANY__U_1_, V~pack::run_Aggregate_1__T_MANY__U_1_, U~pack::run_Aggregate_1__T_MANY__U_1_>##[1]#
+        ArrowInvocation eval_Function_1__T_n__V_m_ :#V~pack::run_Aggregate_1__T_MANY__U_1_##[1]#  ~@ArrowInvocation@  @31:38-31:47
+          typeParam T -> T~pack::run_Aggregate_1__T_MANY__U_1_
+          typeParam V -> V~pack::run_Aggregate_1__T_MANY__U_1_
+          mulParam m -> [1]
+          mulParam n -> #[1]#
+          DotApplication pack::Aggregate.map :#Function<#{T~pack::run_Aggregate_1__T_MANY__U_1_[1]->V~pack::run_Aggregate_1__T_MANY__U_1_[1]}#>##[1]#  ~@DotApplication@  @31:34-31:37
+            Variable a :#pack::Aggregate<T~pack::run_Aggregate_1__T_MANY__U_1_, V~pack::run_Aggregate_1__T_MANY__U_1_, U~pack::run_Aggregate_1__T_MANY__U_1_>##[1]#  ~@VariableExpression@  @31:32-31:33
+          Variable r :#T~pack::run_Aggregate_1__T_MANY__U_1_##[1]#  ~@VariableExpression@  @31:45-31:46
+
+function pack::agg_Function_1__Function_1__Aggregate_1_(map:Function<{T~pack::agg_Function_1__Function_1__Aggregate_1_[1]->V~pack::agg_Function_1__Function_1__Aggregate_1_[1]}>[1], reduce:Function<{V~pack::agg_Function_1__Function_1__Aggregate_1_[*]->U~pack::agg_Function_1__Function_1__Aggregate_1_[1]}>[1]):pack::Aggregate<T~pack::agg_Function_1__Function_1__Aggregate_1_, V~pack::agg_Function_1__Function_1__Aggregate_1_, U~pack::agg_Function_1__Function_1__Aggregate_1_>[1]  ~UserDefinedFunction<{Function<{T~pack::agg_Function_1__Function_1__Aggregate_1_[1]->V~pack::agg_Function_1__Function_1__Aggregate_1_[1]}>[1], Function<{V~pack::agg_Function_1__Function_1__Aggregate_1_[*]->U~pack::agg_Function_1__Function_1__Aggregate_1_[1]}>[1]->pack::Aggregate<T~pack::agg_Function_1__Function_1__Aggregate_1_, V~pack::agg_Function_1__Function_1__Aggregate_1_, U~pack::agg_Function_1__Function_1__Aggregate_1_>[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#pack::Aggregate<T~pack::agg_Function_1__Function_1__Aggregate_1_, V~pack::agg_Function_1__Function_1__Aggregate_1_, U~pack::agg_Function_1__Function_1__Aggregate_1_>##[1]#  ~@FunctionInvocation@  @36:3-36:51
+    typeParam T -> pack::Aggregate<T~pack::agg_Function_1__Function_1__Aggregate_1_, V~pack::agg_Function_1__Function_1__Aggregate_1_, U~pack::agg_Function_1__Function_1__Aggregate_1_>
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::Aggregate<T~pack::agg_Function_1__Function_1__Aggregate_1_, V~pack::agg_Function_1__Function_1__Aggregate_1_, U~pack::agg_Function_1__Function_1__Aggregate_1_>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::Aggregate<T~pack::agg_Function_1__Function_1__Aggregate_1_, V~pack::agg_Function_1__Function_1__Aggregate_1_, U~pack::agg_Function_1__Function_1__Aggregate_1_>|1>  @36:3-36:51
+    Collection :#KeyExpression#[2]  ~@Collection@  @36:3-36:51
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @36:23-36:32
+        AtomicValue  'map' :@String@[1]  ~@AtomicValue@  @36:23-36:32
+        Variable map :#Function<{T~pack::agg_Function_1__Function_1__Aggregate_1_[1]->V~pack::agg_Function_1__Function_1__Aggregate_1_[1]}>##[1]#  ~@VariableExpression@  @36:29-36:32
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @36:35-36:50
+        AtomicValue  'reduce' :@String@[1]  ~@AtomicValue@  @36:35-36:50
+        Variable reduce :#Function<{V~pack::agg_Function_1__Function_1__Aggregate_1_[*]->U~pack::agg_Function_1__Function_1__Aggregate_1_[1]}>##[1]#  ~@VariableExpression@  @36:44-36:50
+
+function pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_(rows:T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_[*], aggregates:pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>[*]):U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_[*]  ~UserDefinedFunction<{T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_[*], pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>[*]->U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_[*]}>
+  resultUpdatableInPlace
+  doesNotKeep aggregates
+  resultMayHoldElementsOf rows
+  ArrowInvocation map_T_m__Function_1__V_m_ :#U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_##[*]#  ~@ArrowInvocation@  @41:14-41:36
+    typeParam T -> #pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>#
+    typeParam V -> #U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_#
+    mulParam m -> #[*]#
+    Variable aggregates :#pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>##[*]#  ~@VariableExpression@  @41:3-41:13  updatableInPlaceIf aggregates
+    Lambda(a:#pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>##[1]#) :#LambdaFunction<#{#pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>##[1]#->#U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_##[1]#}#>#[1]  ~@AtomicValue@  @41:20-41:35
+      openVar rows :#T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_##[*]#
+      FunctionInvocation pack::run_Aggregate_1__T_MANY__U_1_ :#U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_##[1]#  ~@FunctionInvocation@  @41:22-41:35
+        typeParam T -> T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_
+        typeParam U -> U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_
+        typeParam V -> ?
+        Variable a :#pack::Aggregate<T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_, ?, U~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_>##[1]#  ~@VariableExpression@  @41:26-41:27  updatableInPlaceIf a
+        Variable rows :#T~pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_##[*]#  ~@VariableExpression@  @41:30-41:34
+
+function pack::go_Trade_MANY__Number_MANY_(trades:pack::Trade[*]):@Number@[*]  ~UserDefinedFunction<{pack::Trade[*]->@Number@[*]}>
+  resultUpdatableInPlace
+  resultMayHoldElementsOf trades
+  ArrowInvocation pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_ :#Number##[*]#  ~@ArrowInvocation@  @46:10-46:83
+    typeParam T -> #pack::Trade#
+    typeParam U -> #Number#
+    Variable trades :#pack::Trade##[*]#  ~@VariableExpression@  @46:3-46:9  updatableInPlaceIf trades
+    Collection :#pack::Aggregate<#pack::Trade#, ?, #Number#>#[2]  ~@Collection@  @46:20-46:82
+      FunctionInvocation pack::agg_Function_1__Function_1__Aggregate_1_ :#pack::Aggregate<#pack::Trade#, #Integer#, #Integer#>##[1]#  ~@FunctionInvocation@  @46:21-46:46
+        typeParam T -> #pack::Trade#
+        typeParam U -> #Integer#
+        typeParam V -> #Integer#
+        Lambda(x:#pack::Trade##[1]#) :#LambdaFunction<#{#pack::Trade##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @46:25-46:31
+          DotApplication pack::Trade.id :#Integer##[1]#  ~@DotApplication@  @46:29-46:31
+            Variable x :#pack::Trade##[1]#  ~@VariableExpression@  @46:27-46:28
+        Lambda(y:#Integer##[*]#) :#LambdaFunction<#{#Integer##[*]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @46:34-46:45
+          ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @46:38-46:45
+            Variable y :#Integer##[*]#  ~@VariableExpression@  @46:36-46:37  updatableInPlaceIf y
+      FunctionInvocation pack::agg_Function_1__Function_1__Aggregate_1_ :#pack::Aggregate<#pack::Trade#, #Float#, #Float#>##[1]#  ~@FunctionInvocation@  @46:49-46:81
+        typeParam T -> #pack::Trade#
+        typeParam U -> #Float#
+        typeParam V -> #Float#
+        Lambda(x:#pack::Trade##[1]#) :#LambdaFunction<#{#pack::Trade##[1]#->#Float##[1]#}#>#[1]  ~@AtomicValue@  @46:53-46:65
+          DotApplication pack::Trade.quantity :#Float##[1]#  ~@DotApplication@  @46:57-46:65
+            Variable x :#pack::Trade##[1]#  ~@VariableExpression@  @46:55-46:56
+        Lambda(y:#Float##[*]#) :#LambdaFunction<#{#Float##[*]#->#Float##[1]#}#>#[1]  ~@AtomicValue@  @46:68-46:80
+          ArrowInvocation toOne_T_MANY__T_1_ :#Float##[1]#  ~@ArrowInvocation@  @46:72-46:80
+            typeParam T -> #Float#
+            Variable y :#Float##[*]#  ~@VariableExpression@  @46:70-46:71  updatableInPlaceIf y
+
+###ReverseIndex
+pack::Aggregate:
+  pack::agg_Function_1__Function_1__Aggregate_1_
+  pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_
+  pack::run_Aggregate_1__T_MANY__U_1_
+pack::Aggregate.map:
+  pack::run_Aggregate_1__T_MANY__U_1_
+pack::Aggregate.reduce:
+  pack::run_Aggregate_1__T_MANY__U_1_
+pack::Trade:
+  pack::go_Trade_MANY__Number_MANY_
+pack::Trade.id:
+  pack::go_Trade_MANY__Number_MANY_
+pack::Trade.quantity:
+  pack::go_Trade_MANY__Number_MANY_
+pack::agg_Function_1__Function_1__Aggregate_1_:
+  pack::go_Trade_MANY__Number_MANY_
+pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_:
+  pack::go_Trade_MANY__Number_MANY_
+pack::run_Aggregate_1__T_MANY__U_1_:
+  pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_
+platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+  pack::groupBy_T_MANY__Aggregate_MANY__U_MANY_
+  pack::run_Aggregate_1__T_MANY__U_1_
+platform::pure::functions::collection::size_Any_MANY__Integer_1_:
+  pack::go_Trade_MANY__Number_MANY_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  pack::run_Aggregate_1__T_MANY__U_1_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  pack::agg_Function_1__Function_1__Aggregate_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  pack::agg_Function_1__Function_1__Aggregate_1_
+platform::pure::functions::lang::toOne_T_MANY__T_1_:
+  pack::go_Trade_MANY__Number_MANY_

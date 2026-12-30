@@ -23,7 +23,7 @@ native function
     , inPlaceUpdate.doesNotKeep='left,right'}
     platform::pure::functions::boolean::is(left:Any[*], right:Any[*]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let x = 6;
     assert($f->eval(|is($x, $x)));
@@ -34,7 +34,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPrimi
     assertFalse($f->eval(|is($y, 'the lazy dog is jumped over by the quick brown fox')));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEnum<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEnum(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|is(TestEnum1.FIRST, TestEnum1.FIRST)));
     assert($f->eval(|is(TestEnum1.SECOND, TestEnum1.SECOND)));
@@ -54,13 +54,13 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEnum<
 }
 
 // A string naming an enum value is a String, not that value.
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsStringNamingAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsStringNamingAnEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|is('platform::pure::functions::boolean::tests::equalitymodel::TestEnum1.FIRST', TestEnum1.FIRST)));
     assertFalse($f->eval(|is(TestEnum1.FIRST, 'platform::pure::functions::boolean::tests::equalitymodel::TestEnum1.FIRST')));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsNonPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsNonPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side1 = ^SideClass(stringId='firstSide', intId=1);
     let side2 = ^SideClass(stringId='firstSide', intId=1);
@@ -123,7 +123,7 @@ function <<test.TestDependency>> platform::pure::functions::boolean::tests::is::
     integerRange($n)
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEmptyCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEmptyCollections(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|is([], [])));
     assert($f->eval(|is([1, 2]->filter(x|$x > 5), [])));
@@ -131,7 +131,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEmpty
     assertFalse($f->eval(|is([], [1, 2])));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsACollectionOfOneIsItsValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsACollectionOfOneIsItsValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side = ^SideClass(stringId='side', intId=1);
     assert($f->eval(|is([$side], $side)));
@@ -144,7 +144,7 @@ function <<test.TestDependency>> platform::pure::functions::boolean::tests::is::
     [1, 2]
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEveryLiteralIsANewCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEveryLiteralIsANewCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|is([1, 2], [1, 2])));
     assertFalse($f->eval(|is(['a', 'b', 'c'], ['a', 'b', 'c'])));
@@ -157,7 +157,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsEvery
     assert($f->eval(|let x = [1, 2]->map(i|$i); is([$x], $x);));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsComputedCollectionsAreNew<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsComputedCollectionsAreNew(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side1 = ^SideClass(stringId='firstSide', intId=1);
     let side2 = ^SideClass(stringId='secondSide', intId=2);
@@ -166,7 +166,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsCompu
     assertFalse($f->eval(|is([$side1, $side2], [$side1, $side2])));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPassingAlongKeepsTheCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPassingAlongKeepsTheCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|let a = [1, 2]->map(x|$x); let b = $a; is($b, $a);));
     assert($f->eval(|let a = [1, 2]->map(x|$x); is(if($a->size() > 1, |$a, |[]), $a);));
@@ -175,7 +175,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsPassi
     assert($f->eval(|let a = [1, 2]->map(x|$x); is($a->toOneMany(), $a);));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAPropertyHoldsTheCollectionItWasGiven<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAPropertyHoldsTheCollectionItWasGiven(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side1 = ^SideClass(stringId='firstSide', intId=1);
     let side2 = ^SideClass(stringId='secondSide', intId=2);
@@ -184,14 +184,14 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAProp
     assert($f->eval(|let sides = [$side1, $side2]; let left = ^LeftClass(name='left', left=1, sides=$sides); let other = ^$left(left=2); is($other.sides, $sides);));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsMemoizeGivesItsCachedCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsMemoizeGivesItsCachedCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|is(memoize(platform::pure::functions::boolean::tests::is::upTo_Integer_1__Integer_MANY_, 3), memoize(platform::pure::functions::boolean::tests::is::upTo_Integer_1__Integer_MANY_, 3))));
     assertFalse($f->eval(|is(platform::pure::functions::boolean::tests::is::upTo(3), platform::pure::functions::boolean::tests::is::upTo(3))));
 }
 
 // Every function producing a collection gives a new one, even with nothing to do: none of these is its input.
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsCollectionFunctionsGiveANewCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsCollectionFunctionsGiveANewCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|let xs = [1, 2, 3]->map(x|$x); is($xs->filter(x|true), $xs);));
     assertFalse($f->eval(|let xs = [1, 2, 3]->map(x|$x); is($xs->map(x|$x), $xs);));
@@ -215,18 +215,18 @@ Class <<test.TestDependency>> platform::pure::functions::boolean::tests::is::She
     items: Integer[*] = [1, 2];
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsADefaultIsComputedOnceAndKept<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsADefaultIsComputedOnceAndKept(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|let shelf = ^platform::pure::functions::boolean::tests::is::Shelf(); is($shelf.items, $shelf.items);));
     assertFalse($f->eval(|is(^platform::pure::functions::boolean::tests::is::Shelf().items, ^platform::pure::functions::boolean::tests::is::Shelf().items)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAMetadataPropertyReadIsTheSameCollection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAMetadataPropertyReadIsTheSameCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|is(SideClass.properties, SideClass.properties)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAFoldOverNothingGivesItsAccumulator<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsAFoldOverNothingGivesItsAccumulator(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|let start = [1, 2]->map(x|$x); is([1, 2]->filter(x|$x > 5)->fold({e, acc|$acc->add($e)}, $start), $start);));
 }
@@ -240,7 +240,7 @@ Class <<test.TestDependency>> {doc.doc='second'} platform::pure::functions::bool
 {
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsATagOfItsProfile<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::is::testIsATagOfItsProfile(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|is(platform::pure::functions::boolean::tests::is::Documented.taggedValues->at(0).tag, platform::pure::functions::boolean::tests::is::DocumentedToo.taggedValues->at(0).tag)));
     assert($f->eval(|is(platform::pure::functions::boolean::tests::is::Documented.stereotypes->at(0), platform::pure::functions::boolean::tests::is::DocumentedToo.stereotypes->at(0))));

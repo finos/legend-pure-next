@@ -45,6 +45,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Generi
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 import java.util.Comparator;
 import java.util.Objects;
@@ -100,7 +101,7 @@ public abstract class FunctionIndexEntry implements PackageableFunction
         MutableSet<String> typeParamNames = _FunctionType.collectReferencedTypeParameterNames(functionType);
         this.typeParamCount = typeParamNames.size();
         this.typeParameters = typeParamNames.collect(name ->
-                                (TypeParameter) new TypeParameterImpl(model)._name(name)._contravariant(false)._owner(this)).toList();
+                                (TypeParameter) new TypeParameterImpl(model)._name(name)._variance(_Variance.of("Covariant", model))._owner(this)).toList();
 
         MutableSet<String> mulParamNames = _FunctionType.collectReferencedMultiplicityParameterNames(functionType);
         this.multiplicityParamCount = mulParamNames.size();

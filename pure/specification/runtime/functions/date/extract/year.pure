@@ -18,7 +18,7 @@ import platform::pure::functions::date::*;
 
 native function <<PCT.function>> platform::pure::functions::date::year(d:Date[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::date::tests::testYear<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testYear(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2015, $f->eval(|%2015->year()));
     assertEquals(2015, $f->eval(|%2015-04->year()));
@@ -30,7 +30,7 @@ function <<PCT.test>> platform::pure::functions::date::tests::testYear<Z|y>(f:Fu
 
 }
 
-function <<PCT.test>> platform::pure::functions::date::tests::testYeaReflect<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testYeaReflect(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2015, $f->eval(|platform::pure::functions::date::year_Date_1__Integer_1_->eval(%2015-04-15)));
     assertEquals(2015, platform::pure::functions::date::year_Date_1__Integer_1_->evaluate(^List<Date>(values=%2015-04-15)));

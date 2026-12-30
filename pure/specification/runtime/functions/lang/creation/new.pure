@@ -66,7 +66,7 @@ function
 }
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testDynamicInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testDynamicInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let p = ^LA_Person(firstName='first', lastName='last');
@@ -79,7 +79,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testDynamicIn
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testFunctionExecutionInConstructor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testFunctionExecutionInConstructor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let p = ^LA_Person(firstName='Pierre', lastName=['_', 'Doe']->joinStrings(' '));
@@ -87,7 +87,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testFunctionE
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testWithToManyProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testWithToManyProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let p = ^LA_Person(firstName='John', lastName='Doe', otherNames=['Johny', 'Jon', 'Jo']);
@@ -97,7 +97,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testWithToMan
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGeneric<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGeneric(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let l = ^LA_List<String>(values=['a', 'b', 'c']);
@@ -107,7 +107,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGeneri
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGenericFunc<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGenericFunc(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let l1 = ^LA_List<String>(values=['a', 'b', 'c']);
@@ -135,7 +135,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGeneri
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithIdVariable<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithIdVariable(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let id = '1234';
@@ -144,7 +144,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithId
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithAssociation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithAssociation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // new() applies the same immutability rule as copy: an association-property
     // value passed in keys must itself have been instantiated within this
@@ -179,7 +179,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithAs
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testFoldInsideNewBuildsAssociationChain<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testFoldInsideNewBuildsAssociationChain(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // A fold (or any higher-order) is transparent to fresh-scope: when it runs
     // INSIDE an outer new/copy, every ^...() in its lambda registers into the
@@ -220,7 +220,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testFoldInsid
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testMapInsideNewBuildsChildrenList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testMapInsideNewBuildsChildrenList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // map inside new — every ^LA_Organization created in the lambda registers
     // into the outer ^LA_Organization's scope, so the children list assignment
@@ -242,7 +242,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testMapInside
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewRejectsValueFromAlreadyClosedScope<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewRejectsValueFromAlreadyClosedScope(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // A value constructed in a SEPARATE top-level expression isn't in any
     // active scope by the time the next expression runs — must still be
@@ -270,7 +270,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::MyCla
    text : String[*];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithTypeVariables<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithTypeVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
        assertEquals('110', ^MyClassWithTypeVariables(10)(text = ['a', 'b']).res());
@@ -282,7 +282,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithTy
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewClassFailsWithoutTypeArgs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewClassFailsWithoutTypeArgs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertError(|platform::pure::functions::lang::new(
@@ -291,7 +291,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewClassF
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewPdbLoadedClass<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewPdbLoadedClass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let v = ^platform::pure::metamodel::valuespecification::VariableExpression(
@@ -305,7 +305,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewPdbLoa
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testClassifierGenericType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testClassifierGenericType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let x = ^LA_Person(firstName='Pierre', lastName='Doe');
@@ -313,7 +313,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testClassifie
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testCantSetClassifierGenericType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testCantSetClassifierGenericType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // The classifier's *raw type* is system-managed (it identifies the
     // metaclass — `LA_Person` here). User-supplied classifierGenericType
@@ -326,7 +326,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testCantSetCl
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewSelfReferenceLoop<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewSelfReferenceLoop(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let n = ^LA_Node(value=1, next=~);
@@ -335,7 +335,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewSelfRe
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewNestedBackReference<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewNestedBackReference(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Outer node's next is an inner node whose next points back to the outer via ~.~
     assert($f->eval(|
@@ -351,7 +351,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewNested
 // instance's classifierGenericType at the canonical GenericType_<TypeName>
 // UDPGT-PE from core.pdb (when one exists). This keeps PDB output byte-equivalent
 // across Java direct, Truffle, and platforms that compile through Pure.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewAnchorsAtCanonicalUDPGT<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewAnchorsAtCanonicalUDPGT(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let ft = ^platform::pure::metamodel::type::FunctionType(
@@ -372,7 +372,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewAnchor
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGenericTypeAnchorsAtCanonical<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGenericTypeAnchorsAtCanonical(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // new(buildUserDefinedGenericType(SomeType)) should also anchor at canonical
     // UDPGT-PE — mirrors the ^Type(...) syntax behavior. Tests the
@@ -402,7 +402,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGeneri
 // preserves canonical UDPGT-PE here, but Java direct's `_GenericType.reconcileInferred`
 // converts the canonical reference to a fresh inline UDGT during type
 // reconciliation. This test pins down the canonical-preservation expectation.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNilLambdaPreservesCanonicalAnchor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNilLambdaPreservesCanonicalAnchor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let nilLambda = {|Nil};
@@ -428,7 +428,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNilLambda
 }
 
 // Same invariant as testNilLambdaPreservesCanonicalAnchor but for `| Any`.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testAnyLambdaPreservesCanonicalAnchor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testAnyLambdaPreservesCanonicalAnchor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let anyLambda = {|Any};
@@ -448,7 +448,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testAnyLambda
 }
 
 // new(holder) (no keys) — same canonical-anchor invariant as ^Type(...).
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewHolderNoKeysAnchor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewHolderNoKeysAnchor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let inst = platform::pure::functions::lang::new(@platform::pure::metamodel::valuespecification::VariableExpression|1);
@@ -475,25 +475,25 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::WithD
     boom: String[1] = []->cast(@String)->toOne('default evaluated');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewAppliesDefaultValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewAppliesDefaultValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|^WithDefaults().value));
     assertEquals('ok', $f->eval(|^WithDefaults().str));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueReadsThis<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueReadsThis(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('okbla', $f->eval(|^WithDefaults().advanced));
     assertEquals('setbla', $f->eval(|^WithDefaults(str = 'set').advanced));
 }
 
 // Class<T>.properties is typed Property<T, Any|*>: a default read through it takes the object, with no cast.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueReadThroughProperties<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueReadThroughProperties(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
-    assertEquals('setbla', $f->eval(|WithDefaults.properties->filter(p | $p.name == 'advanced')->toOne().defaultValue->toOne()->eval(^WithDefaults(str = 'set'))));
+    assertEquals('setbla', $f->eval(|WithDefaults.properties->filter(p | $p.name == 'advanced')->toOne().defaultValue->toOne()->evaluate(list(^WithDefaults(str = 'set')))->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewExplicitValueOverridesDefault<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewExplicitValueOverridesDefault(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2, $f->eval(|^WithDefaults(value = 2).value));
     assertEquals('given', $f->eval(|^WithDefaults(advanced = 'given').advanced));
@@ -501,14 +501,14 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewExplic
 
 // Computed when read, not when the object is built: building succeeds, and only reading the property
 // evaluates its default.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueIsComputedWhenRead<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueIsComputedWhenRead(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('ok', $f->eval(|^WithDefaults().str));
     assertError(|$f->eval(|^WithDefaults().boom), 'default evaluated');
 }
 
 // A default may reach the object it belongs to: the cycle closes on that same object.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueClosesACycle<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueClosesACycle(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|let w = ^WithDefaults(); $w->is($w.self.self);));
 }
@@ -521,7 +521,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::WithC
 }
 
 // A default that needs its own value is an error — reading on would never end.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueCycleIsAnError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueCycleIsAnError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|^WithCyclicDefaults().a), 'default value cycle: platform::pure::functions::lang::tests::new::WithCyclicDefaults.a is already being computed for this object');
     assertEquals('given', $f->eval(|^WithCyclicDefaults(b = 'given').a));
@@ -535,13 +535,13 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::WithO
     many: String[*] = ['a', 'b'];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOptionalDefaultApplies<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOptionalDefaultApplies(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('default', $f->eval(|^WithOptionalDefaults().maybe));
     assertEquals(['a', 'b'], $f->eval(|^WithOptionalDefaults().many));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOptionalDefaultSetToEmptyIsEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOptionalDefaultSetToEmptyIsEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|^WithOptionalDefaults(maybe = []).maybe));
     assertEmpty($f->eval(|^WithOptionalDefaults(many = []).many));
@@ -557,13 +557,13 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Gener
     typedQualified() { $this.value->cast(@T) }: T[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueBindsTheClassTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueBindsTheClassTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|^GenericDefault<String>(value = 'x').typed));
     assertError(|$f->eval(|^GenericDefault<Integer>(value = 'x').typed), 'Cast exception: String cannot be cast to Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testQualifiedPropertyBindsTheClassTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testQualifiedPropertyBindsTheClassTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|^GenericDefault<String>(value = 'x').typedQualified));
     assertError(|$f->eval(|^GenericDefault<Integer>(value = 'x').typedQualified), 'Cast exception: String cannot be cast to Integer');
@@ -587,7 +587,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Accum
     }: String[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testQualifiedPropertyOfSeveralExpressions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testQualifiedPropertyOfSeveralExpressions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b', 'b', '3'], $f->eval(|^Accumulator(values = 'a').with('b', 2)).values);
     assertEquals('4:a,b,b,3', $f->eval(|^Accumulator(values = 'a').with('b', 2).described()));
@@ -601,7 +601,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Gener
     typedQualified() { $this.values->cast(@T)->toOneMany() }: T[1..*];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testCollectionCastToTheClassTypeParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testCollectionCastToTheClassTypeParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['x', 'y'], $f->eval(|^GenericDefaults<String>(values = ['x', 'y']).typed));
     assertEquals(['x', 'y'], $f->eval(|^GenericDefaults<String>(values = ['x', 'y']).typedQualified));
@@ -618,7 +618,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Const
     value: Any[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewConstraintBindsTheClassTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewConstraintBindsTheClassTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|^ConstrainedBox<String>(value = 'x').value));
     assertError(|$f->eval(|^ConstrainedBox<Integer>(value = 'x')), 'Cast exception: String cannot be cast to Integer');
@@ -644,7 +644,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Renam
 {
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInheritedDefaultValueBindsTheParentTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInheritedDefaultValueBindsTheParentTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|^StringBox(value = 'x').typed));
     assertError(|$f->eval(|^StringBox(value = 1).typed), 'Cast exception: Integer cannot be cast to String');
@@ -652,7 +652,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInheri
     assertError(|$f->eval(|^RenamedBox<Integer>(value = 'x').typed), 'Cast exception: String cannot be cast to Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testInheritedQualifiedPropertyBindsTheParentTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testInheritedQualifiedPropertyBindsTheParentTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|^StringBox(value = 'x').typedQualified));
     assertError(|$f->eval(|^StringBox(value = 1).typedQualified), 'Cast exception: Integer cannot be cast to String');
@@ -660,7 +660,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testInherited
     assertError(|$f->eval(|^RenamedBox<Integer>(value = 'x').typedQualified), 'Cast exception: String cannot be cast to Integer');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInheritedConstraintBindsTheParentTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInheritedConstraintBindsTheParentTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|^StringConstrainedBox(value = 'x').value));
     assertError(|$f->eval(|^StringConstrainedBox(value = 1)), 'Cast exception: Integer cannot be cast to String');
@@ -682,7 +682,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Named
     name: String[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewChecksInheritedConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewChecksInheritedConstraints(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|^NamedCounted(count = 1, name = 'a').count));
     assertError(|$f->eval(|^NamedCounted(count = 0, name = 'a')), 'Constraint :[positive] violated in the Class Counted');
@@ -700,7 +700,7 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::new::ne
         $keyExpressions);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithComputedKeys<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithComputedKeys(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let p = newWithValues(LA_Person, [pair('firstName', ['John']), pair('lastName', ['Doe']), pair('otherNames', ['Jo'])]
@@ -713,7 +713,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfACom
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithManyValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassWithManyValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let p = newWithValues(LA_Person, [
@@ -725,14 +725,14 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfACom
 }
 
 // Its constraints are checked as those of a class written in the code are: its own, and those of the classes it extends.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassChecksTheConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassChecksTheConstraints(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|newWithValues(Counted, ^KeyExpression(name = 'count', expression = 1))->cast(@Counted).count));
     assertError(|$f->eval(|newWithValues(Counted, ^KeyExpression(name = 'count', expression = 0))), 'Constraint :[positive] violated in the Class Counted');
     assertError(|$f->eval(|newWithValues(NamedCounted, [^KeyExpression(name = 'count', expression = 0), ^KeyExpression(name = 'name', expression = 'a')])), 'Constraint :[positive] violated in the Class Counted');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassBindsTheParentTypeParametersInAConstraint<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAComputedClassBindsTheParentTypeParametersInAConstraint(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('x', $f->eval(|newWithValues(StringConstrainedBox, ^KeyExpression(name = 'value', expression = 'x'))->cast(@StringConstrainedBox).value));
     assertError(|$f->eval(|newWithValues(StringConstrainedBox, ^KeyExpression(name = 'value', expression = 1))), 'Cast exception: Integer cannot be cast to String');
@@ -744,19 +744,19 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Check
     result: String[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithGetterOverrideChecksTheConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithGetterOverrideChecksTheConstraints(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|new(@Counted|1, [keyExpression('count', 1)], ^ConstraintsGetterOverride()).count));
     assertError(|$f->eval(|new(@Counted|1, [keyExpression('count', 0)], ^ConstraintsGetterOverride())), 'Constraint :[positive] violated in the Class Counted');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithConstraintsManagerDoesNotCheckTheConstraints<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithConstraintsManagerDoesNotCheckTheConstraints(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0, $f->eval(|new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | $c}).count));
     assertEquals(0, $f->eval(|let c = new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | $c}); $c->cast(@Counted).count;));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesWhatTheConstraintsManagerReturns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesWhatTheConstraintsManagerReturns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(5, $f->eval(|new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | ^Counted(count = $c.count + 5)}).count));
     assertEquals('0 checked', $f->eval(|new(@Counted|1, [keyExpression('count', 0)], {c:Counted[1] | ^Checked(instance = $c, result = $c.count->toString() + ' checked')}).result));
@@ -781,37 +781,37 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::new::no
             getterOverrideToMany = {o:Any[1], p:Property<Nil, Any|*>[1] | [1, 2]->map(i | ^Node(name = $o->cast(@Node).name + '.' + $p.name->toOne() + $i->toString()))}));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideGivesAPropertyNotSet<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideGivesAPropertyNotSet(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('n.title', $f->eval(|nodeWithGetterOverride('n').title));
     assertEquals(['n.children1', 'n.children2'], $f->eval(|nodeWithGetterOverride('n').children.name));
 }
 
 // The getter functions are optional: given by an expression that may give none.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideGivenByAnExpression<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideGivenByAnExpression(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('TITLE', $f->eval(|
         let getters = ^ConstraintsGetterOverride(getterOverrideToOne = ['title', 'name']->filter(n | $n == 'title')->head()->map(n | {o:Any[1], p:Property<Nil, Any|0..1>[1] | $n->toUpper()}));
         new(@Node|1, [keyExpression('name', 'n')], $getters).title;));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideMayGiveNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideMayGiveNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|nodeWithGetterOverride('n').parent));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideDoesNotReplaceAValueNorADefault<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideDoesNotReplaceAValueNorADefault(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('n', $f->eval(|nodeWithGetterOverride('n').name));
     assertEquals('a kind', $f->eval(|nodeWithGetterOverride('n').kind));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideOfAPropertyEvaluated<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideOfAPropertyEvaluated(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('n.title', $f->eval(|let title = Node.properties->filter(p | $p.name == 'title')->toOne(); $title->evaluate([^List<Any>(values = nodeWithGetterOverride('n'))]);));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideOfACopy<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testGetterOverrideOfACopy(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('n.title', $f->eval(|copy(nodeWithGetterOverride('n')).title));
     assertEquals('m.title', $f->eval(|let n = nodeWithGetterOverride('n'); ^$n(name = 'm').title;));
@@ -875,7 +875,7 @@ Association <<test.TestDependency>> platform::pure::functions::lang::tests::new:
     key  : platform::pure::functions::lang::tests::new::Key[0..1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithoutARequiredAssociationProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithoutARequiredAssociationProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Car(name='Audi')),
         'Error instantiating class \'Car\'.  The following properties have multiplicity violations: \'owner\' requires 1 value, got 0');
@@ -888,7 +888,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithou
         'Error instantiating class \'Key\'.  The following properties have multiplicity violations: \'lock\' requires 1 value, got 0');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesARequiredAssociationPropertyToWhatIsMadeInIt<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesARequiredAssociationPropertyToWhatIsMadeInIt(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // The owner of a car made for ann is ann: it is looked at once ann is made, not once the car is.
     assert($f->eval(|
@@ -906,7 +906,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesA
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesTooManyToAnAssociationProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesTooManyToAnAssociationProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Ann has two cars already, and is made the owner of a third
     assertError(|$f->eval(|^platform::pure::functions::lang::tests::new::Car(name='Fiat', owner=^platform::pure::functions::lang::tests::new::Owner(name='Ann', cars=[^platform::pure::functions::lang::tests::new::Car(name='Audi'), ^platform::pure::functions::lang::tests::new::Car(name='Seat')]))),
@@ -923,7 +923,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::AnyHo
 }
 
 // A value keeps its type in a property which takes any: a date is one still, not its text.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheTypeOfADateHeldAsAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheTypeOfADateHeldAsAny(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2020, $f->eval(|^platform::pure::functions::lang::tests::new::AnyHolder(one = %2020-01-02).one->toOne()->cast(@Date)->platform::pure::functions::date::year()));
     assertEquals([2020, 2021], $f->eval(|^platform::pure::functions::lang::tests::new::AnyHolder(many = [%2020-01-02, %2021-01-02]).many->map(d | $d->cast(@Date)->platform::pure::functions::date::year())));
@@ -934,7 +934,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsT
 }
 
 // A generic class says nothing of its type parameters: the generic type an instance is made from has to.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithoutTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithoutTypeArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let message = 'The class \'platform::pure::functions::lang::tests::model::LA_List\' expects 1 type argument (T), got 0';
     assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List))), $message);
@@ -943,7 +943,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsW
     assertError(|$f->eval(|newWithValues(LA_List, ^KeyExpression(name = 'values', expression = 'a'))), $message);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithTooManyTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithTooManyTypeArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let string = ^UserDefinedGenericType(type = String);
     assertError(|$f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List, typeArguments = [$string, $string]))),
@@ -952,7 +952,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsW
         'The class \'platform::pure::functions::lang::tests::model::LA_Person\' expects 0 type arguments, got 1');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheTypeArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(String, $f->eval(|platform::pure::functions::lang::new(^UserDefinedGenericType(type = LA_List, typeArguments = ^UserDefinedGenericType(type = String)))
         ->genericType().typeArguments->at(0)->cast(@GenericTypeValue).type->toOne()));
@@ -964,7 +964,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Sized
 }
 
 // What is written in ^X<...|...> is what the instance says of its type: its multiplicities too, and the arguments of its arguments.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheMultiplicityArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheMultiplicityArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let bounds = {m:platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $m.lowerBound.value->toOne()->toString() + '..' + $m.upperBound.value->map(u | $u->toString())->joinStrings('')};
     let many = $f->eval(|^Sized<String|*>(first = 'a').classifierGenericType->toOne());
@@ -975,14 +975,14 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsT
     assertEquals([], $f->eval(|platform::pure::functions::lang::new(^Sized<String|*>(first = 'a').classifierGenericType->toOne())->cast(@Sized<String|*>).first));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheArgumentsOfItsTypeArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsTheArgumentsOfItsTypeArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let held = $f->eval(|^LA_List<Pair<String, Integer>>().classifierGenericType->toOne())->cast(@GenericTypeValue).typeArguments->toOne()->cast(@GenericTypeValue);
     assertIs(Pair, $held.type->toOne());
     assertEquals(['String', 'Integer'], $held.typeArguments->map(a | $a->cast(@GenericTypeValue).type->toOne()->cast(@platform::pure::metamodel::PackageableElement).name));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithoutMultiplicityArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithoutMultiplicityArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let message = 'The class \'platform::pure::functions::lang::tests::new::Sized\' expects 1 multiplicity argument (m), got 0';
     let sized = ^UserDefinedGenericType(type = Sized, typeArguments = ^UserDefinedGenericType(type = String));
@@ -992,7 +992,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsW
     assertError(|$f->eval(|newOfTheType($sized, ^KeyExpression(name = 'first', expression = 'a'))), $message);
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithTooManyMultiplicityArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewFailsWithTooManyMultiplicityArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let string = ^UserDefinedGenericType(type = String);
     let one = platform::pure::metamodel::multiplicity::PureOne;
@@ -1043,13 +1043,13 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::new::si
 
 // An instance has the arguments as they are written, all of them and in their order: a parameter of the function it is made
 // in is an argument too.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInAGenericFunctionKeepsItsArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInAGenericFunctionKeepsItsArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['type parameter T', 'String'], $f->eval(|pairWith('a')->argumentsOf()));
     assertEquals(['type parameter T', 'multiplicity parameter m'], $f->eval(|sizedOf(['a', 'b'])->argumentsOf()));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsArgumentsOfEveryKind<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsArgumentsOfEveryKind(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['function of 1'], $f->eval(|^LA_List<{Integer[1]->String[1]}>()->argumentsOf()));
     assertEquals(['relation of a,b'], $f->eval(|^LA_List<(a:Integer, b:String)>()->argumentsOf()));
@@ -1057,7 +1057,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewKeepsA
 }
 
 // What @X is, held in a variable.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAHolderKeepsItsArguments<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewOfAHolderKeepsItsArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['String', 'PureOne'], $f->eval(|let sized = @Sized<String|1>|1; new($sized)->argumentsOf();));
     assertEquals(['Sized'], $f->eval(|let list = @LA_List<Sized<String|1>>|1; new($list)->argumentsOf();));
@@ -1068,7 +1068,7 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Round
 }
 
 // The lock made has a key already, of a class whose association property is inherited: it is one made here too.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesTooManyToAnAssociationPropertyWhenInherited<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewGivesTooManyToAnAssociationPropertyWhenInherited(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|^Key(lock = ^Lock(key = ^RoundKey()))),
         'Error instantiating the type \'Lock\'. The property \'key\' has a multiplicity range of [0..1] when the given list has a cardinality equal to 2');
@@ -1082,14 +1082,14 @@ function <<test.TestDependency>> platform::pure::functions::lang::tests::new::va
 }
 
 // The object being made, and the one it is made in, are values a function is called with.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewCallsAFunctionWithTheObjectBeingMade<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewCallsAFunctionWithTheObjectBeingMade(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(11, $f->eval(|^LA_Node(value=1, next=^LA_Node(value=~.~->valuePlus(10))).next.value));
     assertEquals([11, 12], $f->eval(|^LA_Node(value=1, next=^LA_Node(value=[10, 11]->map(n | ~.~->valuePlus($n))->at(0), next=^LA_Node(value=~.~.~->valuePlus(11))))->map(n | [$n.next.value, $n.next.next.value])));
 }
 
 // A variable keeps its value whatever its name, in an object which refers to the one it is made in.
-function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewReadsAVariableNamedSelf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewReadsAVariableNamedSelf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let self = 5;
     assertEquals([5, 6], $f->eval(|^LA_Node(value=$self, next=^LA_Node(value=~.~->valuePlus(1))))->map(n | [$n.value, $n.next.value]));

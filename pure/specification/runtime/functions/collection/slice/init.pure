@@ -23,22 +23,22 @@ native function
     }
     platform::pure::functions::collection::init<T>(set:T[*]):T[*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::init::testInit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::init::testInit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b'], $f->eval(|['a', 'b', 'c']->init()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOneElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOneElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|['a']->init()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOnEmptySet<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOnEmptySet(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|[]->init()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOfOneValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::init::testInitOfOneValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|'abc'->init()));
 }

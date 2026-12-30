@@ -20,12 +20,12 @@ import platform::pure::functions::binary::*;
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::binary::binaryCrc32(b:Binary[1]):Integer[1];
 
 // The check value every description of a CRC gives: that of '123456789'. It is above the largest signed 32 bits integer.
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryCrc32::testCheckValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCrc32::testCheckValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3421780262, $f->eval(|'123456789'->stringToUtf8Bytes()->binaryCrc32()));
 }
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryCrc32::testEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryCrc32::testEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0, $f->eval(|0x->binaryCrc32()));
 }

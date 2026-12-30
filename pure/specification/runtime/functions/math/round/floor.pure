@@ -17,55 +17,55 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::math::floor(number:Number[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testPositiveIntegerFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testPositiveIntegerFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|floor(17)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testNegativeIntegerFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testNegativeIntegerFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-17, $f->eval(|floor(-17)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testPositiveFloatFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testPositiveFloatFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|floor(17.9)));
     assertEquals(17, $f->eval(|floor(17.5)));
     assertEquals(17, $f->eval(|floor(17.01)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testPositiveFloatWithZeroDecimalFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testPositiveFloatWithZeroDecimalFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|floor(17.0)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testNegativeFloatFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testNegativeFloatFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-18, $f->eval(|floor(-17.9)));
     assertEquals(-18, $f->eval(|floor(-17.5)));
     assertEquals(-18, $f->eval(|floor(-17.01)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testNegativeFloatWithZeroDecimalFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testNegativeFloatWithZeroDecimalFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-17, $f->eval(|floor(-17.0)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testDecimalFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testDecimalFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3, $f->eval(|3.14d->floor()));
     assertEquals(-4, $f->eval(|floor(-3.14d)));
 }
 
 // A value known only as a Number: an Integer, a Float and a Decimal.
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testNumberFloor<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testNumberFloor(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let numbers = [17, 3.14, 3.64]->cast(@Number);
     assertEquals([17, 3, 3], $f->eval(|$numbers->map(n | $n->floor())));
 }
 
 // Beyond 64 bits, the largest Integer or the smallest.
-function <<PCT.test>> platform::pure::functions::math::tests::floor::testFloorBeyond64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::floor::testFloorBeyond64Bits(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(9223372036854775807, $f->eval(|floor(pow(10, 30))));
     assertEquals('-9223372036854775808', $f->eval(|floor(-pow(10, 30))->toString()));

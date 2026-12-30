@@ -22,13 +22,13 @@ native function
     }
     platform::pure::functions::string::startsWith(source:String[1], val:String[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::startswith::testTrueStartsWith<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::startswith::testTrueStartsWith(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|startsWith('the quick brown fox jumps over the lazy dog', 'the')));
     assert($f->eval(|startsWith('the quick brown fox jumps over the lazy dog', 'the quick brown fox')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::startswith::testFalseStartsWith<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::startswith::testFalseStartsWith(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|startsWith('the quick brown fox jumps over the lazy dog', 'the lazy dog')));
 }

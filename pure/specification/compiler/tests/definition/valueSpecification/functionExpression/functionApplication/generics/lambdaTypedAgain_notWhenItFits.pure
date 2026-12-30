@@ -1,0 +1,41 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+function test::tst(): Integer[*]
+{
+  fold([1, 2, 3], {val, acc|add($acc, $val)}, 0)
+}
+
+###CompiledGraph
+function test::tst__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  FunctionInvocation fold_T_MANY__Function_1__V_MANY__V_MANY_ :#Integer##[*]#  ~@FunctionInvocation@  @17:3-17:48
+    typeParam T -> #Integer#
+    typeParam V -> #Integer#
+    Collection :#Integer#[3]  ~@Collection@  @17:8-17:16
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @17:9-17:9
+      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @17:12-17:12
+      AtomicValue  3 :@Integer@[1]  ~@AtomicValue@  @17:15-17:15
+    Lambda(val:#Integer##[1]#, acc:#Integer##[*]#) :#LambdaFunction<#{#Integer##[1]#, #Integer##[*]#->#Integer##[1..*]#}#>#[1]  ~@AtomicValue@  @17:19-17:44
+      resultUpdatableInPlace
+      FunctionInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@FunctionInvocation@  @17:29-17:43
+        typeParam T -> #Integer#
+        Variable acc :#Integer##[*]#  ~@VariableExpression@  @17:33-17:36  updatableInPlaceIf acc
+        Variable val :#Integer##[1]#  ~@VariableExpression@  @17:39-17:42
+    AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @17:47-17:47
+
+###ReverseIndex
+platform::pure::functions::collection::add_T_MANY__T_1__T_$1_MANY$_:
+  test::tst__Integer_MANY_
+platform::pure::functions::collection::fold_T_MANY__Function_1__V_MANY__V_MANY_:
+  test::tst__Integer_MANY_

@@ -1,4 +1,5 @@
 // Copyright 2024 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -46,7 +47,8 @@ import static org.finos.legend.pure.specification.generation.model.ModelUtils.re
  *   <li><b>@pointer consistency:</b> a property carries the {@code pointer}
  *       stereotype iff at least one runtime value through that slot would have
  *       to be encoded as a pointer (computed via {@link
- *       ModelUtils#needsPointerStereotype}).</li>
+ *       ModelUtils#needsPointerStereotype}), and nothing it can hold is
+ *       without a path.</li>
  * </ol>
  */
 public final class M3ModelValidator
@@ -318,6 +320,11 @@ public final class M3ModelValidator
                     {
                         errors.add(key + " (typed " + prop.typeName
                                 + ") must declare @pointer: pointer-eligible with no inline subtypes (use @nonPointer to opt out)");
+                    }
+                    for (String withoutPath : reachableConcreteSubtypes(m3Model, prop.typeName).reject(name -> isPointerEncodable(m3Model, name)).toSortedList())
+                    {
+                        errors.add(key + " (typed " + prop.typeName + ") declares @pointer but can hold a '" + withoutPath
+                                + "', which has no path: list it in nonPointerSubtypes of " + prop.typeName + ", and declare @maybePointer");
                     }
                 }
             }

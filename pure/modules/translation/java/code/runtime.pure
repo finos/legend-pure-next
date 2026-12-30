@@ -63,7 +63,8 @@ function platform::extensions::language::java::translation::testAdapterForTransl
    let sig       = $conv->translateFunctionDef($canonical, 'PCTRunner');
    let source    = $sig->renderFullSource();
    let className = $sig.class->qualifiedClassName();
-   compileAndExecute($source, $className, $sig.method.name, []);
+   // What the class gives back is what `f` would: an X[o]
+   compileAndExecute($source, $className, $sig.method.name, [])->cast(@X|o);
 }
 
 // Render the main GalleryRunner class source plus every helper class

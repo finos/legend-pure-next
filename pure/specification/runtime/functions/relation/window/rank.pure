@@ -23,7 +23,7 @@ function <<PCT.function>> platform::pure::functions::relation::rank<T>(rel:Relat
   $rel->toRelationValue().rows->filter(r | $r->compareRows($row, $window.sortInfo) < 0)->size() + 1;
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rank::testRank<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rank::testRank(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

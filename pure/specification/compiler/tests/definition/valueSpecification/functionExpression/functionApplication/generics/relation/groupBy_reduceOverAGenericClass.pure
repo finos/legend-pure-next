@@ -27,7 +27,7 @@ native function test::pair2<T,U>(a: T[0..1], b: U[0..1]): Pair2<T, U>[1];
 
 native function test::firstA<T,U>(v: Pair2<T, U>[*]): T[0..1];
 
-native function test::myGroupBy<T,Z,K,V,R>(r: Relation<T>[1], cols: ColSpecArray<Z⊆T>[1], agg: AggColSpecArray<{T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Relation<Z+R>[1];
+native function test::myGroupBy<T,Z,V,R>(r: Relation<T>[1], cols: ColSpecArray<Z⊆T>[1], agg: AggColSpecArray<T, V, R>[1]): Relation<Z+R>[1];
 
 function test::f(rel: Relation<(grp:Integer, name:String, n:Integer)>[1]): Relation<(grp:Integer, newCol:String[0..1])>[1]
 {
@@ -43,14 +43,13 @@ native function test::pair2_T_$0_1$__U_$0_1$__Pair2_1_(a:T~test::pair2_T_$0_1$__
 
 native function test::firstA_Pair2_MANY__T_$0_1$_(v:test::Pair2<T~test::firstA_Pair2_MANY__T_$0_1$_, U~test::firstA_Pair2_MANY__T_$0_1$_>[*]):T~test::firstA_Pair2_MANY__T_$0_1$_[0..1]  ~NativeFunction<{test::Pair2<T~test::firstA_Pair2_MANY__T_$0_1$_, U~test::firstA_Pair2_MANY__T_$0_1$_>[*]->T~test::firstA_Pair2_MANY__T_$0_1$_[0..1]}>
 
-native function test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_(r:Relation<T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], cols:ColSpecArray<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_⊆T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], agg:AggColSpecArray<{T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[1]->K~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[0..1]}, {K~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[*]->V~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[0..1]}, R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]):Relation<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_+R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], ColSpecArray<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_⊆T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], AggColSpecArray<{T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[1]->K~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[0..1]}, {K~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[*]->V~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_[0..1]}, R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]->Relation<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_+R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]}>
+native function test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_(r:Relation<T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], cols:ColSpecArray<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_⊆T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], agg:AggColSpecArray<T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_, V~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_, R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]):Relation<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_+R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], ColSpecArray<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_⊆T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1], AggColSpecArray<T~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_, V~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_, R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]->Relation<Z~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_+R~test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_>[1]}>
 
 function test::f_Relation_1__Relation_1_(rel:Relation<(grp:@Integer@[1], name:@String@[1], n:@Integer@[1])>[1]):Relation<(grp:@Integer@[1], newCol:@String@[0..1])>[1]  ~UserDefinedFunction<{Relation<(grp:@Integer@[1], name:@String@[1], n:@Integer@[1])>[1]->Relation<(grp:@Integer@[1], newCol:@String@[0..1])>[1]}>
   ArrowInvocation test::myGroupBy_Relation_1__ColSpecArray_1__AggColSpecArray_1__Relation_1_ :#Relation<#(grp:@Integer@[1], newCol:#String##[0..1]#)#>##[1]#  ~@ArrowInvocation@  @34:7-34:78
-    typeParam K -> #Any#
     typeParam R -> #(newCol:#String##[0..1]#)#
     typeParam T -> #(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#
-    typeParam V -> @Any@
+    typeParam V -> #String#
     typeParam Z -> #(grp:@Integer@[1])#
     Variable rel :#Relation<(grp:@Integer@[1], name:@String@[1], n:@Integer@[1])>##[1]#  ~@VariableExpression@  @34:3-34:6  updatableInPlaceIf rel
     FunctionInvocation colSpecArray_String_MANY__GenericTypeAndMultiplicityHolder_1__ColSpecArray_1_ :#ColSpecArray<#(grp:@Integer@[1])#>##[1]#  ~@FunctionInvocation@  @34:19-34:24
@@ -58,18 +57,17 @@ function test::f_Relation_1__Relation_1_(rel:Relation<(grp:@Integer@[1], name:@S
       Collection :#String#[1]  ~@Collection@
         AtomicValue  'grp' :@String@[1]  ~@AtomicValue@  @34:21-34:23
       TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(grp:@Integer@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-    FunctionInvocation aggColSpecArray_AggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpecArray_1_ :#AggColSpecArray<#{#(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#[1]->@Any@[0..1]}#, {@Nil@[*]->@Any@[0..1]}, #(newCol:#String##[0..1]#)#>##[1]#  ~@FunctionInvocation@  @34:27-34:77
-      typeParam K -> #String#
-      typeParam P -> #(newCol:#String##[0..1]#)#
-      typeParam T -> #(newCol:#String##[0..1]#)#
-      typeParam U -> #(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#
-      typeParam V -> #test::Pair2#
-      Collection :#AggColSpec<#{#(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#[1]->#test::Pair2#[0..1]}#, #{#test::Pair2#[*]->#String#[0..1]}#, #(newCol:#String##[0..1]#)#>#[1]  ~@Collection@
-        FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#[1]->#test::Pair2#[0..1]}#, #{#test::Pair2#[*]->#String#[0..1]}#, #(newCol:#String##[0..1]#)#>##[1]#  ~@FunctionInvocation@  @34:29-34:76
-          typeParam K -> #String#
-          typeParam T -> #(newCol:#String##[0..1]#)#
-          typeParam U -> #(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#
-          typeParam V -> #test::Pair2#
+    FunctionInvocation aggColSpecArray_AggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpecArray_1_ :#AggColSpecArray<#(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#, #String#, #(newCol:#String##[0..1]#)#>##[1]#  ~@FunctionInvocation@  @34:27-34:77
+      typeParam R -> #(newCol:#String##[0..1]#)#
+      typeParam S -> #(newCol:#String##[0..1]#)#
+      typeParam T -> #(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#
+      typeParam V -> #String#
+      Collection :#AggColSpec<#(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#, #test::Pair2<#String#, #Integer#>#, #String#, #(newCol:#String##[0..1]#)#>#[1]  ~@Collection@
+        FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#, #test::Pair2<#String#, #Integer#>#, #String#, #(newCol:#String##[0..1]#)#>##[1]#  ~@FunctionInvocation@  @34:29-34:76
+          typeParam K -> #test::Pair2<#String#, #Integer#>#
+          typeParam R -> #(newCol:#String##[0..1]#)#
+          typeParam T -> #(grp:#Integer##[1]#, name:#String##[1]#, n:#Integer##[1]#)#
+          typeParam V -> #String#
           Lambda(x:#(grp:@Integer@[1], name:@String@[1], n:@Integer@[1])##[1]#) :#LambdaFunction<#{#(grp:@Integer@[1], name:@String@[1], n:@Integer@[1])##[1]#->#test::Pair2<#String#, #Integer#>##[1]#}#>#[1]  ~@AtomicValue@  @34:38-34:59
             FunctionInvocation test::pair2_T_$0_1$__U_$0_1$__Pair2_1_ :#test::Pair2<#String#, #Integer#>##[1]#  ~@FunctionInvocation@  @34:40-34:59
               typeParam T -> #String#

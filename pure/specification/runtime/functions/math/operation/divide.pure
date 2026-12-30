@@ -27,7 +27,7 @@ native function
 native function <<PCT.function>> platform::pure::functions::math::divide(left:Decimal[1], right:Decimal[1], scale:Integer[1]):Decimal[1];
 
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testSimpleDivide<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testSimpleDivide(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(2.0, $f->eval(|4 / 2));
     assertEquals(2.0, $f->eval(|divide(4, 2)));
@@ -37,7 +37,7 @@ function <<PCT.test>> platform::pure::functions::math::tests::divide::testSimple
     assertEquals(0.8, $f->eval(|divide(4, 5)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testComplexDivide<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testComplexDivide(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3.0, $f->eval(|9 / (18 / 6)));
     assertEquals(3.0, $f->eval(|divide(9, divide(18, 6))));
@@ -45,23 +45,23 @@ function <<PCT.test>> platform::pure::functions::math::tests::divide::testComple
     assertEquals(3.75, $f->eval(|divide(3, divide(4, 5))));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testDivideWithNonTerminatingExpansion<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDivideWithNonTerminatingExpansion(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.010416666666666666, $f->eval(|1 / 96));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testNegativeDivide<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testNegativeDivide(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-2.0, $f->eval(|4 / -2));
     assertEquals(-1.5, $f->eval(|3 / -2));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testFloatDivide<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testFloatDivide(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3.5, $f->eval(|1.75 / 0.5));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivide<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivide(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.5238095238095238, $f->eval(|1.1d/2.1d));
     assertEquals(0.5, $f->eval(|1.0d/2.0));
@@ -72,7 +72,7 @@ function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecima
 }
 
 // A Decimal divided to a scale has that scale.
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideScale(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('0.25', $f->eval(|1d->divide(4d, 2)->toString()));
     assertEquals('0.50', $f->eval(|1d->divide(2d, 2)->toString()));
@@ -80,14 +80,14 @@ function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecima
 }
 
 // A Float has an infinity and a NaN, so dividing by zero has a result; a Decimal has none.
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testDivideByZero<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDivideByZero(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('Infinity', $f->eval(|(1 / 0)->toString()));
     assertEquals('-Infinity', $f->eval(|(-1.0 / 0)->toString()));
     assertEquals('NaN', $f->eval(|(0.0 / 0.0)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideByZeroFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideByZeroFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|divide(1.5d, 0d, 2)), 'Cannot divide 1.5 by zero');
 }
@@ -98,7 +98,7 @@ function <<test.Test>> platform::pure::functions::math::tests::divide::testDivid
     assertError(| toString(divide(1.5d, 0d, 2)), 'Cannot divide 1.5 by zero\nPure stack trace:\n    at lambda (math/operation/divide.pure:98c28)');
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideHalf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::divide::testDecimalDivideHalf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.13d, $f->eval(|divide(1d, 8d, 2)));
 }

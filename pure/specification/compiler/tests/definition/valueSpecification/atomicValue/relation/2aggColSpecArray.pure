@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Pure
-native function test<Z,V,K>(z: Relation<Z>[1], x: AggColSpecArray<{Relation<Z>[1],Window<Z>[1],Z[1]->V[0..1]}, {V[*]->K[0..1]}, Any>[1]): Any[1];
+native function test<Z,K>(z: Relation<Z>[1], x: WindowAggColSpecArray<Z, K, Any>[1]): Any[1];
 
 native function _sum(x: Integer[*]): Integer[1];
 
@@ -25,47 +25,45 @@ function test(): Any[1]
 }
 
 ###CompiledGraph
-native function test_Relation_1__AggColSpecArray_1__Any_1_(z:Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], x:AggColSpecArray<{Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], Window<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], Z~test_Relation_1__AggColSpecArray_1__Any_1_[1]->V~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, {V~test_Relation_1__AggColSpecArray_1__Any_1_[*]->K~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, @Any@>[1]):@Any@[1]  ~NativeFunction<{Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], AggColSpecArray<{Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], Window<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], Z~test_Relation_1__AggColSpecArray_1__Any_1_[1]->V~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, {V~test_Relation_1__AggColSpecArray_1__Any_1_[*]->K~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, @Any@>[1]->@Any@[1]}>
+native function test_Relation_1__WindowAggColSpecArray_1__Any_1_(z:Relation<Z~test_Relation_1__WindowAggColSpecArray_1__Any_1_>[1], x:WindowAggColSpecArray<Z~test_Relation_1__WindowAggColSpecArray_1__Any_1_, K~test_Relation_1__WindowAggColSpecArray_1__Any_1_, @Any@>[1]):@Any@[1]  ~NativeFunction<{Relation<Z~test_Relation_1__WindowAggColSpecArray_1__Any_1_>[1], WindowAggColSpecArray<Z~test_Relation_1__WindowAggColSpecArray_1__Any_1_, K~test_Relation_1__WindowAggColSpecArray_1__Any_1_, @Any@>[1]->@Any@[1]}>
 
 native function _sum_Integer_MANY__Integer_1_(x:@Integer@[*]):@Integer@[1]  ~NativeFunction<{@Integer@[*]->@Integer@[1]}>
 
 native function _concat_String_MANY__String_1_(x:@String@[*]):@String@[1]  ~NativeFunction<{@String@[*]->@String@[1]}>
 
 function test__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
-  FunctionInvocation test_Relation_1__AggColSpecArray_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @24:3-24:119
-    typeParam K -> @Any@
-    typeParam V -> #Any#
+  FunctionInvocation test_Relation_1__WindowAggColSpecArray_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @24:3-24:119
+    typeParam K -> #Any#
     typeParam Z -> #(ok:#String##[1]#)#
     ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Relation<(ok:@String@[1])>##[1]#  ~@ArrowInvocation@  @24:10-24:39
       typeParam T -> Relation<(ok:@String@[1])>
       mulParam m -> [1]
       AtomicValue  '' :@String@[1]  ~@AtomicValue@  @24:8-24:9
       TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Relation<(ok:@String@[1])>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Relation<(ok:@String@[1])>|?>  @24:17-24:38
-    FunctionInvocation aggColSpecArray2_AggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpecArray_1_ :#AggColSpecArray<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->@Any@[0..1]}#, {@Nil@[*]->@Any@[0..1]}, #(name:#Integer##[1]#, other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:42-24:118
-      typeParam K -> #Any#
-      typeParam P -> #(name:#Integer##[1]#, other:#String##[1]#)#
-      typeParam T -> #Any#
-      typeParam U -> #(ok:#String##[1]#)#
+    FunctionInvocation aggColSpecArray2_WindowAggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpecArray_1_ :#WindowAggColSpecArray<#(ok:#String##[1]#)#, #Any#, #(name:#Integer##[1]#, other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:42-24:118
+      typeParam R -> #(name:#Integer##[1]#, other:#String##[1]#)#
+      typeParam S -> #Any#
+      typeParam T -> #(ok:#String##[1]#)#
       typeParam V -> #Any#
-      Collection :#AggColSpec<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->#Any##[0..1]#}#, #{#Nil##[*]#->#Any##[0..1]#}#, #Any#>#[2]  ~@Collection@
-        FunctionInvocation aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->#Integer#[0..1]}#, #{#Integer#[*]->#Integer#[0..1]}#, #(name:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:44-24:76
+      Collection :#WindowAggColSpec<#(ok:#String##[1]#)#, ?, #Any#, #Any#>#[2]  ~@Collection@
+        FunctionInvocation aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpec_1_ :#WindowAggColSpec<#(ok:#String##[1]#)#, #Integer#, #Integer#, #(name:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:44-24:76
           typeParam K -> #Integer#
-          typeParam T -> #(name:#Integer##[1]#)#
-          typeParam U -> #(ok:#String##[1]#)#
+          typeParam R -> #(name:#Integer##[1]#)#
+          typeParam T -> #(ok:#String##[1]#)#
           typeParam V -> #Integer#
-          Lambda(p:#Relation<#(ok:#String##[1]#)#>##[1]#, f:#Window<#(ok:#String##[1]#)#>##[1]#, r:#(ok:#String##[1]#)##[1]#) :#LambdaFunction<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->@Integer@[1]}#>#[1]  ~@AtomicValue@  @24:51-24:61
+          Lambda(p:#Relation<#(ok:@String@[1])#>##[1]#, f:#Window<#(ok:@String@[1])#>##[1]#, r:#(ok:@String@[1])##[1]#) :#LambdaFunction<#{#Relation<#(ok:@String@[1])#>##[1]#, #Window<#(ok:@String@[1])#>##[1]#, #(ok:@String@[1])##[1]#->@Integer@[1]}#>#[1]  ~@AtomicValue@  @24:51-24:61
             AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:60-24:60
           Lambda(y:#Integer##[*]#) :#LambdaFunction<#{#Integer##[*]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @24:65-24:76
             ArrowInvocation _sum_Integer_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @24:69-24:76
               Variable y :#Integer##[*]#  ~@VariableExpression@  @24:67-24:68  updatableInPlaceIf y
           AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @24:44-24:47
           TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(name:#Integer##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-        FunctionInvocation aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#Relation<#(ok:#String##[1]#)#>#[1], #Window<#(ok:#String##[1]#)#>#[1], #(ok:#String##[1]#)#[1]->#String#[0..1]}#, #{#String#[*]->#String#[0..1]}#, #(other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:79-24:117
+        FunctionInvocation aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpec_1_ :#WindowAggColSpec<#(ok:#String##[1]#)#, #String#, #String#, #(other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:79-24:117
           typeParam K -> #String#
-          typeParam T -> #(other:#String##[1]#)#
-          typeParam U -> #(ok:#String##[1]#)#
+          typeParam R -> #(other:#String##[1]#)#
+          typeParam T -> #(ok:#String##[1]#)#
           typeParam V -> #String#
-          Lambda(p:#Relation<#(ok:#String##[1]#)#>##[1]#, f:#Window<#(ok:#String##[1]#)#>##[1]#, r:#(ok:#String##[1]#)##[1]#) :#LambdaFunction<#{#Relation<#(ok:#String##[1]#)#>##[1]#, #Window<#(ok:#String##[1]#)#>##[1]#, #(ok:#String##[1]#)##[1]#->@String@[1]}#>#[1]  ~@AtomicValue@  @24:87-24:99
+          Lambda(p:#Relation<#(ok:@String@[1])#>##[1]#, f:#Window<#(ok:@String@[1])#>##[1]#, r:#(ok:@String@[1])##[1]#) :#LambdaFunction<#{#Relation<#(ok:@String@[1])#>##[1]#, #Window<#(ok:@String@[1])#>##[1]#, #(ok:@String@[1])##[1]#->@String@[1]}#>#[1]  ~@AtomicValue@  @24:87-24:99
             AtomicValue  'p' :@String@[1]  ~@AtomicValue@  @24:96-24:98
           Lambda(y:#String##[*]#) :#LambdaFunction<#{#String##[*]#->#String##[1]#}#>#[1]  ~@AtomicValue@  @24:103-24:117
             ArrowInvocation _concat_String_MANY__String_1_ :#String##[1]#  ~@ArrowInvocation@  @24:107-24:117
@@ -81,11 +79,9 @@ _sum_Integer_MANY__Integer_1_:
   test__Any_1_
 platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
   test__Any_1_
-platform::pure::functions::relation::Window:
-  test_Relation_1__AggColSpecArray_1__Any_1_
-platform::pure::functions::relation::aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_:
+platform::pure::functions::relation::aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpec_1_:
   test__Any_1_
-platform::pure::functions::relation::aggColSpecArray2_AggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpecArray_1_:
+platform::pure::functions::relation::aggColSpecArray2_WindowAggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpecArray_1_:
   test__Any_1_
-test_Relation_1__AggColSpecArray_1__Any_1_:
+test_Relation_1__WindowAggColSpecArray_1__Any_1_:
   test__Any_1_

@@ -52,7 +52,7 @@ Enum <<test.TestDependency>> platform::pure::functions::relation::tests::toRelat
 
 Primitive <<test.TestDependency>> platform::pure::functions::relation::tests::toRelationValue::Small extends Integer
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testTheTypeOfACell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testTheTypeOfACell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 2], $f->eval(| '''
       a
@@ -77,7 +77,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValu
   assertEquals(['x', 'y z'], $f->eval(| 'a\nx\n y z '->csvToRelation(@(a:String))->toRelationValue().rows->map(r | $r.a)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testADateCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testADateCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(%2014-02-27, $f->eval(| '''
       a
@@ -87,7 +87,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValu
       2014-02-27T10:01:35'''->csvToRelation(@(a:DateTime))->toRelationValue().rows->map(r | $r.a)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAnEnumerationCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAnEnumerationCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([Color.GREEN, Color.RED], $f->eval(| '''
       a
@@ -95,21 +95,21 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValu
       RED'''->csvToRelation(@(a:Color))->toRelationValue().rows->map(r | $r.a)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAVariantCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAVariantCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('[1,2]', $f->eval(| '''
       a
       "[1, 2]"'''->csvToRelation(@(a:Variant))->toRelationValue().rows->map(r | $r.a->toString())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testACellOfAPrimitiveExtendingAnother<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testACellOfAPrimitiveExtendingAnother(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(| '''
       a
       3'''->csvToRelation(@(a:Small))->toRelationValue().rows->map(r | $r.a + 0)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAnEmptyCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAnEmptyCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 3], $f->eval(| '''
       a, b
@@ -119,7 +119,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValu
       3, t'''->csvToRelation(@(a:Integer[0..1], b:String))->toRelationValue().rows->map(r | $r.a)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAQuotedCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAQuotedCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(['x, "y"', 'null'], $f->eval(| '''
       a
@@ -127,7 +127,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValu
       "null"'''->csvToRelation(@(a:String))->toRelationValue().rows->map(r | $r.a)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAColumnWithASpaceInItsName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toRelationValue::testAColumnWithASpaceInItsName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 2], $f->eval(| '''
       my col

@@ -36,23 +36,23 @@ function test__GenericType_1_():@GenericType@[1]  ~UserDefinedFunction<{->@Gener
     mulParam m -> [1]
     AtomicValue  'g' :@String@[1]  ~@AtomicValue@  @24:7-24:7
     AtomicValue  a::G :#Class<#a::G<?>#>#[1]  ~@AtomicValue@  @24:11-24:11
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Property<#a::G<?>#, #Any#>##[1]#  ~@FunctionInvocation@  @25:3-25:61
-    typeParam T -> #Property<#a::G<?>#, #Any#>#
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Property<#Nil#, #Any#|#[*]#>##[1]#  ~@FunctionInvocation@  @25:3-25:61
+    typeParam T -> #Property<#Nil#, #Any#|#[*]#>#
     mulParam m -> #[1]#
     AtomicValue  'prop' :@String@[1]  ~@AtomicValue@  @25:7-25:10
-    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#a::G<?>#, #Any#>##[1]#  ~@ArrowInvocation@  @25:53-25:61
-      typeParam T -> #Property<#a::G<?>#, #Any#>#
-      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#a::G<?>#, #Any#>##[*]#  ~@ArrowInvocation@  @25:27-25:52
-        typeParam T -> #Property<#a::G<?>#, #Any#>#
-        DotApplication platform::pure::metamodel::type::Class.properties :#Property<#a::G<?>#, @Any@|*>##[*]#  ~@DotApplication@  @25:16-25:26
+    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#Nil#, #Any#|#[*]#>##[1]#  ~@ArrowInvocation@  @25:53-25:61
+      typeParam T -> #Property<#Nil#, #Any#|#[*]#>#
+      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#Nil#, #Any#|#[*]#>##[*]#  ~@ArrowInvocation@  @25:27-25:52
+        typeParam T -> #Property<#Nil#, #Any#|#[*]#>#
+        DotApplication platform::pure::metamodel::type::Class.properties :#Property<@Nil@, @Any@|*>##[*]#  ~@DotApplication@  @25:16-25:26
           Variable g :#Class<#a::G<?>#>##[1]#  ~@VariableExpression@  @25:14-25:15
-        Lambda(x:#Property<#a::G<?>#, @Any@|*>##[1]#) :#LambdaFunction<#{#Property<#a::G<?>#, @Any@|*>##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @25:36-25:51
+        Lambda(x:#Property<@Nil@, @Any@|*>##[1]#) :#LambdaFunction<#{#Property<@Nil@, @Any@|*>##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @25:36-25:51
           FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @25:40-25:51
             DotApplication platform::pure::metamodel::NamedElement.name :#String##[1]#  ~@DotApplication@  @25:40-25:44
-              Variable x :#Property<#a::G<?>#, @Any@|*>##[1]#  ~@VariableExpression@  @25:38-25:39
+              Variable x :#Property<@Nil@, @Any@|*>##[1]#  ~@VariableExpression@  @25:38-25:39
             AtomicValue  'p' :@String@[1]  ~@AtomicValue@  @25:49-25:51
   DotApplication platform::pure::metamodel::function::property::AbstractProperty.genericType :#GenericType##[1]#  ~@DotApplication@  @26:8-26:19
-    Variable prop :#Property<#a::G<?>#, #Any#>##[1]#  ~@VariableExpression@  @26:3-26:7
+    Variable prop :#Property<#Nil#, #Any#|#[*]#>##[1]#  ~@VariableExpression@  @26:3-26:7
 
 ###ReverseIndex
 a::G:

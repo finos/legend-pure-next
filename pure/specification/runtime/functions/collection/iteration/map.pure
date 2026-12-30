@@ -33,7 +33,7 @@ native function <<PCT.function, inPlaceUpdate.NewCollectionResult>> {inPlaceUpda
 native function <<PCT.function>> {inPlaceUpdate.callsLambdaAtMostOnce='func', inPlaceUpdate.passesThroughResultOfLambda='func', inPlaceUpdate.callsLambdaWithElementsOf='value'} platform::pure::functions::collection::map<T,V>(value:T[0..1], func:Function<{T[1]->V[0..1]}>[1]):V[0..1];
 //--------------------------------------
 
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let people = [^M_Person(firstName='Fabrice', lastName='Smith'), ^M_Person(firstName='Pierre', lastName='Doe'), ^M_Person(firstName='Justin', lastName='Branche')];
     assertEquals(['Smith', 'Doe', 'Branche'], $f->eval(|$people->map(p | $p.lastName)));
@@ -41,7 +41,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::map::testMap
 
 // map over one value ([m] bound to [1]) is that one value, of its own class: a match arm taking one value of
 // a subclass of the type it is declared takes it.
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueKeepsItsClass<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueKeepsItsClass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let shape = ^M_Circle(radius = 2)->cast(@M_Shape);
     assertEquals('circle', $f->eval(|$shape->map(s | $s->platform::pure::functions::collection::tests::map::sameShape())->match([c: M_Circle[1] | 'circle', s: M_Shape[1] | 'shape'])));
@@ -49,7 +49,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::map::testMap
 
 // map over one value is that one value itself: a property taking one value takes it, a metamodel class's
 // (whose instances a host may build natively) as a user class's.
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueIntoOneProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueIntoOneProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('ab', $f->eval(|^platform::pure::metamodel::Package(name = 'a'->map(x | $x + 'b')).name));
 }
@@ -68,13 +68,13 @@ function <<test.TestDependency>> platform::pure::functions::collection::tests::m
     $s->match([x: M_Shape[1] | $x])
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapRelationshipFromOneToOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapRelationshipFromOneToOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let address = ^M_Address(name='Paris, FR', type=M_GeographicEntityType.CITY);
     assertEquals($address, $f->eval(|^M_Person(firstName='Fabrice', lastName='Smith', address=$address).address->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapRelationshipFromManyToOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapRelationshipFromManyToOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let addressParis = ^M_Address(name='Paris, FR', type=M_GeographicEntityType.CITY);
     let addressHoboken = ^M_Address(name='Hoboken, NJ, US', type=M_GeographicEntityType.CITY);
@@ -84,7 +84,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::map::testMap
     assertEquals(['Paris, FR', 'Hoboken, NJ, US'], $f->eval(|[$smith, $roe].address.name));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapRelationshipFromManyToMany<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapRelationshipFromManyToMany(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let locationParis = ^M_Location(place='Paris', type=M_GeographicEntityType.CITY);
     let locationSF = ^M_Location(place='San Franciso', type=M_GeographicEntityType.CITY);
@@ -97,7 +97,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::map::testMap
 function <<test.Test>> platform::pure::functions::collection::tests::map::testMapWithPropertyAsVariable():Boolean[1]
 {
     let vals = [^M_Person(firstName='a', lastName='a'), ^M_Person(firstName='b', lastName='b'), ^M_Person(firstName='c', lastName='c')];
-    let property = M_Person.properties->filter(p | $p.name == 'lastName')->toOne();
+    let property = M_Person.properties->filter(p | $p.name == 'lastName')->toOne()->cast(@platform::pure::metamodel::function::property::Property<M_Person, Any|*>);
     assertEquals(['a','b','c'], $vals->map($property));
 }
 
@@ -177,7 +177,7 @@ function <<test.TestDependency>> platform::pure::functions::collection::tests::m
 }
 
 // Inside a function, a value of its [m] may hold several elements: map is the one of [m], not the one of [0..1].
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapAValueOfAMultiplicityParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapAValueOfAMultiplicityParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let two = [^OptionalString(value = 'a'), ^OptionalString(value = 'b')];
     assertEquals(['A', 'B'], $f->eval(|$two->copied().value));
@@ -186,7 +186,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::map::testMap
 }
 
 // Where [m] is one value, its image is that one value, whose properties can be read, not a collection of it.
-function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueOfAMultiplicityParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::map::testMapOneValueOfAMultiplicityParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let one = ^OptionalString(value = 'a');
     assertEquals('A', $f->eval(|$one->copied().value));

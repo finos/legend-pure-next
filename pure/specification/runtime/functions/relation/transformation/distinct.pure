@@ -31,7 +31,7 @@ function <<PCT.function>> platform::pure::functions::relation::distinct<X,T>(rel
   $rel->select($columns)->distinct();
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::distinct::testDistinct<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::distinct::testDistinct(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -50,7 +50,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::distinct::test
                    1,'''->csvToRelation(@(a:Integer[0..1], b:String[0..1]))->distinct()->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::distinct::testDistinctOfSomeColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::distinct::testDistinctOfSomeColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

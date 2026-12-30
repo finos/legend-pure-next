@@ -21,13 +21,13 @@ import platform::pure::functions::binary::*;
 // would copy the accumulated buffer once per piece.
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::binary::binaryConcat(parts:Binary[*]):Binary[1];
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryConcat::testJoinsInOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryConcat::testJoinsInOrder(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('1F8B08', $f->eval(|[0x1F, 0x8B, 0x08]->binaryConcat()->binaryToHex()));
     assertEquals('FF00', $f->eval(|[0xFF, 0x00]->binaryConcat()->binaryToHex()));
 }
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryConcat::testEmptyParts<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryConcat::testEmptyParts(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('', $f->eval(|[]->cast(@Binary)->binaryConcat()->binaryToHex()));
     assertEquals('FF', $f->eval(|[0x, 0xFF, 0x]->binaryConcat()->binaryToHex()));

@@ -35,7 +35,7 @@ public class CollectionResolver
         return (Collection) ((Collection) col._copy())
                 ._values(vs)
                 ._multiplicity(multiplicityOfLiteral(col, vs, model))
-                ._genericType(_GenericType.asInferred(_GenericType.findCommonGenericTypeOfList(vs.collect(ValueSpecification::_genericType), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model), model));
+                ._genericType(_GenericType.asInferred(_GenericType.findCommonGenericType(vs.collect(ValueSpecification::_genericType), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model), model));
     }
 
     /**

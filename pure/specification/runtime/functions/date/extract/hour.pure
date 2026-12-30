@@ -18,7 +18,7 @@ import platform::pure::functions::date::*;
 
 native function <<PCT.function>> platform::pure::functions::date::hour(d:DateTime[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::date::tests::testHour<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::date::tests::testHour(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|%2015-04-15T17->hour()));
     assertEquals(17, $f->eval(|%2015-04-15T17:09->hour()));

@@ -5,8 +5,6 @@
     "Annotation_modelElements",
     "FunctionExpression_importGroup",
     "FunctionType_function",
-    "FunctionType_multiplicityParameters",
-    "FunctionType_typeParameters",
     "Test_id",
     "Test_testable",
     "Type_specializations",

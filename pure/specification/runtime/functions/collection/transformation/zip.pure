@@ -17,28 +17,28 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function, inPlaceUpdate.NewCollectionResult>> {inPlaceUpdate.resultMayHoldElementsOf='set1,set2'} platform::pure::functions::collection::zip<T,U>(set1:T[*], set2:U[*]):Pair<T,U>[*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipBothListsEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipBothListsEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [];
   let b = [];
   assertEmpty($f->eval(|$a->zip($b)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipFirstListEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipFirstListEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [];
   let b = ['a', 'b', 'c', 'd'];
   assertEmpty($f->eval(|$a->zip($b)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipSecondListEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipSecondListEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2, 3, 4];
   let b = [];
   assertEmpty($f->eval(|$a->zip($b)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipBothListsSameLength<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipBothListsSameLength(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2, 3, 4];
   let b = ['a', 'b', 'c', 'd'];
@@ -49,7 +49,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZip
                 $f->eval(|$a->zip($b)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipFirstListLonger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipFirstListLonger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2, 3, 4];
   let b = ['a', 'b'];
@@ -58,7 +58,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZip
                 $f->eval(|$a->zip($b)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipSecondListLonger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipSecondListLonger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2];
   let b = ['a', 'b', 'c', 'd'];
@@ -67,7 +67,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZip
                 $f->eval(|$a->zip($b)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipBothListsAreOfPairs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipBothListsAreOfPairs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2, 3];
   let b = ['a', 'b', 'c'];
@@ -84,7 +84,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZip
                 $f->eval(|$x->zip($y)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipFirstListsIsOfPairs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipFirstListsIsOfPairs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2, 3];
   let b = ['a', 'b', 'c'];
@@ -99,7 +99,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZip
                 $f->eval(|$x->zip($c)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipSecondListsIsOfPairs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::zip::testZipSecondListsIsOfPairs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   let a = [1, 2, 3];
   let c = [4, 5, 6];

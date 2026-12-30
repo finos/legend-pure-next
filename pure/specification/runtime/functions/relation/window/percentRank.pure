@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::percentRank<T>(re
   if($others == 0, | 0.0, | ($rel->rank($window, $row) - 1) / $others);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::percentRank::testPercentRank<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::percentRank::testPercentRank(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -44,7 +44,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::percentRank::t
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->descending()), ~x: {p, w, r | $p->percentRank($w, $r)})->sort([~grp->ascending(), ~id->descending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::percentRank::testPercentRankOfOneRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::percentRank::testPercentRankOfOneRow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

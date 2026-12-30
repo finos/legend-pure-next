@@ -39,7 +39,7 @@ function <<PCT.function>> platform::pure::functions::relation::asOfJoin<T,V>(rel
   );
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheLastBefore<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheLastBefore(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -59,7 +59,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::test
                    4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time > $q.at})->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheFirstAfter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheFirstAfter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -79,7 +79,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::test
                    4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time < $q.at})->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheOtherSideFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithTheOtherSideFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -99,7 +99,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::test
                    4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $q.at < $t.time})->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinAmongSomeRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinAmongSomeRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -171,7 +171,7 @@ function <<test.Test>> platform::pure::functions::relation::tests::asOfJoin::tes
       4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time > $q.at && $t.k == $q.k2}), 'The condition of an asOfJoin has to be one comparison (>, >=, < or <=) of a column of the second relation with a value of the first: other conditions are given in a second function');
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithAComputedValueOfTheFirstRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinWithAComputedValueOfTheFirstRelation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -191,7 +191,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::test
                    4, b, 40'''->csvToRelation(@(at:Integer, k2:String, price:Integer)), {t, q | $t.time + 2 > $q.at})->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinOfColumnsOfTheSameName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::asOfJoin::testAsOfJoinOfColumnsOfTheSameName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([4, 8], $f->eval(| '''
       at

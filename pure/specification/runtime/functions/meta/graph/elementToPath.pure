@@ -206,7 +206,7 @@ function <<test.TestDependency>> platform::pure::functions::meta::tests::element
     ])
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::elementToPath::testNameOfAFunctionReadAsAnElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::elementToPath::testNameOfAFunctionReadAsAnElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['toString_Any_1__String_1_', 'string'], $f->eval(|platform::pure::functions::string::toString_Any_1__String_1_->platform::pure::functions::meta::tests::elementToPath::nameAndPackage()));
     assertEquals(['CC_Person', 'model'], $f->eval(|platform::pure::functions::meta::tests::model::CC_Person->platform::pure::functions::meta::tests::elementToPath::nameAndPackage()));

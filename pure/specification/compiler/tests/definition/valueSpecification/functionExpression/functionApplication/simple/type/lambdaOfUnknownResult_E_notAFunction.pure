@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-No matching function 'run' found for argument types (LambdaFunction<{->V[m]}>[1]) (at valueSpecification/functionExpression/functionApplication/simple/type/lambdaOfUnknownResult_E_notAFunction:32c3-32c24)
+No matching function 'run' found for argument types (LambdaFunction<{->Integer[1]}>[1]) (at valueSpecification/functionExpression/functionApplication/simple/type/lambdaOfUnknownResult_E_notAFunction:32c3-32c24)
 
 ###Pure
 import pack::*;
@@ -33,8 +33,5 @@ function pack::test(): String[1]
 }
 
 ###CompilerStats
-inferenceRollbacks: 6
+inferenceRollbacks: 0
 candidateEvaluations: 3
-rollbackSites:
-  PARAM_UNRESOLVED = 5
-  LAMBDA_DISPATCH = 1

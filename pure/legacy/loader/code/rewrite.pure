@@ -159,83 +159,88 @@ function meta::pure::bridge::loader::rewrite(x: Any[1], r: meta::pure::bridge::l
          ),
       c16: platform::pure::protocol::grammar::multiplicity::InferredMultiplicityParameter[1] |
          $c16,
-      c17: platform::pure::protocol::grammar::multiplicity::InferredAdHocMultiplicity[1] |
+      c17: platform::pure::protocol::grammar::function::LambdaFunction[1] |
          ^$c17(
-            lowerBound = rewrite($c17.lowerBound, $r)->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityValue),
-            upperBound = if($c17.upperBound->isEmpty(), | [], | rewrite($c17.upperBound->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityValue))
+            typeParameters = $c17.typeParameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::type::generics::TypeParameter),
+            multiplicityParameters = $c17.multiplicityParameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityParameter),
+            parameters = $c17.parameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::VariableExpression),
+            expressionSequence = $c17.expressionSequence->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
          ),
-      c18: platform::pure::protocol::grammar::type::generics::InferredGenericType[1] |
+      c18: platform::pure::protocol::grammar::multiplicity::InferredAdHocMultiplicity[1] |
          ^$c18(
-            typeArguments = $c18.typeArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
-            type = rewrite($c18.type, $r)->cast(@platform::pure::protocol::grammar::type::Type_Protocol),
-            multiplicityArguments = $c18.multiplicityArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
-            typeVariableValues = $c18.typeVariableValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
+            lowerBound = rewrite($c18.lowerBound, $r)->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityValue),
+            upperBound = if($c18.upperBound->isEmpty(), | [], | rewrite($c18.upperBound->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityValue))
          ),
-      c19: platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter[1] |
-         $c19,
-      c20: platform::pure::protocol::grammar::function::LambdaFunction[1] |
-         ^$c20(
-            parameters = $c20.parameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::VariableExpression),
-            expressionSequence = $c20.expressionSequence->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
+      c19: platform::pure::protocol::grammar::type::generics::InferredGenericType[1] |
+         ^$c19(
+            typeArguments = $c19.typeArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
+            type = rewrite($c19.type, $r)->cast(@platform::pure::protocol::grammar::type::Type_Protocol),
+            multiplicityArguments = $c19.multiplicityArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
+            typeVariableValues = $c19.typeVariableValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
          ),
+      c20: platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter[1] |
+         $c20,
       c21: platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity[1] |
          ^$c21(
             lowerBound = rewrite($c21.lowerBound, $r)->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityValue),
             upperBound = if($c21.upperBound->isEmpty(), | [], | rewrite($c21.upperBound->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityValue))
          ),
-      c22: platform::pure::protocol::grammar::type::generics::TypeParameter[1] |
+      c22: platform::pure::protocol::grammar::type::FunctionType[1] |
          ^$c22(
-            generalizations = $c22.generalizations->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relationship::Generalization)
+            typeParameters = $c22.typeParameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::type::generics::TypeParameter),
+            multiplicityParameters = $c22.multiplicityParameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityParameter),
+            generalizations = $c22.generalizations->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relationship::Generalization),
+            returnMultiplicity = rewrite($c22.returnMultiplicity, $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
+            parameters = $c22.parameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::VariableExpression),
+            returnType = rewrite($c22.returnType, $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)
          ),
-      c23: platform::pure::protocol::grammar::type::generics::UserDefinedGenericType[1] |
+      c23: platform::pure::protocol::grammar::type::generics::TypeParameter[1] |
          ^$c23(
-            typeArguments = $c23.typeArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
-            type = rewrite($c23.type, $r)->cast(@platform::pure::protocol::grammar::type::Type_Protocol),
-            multiplicityArguments = $c23.multiplicityArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
-            typeVariableValues = $c23.typeVariableValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
+            generalizations = $c23.generalizations->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relationship::Generalization),
+            variance = rewrite($c23.variance, $r)->cast(@platform::pure::protocol::grammar::Enum_Pointer)
          ),
-      c24: platform::pure::protocol::grammar::valuespecification::ArrowInvocation[1] |
+      c24: platform::pure::protocol::grammar::type::generics::UserDefinedGenericType[1] |
          ^$c24(
-            multiplicity = if($c24.multiplicity->isEmpty(), | [], | rewrite($c24.multiplicity->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol)),
-            genericType = if($c24.genericType->isEmpty(), | [], | rewrite($c24.genericType->toOne(), $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)),
-            parametersValues = $c24.parametersValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification),
-            functionName = $r.functionName->eval($c24)
+            typeArguments = $c24.typeArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol),
+            type = rewrite($c24.type, $r)->cast(@platform::pure::protocol::grammar::type::Type_Protocol),
+            multiplicityArguments = $c24.multiplicityArguments->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
+            typeVariableValues = $c24.typeVariableValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification)
          ),
-      c25: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] |
+      c25: platform::pure::protocol::grammar::valuespecification::ArrowInvocation[1] |
          ^$c25(
             multiplicity = if($c25.multiplicity->isEmpty(), | [], | rewrite($c25.multiplicity->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol)),
             genericType = if($c25.genericType->isEmpty(), | [], | rewrite($c25.genericType->toOne(), $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)),
             parametersValues = $c25.parametersValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification),
             functionName = $r.functionName->eval($c25)
          ),
-      c26: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] |
+      c26: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] |
          ^$c26(
             multiplicity = if($c26.multiplicity->isEmpty(), | [], | rewrite($c26.multiplicity->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol)),
-            genericType = if($c26.genericType->isEmpty(), | [], | rewrite($c26.genericType->toOne(), $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol))
+            genericType = if($c26.genericType->isEmpty(), | [], | rewrite($c26.genericType->toOne(), $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)),
+            parametersValues = $c26.parametersValues->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification),
+            functionName = $r.functionName->eval($c26)
          ),
-      c27: platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity[1] |
-         $c27,
-      c28: platform::pure::protocol::grammar::multiplicity::NilMultiplicity[1] |
+      c27: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] |
+         ^$c27(
+            multiplicity = if($c27.multiplicity->isEmpty(), | [], | rewrite($c27.multiplicity->toOne(), $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol)),
+            genericType = if($c27.genericType->isEmpty(), | [], | rewrite($c27.genericType->toOne(), $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol))
+         ),
+      c28: platform::pure::protocol::grammar::multiplicity::CompilerNotSetMultiplicity[1] |
          $c28,
-      c29: platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] |
+      c29: platform::pure::protocol::grammar::multiplicity::NilMultiplicity[1] |
          $c29,
-      c30: platform::pure::protocol::grammar::relation::GenericTypeOperation[1] |
-         ^$c30(
-            operationType = rewrite($c30.operationType, $r)->cast(@platform::pure::protocol::grammar::Enum_Pointer),
-            right = rewrite($c30.right, $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType),
-            left = rewrite($c30.left, $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType)
-         ),
-      c31: platform::pure::protocol::grammar::relation::RelationType[1] |
+      c30: platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] |
+         $c30,
+      c31: platform::pure::protocol::grammar::relation::GenericTypeOperation[1] |
          ^$c31(
-            generalizations = $c31.generalizations->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relationship::Generalization),
-            columns = $c31.columns->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relation::Column)
+            operationType = rewrite($c31.operationType, $r)->cast(@platform::pure::protocol::grammar::Enum_Pointer),
+            right = rewrite($c31.right, $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType),
+            left = rewrite($c31.left, $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType)
          ),
-      c32: platform::pure::protocol::grammar::type::FunctionType[1] |
+      c32: platform::pure::protocol::grammar::relation::RelationType[1] |
          ^$c32(
             generalizations = $c32.generalizations->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relationship::Generalization),
-            returnMultiplicity = rewrite($c32.returnMultiplicity, $r)->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
-            parameters = $c32.parameters->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::valuespecification::VariableExpression),
-            returnType = rewrite($c32.returnType, $r)->cast(@platform::pure::protocol::grammar::type::generics::GenericType_Protocol)
+            columns = $c32.columns->map(v | rewrite($v, $r))->cast(@platform::pure::protocol::grammar::relation::Column)
          ),
       c33: platform::pure::protocol::grammar::type::generics::CompilerNotSetGenericType[1] |
          $c33,

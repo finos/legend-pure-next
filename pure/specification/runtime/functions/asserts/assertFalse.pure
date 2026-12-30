@@ -39,28 +39,28 @@ function platform::pure::functions::asserts::assertFalse(condition:Boolean[1], m
 
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalse(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertFalse(false)));
     assert($f->eval(|assertFalse(2 == 3)));
     assert($f->eval(|assertFalse((1 + 2) == 4)));
 }
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalseWithMessage<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalseWithMessage(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertFalse(false, 'Test message')));
     assert($f->eval(|assertFalse(2 == 3, 'Test message')));
     assert($f->eval(|assertFalse((1 + 2) == 4, 'Test message')));
 }
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalseWithFormat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalseWithFormat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertFalse(false, 'Test message: %s', [true])));
     assert($f->eval(|assertFalse(2 == 3, 'Test message: %s', [true])));
     assert($f->eval(|assertFalse((1 + 2) == 4, 'Test message: %s', [true])));
 }
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalseWithLambda<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertFalseWithLambda(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertFalse(false, | 'Test message')));
     assert($f->eval(|assertFalse(2 == 3, | format('Test message %s', [true]))));

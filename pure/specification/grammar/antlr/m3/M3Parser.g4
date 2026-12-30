@@ -393,6 +393,7 @@ functionVariableExpression: identifier COLON type multiplicity
 type: ( qualifiedName (LESSTHAN (typeArguments? (PIPE multiplicityArguments)?) GREATERTHAN)?) typeVariableValues?
       |
       (
+        typeAndMultiplicityParameters?
         CURLY_BRACKET_OPEN
             functionTypePureType? (COMMA functionTypePureType)*
             ARROW type multiplicity
@@ -436,7 +437,9 @@ functionTypePureType: type multiplicity
 typeAndMultiplicityParameters: LESSTHAN ((typeParameters multiplictyParameters?) | multiplictyParameters) GREATERTHAN
 ;
 
-typeParametersWithVarianceAndMultiplicityParameters: LESSTHAN ((typeParametersWithVariance multiplictyParameters?) | multiplictyParameters) GREATERTHAN
+// `<=` is one token: it opens the parameters of a class whose first one is invariant, `Class A<=T>`
+typeParametersWithVarianceAndMultiplicityParameters: ((LESSTHAN ((typeParametersWithVariance multiplictyParameters?) | multiplictyParameters))
+                                                      | (LESSTHANEQUAL typeParameter (COMMA typeParametersWithVariance)? multiplictyParameters?)) GREATERTHAN
 ;
 
 typeParameters: typeParameter (COMMA typeParameter)*
@@ -448,7 +451,7 @@ typeParameter: identifier
 typeParametersWithVariance: typeParameterWithVariance (COMMA typeParameterWithVariance)*
 ;
 
-typeParameterWithVariance: MINUS? identifier
+typeParameterWithVariance: (MINUS | EQUAL)? identifier
 ;
 
 multiplicityArguments: multiplicityArgument (COMMA multiplicityArgument)*

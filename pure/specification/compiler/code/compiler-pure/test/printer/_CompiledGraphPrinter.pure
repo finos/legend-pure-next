@@ -449,7 +449,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printA
          let body = $lambda.expressionSequence->cast(@ValueSpecification)->map(expr | $expr->printVS($indent + '  ', $context))->joinStrings('\n');
          let summary = $lambda->updatableInPlaceSummaryLines($indent + '  ')->joinStrings('\n');
          [
-             $indent, 'Lambda', if($paramStr->length() > 0, | '(' + $paramStr + ')', | ''), $retType,
+             $indent, 'Lambda', $lambda->printOwnParameters(), if($paramStr->length() > 0, | '(' + $paramStr + ')', | ''), $retType,
              $av->vsCGT(),
              $av.sourceInformation->printSourceInfo(),
              if($openVars == '', | '', | '\n' + $openVars),
@@ -530,7 +530,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printL
         $p.name->toOne() + ':' + $p.genericType->toOne()->printType() + $p.multiplicity->toOne()->printMul()
     )->joinStrings(', ');
     let body = $l.expressionSequence->cast(@ValueSpecification)->map(vs | $vs->printVS($indent + '  ', $context))->joinStrings('\n');
-    $indent + 'Lambda(' + $paramStr + ')' + $l->cast(@Any).classifierGenericType->printCGT() + '\n' + $body;
+    $indent + 'Lambda' + $l->printOwnParameters() + '(' + $paramStr + ')' + $l->cast(@Any).classifierGenericType->printCGT() + '\n' + $body;
 }
 
 // -----------------------------------------------------------------------
@@ -616,12 +616,12 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printT
                             // pointer's `.path` is used directly. shortPath has its
                             // own pointer arm that reads `.path` instead of `.name`.
                             ptr:TempCompilerPointer[1] | $ptr->cast(@PackageableElement)->shortPath(),
-                            // A contravariant one as it is declared, '-U'.
-                            tp:TypeParameter[1] | if($tp.contravariant == true, | '-', | '') + $tp.name + if($tp.owner->isEmpty(), | '', | '~' + $tp.owner->toOne()->match([ pe:PackageableElement[1] | $pe->shortPath(), a:Any[1] | '?' ])),
+                            // As it is declared: a contravariant one '-U', an invariant one '=U'.
+                            tp:TypeParameter[1] | if([pair(| $tp.variance == Variance.Contravariant, | '-'), pair(| $tp.variance == Variance.Invariant, | '=')], | '') + $tp.name + $tp.owner->printOwner(),
                             ft:FunctionType[1] |
                                 let pStr = $ft.parameters->cast(@VariableExpression)->map(p | $p.genericType->toOne()->printType() + $p.multiplicity->toOne()->printMul())->joinStrings(', ');
                                 let rStr = $ft.returnType->toOne()->printType() + $ft.returnMultiplicity->toOne()->printMul();
-                                '{' + $pStr + '->' + $rStr + '}';,
+                                $ft->printOwnParameters() + '{' + $pStr + '->' + $rStr + '}';,
                             rt:RelationType<Any>[1] |
                                 let cols = $rt.columns->map(col |
                                     let colName = if($col.nameWildCard == true, | '?', | $col.name->toOne());
@@ -659,6 +659,26 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printV
     $vs->match([a:AtomicValue[1] | $a.value->toOne()->toString(), v:Any[1] | $v->toString()]);
 }
 
+// The function or class a parameter is one of: '~' and its path, '~{}' for a parameter of a function type.
+function <<test.TestDependency>> platform::pure::compiler::test::printer::printOwner(owner:Any[0..1]):String[1]
+{
+    $owner->match([
+        pe:PackageableElement[1] | '~' + $pe->shortPath(),
+        ft:FunctionType[1]       | '~{}',
+        l:LambdaFunction<Any>[1] | '~{|}',
+        a:Any[0..1]              | ''
+    ]);
+}
+
+function <<test.TestDependency>> platform::pure::compiler::test::printer::printOwnParameters(ft:TypeAndMultiplicityParametersOwner[1]):String[1]
+{
+    let multiplicities = if($ft.multiplicityParameters->isEmpty(), | '', | '|' + $ft.multiplicityParameters->map(m | $m.name)->joinStrings(', '));
+    if($ft.typeParameters->isEmpty() && $ft.multiplicityParameters->isEmpty(),
+        | '',
+        | '<' + $ft.typeParameters->map(t | $t.name)->joinStrings(', ') + $multiplicities + '>'
+    );
+}
+
 function <<test.TestDependency>> platform::pure::compiler::test::printer::printMul(mul:Multiplicity[1]):String[1]
 {
     let isInferred = $mul->instanceOf(Inferred);
@@ -680,7 +700,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printM
                | '[' + $cm.lowerBound.value->toOne()->toString() + '..' + $cm.upperBound.value->toOne()->toString() + ']'
             );,
         mp:MultiplicityParameter[1] |
-            '[' + $mp.name + if($mp.owner->isEmpty(), | '', | '~' + $mp.owner->toOne()->match([ pe:PackageableElement[1] | $pe->shortPath(), a:Any[1] | '?' ])) + ']',
+            '[' + $mp.name + $mp.owner->printOwner() + ']',
         nm:NilMultiplicity[1] | '[!]',
         a:Any[1] | '[?]'
     ]);
@@ -691,7 +711,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printM
 
 function <<test.Test>> platform::pure::compiler::test::printer::tests::testPrintTypeParameter():Boolean[1]
 {
-    let tp = buildTypeParameter('T', false);
+    let tp = buildTypeParameter('T');
     let gt = buildUserDefinedGenericType($tp);
     assertEquals('T', $gt->printType());
 }
@@ -700,7 +720,7 @@ function <<test.Test>> platform::pure::compiler::test::printer::tests::testPrint
 {
     let owner = new(^UserDefinedGenericType(type=Class, typeArguments=[^UserDefinedGenericType(type=Any)]))->cast(@Class<Any>);
     let builtOwner = ^$owner(name='MyClass', package=^Package(name='test', package=^Package(name='Root')));
-    let baseTp = buildTypeParameter('T', false);
+    let baseTp = buildTypeParameter('T');
     let tp = ^$baseTp(owner=$builtOwner);
     let gt = ^UserDefinedGenericType(type=$tp);
     assertEquals('T~test::MyClass', $gt->printType());

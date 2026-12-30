@@ -25,8 +25,8 @@ native function <<PCT.function>>
       ctx: AntlrContext[1]
    ): Integer[1];
 
-function <<PCT.test>> platform::pure::functions::meta::antlr::tests::getStopColumn::testTrailingBrace<Z|y>(
-   f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]
+function <<PCT.test>> platform::pure::functions::meta::antlr::tests::getStopColumn::testTrailingBrace(
+   f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]
 ): Boolean[1]
 {
    // `Class p::C{}` — closing `}` sits at 0-based col 11, +1 (length) → 12.

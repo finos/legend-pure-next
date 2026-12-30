@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::equalTo<U,Z>(valu
   $value->isNotEmpty() && $rel->columnValues()->platform::pure::functions::collection::exists(c | $value == $c);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testEqualTo<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testEqualTo(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([true, false],
                $f->eval(| [2->equalTo('''
@@ -34,7 +34,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testE
                    3'''->csvToRelation(@(a:Integer[0..1])))]));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testEqualToNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::equalTo::testEqualToNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([false, false],
                $f->eval(| [[1]->filter(x | $x > 5)->head()->equalTo('''

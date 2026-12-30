@@ -603,8 +603,13 @@ function <<access.private>> platform::extensions::language::java::translation::p
                                     j_return(j_true())]),
                          | j_block([j_expressionStatement(j_assign($field->eval($i), if ($manys->at($i), | $held, | j_invoke($lazy, 'asOne', [$held], javaObject())))),
                                     j_return(j_ne($field->eval($i), j_null()))])))));
+   // Read from a PDB an enum value is its name: whoever reads it, by the getter or by the name of the property, is given the value.
+   let enums    = $slots->filter(i | $ofPdb && $props->at($i).genericType->rawType()->exists(t | $t->instanceOf(Enumeration)) && $types->at($i) != javaObject());
+   let name     = j_parameter(javaString(), 'name');
    let withFields = $slots->fold({i, c | $c->addField(javaField(['private'], $type->eval($i), $names->at($i)->propertyFieldName()))}, $impl);
    $slots->filter(i | $flaggeds->at($i))->fold({i, c | $c->addField(javaField(['private'], javaBoolean(), $names->at($i)->propertyHeldName()))}, $withFields)
+      ->withEnumValues($enums->map(i | let enum = $props->at($i).genericType->platformValueType(PureOne, $javaRoot);
+                                       pair(j_string($names->at($i)), j_return(j_invoke($enum, 'valueOf', [$name], $enum)));), $property, $name)
       ->addMethod(javaMethod(['protected'], $listType, '__heldField', [$property],
            [j_switch($property, $heldCases, j_return(j_null()))]))
       ->addMethod(javaMethod(['protected'], javaBoolean(), '__holdField', [$property, $held],
@@ -625,6 +630,13 @@ function <<access.private>> platform::extensions::language::java::translation::p
                     | [j_expressionStatement(j_assign($to, $field->eval($i))),
                        j_expressionStatement(j_assign($copy->j_field($names->at($i)->propertyHeldName(), javaBoolean()), $flag->eval($i)))],
                     | j_expressionStatement(j_assign($to, $field->eval($i)))));))));
+}
+
+function <<access.private>> platform::extensions::language::java::translation::platform::withEnumValues(impl: platform::extensions::language::java::metamodel::Class[1], cases: Pair<platform::extensions::language::java::metamodel::Code, platform::extensions::language::java::metamodel::Code>[*], property: platform::extensions::language::java::metamodel::Code[1], name: platform::extensions::language::java::metamodel::Code[1]): platform::extensions::language::java::metamodel::Class[1]
+{
+   if ($cases->isEmpty(),
+      | $impl,
+      | $impl->addMethod(javaMethod(['protected'], javaObject(), '__enumValue', [$property, $name], [j_switch($property, $cases, j_return($name))])));
 }
 
 // `<Class>Value`: the interface of `cls` answered by ANOTHER object, the one `_ast()` gives. Every method of the

@@ -18,6 +18,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.type.generics.GenericType;
+import platform.pure.metamodel.function.LambdaFunction;
 import platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner;
 import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.valuespecification.AtomicValue;
@@ -39,28 +40,21 @@ import org.finos.legend.pure.m3.pureLanguage.metadata.lazyFunctions.FunctionInde
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._FunctionExpression;
 
 /**
- * Pure-language-specific compilation context that manages variable scopes,
- * type/multiplicity parameter names, and the binding tree during the third
- * compilation pass.
- *
- * <p>The binding tree has two node types:
- * <ul>
- *   <li>{@link EnclosingOwnerParametersBinding} — the root, representing the function or
- *       class being compiled. Created by {@link #setEnclosingOwner}.</li>
- *   <li>{@link FunctionCallParametersBinding} — one per function call being resolved.
- *       Pushed/popped by {@link #pushBindingNode}/{@link #popBindingNode}.</li>
- * </ul>
- * </p>
+ * Pure-language-specific compilation context that manages variable scopes, the parameters of the function or class being
+ * compiled, and the bindings of the calls during the third compilation pass: one {@link FunctionCallParametersBinding} per
+ * function call being resolved, pushed/popped by {@link #pushBindingNode}/{@link #popBindingNode}.
  */
 public class PureLanguageCompilerContext implements CompilerContextExtension
 {
     private final MutableStack<MutableList<VariableExpression>> variableScopes = Stacks.mutable.empty();
 
-    /**
-     * The root of the binding tree for the element currently being compiled.
-     * Null outside of function/class compilation.
-     */
-    private EnclosingOwnerParametersBinding enclosingOwnerParametersBinding;
+    /** The function types with parameters of their own being compiled, innermost last. */
+    private final MutableList<TypeAndMultiplicityParametersOwner> functionTypeOwners = Lists.mutable.empty();
+
+    /** The function or class being compiled: null outside of one. */
+    private TypeAndMultiplicityParametersOwner enclosingOwner;
+    // The lambdas being compiled, from the outermost
+    private final MutableList<LambdaFunction> lambdas = Lists.mutable.empty();
 
     /** The current function call node, null when not inside a function call. */
     private FunctionCallParametersBinding currentFunctionCallNode;
@@ -137,7 +131,8 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
         FunctionCallParametersBinding node = new FunctionCallParametersBinding(
                                                     expr, entry,
                                                     _FunctionExpression.extractResolvedParametersBinding(expr),
-                                                    enclosingOwnerParametersBinding
+                                                    enclosingOwner,
+                                                    inScopeTypeParamKeys()
                                              );
         currentFunctionCallNode = node;
         return node;
@@ -246,24 +241,39 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
     // ========================================================================
 
     /**
-     * Set the enclosing owner and create the root {@link EnclosingOwnerParametersBinding}.
+     * Set the enclosing owner.
      */
     public void setEnclosingOwner(TypeAndMultiplicityParametersOwner owner)
     {
-        this.enclosingOwnerParametersBinding = new EnclosingOwnerParametersBinding(owner);
+        this.enclosingOwner = owner;
+    }
+
+    public void pushFunctionTypeOwner(TypeAndMultiplicityParametersOwner functionType)
+    {
+        this.functionTypeOwners.add(functionType);
+    }
+
+    public void popFunctionTypeOwner()
+    {
+        this.functionTypeOwners.remove(this.functionTypeOwners.size() - 1);
+    }
+
+    /** Compile the body of a lambda: its parameters are given there, as those of the function or class around it. */
+    public void pushLambda(LambdaFunction lambda)
+    {
+        this.lambdas.add(lambda);
+    }
+
+    public void popLambda()
+    {
+        this.lambdas.remove(this.lambdas.size() - 1);
     }
 
     /** Clear the enclosing owner (called after compilation of function/class finishes). */
     public void clearEnclosingOwner()
     {
-        this.enclosingOwnerParametersBinding = null;
+        this.enclosingOwner = null;
         this.currentFunctionCallNode = null;
-    }
-
-    /** Return the root-level bindings for the enclosing function/class. */
-    public EnclosingOwnerParametersBinding enclosingBindings()
-    {
-        return enclosingOwnerParametersBinding;
     }
 
     // ========================================================================
@@ -272,12 +282,12 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
 
     private MutableList<TypeParameter> enclosingTypeParams()
     {
-        return enclosingOwnerParametersBinding != null ? enclosingOwnerParametersBinding.owner()._typeParameters() : null;
+        return enclosingOwner != null ? enclosingOwner._typeParameters() : null;
     }
 
     private MutableList<MultiplicityParameter> enclosingMultiplicityParams()
     {
-        return enclosingOwnerParametersBinding != null ? enclosingOwnerParametersBinding.owner()._multiplicityParameters() : null;
+        return enclosingOwner != null ? enclosingOwner._multiplicityParameters() : null;
     }
 
     // ========================================================================
@@ -290,6 +300,14 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
      */
     public TypeParameter lookupTypeParameter(String name)
     {
+        for (TypeAndMultiplicityParametersOwner functionType : this.functionTypeOwners.asReversed())
+        {
+            TypeParameter own = functionType._typeParameters().detect(p -> p._name().equals(name));
+            if (own != null)
+            {
+                return own;
+            }
+        }
         MutableList<TypeParameter> params = enclosingTypeParams();
         if (params != null)
         {
@@ -312,6 +330,14 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
      */
     public MultiplicityParameter lookupMultiplicityParameter(String name)
     {
+        for (TypeAndMultiplicityParametersOwner functionType : this.functionTypeOwners.asReversed())
+        {
+            MultiplicityParameter own = functionType._multiplicityParameters().detect(p -> p._name().equals(name));
+            if (own != null)
+            {
+                return own;
+            }
+        }
         MutableList<MultiplicityParameter> params = enclosingMultiplicityParams();
         if (params != null)
         {
@@ -329,13 +355,13 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
     }
 
     /**
-     * Return the scope keys of the enclosing type parameters (from the function or class being compiled):
+     * Return the scope keys of the enclosing type parameters (from the function or class being compiled, and its lambdas):
      * see {@link _GenericType#scopeKey}.
      */
     public MutableSet<String> inScopeTypeParamKeys()
     {
-        MutableList<TypeParameter> params = enclosingTypeParams();
-        return params != null ? _GenericType.scopeKeysOf(params.collect(TypeParameter::_owner), params.collect(TypeParameter::_name)) : Sets.mutable.empty();
+        return _GenericType.typeParamKeysOf(enclosingOwner)
+                .withAll(lambdas.flatCollect(LambdaFunction::_typeParameters).collect(tp -> _GenericType.scopeKey(tp._owner(), tp._name())));
     }
 
     /**
@@ -345,7 +371,8 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
     public MutableSet<String> inScopeMultiplicityParamKeys()
     {
         MutableList<MultiplicityParameter> params = enclosingMultiplicityParams();
-        return params != null ? _GenericType.scopeKeysOf(params.collect(MultiplicityParameter::_owner), params.collect(MultiplicityParameter::_name)) : Sets.mutable.empty();
+        MutableSet<String> keys = params != null ? _GenericType.scopeKeysOf(params.collect(MultiplicityParameter::_owner), params.collect(MultiplicityParameter::_name)) : Sets.mutable.empty();
+        return keys.withAll(lambdas.flatCollect(LambdaFunction::_multiplicityParameters).collect(mp -> _GenericType.scopeKey(mp._owner(), mp._name())));
     }
 
     /**

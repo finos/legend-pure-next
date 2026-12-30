@@ -27,6 +27,8 @@ import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.GenericTypeValue;
 import platform.pure.metamodel.type.generics.InferredGenericTypeImpl;
+import platform.pure.metamodel.function.LambdaFunction;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.AtomicValueResolver;
 import platform.pure.metamodel.type.generics.TypeParameter;
 import platform.pure.metamodel.type.generics.UndefinedGenericType;
 import platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl;
@@ -166,7 +168,7 @@ public class _GenericType
      * parameter position is considered:
      * <ul>
      *   <li><b>Covariant</b> (default): finds the LCA (toward Any)</li>
-     *   <li><b>Contravariant</b> ({@code TypeParameter._contravariant() == true}):
+     *   <li><b>Contravariant</b> ({@code -T}):
      *       finds the GLB (toward Nil)</li>
      * </ul>
      *
@@ -212,12 +214,12 @@ public class _GenericType
     }
 
     /**
-     * What the values written in a list ({@code [$a, $b]}) have in common. A type parameter of the function they are
-     * written in may stand for anything; one of a function they call is not worked out yet, and says nothing.
+     * As {@link #findCommonGenericType(MutableList, MetadataAccess)}: a type parameter in scope, of the function or class
+     * being compiled, may stand for anything; one of a function being called is not worked out yet, and says nothing.
      *
      * @param inScope the scope keys ({@link #scopeKey}) of the type parameters of the function or class being compiled
      */
-    public static GenericType findCommonGenericTypeOfList(MutableList<GenericType> genericTypes, MutableSet<String> inScope, MetadataAccess model)
+    public static GenericType findCommonGenericType(MutableList<GenericType> genericTypes, MutableSet<String> inScope, MetadataAccess model)
     {
         return findCommonGenericType(genericTypes, false, inScope, model);
     }
@@ -273,7 +275,8 @@ public class _GenericType
         if (rawFunctionTypes.size() == rawTypes.size() && rawFunctionTypes.notEmpty())
         {
             FunctionType common = _FunctionType.findCommonFunctionType(rawFunctionTypes, inScope, model);
-            return common != null ? _GenericType.buildInferredGenericType(common, model) : null;
+            // Of different numbers of parameters, they have no function type in common
+            return _GenericType.buildInferredGenericType(common != null ? common : contravariant ? model.nil() : model.any(), model);
         }
 
         Type commonType = _Type.findCommonType(rawTypes, contravariant, model);
@@ -322,11 +325,13 @@ public class _GenericType
                     final int idx = i;
                     MutableList<GenericType> argsAtPosition = withArgs.collect(gt -> gt._typeArguments().get(idx));
 
-                    // Check variance: contravariant → GLB, covariant → LCA
-                    boolean argContravariant = idx < typeParams.size()
-                            && Boolean.TRUE.equals(typeParams.get(idx)._contravariant());
+                    // Check variance: contravariant → GLB, covariant → LCA, an invariant one has the type they all have
+                    boolean argContravariant = contravariant != (idx < typeParams.size()
+                            && _Variance.isContravariant(typeParams.get(idx)));
 
-                    GenericType commonArg = findCommonGenericType(argsAtPosition, argContravariant, inScope, model);
+                    GenericType commonArg = idx < typeParams.size() && _Variance.isInvariant(typeParams.get(idx))
+                            ? sameArgument(argsAtPosition, inScope, model)
+                            : findCommonGenericType(argsAtPosition, argContravariant, inScope, model);
                     // One not known yet stays so: without it, the type would pass for a complete one.
                     commonArgs.add(commonArg != null ? commonArg : new platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl());
                 }
@@ -334,7 +339,24 @@ public class _GenericType
             }
         }
 
+        MutableList<MutableList<Multiplicity>> multiplicities = projectedValues.collect(gt -> gt._multiplicityArguments() == null ? Lists.mutable.empty() : gt._multiplicityArguments());
+        if (multiplicities.notEmpty() && multiplicities.allSatisfy(m -> m.size() == multiplicities.getFirst().size()))
+        {
+            result._multiplicityArguments(multiplicities.getFirst().collectWithIndex((m, i) -> commonMultiplicityArgument(multiplicities.collect(l -> l.get(i)), contravariant, model)));
+        }
+
         return result;
+    }
+
+    /** What the arguments given for a multiplicity parameter of a class have in common: one not known leaves it not known. */
+    private static Multiplicity commonMultiplicityArgument(MutableList<Multiplicity> arguments, boolean contravariant, MetadataAccess model)
+    {
+        Multiplicity unknown = arguments.detect(m -> m instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity || m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity);
+        if (unknown != null)
+        {
+            return unknown;
+        }
+        return contravariant ? _Multiplicity.findSharedMultiplicity(arguments, model) : _Multiplicity.findCommonMultiplicity(arguments, model);
     }
 
     /**
@@ -629,11 +651,22 @@ public class _GenericType
         return keys;
     }
 
-    // An owner by its path (a function or class: one canonical key however many instances stand for it), else
-    // by identity.
+    /** The scope keys of the type parameters of a function or class: none without one. */
+    public static MutableSet<String> typeParamKeysOf(platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner owner)
+    {
+        MutableList<TypeParameter> params = owner == null ? null : owner._typeParameters();
+        return params == null ? Sets.mutable.empty() : scopeKeysOf(params.collect(TypeParameter::_owner), params.collect(TypeParameter::_name));
+    }
+
+    // An owner by its path (a function or class: one canonical key however many instances stand for it), a lambda by its
+    // position (typing it makes copies), else by identity.
     private static String ownerKey(Object owner)
     {
-        return owner instanceof PackageableElement pe ? _PackageableElement.path(pe) : "@" + System.identityHashCode(owner);
+        return owner instanceof PackageableElement pe
+                ? _PackageableElement.path(pe)
+                : "@" + (owner instanceof LambdaFunction lambda && lambda._sourceInformation() != null
+                        ? AtomicValueResolver.positionKey(lambda._sourceInformation())
+                        : System.identityHashCode(owner));
     }
 
     /**
@@ -687,7 +720,16 @@ public class _GenericType
         return collectReferencedTypeParameters(genericType).collect(tp -> scopeKey(tp._owner(), tp._name())).toSet();
     }
 
-    static MutableList<TypeParameter> collectReferencedTypeParameters(GenericType genericType)
+    /** Whether a type refers to parameters that a function type has of its own, outside of it. */
+    public static boolean refersToParametersOfAFunctionType(GenericType genericType)
+    {
+        MutableList<platform.pure.metamodel.multiplicity.MultiplicityParameter> multiplicities = Lists.mutable.empty();
+        collectReferencedMultiplicityParameters(genericType, multiplicities);
+        return collectReferencedTypeParameters(genericType).anySatisfy(tp -> tp._owner() instanceof FunctionType)
+                || multiplicities.anySatisfy(mp -> mp._owner() instanceof FunctionType);
+    }
+
+    public static MutableList<TypeParameter> collectReferencedTypeParameters(GenericType genericType)
     {
         MutableList<TypeParameter> params = Lists.mutable.empty();
         collectReferencedTypeParameters(genericType, params);
@@ -834,9 +876,15 @@ public class _GenericType
                     MutableList<GenericType> argTypeArgs = argV._typeArguments();
                     if (paramTypeArgs != null && argTypeArgs != null)
                     {
-                        paramTypeArgs.zip(argTypeArgs).forEach(pair ->
+                        MutableList<TypeParameter> declared = _Variance.typeParametersOf(paramV._type());
+                        paramTypeArgs.zip(argTypeArgs).forEachWithIndex((pair, i) ->
                         {
-                            if (pair.getOne() != null && pair.getTwo() != null)
+                            if (i < declared.size() && _Variance.isInvariant(declared.get(i)) && pair.getTwo() != null
+                                    && pair.getOne() instanceof GenericTypeValue argument && argument._type() instanceof TypeParameter tp)
+                            {
+                                bindings.addInvariantTypeBinding(tp, pair.getTwo());
+                            }
+                            else if (pair.getOne() != null && pair.getTwo() != null)
                             {
                                 collectTypeParameterBindings(pair.getOne(), pair.getTwo(), bindings);
                             }
@@ -884,13 +932,13 @@ public class _GenericType
                     MutableList<GenericType> boundTypes = bindings.typeBindingsOf(tp);
                     if (boundTypes != null && boundTypes.notEmpty())
                     {
-                        // a type parameter it is bound to tells nothing of it: the others do (V bound to K and to
+                        // a type parameter it is bound to tells nothing of it, unless in scope: the others do (V bound to K and to
                         // Pair2<String, Integer> is Pair2<String, Integer>, not their common Pair2)
-                        MutableList<GenericType> informative = boundTypes.reject(b -> b instanceof GenericTypeValue bv && bv._type() instanceof TypeParameter);
+                        MutableList<GenericType> informative = boundTypes.reject(b -> b instanceof GenericTypeValue bv && bv._type() instanceof TypeParameter && !isTypeParameterIn(bv, bindings.inScopeTypeParamKeys()));
                         MutableList<GenericType> used = informative.isEmpty() ? boundTypes : informative;
                         yield used.size() == 1
                                 ? used.getFirst()
-                                : findCommonGenericType(Lists.mutable.withAll(used), model);
+                                : findCommonGenericType(Lists.mutable.withAll(used), bindings.inScopeTypeParamKeys(), model);
                     }
                     yield genericType; // unresolved — return as-is
                 }
@@ -1138,7 +1186,7 @@ public class _GenericType
      * The actual type must be a subtype of the declared type (covariant at the top level).
      *
      * <p>When recursing into type arguments, the variance for each position
-     * is determined by the corresponding {@code TypeParameter._contravariant()}
+     * is determined by the corresponding {@code TypeParameter._variance()}
      * on the declared type's class definition.</p>
      *
      * @param declared the expected generic type
@@ -1147,7 +1195,40 @@ public class _GenericType
      */
     public static boolean isCompatible(GenericType declared, GenericType actual, MetadataAccess model)
     {
-        return isCompatible(declared, actual, false, model);
+        return isCompatible(declared, actual, false, Sets.mutable.empty(), model);
+    }
+
+    /**
+     * As {@link #isCompatible(GenericType, GenericType, MetadataAccess)}, where a type parameter in scope may stand for
+     * anything: but itself, only Any is above it, and Nil below.
+     *
+     * @param inScope the scope keys ({@link #scopeKey}) of the type parameters of the function or class being compiled
+     */
+    public static boolean isCompatible(GenericType declared, GenericType actual, MutableSet<String> inScope, MetadataAccess model)
+    {
+        return isCompatible(declared, actual, false, inScope, model);
+    }
+
+    /** The argument of an invariant parameter: a type fits itself only, and all fit the {@code ?} which stands for one not known. */
+    private static boolean isCompatibleInvariant(GenericType expected, GenericType given, MutableSet<String> inScope, MetadataAccess model)
+    {
+        if (expected instanceof UndefinedGenericType || given instanceof UndefinedGenericType)
+        {
+            return expected instanceof UndefinedGenericType;
+        }
+        return isCompatible(expected, given, false, inScope, model) && isCompatible(expected, given, true, inScope, model);
+    }
+
+    /** The argument that values of a type have in common for an invariant parameter: {@code ?} if they do not all have the same. */
+    public static GenericType sameArgument(MutableList<GenericType> arguments, MutableSet<String> inScope, MetadataAccess model)
+    {
+        if (arguments.anySatisfy(a -> a == null || a instanceof CompilerNotSetGenericType))
+        {
+            return null;
+        }
+        return arguments.allSatisfy(a -> isCompatibleInvariant(arguments.getFirst(), a, inScope, model) && isCompatibleInvariant(a, arguments.getFirst(), inScope, model))
+                ? arguments.getFirst()
+                : new UndefinedGenericTypeImpl(model);
     }
 
     /**
@@ -1158,20 +1239,26 @@ public class _GenericType
      * @param contravariant if true, the check is in a contravariant position (subtype direction is flipped)
      * @return true if actual is compatible with declared
      */
-    public static boolean isCompatible(GenericType declared, GenericType actual, boolean contravariant, MetadataAccess model)
+    static boolean isCompatible(GenericType declared, GenericType actual, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         if (declared == null || actual == null)
         {
             return false;
         }
+        // Any is above every type, an operation on types not known yet included
+        if ((contravariant ? actual : declared) instanceof GenericTypeValue above && above._type() != null && _Type.isTopType(above._type()))
+        {
+            return true;
+        }
+
         // GenericTypeOperation dispatch
         if (declared instanceof GenericTypeOperation declaredOp)
         {
-            return _GenericTypeOperation.isCompatible(declaredOp, actual, contravariant, model);
+            return _GenericTypeOperation.isCompatible(declaredOp, actual, contravariant, inScope, model);
         }
         if (actual instanceof GenericTypeOperation actualOp)
         {
-            return _GenericTypeOperation.isCompatible(actualOp, declared, !contravariant, model);
+            return _GenericTypeOperation.isCompatible(actualOp, declared, !contravariant, inScope, model);
         }
 
         // CompilerNotSetGenericType — not set yet, skip compatibility check
@@ -1203,6 +1290,16 @@ public class _GenericType
         Type declaredType = declaredV._type();
         Type actualType = actualV._type();
 
+        // A type parameter in scope may stand for anything: but itself, only Any is above it, and Nil below.
+        if (!(declaredType instanceof TypeParameter) && isTypeParameterIn(actualV, inScope))
+        {
+            return contravariant ? _Type.isBottomType(declaredType) : _Type.isTopType(declaredType);
+        }
+        if (!(actualType instanceof TypeParameter) && isTypeParameterIn(declaredV, inScope))
+        {
+            return contravariant ? _Type.isTopType(actualType) : _Type.isBottomType(actualType);
+        }
+
         // TypeParameter compatibility: same name = compatible; one-sided TypeParameter = assume compatible
         if (declaredType instanceof TypeParameter declaredTP)
         {
@@ -1220,19 +1317,14 @@ public class _GenericType
         // FunctionTypes are structural
         if (declaredType instanceof FunctionType declaredFT && actualType instanceof FunctionType actualFT)
         {
-            return _FunctionType.isCompatible(declaredFT, actualFT, contravariant, model);
+            return _FunctionType.isCompatible(declaredFT, actualFT, contravariant, inScope, model);
         }
 
         // RelationTypes are structural
         if (declaredType instanceof platform.pure.metamodel.relation.RelationType declaredRT
                 && actualType instanceof platform.pure.metamodel.relation.RelationType actualRT)
         {
-            return _RelationType.isCompatible(declaredRT, actualRT, contravariant, model);
-        }
-
-        if (contravariant && _Type.isBottomType(actualType))
-        {
-            return true;
+            return _RelationType.isCompatible(declaredRT, actualRT, contravariant, inScope, model);
         }
 
         boolean rawCompatible;
@@ -1272,16 +1364,25 @@ public class _GenericType
             for (int i = 0; i < declaredV._typeArguments().size(); i++)
             {
                 boolean argContravariant = contravariant;
+                if (typeParams != null && i < typeParams.size() && _Variance.isInvariant(typeParams.get(i)))
+                {
+                    GenericType declaredArg = declaredV._typeArguments().get(i);
+                    GenericType actualArg = resolvedActualV._typeArguments().get(i);
+                    if (!isCompatibleInvariant(contravariant ? actualArg : declaredArg, contravariant ? declaredArg : actualArg, inScope, model))
+                    {
+                        return false;
+                    }
+                    continue;
+                }
                 if (typeParams != null && i < typeParams.size())
                 {
-                    Boolean isContra = typeParams.get(i)._contravariant();
-                    if (Boolean.TRUE.equals(isContra))
+                    if (_Variance.isContravariant(typeParams.get(i)))
                     {
                         argContravariant = !argContravariant;
                     }
                 }
 
-                if (!isCompatible(declaredV._typeArguments().get(i), resolvedActualV._typeArguments().get(i), argContravariant, model))
+                if (!isCompatible(declaredV._typeArguments().get(i), resolvedActualV._typeArguments().get(i), argContravariant, inScope, model))
                 {
                     return false;
                 }
@@ -1325,12 +1426,12 @@ public class _GenericType
      * Pure functional — no in-place mutation.
      * The caller is responsible for integrating the returned copy into the tree.
      */
-    public static GenericType reconcileInferred(GenericType expected, GenericType actual, MetadataAccess model)
+    public static GenericType reconcileInferred(GenericType expected, GenericType actual, MutableSet<String> inScope, MetadataAccess model)
     {
         // GenericTypeOperations: recurse into left and right
         if (expected instanceof GenericTypeOperation expectedOp && actual instanceof GenericTypeOperation actualOp)
         {
-            return _GenericTypeOperation.reconcileInferred(expectedOp, actualOp, model);
+            return _GenericTypeOperation.reconcileInferred(expectedOp, actualOp, inScope, model);
         }
 
         if (expected instanceof GenericTypeValue expectedV && actual instanceof GenericTypeValue actualV)
@@ -1345,7 +1446,7 @@ public class _GenericType
                 GenericType resolvedExpected = resolveForTarget(expected, actualType, model);
                 if (resolvedExpected != null)
                 {
-                    return reconcileInferred(resolvedExpected, actual, model);
+                    return reconcileInferred(resolvedExpected, actual, inScope, model);
                 }
                 // Can't resolve — return actual unchanged
                 return actual;
@@ -1356,20 +1457,20 @@ public class _GenericType
             // FunctionTypes: reconcile param and return types/multiplicities
             if (expectedType instanceof FunctionType expectedFT && actualType instanceof FunctionType actualFT)
             {
-                newType = _FunctionType.reconcileInferred(expectedFT, actualFT, model);
+                newType = _FunctionType.reconcileInferred(expectedFT, actualFT, inScope, model);
             }
 
             // RelationTypes: reconcile column types/multiplicities
             if (expectedType instanceof RelationType expectedRT && actualType instanceof RelationType actualRT)
             {
-                newType = _RelationType.reconcileInferred(expectedRT, actualRT, model);
+                newType = _RelationType.reconcileInferred(expectedRT, actualRT, inScope, model);
             }
 
             // Paired only when both sides have every argument, as the Pure reconcileInferred does: a raw expected
             // type (a binding that lost them, `G` for `G<?>`) keeps the arguments of the actual, which a zip would
             // drop (valueSpecification/atomicValue/element/classWithTypeParameterThroughLambdaCall).
             MutableList<GenericType> reconciledArgs = expectedV._typeArguments().size() == actualV._typeArguments().size()
-                    ? expectedV._typeArguments().zip(actualV._typeArguments()).collect(pair -> reconcileInferred(pair.getOne(), pair.getTwo(), model))
+                    ? expectedV._typeArguments().zip(actualV._typeArguments()).collect(pair -> reconcileInferred(pair.getOne(), pair.getTwo(), inScope, model))
                     : actualV._typeArguments();
             MutableList<Multiplicity> reconciledMulArgs = actualV._multiplicityArguments();
             // Canonical-anchor preservation: when the rebuild would produce a

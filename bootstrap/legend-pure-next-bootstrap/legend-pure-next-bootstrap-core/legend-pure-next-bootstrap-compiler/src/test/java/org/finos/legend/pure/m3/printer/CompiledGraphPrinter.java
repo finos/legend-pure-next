@@ -49,6 +49,7 @@ import platform.pure.metamodel.type.PrimitiveType;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.ResolvedMultiplicityParameter;
 import platform.pure.metamodel.type.generics.ResolvedTypeParameter;
+import platform.pure.metamodel.type.generics.TypeAndMultiplicityParametersOwner;
 import platform.pure.metamodel.type.generics.UserDefinedGenericType;
 import platform.pure.metamodel.valuespecification.AtomicValue;
 import platform.pure.metamodel.valuespecification.Collection;
@@ -63,6 +64,7 @@ import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.extensions.compiledgraph.CompiledGraphImpl;
 import org.finos.legend.pure.m3.extensions.compilerstats.CompilerStatsImpl;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 import java.util.List;
 
@@ -506,7 +508,7 @@ public final class CompiledGraphPrinter
 
     private static void printLambda(LambdaFunction lambda, int depth, StringBuilder sb)
     {
-        indent(sb, depth).append("Lambda");
+        indent(sb, depth).append("Lambda").append(printOwnParameters(lambda));
         if (lambda._parameters() != null && lambda._parameters().notEmpty())
         {
             sb.append('(');
@@ -675,7 +677,7 @@ public final class CompiledGraphPrinter
         Object value = av._value();
         if (value instanceof LambdaFunction lambda)
         {
-            indent(sb, depth).append("Lambda");
+            indent(sb, depth).append("Lambda").append(printOwnParameters(lambda));
             if (lambda._parameters() != null && lambda._parameters().notEmpty())
             {
                 sb.append('(');
@@ -860,13 +862,9 @@ public final class CompiledGraphPrinter
         }
         if (_GenericType.type(gt) instanceof platform.pure.metamodel.type.generics.TypeParameter tp)
         {
-            // A contravariant one as it is declared, '-U'.
-            String name = (Boolean.TRUE.equals(tp._contravariant()) ? "-" : "") + tp._name();
-            if (tp._owner() != null && tp._owner() instanceof PackageableElement ownerElem)
-            {
-                name += "~" + shortPath(ownerElem);
-            }
-            return name;
+            // As it is declared: a contravariant one '-U', an invariant one '=U'.
+            String name = (_Variance.isContravariant(tp) ? "-" : _Variance.isInvariant(tp) ? "=" : "") + tp._name();
+            return name + printOwner(tp._owner());
         }
         if (_GenericType.type(gt) == null)
         {
@@ -911,9 +909,25 @@ public final class CompiledGraphPrinter
         return path;
     }
 
+    // The function or class a parameter is one of: '~' and its path, '~{}' for a parameter of a function type.
+    private static String printOwner(Object owner)
+    {
+        return owner instanceof PackageableElement element ? "~" + shortPath(element) : owner instanceof FunctionType ? "~{}" : owner instanceof LambdaFunction ? "~{|}" : "";
+    }
+
+    private static String printOwnParameters(TypeAndMultiplicityParametersOwner ft)
+    {
+        if (ft._typeParameters().isEmpty() && ft._multiplicityParameters().isEmpty())
+        {
+            return "";
+        }
+        String multiplicities = ft._multiplicityParameters().isEmpty() ? "" : "|" + ft._multiplicityParameters().collect(mp -> mp._name()).makeString(", ");
+        return "<" + ft._typeParameters().collect(tp -> tp._name()).makeString(", ") + multiplicities + ">";
+    }
+
     private static String printFunctionType(FunctionType ft)
     {
-        StringBuilder sb = new StringBuilder("{");
+        StringBuilder sb = new StringBuilder(printOwnParameters(ft)).append("{");
         if (ft._parameters() != null && ft._parameters().notEmpty())
         {
             boolean first = true;
@@ -1008,12 +1022,7 @@ public final class CompiledGraphPrinter
     {
         if (multiplicity instanceof platform.pure.metamodel.multiplicity.MultiplicityParameter mp)
         {
-            String name = mp._name();
-            if (mp._owner() != null && mp._owner() instanceof PackageableElement ownerElem)
-            {
-                name += "~" + shortPath(ownerElem);
-            }
-            return "[" + name + "]";
+            return "[" + mp._name() + printOwner(mp._owner()) + "]";
         }
         if (multiplicity instanceof PackageableMultiplicity pm)
         {

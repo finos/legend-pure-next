@@ -24,7 +24,7 @@ native function
     platform::pure::functions::boolean::compare<T>(a:T[1], b:T[1]):Integer[1];
 
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testStringCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testStringCompare(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare('a', 'b') < 0));
     assert($f->eval(|compare('aaa', 'aaa') == 0));
@@ -32,7 +32,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testSt
     assert($f->eval(|compare('aa', 'aaa') < 0));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testIntegerCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testIntegerCompare(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(1, 2) < 0));
     assert($f->eval(|compare(2, 2) == 0));
@@ -42,7 +42,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testIn
     assert($f->eval(|compare(2, 171) < 0));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testFloatCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testFloatCompare(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(1.3, 2.1) < 0));
     assert($f->eval(|compare(2.2, 2.2) == 0));
@@ -52,7 +52,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testFl
     assert($f->eval(|compare(2.7, 171.212) < 0));
 }
 
-function <<PCT.test>>   platform::pure::functions::boolean::tests::compare::testNumberCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>   platform::pure::functions::boolean::tests::compare::testNumberCompare(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(1, 2.2) < 0));
     assert($f->eval(|compare(2, 1.5) > 0));
@@ -61,7 +61,7 @@ function <<PCT.test>>   platform::pure::functions::boolean::tests::compare::test
     assert($f->eval(|compare(2, 171.999) < 0));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testDateCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testDateCompare(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(%2001, %2014) < 0));
     assert($f->eval(|compare(%2014, %2014) == 0));
@@ -75,21 +75,21 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testDa
 }
 
 // As text, not as the dates they look like.
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareStringsWrittenLikeDates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareStringsWrittenLikeDates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare('9999', '10999') > 0));
     assert($f->eval(|compare('2025-10', '2025-1-5') > 0));
     assert($f->eval(|compare('2025-01-01T00:00:00', '2025-01-01') > 0));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testBooleanCompare<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testBooleanCompare(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(true, false) > 0));
     assert($f->eval(|compare(true, true) == 0));
     assert($f->eval(|compare(false, true) < 0));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareMixedTypes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareMixedTypes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|compare(5, '5') != 0));
     assert($f->eval(|if(compare(5, '5') < 0, |compare('5', 5) > 0, |compare('5', 5) < 0)));
@@ -108,7 +108,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCo
 
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareDecimalAndLongTypes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareDecimalAndLongTypes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
      assert($f->eval(|compare(9999999999999992d, 9999999999999992) == 0));
      assert($f->eval(|compare(9999999999999992d, 9999999999999991) > 0));
@@ -121,7 +121,7 @@ Enum <<test.TestDependency>> platform::pure::functions::boolean::tests::compare:
 }
 
 // Values of an enumeration compare by name, whatever the order they are declared in.
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareEnumValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareEnumValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-1, $f->eval(|compare(platform::pure::functions::boolean::tests::compare::Suit.CLUBS, platform::pure::functions::boolean::tests::compare::Suit.SPADES)));
     assertEquals(1, $f->eval(|compare(platform::pure::functions::boolean::tests::compare::Suit.SPADES, platform::pure::functions::boolean::tests::compare::Suit.HEARTS)));
@@ -129,14 +129,14 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCo
 }
 
 // The answer is the sign alone, not how far apart the values are.
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareGivesTheSign<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareGivesTheSign(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-1, $f->eval(|compare('a', 'd')));
     assertEquals(1, $f->eval(|compare('dd', 'a')));
     assertEquals(1, $f->eval(|compare(10, 2)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-1, $f->eval(|compare(%9:05, %10:00)));
     assertEquals(0, $f->eval(|compare(%9:05:30, %09:05:30)));
@@ -144,7 +144,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCo
 }
 
 // Values compare by what they are, whatever the type they are known by.
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesKnownAsAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesKnownAsAny(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|compare(10->cast(@Any), 9->cast(@Any))));
     assertEquals(1, $f->eval(|compare(10->cast(@Any), 9)));
@@ -159,7 +159,7 @@ function <<test.TestDependency>> platform::pure::functions::boolean::tests::comp
     $value->toOne()->compare($others->at(0));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesOfTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesOfTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|platform::pure::functions::boolean::tests::compare::compareWithFirst(10, [9, 11])));
     assertEquals(0, $f->eval(|platform::pure::functions::boolean::tests::compare::compareWithFirst(9, [9, 'a'])));
@@ -167,7 +167,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCo
 }
 
 // A value read from a map is compared as any other.
-function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesOfAMap<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::compare::testCompareValuesOfAMap(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|let map = newMap([pair('a', 10->cast(@Any)), pair('b', %2020-01-10->cast(@Any))]); $map->get('a')->toOne()->compare(9);));
     assertEquals(-1, $f->eval(|let map = newMap([pair('a', 10->cast(@Any)), pair('b', %2020-01-10->cast(@Any))]); compare(%2020-01-09, $map->get('b')->toOne());));

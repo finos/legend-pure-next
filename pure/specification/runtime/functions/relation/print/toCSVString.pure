@@ -23,14 +23,14 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation:
      | $string);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toCSVString::testATextIsAsItIs<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toCSVString::testATextIsAsItIs(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('', $f->eval(| ''->toCSVString()));
   assertEquals('hello world', $f->eval(| 'hello world'->toCSVString()));
   assertEquals('"hello world"', $f->eval(| '"hello world"'->toCSVString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::toCSVString::testATextIsQuoted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::toCSVString::testATextIsQuoted(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('\'hello\nworld\'', $f->eval(| 'hello\nworld'->toCSVString()));
   assertEquals('\'hello, world\'', $f->eval(| 'hello, world'->toCSVString()));

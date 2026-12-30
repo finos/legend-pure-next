@@ -40,7 +40,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
     let gtResult = $protocolType->compileGenericType($context, $packagePath, $owner.typeParameters->cast(@TypeParameter), 'qualified property \'' + $qp.name + '\'', $classCtx);
     let returnGenType = $gtResult.value->toOne();
     let ctx1 = $gtResult.context;
-    let returnMult = $qp.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity();
+    let returnMult = $qp.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($context);
 
     // Compile explicit parameters
     let paramAccum = $qp.parameters->fold({p, acc |
@@ -48,7 +48,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
         // The class's type parameters type its parameters as they do what it returns
         // (class/qualifiedProperty/qualifiedProperty_typeParameterParameter).
         let pGtResult = $pType->compileGenericType($acc.context, $packagePath, $owner.typeParameters->cast(@TypeParameter), 'parameter \'' + $p.name + '\'', $classCtx);
-        let pMult = $p.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity();
+        let pMult = $p.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($context);
         ^$acc(
             values += ^VariableExpression(
                 name = $p.name,
@@ -142,8 +142,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
               let resolveResult = platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence(
                   $qp.expressionSequence,
                   $qp.parameters->concatenate($extraScope),
-                  $scopedCtx,
-                  true
+                  $scopedCtx
               );
               let ctx1Raw = $resolveResult.context;
               // Restore the caller path before yielding back to the outer fold —

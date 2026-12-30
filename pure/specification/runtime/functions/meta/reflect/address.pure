@@ -46,7 +46,7 @@ function platform::pure::functions::meta::addressing::printParameter(v:VariableE
 }
 
 
-function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAPackageableElementIsItsPath<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAPackageableElementIsItsPath(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals('platform::pure::functions::lang::tests::model::LA_Person', LA_Person->address());
@@ -54,14 +54,14 @@ function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddre
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAPropertyIsItsOwnerAndName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAPropertyIsItsOwnerAndName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals('platform::pure::functions::lang::tests::model::LA_Person.firstName', LA_Person.properties->filter(p | $p.name == 'firstName')->toOne()->address());
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAQualifiedPropertyHasItsParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAQualifiedPropertyHasItsParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals('platform::pure::functions::lang::tests::model::LA_Person.nameWithTitle(String[1])', LA_Person.qualifiedProperties->filter(p | $p.name == 'nameWithTitle')->toOne()->address());
@@ -69,14 +69,14 @@ function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddre
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAnEnumValueIsItsEnumerationAndName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAnEnumValueIsItsEnumerationAndName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals('platform::pure::functions::lang::tests::model::LA_GeographicEntityType.CITY', LA_GeographicEntityType.CITY->address());
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAStereotypeAndATagIsTheirProfileAndValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::address::testAddressOfAStereotypeAndATagIsTheirProfileAndValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         assertEquals('platform::pure::profiles::test.Test', platform::pure::profiles::test.p_stereotypes->filter(s | $s.value == 'Test')->toOne()->address());
@@ -91,7 +91,7 @@ function <<test.TestDependency>> platform::pure::functions::meta::tests::address
     $l.values
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::address::testAResolvedPropertyHasThePropertysAddress<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::address::testAResolvedPropertyHasThePropertysAddress(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let read = platform::pure::functions::meta::tests::address::listValues_LA_List_1__String_MANY_.expressionSequence->toOne()->cast(@FunctionExpression).func->toOne()->cast(@AbstractProperty<Any>);

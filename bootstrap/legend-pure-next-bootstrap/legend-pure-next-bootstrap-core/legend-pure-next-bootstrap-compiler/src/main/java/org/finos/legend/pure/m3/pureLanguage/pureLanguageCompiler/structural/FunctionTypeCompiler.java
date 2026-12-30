@@ -15,6 +15,9 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural;
 
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
+import platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl;
+import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.FunctionTypeImpl;
 import org.eclipse.collections.api.list.MutableList;
@@ -39,6 +42,29 @@ public final class FunctionTypeCompiler
     public static FunctionType compile(platform.pure.protocol.grammar.type.FunctionType ft, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
         FunctionTypeImpl result = _FunctionType.newFunctionType(model);
+        if (ft._typeParameters().isEmpty() && ft._multiplicityParameters().isEmpty())
+        {
+            return compileSignature(ft, result, imports, model, context);
+        }
+        // The parameters of its own, resolved by each application of the function: they hide those of the same name of
+        // the function or class being compiled.
+        result._sourceInformation(SourceInformationCompiler.compile(ft._p_sourceInformation(), context.getSourceId(), model));
+        result._typeParameters(ft._typeParameters().collect(tp -> GenericTypeCompiler.compileTypeParameter(tp, result, model)));
+        result._multiplicityParameters(ft._multiplicityParameters().collect(mp -> (MultiplicityParameter) new UserDefinedMultiplicityParameterImpl(model)._name(mp._name())._owner(result)));
+        PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
+        plcc.pushFunctionTypeOwner(result);
+        try
+        {
+            return compileSignature(ft, result, imports, model, context);
+        }
+        finally
+        {
+            plcc.popFunctionTypeOwner();
+        }
+    }
+
+    private static FunctionType compileSignature(platform.pure.protocol.grammar.type.FunctionType ft, FunctionTypeImpl result, MutableList<String> imports, MetadataAccess model, CompilationContext context)
+    {
         if (ft._returnType() != null)
         {
             result._returnType(GenericTypeCompiler.compileOrAny(ft._returnType(), imports, model, context));

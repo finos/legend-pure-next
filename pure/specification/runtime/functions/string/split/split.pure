@@ -22,18 +22,18 @@ native function
     }
     platform::pure::functions::string::split(str:String[1], token:String[1]):String[*];
 
-function <<PCT.test>> platform::pure::functions::string::tests::split::testSplit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::split::testSplit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Hello', 'World'], $f->eval(|'Hello World'->split(' ')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::split::testSplitWithNoSplit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::split::testSplitWithNoSplit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Hello World'], $f->eval(|'Hello World'->split(';')));
 }
 
 // By nothing, the characters.
-function <<PCT.test>> platform::pure::functions::string::tests::split::testSplitByNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::split::testSplitByNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b', 'c'], $f->eval(|'abc'->split('')));
     assertEmpty($f->eval(|''->split('')));

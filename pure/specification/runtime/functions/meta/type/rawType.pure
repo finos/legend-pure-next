@@ -28,12 +28,12 @@ function platform::pure::metamodel::type::rawType(gt:GenericType[1]):Type[0..1]
     ]);
 }
 
-function <<PCT.test>> platform::pure::metamodel::type::tests::rawType::testRawTypeOnGenericTypeValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::metamodel::type::tests::rawType::testRawTypeOnGenericTypeValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(String, $f->eval(|let gt = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type=String); $gt->rawType()->toOne();));
 }
 
-function <<PCT.test>> platform::pure::metamodel::type::tests::rawType::testRawTypeOnUndefinedGenericType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::metamodel::type::tests::rawType::testRawTypeOnUndefinedGenericType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|let gt = ^platform::pure::metamodel::type::generics::UndefinedGenericType(); $gt->rawType()->isEmpty();));
 }

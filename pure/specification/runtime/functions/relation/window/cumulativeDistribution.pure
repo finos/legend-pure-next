@@ -23,7 +23,7 @@ function <<PCT.function>> platform::pure::functions::relation::cumulativeDistrib
   $rel->toRelationValue().rows->filter(r | $r->compareRows($row, $window.sortInfo) <= 0)->size() / $rel->size();
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::cumulativeDistribution::testCumulativeDistribution<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::cumulativeDistribution::testCumulativeDistribution(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

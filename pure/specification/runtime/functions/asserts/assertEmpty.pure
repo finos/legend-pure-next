@@ -38,7 +38,7 @@ function platform::pure::functions::asserts::assertEmpty(collection:Any[*], mess
 
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    // One assertion per eval: failure attributes to a specific call, and
    // the eval's own return value (assertEmpty returns Boolean[1]=true on

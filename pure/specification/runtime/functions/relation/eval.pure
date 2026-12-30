@@ -25,7 +25,7 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation:
   $row->columnValue($col.name->toOne());
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEvalAColumnGivenAsAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEvalAColumnGivenAsAValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([3, 7], $f->eval(| '''
       a, b
@@ -33,7 +33,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEval
       3, 4'''->csvToRelation(@(a:Integer, b:Integer))->map(r | eval(~a, $r)->toOne() + eval(~b, $r)->toOne())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEvalAnEmptyCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEvalAnEmptyCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([true, false], $f->eval(| '''
       a, b
@@ -41,7 +41,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEval
       3, 4'''->csvToRelation(@(a:Integer, b:Integer[0..1]))->map(r | eval(~b, $r)->isEmpty())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEvalAColumnOfTheRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::eval::testEvalAColumnOfTheRelation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('1,2,aa;2,3,ee', $f->eval(| let t = '''
       val, other, txt

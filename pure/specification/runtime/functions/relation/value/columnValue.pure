@@ -25,22 +25,22 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::relation:
 // Tests
 // ---------------------------------------------------------------------------------------------------------------------
 
-function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('x', $f->eval(| {r:(a:Integer, b:String[0..1])[1] | $r.b}->cast(@Function<{RelationRow<Any>[1]->String[0..1]}>)->eval(^RelationRow<Any>(values = newMap([pair('a', 1), pair('b', 'x')])))));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumnWithoutAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumnWithoutAValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([], $f->eval(| {r:(a:Integer, b:String[0..1])[1] | $r.b}->cast(@Function<{RelationRow<Any>[1]->String[0..1]}>)->eval(^RelationRow<Any>(values = newMap(pair('a', 1))))));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumnWithASpaceInItsName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testReadAColumnWithASpaceInItsName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(1, $f->eval(| {r:('my col':Integer[0..1])[1] | $r.'my col'}->cast(@Function<{RelationRow<Any>[1]->Integer[0..1]}>)->eval(^RelationRow<Any>(values = newMap(pair('my col', 1))))));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testComputeWithAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::columnValue::testComputeWithAColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(| {r:(a:Integer, b:Integer)[1] | $r.a + $r.b}->cast(@Function<{RelationRow<Any>[1]->Integer[1]}>)->eval(^RelationRow<Any>(values = newMap([pair('a', 1), pair('b', 2)])))));
 }

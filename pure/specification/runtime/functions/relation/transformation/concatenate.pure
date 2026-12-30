@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::concatenate<T>(re
   ^RelationValue<T>(columns = $value.columns, rows = $value.rows->concatenate($rel2->toRelationValue().rows));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::concatenate::testConcatenate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::concatenate::testConcatenate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

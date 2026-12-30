@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::recurse<T>(initia
   if($next->size() == 0, | $initial, | $initial->concatenate($next->recurse($recurse)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testRecurse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testRecurse(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 2, 4, 8],
                $f->eval(| '''
@@ -32,7 +32,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testR
                    1'''->csvToRelation(@(a:Integer))->recurse(r | $r->filter(x | $x.a < 8)->map(x | $x.a * 2)->flatten(~a))->map(r | $r.a)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testRecurseOnce<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::recurse::testRecurseOnce(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([9],
                $f->eval(| '''

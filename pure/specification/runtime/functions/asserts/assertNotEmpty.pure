@@ -37,7 +37,7 @@ function platform::pure::functions::asserts::assertNotEmpty(collection:Any[*], m
 }
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertNotEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertNotEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assert($f->eval(|assertNotEmpty([1, 2, 3])));
 }

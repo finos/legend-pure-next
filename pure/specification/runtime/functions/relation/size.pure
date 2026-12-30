@@ -22,7 +22,7 @@ function <<PCT.function>> platform::pure::functions::relation::size<T>(rel:Relat
   $rel->toRelationValue().rows->size();
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::size::testSize<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::size::testSize(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(| '''
       val, str
@@ -31,7 +31,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::size::testSize
       4, qw'''->csvToRelation(@(val:Integer, str:String))->size()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::size::testSizeOfARelationHeldInAVariable<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::size::testSizeOfARelationHeldInAVariable(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(| let t = '''
       val, str
@@ -41,7 +41,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::size::testSize
                               $t->size();));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::size::testSizeOfAnEmptyRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::size::testSizeOfAnEmptyRelation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(0, $f->eval(| 'val, str'->csvToRelation(@(val:Integer, str:String))->size()));
 }

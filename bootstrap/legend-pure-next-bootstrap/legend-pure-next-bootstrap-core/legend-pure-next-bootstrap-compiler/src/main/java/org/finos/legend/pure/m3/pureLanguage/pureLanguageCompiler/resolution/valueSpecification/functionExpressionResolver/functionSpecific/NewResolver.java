@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.functionExpressionResolver.functionSpecific;
 
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import platform.pure.metamodel.SourceInformation;
 import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
@@ -29,6 +30,7 @@ import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 public class NewResolver
 {
@@ -265,8 +267,8 @@ public class NewResolver
                     // Type check: resolve property type through class bindings, then compare
                     if (prop._genericType() != null && keyValueVS._genericType() != null)
                     {
-                        GenericType resolvedPropGT = _GenericType.makeAsConcreteAsPossible(prop._genericType(), classBindings, model);
-                        if (!fits(resolvedPropGT, keyValueVS._genericType(), model))
+                        GenericType resolvedPropGT = _Variance.makeAsConcreteAsPossible(prop._genericType(), classBindings, _Variance.Position.TAKES, model);
+                        if (!_GenericType.isCompatible(resolvedPropGT, keyValueVS._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
                         {
                             context.addError(new CompilationError(
                                     "Type mismatch for property '" + propName + "': expected " + _GenericType.print(resolvedPropGT) + ", got " + _GenericType.print(keyValueVS._genericType()),
@@ -276,22 +278,6 @@ public class NewResolver
                 }
             }
         });
-    }
-
-    /**
-     * Whether a value of a type can be held by a property of another. A type parameter of the enclosing function may be
-     * any type: a value of it fits a property of that parameter, or of Any.
-     */
-    private static boolean fits(GenericType property, GenericType value, MetadataAccess model)
-    {
-        platform.pure.metamodel.type.Type propertyType = _GenericType.type(property);
-        if (_GenericType.type(value) instanceof platform.pure.metamodel.type.generics.TypeParameter
-                && propertyType != null
-                && !(propertyType instanceof platform.pure.metamodel.type.generics.TypeParameter))
-        {
-            return org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.isTopType(propertyType);
-        }
-        return _GenericType.isCompatible(property, value, model);
     }
 
     /**

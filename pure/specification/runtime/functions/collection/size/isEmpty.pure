@@ -27,18 +27,18 @@ native function
 native function <<PCT.function>> {inPlaceUpdate.doesNotKeep='p'} platform::pure::functions::collection::isEmpty(p:Any[0..1]):Boolean[1];
 
 
-function <<PCT.test>> platform::pure::functions::collection::tests::isEmpty::testIsEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::isEmpty::testIsEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|[]->isEmpty()));
 }
 
-function <<PCT.test, PCTCoreQualifier.variant>> platform::pure::functions::collection::tests::isEmpty::testIsEmptyFalseSingle<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCTCoreQualifier.variant>> platform::pure::functions::collection::tests::isEmpty::testIsEmptyFalseSingle(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|['']->isEmpty()));
     assertFalse($f->eval(|[1]->isEmpty()));
 }
 
-function <<PCT.test, PCTCoreQualifier.variant>> platform::pure::functions::collection::tests::isEmpty::testIsEmptyFalseMultiple<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCTCoreQualifier.variant>> platform::pure::functions::collection::tests::isEmpty::testIsEmptyFalseMultiple(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|['a', 'b']->isEmpty()));
     assertFalse($f->eval(|[1, 2, 3]->isEmpty()));

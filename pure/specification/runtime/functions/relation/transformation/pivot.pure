@@ -20,38 +20,38 @@ import platform::pure::test::pct::*;
 // The values of some columns turned into columns, named `value__|__aggregate`, in the order of the values: each holds an
 // aggregate over the rows with that value. A row is made for each group of rows with the same values in the other columns, those
 // the aggregates do not read.
-function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Any>[1]
+function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpec<T, K, V, R>[1]):Relation<Any>[1]
 {
   let value = $r->toRelationValue();
-  $value->pivotOn($cols.names, $value->pivotedValues($cols.names), ^AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>(aggSpecs = $agg, columns = $agg.columns));
+  $value->pivotOn($cols.names, $value->pivotedValues($cols.names), ^AggColSpecArray<T, V, R>(aggSpecs = $agg, columns = $agg.columns));
 }
 
-function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Any>[1]
+function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpec<T, K, V, R>[1]):Relation<Any>[1]
 {
   let value = $r->toRelationValue();
-  $value->pivotOn($cols.name, $value->pivotedValues($cols.name), ^AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>(aggSpecs = $agg, columns = $agg.columns));
+  $value->pivotOn($cols.name, $value->pivotedValues($cols.name), ^AggColSpecArray<T, V, R>(aggSpecs = $agg, columns = $agg.columns));
 }
 
 // The columns are those of the values given, in their order. The rows with another value take no part in the aggregates.
-function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], values:Any[1..*], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Any>[1]
+function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], values:Any[1..*], agg:AggColSpec<T, K, V, R>[1]):Relation<Any>[1]
 {
-  $r->toRelationValue()->pivotOn($cols.name, $values->map(v | ^List<List<Any>>(values = ^List<Any>(values = $v))), ^AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>(aggSpecs = $agg, columns = $agg.columns));
+  $r->toRelationValue()->pivotOn($cols.name, $values->map(v | ^List<List<Any>>(values = ^List<Any>(values = $v))), ^AggColSpecArray<T, V, R>(aggSpecs = $agg, columns = $agg.columns));
 }
 
 // Several aggregates: a column for each value and aggregate.
-function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Any>[1]
+function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpecArray<T, V, R>[1]):Relation<Any>[1]
 {
   let value = $r->toRelationValue();
   $value->pivotOn($cols.names, $value->pivotedValues($cols.names), $agg);
 }
 
-function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Any>[1]
+function <<PCT.function>> platform::pure::functions::relation::pivot<T,Z,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpecArray<T, V, R>[1]):Relation<Any>[1]
 {
   let value = $r->toRelationValue();
   $value->pivotOn($cols.name, $value->pivotedValues($cols.name), $agg);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivot<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivot(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -67,7 +67,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPiv
                    NYC, 2000, 4'''->csvToRelation(@(city:String, year:Integer, trees:Integer))->pivot(~year, ~sum : x | $x.trees : y | $y->fold({v, s | $v + $s}, 0))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnAListOfColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnAListOfColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -83,7 +83,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPiv
                    NYC, 2000, 4'''->csvToRelation(@(city:String, year:Integer, trees:Integer))->pivot(~[year], ~sum : x | $x.trees : y | $y->fold({v, s | $v + $s}, 0))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnSeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnSeveralColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -101,7 +101,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPiv
                    NYC, 2000, 4'''->csvToRelation(@(city:String, year:Integer, trees:Integer))->pivot(~[year, city], ~n : x | 1 : y | $y->size())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnTheValuesGiven<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnTheValuesGiven(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -117,7 +117,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPiv
                    NYC, 2000, 4'''->csvToRelation(@(city:String, year:Integer, trees:Integer))->pivot(~year, [2011, 1999], ~sum : x | $x.trees : y | $y->fold({v, s | $v + $s}, 0))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotWithSeveralAggregates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotWithSeveralAggregates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -133,7 +133,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPiv
                    NYC, 2000, 4'''->csvToRelation(@(city:String, year:Integer, trees:Integer))->pivot(~year, ~[sum : x | $x.trees : y | $y->fold({v, s | $v + $s}, 0), n : x | 1 : y | $y->size()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnAListOfColumnsWithSeveralAggregates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPivotOnAListOfColumnsWithSeveralAggregates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -149,7 +149,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testPiv
                    NYC, 2000, 4'''->csvToRelation(@(city:String, year:Integer, trees:Integer))->pivot(~[year], ~[sum : x | $x.trees : y | $y->fold({v, s | $v + $s}, 0), n : x | 1 : y | $y->size()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testThePivotedColumnsHaveTypes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::pivot::testThePivotedColumnsHaveTypes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

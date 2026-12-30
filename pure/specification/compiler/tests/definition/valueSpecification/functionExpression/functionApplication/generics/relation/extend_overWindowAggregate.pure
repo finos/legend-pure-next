@@ -18,7 +18,7 @@
 // column read on the extended relation.
 native function myOver<T>(cols: ColSpec<(?:?)⊆T>[1]): Window<T>[1];
 
-native function myExtend<T,K,V,R>(r: Relation<T>[1], window: Window<T>[1], agg: AggColSpec<{Relation<T>[1],Window<T>[1],T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Relation<T+R>[1];
+native function myExtend<T,K,V,R>(r: Relation<T>[1], window: Window<T>[1], agg: WindowAggColSpec<T, K, V, R>[1]): Relation<T+R>[1];
 
 native function myFilter<T>(rel: Relation<T>[1], f: Function<{T[1]->Boolean[1]}>[1]): Relation<T>[1];
 
@@ -32,7 +32,7 @@ function f(rel: Relation<(id:Integer, grp:Integer)>[1]): Any[*]
 ###CompiledGraph
 native function myOver_ColSpec_1__Window_1_(cols:ColSpec<(?:?[1])⊆T~myOver_ColSpec_1__Window_1_>[1]):Window<T~myOver_ColSpec_1__Window_1_>[1]  ~NativeFunction<{ColSpec<(?:?[1])⊆T~myOver_ColSpec_1__Window_1_>[1]->Window<T~myOver_ColSpec_1__Window_1_>[1]}>
 
-native function myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_(r:Relation<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], window:Window<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], agg:AggColSpec<{Relation<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[1]->K~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[0..1]}, {K~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[*]->V~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[0..1]}, R~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1]):Relation<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_+R~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], AggColSpec<{Relation<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1], T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[1]->K~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[0..1]}, {K~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[*]->V~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_[0..1]}, R~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1]->Relation<T~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_+R~myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_>[1]}>
+native function myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_(r:Relation<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1], window:Window<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1], agg:WindowAggColSpec<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_, K~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_, V~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_, R~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1]):Relation<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_+R~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1], Window<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1], WindowAggColSpec<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_, K~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_, V~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_, R~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1]->Relation<T~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_+R~myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_>[1]}>
 
 native function myFilter_Relation_1__Function_1__Relation_1_(rel:Relation<T~myFilter_Relation_1__Function_1__Relation_1_>[1], f:Function<{T~myFilter_Relation_1__Function_1__Relation_1_[1]->@Boolean@[1]}>[1]):Relation<T~myFilter_Relation_1__Function_1__Relation_1_>[1]  ~NativeFunction<{Relation<T~myFilter_Relation_1__Function_1__Relation_1_>[1], Function<{T~myFilter_Relation_1__Function_1__Relation_1_[1]->@Boolean@[1]}>[1]->Relation<T~myFilter_Relation_1__Function_1__Relation_1_>[1]}>
 
@@ -41,7 +41,7 @@ native function total_Integer_MANY__Integer_1_(v:@Integer@[*]):@Integer@[1]  ~Na
 function f_Relation_1__Any_MANY_(rel:Relation<(id:@Integer@[1], grp:@Integer@[1])>[1]):@Any@[*]  ~UserDefinedFunction<{Relation<(id:@Integer@[1], grp:@Integer@[1])>[1]->@Any@[*]}>
   ArrowInvocation myFilter_Relation_1__Function_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:74-29:100
     typeParam T -> #(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#
-    ArrowInvocation myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:7-29:73
+    ArrowInvocation myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_ :#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#, newCol:#Integer##[1]#)#>##[1]#  ~@ArrowInvocation@  @29:7-29:73
       typeParam K -> #Integer#
       typeParam R -> #(newCol:#Integer##[1]#)#
       typeParam T -> #(id:#Integer##[1]#, grp:#Integer##[1]#)#
@@ -53,10 +53,10 @@ function f_Relation_1__Any_MANY_(rel:Relation<(id:@Integer@[1], grp:@Integer@[1]
           typeParam T -> #(grp:@Integer@[1])#
           AtomicValue  'grp' :@String@[1]  ~@AtomicValue@  @29:26-29:28
           TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(grp:@Integer@[1])#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-      FunctionInvocation aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#)#>#[1], #Window<#(id:#Integer##[1]#, grp:#Integer##[1]#)#>#[1], #(id:#Integer##[1]#, grp:#Integer##[1]#)#[1]->#Integer#[0..1]}#, #{#Integer#[*]->#Integer#[0..1]}#, #(newCol:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @29:33-29:72
+      FunctionInvocation aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpec_1_ :#WindowAggColSpec<#(id:#Integer##[1]#, grp:#Integer##[1]#)#, #Integer#, #Integer#, #(newCol:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @29:33-29:72
         typeParam K -> #Integer#
-        typeParam T -> #(newCol:#Integer##[1]#)#
-        typeParam U -> #(id:#Integer##[1]#, grp:#Integer##[1]#)#
+        typeParam R -> #(newCol:#Integer##[1]#)#
+        typeParam T -> #(id:#Integer##[1]#, grp:#Integer##[1]#)#
         typeParam V -> #Integer#
         Lambda(p:#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#)#>##[1]#, w:#Window<#(id:#Integer##[1]#, grp:#Integer##[1]#)#>##[1]#, r:#(id:#Integer##[1]#, grp:#Integer##[1]#)##[1]#) :#LambdaFunction<#{#Relation<#(id:#Integer##[1]#, grp:#Integer##[1]#)#>##[1]#, #Window<#(id:#Integer##[1]#, grp:#Integer##[1]#)#>##[1]#, #(id:#Integer##[1]#, grp:#Integer##[1]#)##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @29:42-29:56
           DotApplication column id :#Integer##[1]#  ~@DotApplication@  @29:53-29:55
@@ -73,7 +73,7 @@ function f_Relation_1__Any_MANY_(rel:Relation<(id:@Integer@[1], grp:@Integer@[1]
         AtomicValue  9 :@Integer@[1]  ~@AtomicValue@  @29:99-29:99
 
 ###ReverseIndex
-myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_:
+myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_:
   f_Relation_1__Any_MANY_
 myFilter_Relation_1__Function_1__Relation_1_:
   f_Relation_1__Any_MANY_
@@ -82,9 +82,9 @@ myOver_ColSpec_1__Window_1_:
 platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::relation::Window:
-  myExtend_Relation_1__Window_1__AggColSpec_1__Relation_1_
+  myExtend_Relation_1__Window_1__WindowAggColSpec_1__Relation_1_
   myOver_ColSpec_1__Window_1_
-platform::pure::functions::relation::aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_:
+platform::pure::functions::relation::aggColSpec2_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__WindowAggColSpec_1_:
   f_Relation_1__Any_MANY_
 platform::pure::functions::relation::colSpec_String_1__GenericTypeAndMultiplicityHolder_1__ColSpec_1_:
   f_Relation_1__Any_MANY_

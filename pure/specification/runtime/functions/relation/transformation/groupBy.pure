@@ -18,7 +18,7 @@ import platform::pure::metamodel::relation::*;
 import platform::pure::test::pct::*;
 
 // A row for each group of rows with the same values in some columns: these columns, and an aggregate over the group.
-function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Z+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpec<T, K, V, R>[1]):Relation<Z+R>[1]
 {
   let value = $r->toRelationValue();
   ^RelationValue<Z+R>
@@ -28,7 +28,7 @@ function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R
   );
 }
 
-function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Z+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpec<T, K, V, R>[1]):Relation<Z+R>[1]
 {
   let value = $r->toRelationValue();
   ^RelationValue<Z+R>
@@ -39,7 +39,7 @@ function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R
 }
 
 // Several aggregates.
-function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Z+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,V,R>(r:Relation<T>[1], cols:ColSpecArray<Z⊆T>[1], agg:AggColSpecArray<T, V, R>[1]):Relation<Z+R>[1]
 {
   let value = $r->toRelationValue();
   ^RelationValue<Z+R>
@@ -49,7 +49,7 @@ function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R
   );
 }
 
-function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,K,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, R>[1]):Relation<Z+R>[1]
+function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,V,R>(r:Relation<T>[1], cols:ColSpec<Z⊆T>[1], agg:AggColSpecArray<T, V, R>[1]):Relation<Z+R>[1]
 {
   let value = $r->toRelationValue();
   ^RelationValue<Z+R>
@@ -101,7 +101,7 @@ function <<PCT.function>> platform::pure::functions::relation::groupBy<T,Z,R>(r:
   );
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBy<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBy(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -116,7 +116,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~grp, ~total : x | $x.id : y | $y->fold({v, s | $v + $s}, 0))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByWithSeveralAggregates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByWithSeveralAggregates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -131,7 +131,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~grp, ~[total : x | $x.id : y | $y->fold({v, s | $v + $s}, 0), names : x | $x.name : y | $y->joinStrings('')])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -146,7 +146,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, x, 3'''->csvToRelation(@(a:Integer, b:String, c:Integer))->groupBy(~[b, a], ~n : x | $x.c : y | $y->size())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumnsWithSeveralAggregates<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumnsWithSeveralAggregates(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -161,7 +161,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~[grp], ~[n : x | $x.id : y | $y->size(), names : x | $x.name : y | $y->joinStrings('')])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByAnEmptyCell<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByAnEmptyCell(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -176,7 +176,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1,'''->csvToRelation(@(grp:Integer, id:Integer[0..1]))->groupBy(~id, ~n : x | $x.grp : y | $y->size())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByNoRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByNoRow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -188,7 +188,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 1'''->csvToRelation(@(grp:Integer, id:Integer))->filter(r | $r.id > 1)->groupBy(~grp, ~n : x | $x.id : y | $y->size())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByOverTheGroup<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByOverTheGroup(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -203,7 +203,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~grp, ~n : g | $g->size())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumnsOverTheGroup<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumnsOverTheGroup(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -218,7 +218,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~[grp], ~names : g | $g->map(x | $x.name)->joinStrings(''))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByWithSeveralAggregatesOverTheGroup<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByWithSeveralAggregatesOverTheGroup(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -233,7 +233,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~grp, ~[n : g | $g->size(), names : g | $g->map(x | $x.name)->joinStrings('')])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumnsWithSeveralAggregatesOverTheGroup<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupBySeveralColumnsWithSeveralAggregatesOverTheGroup(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -248,7 +248,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testG
                    1, 3, z'''->csvToRelation(@(grp:Integer, id:Integer, name:String))->groupBy(~[grp], ~[n : g | $g->size(), names : g | $g->map(x | $x.name)->joinStrings('')])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByRowsWithoutValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::groupBy::testGroupByRowsWithoutValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

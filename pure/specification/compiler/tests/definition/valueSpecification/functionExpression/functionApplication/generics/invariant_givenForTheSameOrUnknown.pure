@@ -1,0 +1,82 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Aggregate<=V>
+{
+  map: Function<{Any[1]->V[1]}>[1];
+  reduce: Function<{V[*]->Any[1]}>[1];
+}
+
+function pack::same(a: Aggregate<Integer>[*]): Any[*]
+{
+  $a
+}
+
+function pack::unknown(a: Aggregate<?>[*]): Any[*]
+{
+  $a
+}
+
+function pack::go(a: Aggregate<Integer>[1], b: Aggregate<String>[1], c: Aggregate<?>[1]): Any[*]
+{
+  same([$a, $a]);
+  unknown($a);
+  unknown($c);
+  unknown([$a, $b]);
+  unknown([$a, $c]);
+}
+
+###CompiledGraph
+class pack::Aggregate extends Any  ~Class<pack::Aggregate<=V~pack::Aggregate>>  @17:1-21:1
+  property map :Function<{@Any@[1]->=V~pack::Aggregate[1]}>[1]  ~Property<pack::Aggregate<=V~pack::Aggregate>, Function<{@Any@[1]->=V~pack::Aggregate[1]}>|1>
+  property reduce :Function<{=V~pack::Aggregate[*]->@Any@[1]}>[1]  ~Property<pack::Aggregate<=V~pack::Aggregate>, Function<{=V~pack::Aggregate[*]->@Any@[1]}>|1>
+
+function pack::same_Aggregate_MANY__Any_MANY_(a:pack::Aggregate<@Integer@>[*]):@Any@[*]  ~UserDefinedFunction<{pack::Aggregate<@Integer@>[*]->@Any@[*]}>
+  resultUpdatableInPlaceIf a
+  Variable a :#pack::Aggregate<@Integer@>##[*]#  ~@VariableExpression@  @25:3-25:4
+
+function pack::unknown_Aggregate_MANY__Any_MANY_(a:pack::Aggregate<?>[*]):@Any@[*]  ~UserDefinedFunction<{pack::Aggregate<?>[*]->@Any@[*]}>
+  resultUpdatableInPlaceIf a
+  Variable a :#pack::Aggregate<?>##[*]#  ~@VariableExpression@  @30:3-30:4
+
+function pack::go_Aggregate_1__Aggregate_1__Aggregate_1__Any_MANY_(a:pack::Aggregate<@Integer@>[1], b:pack::Aggregate<@String@>[1], c:pack::Aggregate<?>[1]):@Any@[*]  ~UserDefinedFunction<{pack::Aggregate<@Integer@>[1], pack::Aggregate<@String@>[1], pack::Aggregate<?>[1]->@Any@[*]}>
+  resultUpdatableInPlace
+  FunctionInvocation pack::same_Aggregate_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @35:3-35:16
+    Collection :#pack::Aggregate<@Integer@>#[2]  ~@Collection@  @35:8-35:15
+      Variable a :#pack::Aggregate<@Integer@>##[1]#  ~@VariableExpression@  @35:9-35:10
+      Variable a :#pack::Aggregate<@Integer@>##[1]#  ~@VariableExpression@  @35:13-35:14
+  FunctionInvocation pack::unknown_Aggregate_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @36:3-36:13
+    Variable a :#pack::Aggregate<@Integer@>##[1]#  ~@VariableExpression@  @36:11-36:12
+  FunctionInvocation pack::unknown_Aggregate_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @37:3-37:13
+    Variable c :#pack::Aggregate<?>##[1]#  ~@VariableExpression@  @37:11-37:12
+  FunctionInvocation pack::unknown_Aggregate_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @38:3-38:19
+    Collection :#pack::Aggregate<?>#[2]  ~@Collection@  @38:11-38:18
+      Variable a :#pack::Aggregate<@Integer@>##[1]#  ~@VariableExpression@  @38:12-38:13
+      Variable b :#pack::Aggregate<@String@>##[1]#  ~@VariableExpression@  @38:16-38:17
+  FunctionInvocation pack::unknown_Aggregate_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @39:3-39:19
+    Collection :#pack::Aggregate<?>#[2]  ~@Collection@  @39:11-39:18
+      Variable a :#pack::Aggregate<@Integer@>##[1]#  ~@VariableExpression@  @39:12-39:13
+      Variable c :#pack::Aggregate<?>##[1]#  ~@VariableExpression@  @39:16-39:17
+
+###ReverseIndex
+pack::Aggregate:
+  pack::go_Aggregate_1__Aggregate_1__Aggregate_1__Any_MANY_
+  pack::same_Aggregate_MANY__Any_MANY_
+  pack::unknown_Aggregate_MANY__Any_MANY_
+pack::same_Aggregate_MANY__Any_MANY_:
+  pack::go_Aggregate_1__Aggregate_1__Aggregate_1__Any_MANY_
+pack::unknown_Aggregate_MANY__Any_MANY_:
+  pack::go_Aggregate_1__Aggregate_1__Aggregate_1__Any_MANY_

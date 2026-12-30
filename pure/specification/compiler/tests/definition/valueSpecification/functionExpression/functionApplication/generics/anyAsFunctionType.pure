@@ -1,3 +1,17 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 function f<T>(a: T[*]): T[*]
 {
@@ -17,14 +31,14 @@ function go(): Any[*]
 ###CompiledGraph
 function f_T_MANY__T_MANY_(a:T~f_T_MANY__T_MANY_[*]):T~f_T_MANY__T_MANY_[*]  ~UserDefinedFunction<{T~f_T_MANY__T_MANY_[*]->T~f_T_MANY__T_MANY_[*]}>
   resultUpdatableInPlaceIf a
-  Variable a :#T~f_T_MANY__T_MANY_##[*]#  ~@VariableExpression@  @4:3-4:4
+  Variable a :#T~f_T_MANY__T_MANY_##[*]#  ~@VariableExpression@  @18:3-18:4
 
 function t_Function_1__Any_MANY_(f:Function<@Any@>[1]):@Any@[*]  ~UserDefinedFunction<{Function<@Any@>[1]->@Any@[*]}>
-  Variable f :#Function<@Any@>##[1]#  ~@VariableExpression@  @9:3-9:4
+  Variable f :#Function<@Any@>##[1]#  ~@VariableExpression@  @23:3-23:4
 
 function go__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
-  FunctionInvocation t_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @14:3-14:22
-    AtomicValue  f_T_MANY__T_MANY_ :#UserDefinedFunction<{T~f_T_MANY__T_MANY_[*]->T~f_T_MANY__T_MANY_[*]}>#[1]  ~@AtomicValue@  @14:5-14:21
+  FunctionInvocation t_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @28:3-28:22
+    AtomicValue  f_T_MANY__T_MANY_ :#UserDefinedFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @28:5-28:21
 
 ###ReverseIndex
 f_T_MANY__T_MANY_:

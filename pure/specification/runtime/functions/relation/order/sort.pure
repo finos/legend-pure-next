@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::sort<X,T>(rel:Rel
   ^RelationValue<T>(columns = $value.columns, rows = $value.rows->sort({a, b | $a->compareRows($b, $sortInfo)}));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSort<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSort(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -40,7 +40,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSort
                    3, z'''->csvToRelation(@(a:Integer, b:String))->sort(~a->descending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSortBySeveralColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSortBySeveralColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -58,7 +58,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSort
                    2, w'''->csvToRelation(@(a:Integer[0..1], b:String[0..1]))->sort([~a->ascending(), ~b->descending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSortKeepsTheOrderOfEqualRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSortKeepsTheOrderOfEqualRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -76,7 +76,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::sort::testSort
                    1, y'''->csvToRelation(@(a:Integer, b:String))->sort(~a->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::sort::testTheEmptyCellsOfASortedColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::sort::testTheEmptyCellsOfASortedColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
