@@ -1,4 +1,5 @@
 // Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -106,42 +107,5 @@ public final class ReverseIndexSection
             }
         }
         return new PDBArchiveSection(ARCHIVE_SECTION, sb.toString().getBytes(StandardCharsets.UTF_8));
-    }
-
-    /**
-     * Parse the archive bytes back into a {@code target -> callers} map.
-     * Tolerant of empty input (returns an empty map) and of trailing
-     * whitespace. Reciprocal of {@link #serialize}.
-     */
-    public static Map<String, Set<String>> deserialize(byte[] bytes)
-    {
-        if (bytes == null || bytes.length == 0)
-        {
-            return new LinkedHashMap<>();
-        }
-        String text = new String(bytes, StandardCharsets.UTF_8);
-        Map<String, Set<String>> result = new LinkedHashMap<>();
-        String currentTarget = null;
-        for (String line : text.split("\n"))
-        {
-            if (line.trim().isEmpty())
-            {
-                continue;
-            }
-            if (!Character.isWhitespace(line.charAt(0)))
-            {
-                String t = line.trim();
-                if (t.endsWith(":"))
-                {
-                    currentTarget = t.substring(0, t.length() - 1);
-                    result.computeIfAbsent(currentTarget, k -> new LinkedHashSet<>());
-                }
-            }
-            else if (currentTarget != null)
-            {
-                result.get(currentTarget).add(line.trim());
-            }
-        }
-        return result;
     }
 }

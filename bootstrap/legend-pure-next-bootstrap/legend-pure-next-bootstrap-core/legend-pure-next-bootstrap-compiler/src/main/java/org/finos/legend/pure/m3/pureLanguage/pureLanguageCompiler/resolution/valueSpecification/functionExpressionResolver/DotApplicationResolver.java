@@ -353,7 +353,7 @@ public final class DotApplicationResolver
                         GenericType paramGT = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
                         Multiplicity paramMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
                         
-                        if (!_GenericType.isCompatible(paramGT, argGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model) || !_Multiplicity.subsumes(paramMul, argMul))
+                        if (!_GenericType.isCompatible(paramGT, argGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model) || !_Multiplicity.subsumes(paramMul, argMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                         {
                             return false;
                         }
@@ -370,7 +370,7 @@ public final class DotApplicationResolver
                         GenericType qpGT = _Variance.makeAsConcreteAsPossible(qp._parameters().get(i)._genericType(), classBindings, _Variance.Position.TAKES, model);
                         Multiplicity otherMul = _Multiplicity.makeAsConcreteAsPossible(other._parameters().get(i)._multiplicity(), classBindings);
                         Multiplicity qpMul = _Multiplicity.makeAsConcreteAsPossible(qp._parameters().get(i)._multiplicity(), classBindings);
-                        if (!_GenericType.isCompatible(otherGT, qpGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model) || !_Multiplicity.subsumes(otherMul, qpMul))
+                        if (!_GenericType.isCompatible(otherGT, qpGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model) || !_Multiplicity.subsumes(otherMul, qpMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                         {
                             return false;
                         }
@@ -413,11 +413,11 @@ public final class DotApplicationResolver
                             Multiplicity msReturnMul = _Multiplicity.makeAsConcreteAsPossible(mostSpecific._multiplicity(), classBindings);
                             Multiplicity otherReturnMul = _Multiplicity.makeAsConcreteAsPossible(other._multiplicity(), classBindings);
 
-                            if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
+                            if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                             {
                                 allOverridden = false;
                             }
-                            if (msReturnMul != null && otherReturnMul != null && !_Multiplicity.subsumes(otherReturnMul, msReturnMul))
+                            if (msReturnMul != null && otherReturnMul != null && !_Multiplicity.subsumes(otherReturnMul, msReturnMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                             {
                                 allOverridden = false;
                             }

@@ -570,7 +570,7 @@ function meta::pure::bridge::loader::adapted(v: platform::pure::protocol::gramma
 
 // A `^C(p = v, ...)` building a legacy class: each value of a property typed by a legacy metamodel class
 // adapted to it — legacy code builds its metamodel objects from next ones (a class it names, PureOne, ...);
-// adapt leaves a legacy one as it is.
+// adapt leaves a legacy one as it is. One of as many values as a parameter says is cast to it (keptAsManyAs()).
 function meta::pure::bridge::loader::adaptingNew(i: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1], imports: String[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1]
 {
    let holder = if($i.functionName == 'new' && $i.parametersValues->size() == 2, | $i.parametersValues->at(0)->match([
@@ -587,9 +587,10 @@ function meta::pure::bridge::loader::adaptingNew(i: platform::pure::protocol::gr
    if($class->isEmpty(), | $i, |
       let assignments = $i.parametersValues->at(1);
       let arguments = $holder.genericType->map(g | $g->argumentsSaid());
+      let multiplicities = $holder.genericType->map(g | $g->multiplicitiesSaid());
       ^$i(parametersValues = [$i.parametersValues->at(0), $assignments->match([
-         c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(k | $k->adaptedAssignment($class->toOne(), $arguments, $context))),
-         k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $k->adaptedAssignment($class->toOne(), $arguments, $context)
+         c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(k | $k->adaptedAssignment($class->toOne(), $arguments, $multiplicities, $context))),
+         k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $k->adaptedAssignment($class->toOne(), $arguments, $multiplicities, $context)
       ])]);
    );
 }
@@ -599,6 +600,15 @@ function meta::pure::bridge::loader::argumentsSaid(g: platform::pure::protocol::
 {
    $g->match([
       v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.typeArguments->map(a | printGenericType($a)),
+      o: Any[1] | []
+   ]);
+}
+
+// The multiplicity arguments a generic type says.
+function meta::pure::bridge::loader::multiplicitiesSaid(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[*]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.multiplicityArguments,
       o: Any[1] | []
    ]);
 }
@@ -625,8 +635,24 @@ function meta::pure::bridge::loader::unwrapped(v: platform::pure::protocol::gram
    expression('$__value->map(x: Any[1]|meta::pure::bridge::m3::unwrap($x))->cast(@platform::pure::metamodel::valuespecification::ValueSpecification)')->substituted($v)
 }
 
+// A value given to a property of as many values as a parameter of its class ('T[|0]'), cast to what the construction says it
+// is when that is a parameter too: legacy takes any number of values there (^Result<T|m>(values = $any)), next checks it.
+function meta::pure::bridge::loader::keptAsManyAs(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], type: String[0..1], multiplicities: platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[*]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   $type->map(t | $t->multiplicityPosition())->map(i | $multiplicities->drop($i)->head())->match([
+      m: platform::pure::protocol::grammar::multiplicity::MultiplicityParameter[1] | expression('$__value->platform::pure::functions::lang::cast(@|' + $m.name->toOne() + ')')->substituted($v),
+      o: Any[*] | $v
+   ]);
+}
+
+// The position of the multiplicity parameter a type of a class's property (propertiesOf()) ends with.
+function meta::pure::bridge::loader::multiplicityPosition(type: String[1]): Integer[0..1]
+{
+   if($type->contains('[|'), | $type->substring($type->lastIndexOf('[') + 2, $type->length() - 1)->parseInteger(), | []);
+}
+
 // A `p = v` of a class's construction, v adapted when p is typed by a legacy metamodel class.
-function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], class: String[1], arguments: String[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], class: String[1], arguments: String[*], multiplicities: platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    $k->match([
       f: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] |
@@ -635,8 +661,9 @@ function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protoc
             | []);
          let type = $property->map(p | $context.legacyProperties->get($class + '.' + $p));
          let value = if([pair(| $class == nextFunction() && $property == 'expressionSequence', | $f.parametersValues->at(1)->unwrapped()),
-                         pair(| $type->isEmpty() || $context.wraps->get($type->toOne()->split('[')->at(0)->split('<')->at(0))->isEmpty(), | [])],
-                        | $f.parametersValues->at(1)->adapted($type->toOne()->withArguments($arguments)));
+                         pair(| $type->isEmpty(), | []),
+                         pair(| $context.wraps->get($type->toOne()->split('[')->at(0)->split('<')->at(0))->isEmpty(), | $f.parametersValues->at(1)->keptAsManyAs($type, $multiplicities))],
+                        | $f.parametersValues->at(1)->adapted($type->toOne()->withArguments($arguments))->keptAsManyAs($type, $multiplicities));
          if($value->isEmpty(), | $f, | ^$f(parametersValues = [$f.parametersValues->at(0), $value->toOne()]->concatenate($f.parametersValues->drop(2))));,
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
    ]);
@@ -1235,6 +1262,20 @@ function meta::pure::bridge::loader::positionIn(argument: platform::pure::protoc
    if($position < 0, | [], | '{' + $position->toString() + '}');
 }
 
+// How many values a multiplicity says ('1', '*'), a multiplicity parameter of a class by its position ('|0').
+function meta::pure::bridge::loader::multiplicityIn(multiplicity: platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1], c: platform::pure::protocol::grammar::type::Class[1]): String[1]
+{
+   let written = printMultiplicityArg($multiplicity);
+   let position = $c.multiplicityParameters.name->indexOf($written);
+   if($position < 0, | $written, | '|' + $position->toString());
+}
+
+// A type of a class's property (propertiesOf()) with the multiplicity arguments a class extending it says (multiplicityIn()).
+function meta::pure::bridge::loader::withMultiplicities(type: String[1], said: String[*]): String[1]
+{
+   $type->multiplicityPosition()->map(i | $type->substring(0, $type->lastIndexOf('[')) + '[' + $said->drop($i)->head()->orElse('*') + ']')->orElse($type);
+}
+
 // The arguments of a class where a property of another is typed by it: a type parameter of that other class by its
 // position, Any for the rest.
 function meta::pure::bridge::loader::argumentsIn(c: platform::pure::protocol::grammar::type::Class[1], use: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], other: platform::pure::protocol::grammar::type::Class[1]): String[1]
@@ -1261,7 +1302,8 @@ function meta::pure::bridge::loader::classArgument(argument: platform::pure::pro
 }
 
 // A legacy class's properties, own and inherited, to their type: a legacy metamodel class by its path, with its type
-// arguments (argumentsIn(), 'path<Any>[m]'); others as written; a function type, which is next's, as '?'.
+// arguments (argumentsIn(), 'path<Any>[1]'); others as written; a function type, which is next's, as '?'. As many values as a
+// multiplicity parameter of the class says are written by its position ('T[|0]').
 function meta::pure::bridge::loader::propertiesOf(c: platform::pure::protocol::grammar::type::Class[1], classes: LegacyClasses[1], depth: Integer[1]): Pair<String, String>[*]
 {
    let typeOf = {name: String[1] | $name->legacyClassPath($c, $classes)};
@@ -1273,14 +1315,14 @@ function meta::pure::bridge::loader::propertiesOf(c: platform::pure::protocol::g
             o: Any[1] | '?'
          ])),
          o: Any[1] | '?'
-      ]) + printMultiplicity($p.multiplicity)));
+      ]) + '[' + $p.multiplicity->multiplicityIn($c) + ']'));
    let inherited = if($depth > 20, | [], | $c.generalizations.general->map(g | $g->match([
          v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
             t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $classes.byPath->get($typeOf->eval($t.value)),
             o: Any[1] | []
          ]),
          o: Any[1] | []
-      ])->map(s | $s->propertiesOf($classes, $depth + 1)->map(p | pair($p.first, $p.second->withArguments($g->argumentsFrom($c, $classes)))))));
+      ])->map(s | $s->propertiesOf($classes, $depth + 1)->map(p | pair($p.first, $p.second->withArguments($g->argumentsFrom($c, $classes))->withMultiplicities($g->multiplicitiesSaid()->map(m | $m->multiplicityIn($c))))))));
    $own->concatenate($inherited->filter(i | !$own.first->contains($i.first)));
 }
 
@@ -1695,7 +1737,12 @@ function meta::pure::bridge::loader::stubbed(native: platform::pure::protocol::g
 {
    // one returning nothing ([0]) fails, then returns nothing
    let nothing = $native.returnMultiplicity->map(m | printMultiplicity($m))->contains('[0]');
-   let template = platform::pure::functions::meta::parse('stub', 'function stub::f(): Any[*]\n{\n  []->toOne(\'' + $reason + $native->path() + '\')' + if($nothing, | ';\n  [];', | '') + '\n}\n')
+   // one returning as many values as a parameter of its own says ([m]) fails as a value of that many
+   let ofAParameter = $native.returnMultiplicity->filter(m | $m->instanceOf(platform::pure::protocol::grammar::multiplicity::MultiplicityParameter))->cast(@platform::pure::protocol::grammar::multiplicity::MultiplicityParameter);
+   let end = if([pair(| $nothing,                    | ';\n  [];'),
+                 pair(| $ofAParameter->isNotEmpty(), | '->platform::pure::functions::lang::cast(@platform::pure::metamodel::type::Nil|' + $ofAParameter->toOne().name->toOne() + ')')],
+                | '');
+   let template = platform::pure::functions::meta::parse('stub', 'function stub::f(): Any[*]\n{\n  []->toOne(\'' + $reason + $native->path() + '\')' + $end + '\n}\n')
       ->declared()->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction)->toOne();
    ^platform::pure::protocol::grammar::function::UserDefinedFunction(
       name = $native.name,

@@ -1,0 +1,153 @@
+{
+  "_type" : "PureFile",
+  "sections" : [
+    {
+      "_type" : "Section",
+      "elements" : [
+        {
+          "_type" : "UserDefinedFunction",
+          "expressionSequence" : [
+            {
+              "_type" : "ArrowInvocation",
+              "functionName" : "cast",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 18,
+                "endLine" : 4,
+                "startColumn" : 7,
+                "startLine" : 4
+              },
+              "parametersValues" : [
+                {
+                  "_type" : "VariableExpression",
+                  "name" : "t",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 6,
+                    "endLine" : 4,
+                    "startColumn" : 5,
+                    "startLine" : 4
+                  }
+                },
+                {
+                  "_type" : "UserDefinedGenericTypeAndMultiplicityHolder",
+                  "genericType" : {
+                    "_type" : "UserDefinedGenericType",
+                    "type" : {
+                      "_type" : "Type_Pointer",
+                      "p_sourceInformation" : {
+                        "_type" : "SourceInformation",
+                        "endColumn" : 15,
+                        "endLine" : 4,
+                        "startColumn" : 15,
+                        "startLine" : 4
+                      },
+                      "value" : "T"
+                    }
+                  },
+                  "multiplicity" : {
+                    "_type" : "UserDefinedMultiplicityParameter",
+                    "name" : "m"
+                  },
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 17,
+                    "endLine" : 4,
+                    "startColumn" : 14,
+                    "startLine" : 4
+                  }
+                }
+              ]
+            }
+          ],
+          "functionName" : "with",
+          "multiplicityParameters" : [
+            {
+              "_type" : "UserDefinedMultiplicityParameter",
+              "name" : "m"
+            }
+          ],
+          "name" : "with_T_m__T_m_",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 1,
+            "endLine" : 5,
+            "startColumn" : 1,
+            "startLine" : 2
+          },
+          "package" : {
+            "_type" : "Package_Pointer",
+            "value" : "protocol"
+          },
+          "parameters" : [
+            {
+              "_type" : "VariableExpression",
+              "genericType" : {
+                "_type" : "UserDefinedGenericType",
+                "type" : {
+                  "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 33,
+                    "endLine" : 2,
+                    "startColumn" : 33,
+                    "startLine" : 2
+                  },
+                  "value" : "T"
+                }
+              },
+              "multiplicity" : {
+                "_type" : "UserDefinedMultiplicityParameter",
+                "name" : "m"
+              },
+              "name" : "t",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 36,
+                "endLine" : 2,
+                "startColumn" : 30,
+                "startLine" : 2
+              }
+            }
+          ],
+          "returnGenericType" : {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 40,
+                "endLine" : 2,
+                "startColumn" : 40,
+                "startLine" : 2
+              },
+              "value" : "T"
+            }
+          },
+          "returnMultiplicity" : {
+            "_type" : "UserDefinedMultiplicityParameter",
+            "name" : "m"
+          },
+          "typeParameters" : [
+            {
+              "_type" : "TypeParameter",
+              "name" : "T",
+              "variance" : {
+                "_type" : "Enum_Pointer",
+                "extraPointerValues" : [
+                  {
+                    "_type" : "PointerValue",
+                    "value" : "Covariant"
+                  }
+                ],
+                "value" : "platform::pure::metamodel::type::generics::Variance"
+              }
+            }
+          ]
+        }
+      ],
+      "parserName" : "Pure"
+    }
+  ],
+  "sourceId" : "testFile"
+}

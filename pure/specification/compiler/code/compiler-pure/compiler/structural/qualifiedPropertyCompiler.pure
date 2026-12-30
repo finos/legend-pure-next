@@ -165,7 +165,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
                     // Multiplicity validation
                     let ctx3 = if([pair(| $lastExpr.multiplicity->isEmpty() || $qp.multiplicity->isEmpty(),
                              | $ctx2),
-                        pair(| platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicity($qp.multiplicity->toOne(), $lastExpr.multiplicity->toOne(), false),
+                        pair(| platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicity($qp.multiplicity->toOne(), $lastExpr.multiplicity->toOne(), false, $ctx2),
                              | $ctx2)],
                        | ^$ctx2(errors += 'Return multiplicity error in qualified property \'' + $qpName + '\': expected ' + platform::pure::compiler::helper::multiplicity::printMultiplicity($qp.multiplicity->toOne()) + ', got ' + platform::pure::compiler::helper::multiplicity::printMultiplicity($lastExpr.multiplicity->toOne()) + $siCtx)
                     );
@@ -214,7 +214,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
                                                     );
                                                     // Check return multiplicity subsumption
                                                     if($qp.multiplicity->isNotEmpty() && $superProp.multiplicity->isNotEmpty()
-                                                        && !platform::pure::compiler::helper::multiplicity::multiplicitySubsumes($superProp.multiplicity->toOne(), $qp.multiplicity->toOne()),
+                                                        && !platform::pure::compiler::helper::multiplicity::multiplicitySubsumes($superProp.multiplicity->toOne(), $qp.multiplicity->toOne(), $gCtx2),
                                                         | ^$gCtx2(errors += 'Qualified property override variance mismatch for \'' + $qp.name->toOne() + '\' in class \'' + $clsName + '\'. Return multiplicity is not subsumed. Overridden property has return multiplicity \'' + platform::pure::compiler::helper::multiplicity::printMultiplicity($superProp.multiplicity->toOne()) + '\', but overriding property has return multiplicity \'' + platform::pure::compiler::helper::multiplicity::printMultiplicity($qp.multiplicity->toOne()) + '\'.' + $siCtx),
                                                         | $gCtx2
                                                     );

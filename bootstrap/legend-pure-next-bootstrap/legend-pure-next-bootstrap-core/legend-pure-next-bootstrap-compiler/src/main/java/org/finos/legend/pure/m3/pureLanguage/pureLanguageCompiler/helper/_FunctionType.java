@@ -81,7 +81,7 @@ public final class _FunctionType
         {
             FunctionType required = contravariant ? actual : declared;
             FunctionType given = contravariant ? declared : actual;
-            MutableSet<String> fixed = Sets.mutable.withAll(inScope).withAll(ownTypeParamKeys(required));
+            MutableSet<String> fixed = Sets.mutable.withAll(inScope).withAll(ownTypeParamKeys(required)).withAll(required._multiplicityParameters().collect(_Multiplicity::scopeKey));
             return isCompatibleSignature(required, instantiate(given, required, fixed, model), false, fixed, model);
         }
         return isCompatibleSignature(declared, actual, contravariant, inScope, model);
@@ -102,7 +102,7 @@ public final class _FunctionType
                     return true;
                 }
                 return _GenericType.isCompatible(declaredParam._genericType(), actualParam._genericType(), !contravariant, inScope, model)
-                        && isCompatibleParameterMultiplicity(declaredParam._multiplicity(), actualParam._multiplicity(), !contravariant);
+                        && isCompatibleParameterMultiplicity(declaredParam._multiplicity(), actualParam._multiplicity(), !contravariant, inScope);
             }))
             {
                 return false;
@@ -111,14 +111,15 @@ public final class _FunctionType
 
         // Return type and multiplicity: covariant
         return _GenericType.isCompatible(declared._returnType(), actual._returnType(), contravariant, inScope, model)
-                && _Multiplicity.isCompatible(declared._returnMultiplicity(), actual._returnMultiplicity(), contravariant);
+                && _Multiplicity.isCompatible(declared._returnMultiplicity(), actual._returnMultiplicity(), contravariant, inScope);
     }
 
-    // A multiplicity parameter stands for what the function given takes, functions sharing no multiplicity included: a
-    // match takes arms of [0] and of [1].
-    private static boolean isCompatibleParameterMultiplicity(Multiplicity declared, Multiplicity actual, boolean contravariant)
+    // A multiplicity parameter of the call stands for what the function given takes, functions sharing no multiplicity
+    // included: a match takes arms of [0] and of [1].
+    private static boolean isCompatibleParameterMultiplicity(Multiplicity declared, Multiplicity actual, boolean contravariant, MutableSet<String> inScope)
     {
-        return declared instanceof MultiplicityParameter || _Multiplicity.isCompatible(declared, actual, contravariant);
+        return declared instanceof MultiplicityParameter p && !inScope.contains(_Multiplicity.scopeKey(p))
+                || _Multiplicity.isCompatible(declared, actual, contravariant, inScope);
     }
 
     /**
@@ -452,7 +453,7 @@ public final class _FunctionType
                                             && _GenericType.isCompatible(ep._genericType(), ap._genericType(), inScope, model) ? _GenericType.asInferred(ep._genericType(), model) : ap._genericType())
                                     ._multiplicity(ap._multiplicity() instanceof Inferred
                                             && ep._multiplicity() != null
-                                            && _Multiplicity.subsumes(ep._multiplicity(), ap._multiplicity()) ? _Multiplicity.asInferred(ep._multiplicity(), model) : ap._multiplicity());
+                                            && _Multiplicity.subsumes(ep._multiplicity(), ap._multiplicity(), inScope) ? _Multiplicity.asInferred(ep._multiplicity(), model) : ap._multiplicity());
                         })).
                 _returnType(_GenericType.reconcileInferred(expectedFT._returnType(), actualFT._returnType(), inScope, model)).
                 _returnMultiplicity(actualFT._returnMultiplicity());

@@ -800,7 +800,7 @@ function platform::pure::compiler::resolveFunctionDefinition(fn:UserDefinedFunct
                 // Multiplicity validation
                 if([pair(| $lastExpr.multiplicity->isEmpty() || $fn.returnMultiplicity->isEmpty(),
                         | $ctx1),
-                    pair(| platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicity($fn.returnMultiplicity->toOne(), $lastExpr.multiplicity->toOne(), false),
+                    pair(| platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicity($fn.returnMultiplicity->toOne(), $lastExpr.multiplicity->toOne(), false, $ctx1),
                          | $ctx1)],
                    | ^$ctx1(errors += 'Return multiplicity error in function \'' + $fnName + '\': expected ' + platform::pure::compiler::helper::multiplicity::printMultiplicity($fn.returnMultiplicity->toOne()) + ', got ' + platform::pure::compiler::helper::multiplicity::printMultiplicity($lastExpr.multiplicity->toOne()) + $siCtx)
                 );

@@ -60,7 +60,6 @@ public class CompilationContext
      * is supplied separately because the element's {@code _package} slot
      * is null before {@code updatePackageTree} runs in pass 3.
      */
-    private platform.pure.metamodel.PackageableElement currentElement;
     private String currentElementPath;
 
     /**
@@ -120,11 +119,6 @@ public class CompilationContext
     // ========================================================================
     // Debug support
     // ========================================================================
-
-    public static boolean isDebug()
-    {
-        return DEBUG;
-    }
 
     public void debug(Supplier<String> msg)
     {
@@ -289,38 +283,6 @@ public class CompilationContext
         }
     }
 
-    /**
-     * Snapshot the current reverse-reference index for later restoration via
-     * {@link #restoreReferencedBy(java.util.Map)}. Pair this with
-     * {@link #rollbackErrorsTo} during multi-candidate function resolution so
-     * recordings made by failed candidate trials don't leak into the final
-     * index. Without this, the index gets phantom edges from candidates that
-     * lost specificity comparison — a real false-positive risk for downstream
-     * validators (e.g. the lean-references check).
-     *
-     * <p>The snapshot is a defensive deep copy of the {@code target -> callers}
-     * map; restoring it replaces the live map with the snapshot.</p>
-     */
-    public java.util.Map<String, org.eclipse.collections.api.set.MutableSet<String>> referencedByCheckpoint()
-    {
-        java.util.LinkedHashMap<String, org.eclipse.collections.api.set.MutableSet<String>> snapshot = new java.util.LinkedHashMap<>();
-        this.referencedBy.forEachKeyValue((target, callers) ->
-                snapshot.put(target, org.eclipse.collections.impl.factory.Sets.mutable.withAll(callers)));
-        return snapshot;
-    }
-
-    /**
-     * Restore the reverse index to a snapshot captured by
-     * {@link #referencedByCheckpoint()}. Used by the function-application
-     * resolver to roll back recordings made during a failed candidate trial.
-     */
-    public void restoreReferencedBy(java.util.Map<String, org.eclipse.collections.api.set.MutableSet<String>> snapshot)
-    {
-        this.referencedBy.clear();
-        snapshot.forEach((target, callers) ->
-                this.referencedBy.put(target, org.eclipse.collections.impl.factory.Sets.mutable.withAll(callers)));
-    }
-
     public MutableMap<String, Integer> rollbackSites()
     {
         return this.rollbackSites;
@@ -385,22 +347,11 @@ public class CompilationContext
 
     /**
      * Set the element currently being processed alongside its full path.
-     * Pass {@code (null, null)} to clear between elements.
+     * Pass {@code null} to clear between elements.
      */
-    public void setCurrentElement(platform.pure.metamodel.PackageableElement element, String fullPath)
+    public void setCurrentElement(String fullPath)
     {
-        this.currentElement = element;
         this.currentElementPath = fullPath;
-    }
-
-    public platform.pure.metamodel.PackageableElement getCurrentElement()
-    {
-        return this.currentElement;
-    }
-
-    public String getCurrentElementPath()
-    {
-        return this.currentElementPath;
     }
 
     /**
@@ -452,60 +403,6 @@ public class CompilationContext
         }
         referencedBy.getIfAbsentPut(targetPath, org.eclipse.collections.impl.factory.Sets.mutable::empty)
                 .add(currentElementPath);
-    }
-
-    /**
-     * Record a reference to a resolved function. Called at every site where
-     * the compiler sets {@code FunctionExpression._func} after matching a
-     * candidate — function calls bypass {@code MetadataAccess.getElement}
-     * (resolved by name + arity via {@code PureLanguageMetadata}), so the
-     * generic {@link #recordReference} hook wouldn't see them otherwise.
-     *
-     * <p>For {@code Property} / {@code QualifiedProperty} (which extend
-     * {@code Function} but aren't top-level PEs), the recorded path is
-     * {@code owner_path.property_name} — sub-element notation. Same applies
-     * to enum values (represented as Properties on an Enumeration).</p>
-     */
-    public void recordFunctionReference(platform.pure.metamodel.function.Function fn)
-    {
-        if (fn == null) return;
-        String path;
-        if (fn instanceof org.finos.legend.pure.m3.pureLanguage.metadata.lazyFunctions.FunctionIndexEntry fie)
-        {
-            path = fie.fullPath();
-        }
-        else if (fn instanceof platform.pure.metamodel.function.property.AbstractProperty prop)
-        {
-            // Property / QualifiedProperty: owner is the Class or Enumeration
-            // that declares it. Both implement SimplePropertyOwner; in practice
-            // they're always PackageableElement too (Class, Association,
-            // Enumeration). Sub-element path = ownerPath.propertyName. Use
-            // {@link #getResolvedPath} first — during pass 2 the owner's
-            // {@code _package} is null and {@code _PackageableElement.path}
-            // would return just the bare name.
-            Object owner = prop._owner();
-            if (!(owner instanceof platform.pure.metamodel.PackageableElement ownerPe) || prop._name() == null)
-            {
-                return;
-            }
-            String ownerPath = getResolvedPath(ownerPe);
-            if (ownerPath == null)
-            {
-                ownerPath = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(ownerPe);
-            }
-            if (ownerPath == null) return;
-            // a qualified property by its id: a class may hold several of one name
-            path = ownerPath + "." + (prop instanceof platform.pure.metamodel.function.property.QualifiedProperty qp ? qp._id() : prop._name());
-        }
-        else if (fn instanceof platform.pure.metamodel.PackageableElement pe)
-        {
-            path = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(pe);
-        }
-        else
-        {
-            return;
-        }
-        recordReference(path);
     }
 
     /**

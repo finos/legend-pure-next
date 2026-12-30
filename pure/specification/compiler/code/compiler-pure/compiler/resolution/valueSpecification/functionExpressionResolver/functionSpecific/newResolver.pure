@@ -268,10 +268,11 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                         if($prop->isEmpty(),
                                             | $ctx, // unknown — already reported above
                                             | let p = $prop->toOne();
-                                              // Multiplicity check
-                                              let ctx2 = if($p.multiplicity->isNotEmpty() && $keyValueVS.multiplicity->isNotEmpty() && !multiplicitySubsumes($p.multiplicity->toOne(), $keyValueVS.multiplicity->toOne()),
+                                              // Multiplicity check, resolved through class bindings (e.g., m → 1)
+                                              let expectedMultiplicity = makeAsConcreteAsPossible($p.multiplicity->toOne(), $classBindings);
+                                              let ctx2 = if($keyValueVS.multiplicity->isNotEmpty() && !multiplicitySubsumes($expectedMultiplicity, $keyValueVS.multiplicity->toOne(), $context),
                                                   | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx);
-                                                    ^$ctx(errors += 'Multiplicity mismatch for property \'' + $propName + '\': expected ' + printMultiplicity($p.multiplicity->toOne()) + ', got ' + printMultiplicity($keyValueVS.multiplicity->toOne()) + $siCtx);,
+                                                    ^$ctx(errors += 'Multiplicity mismatch for property \'' + $propName + '\': expected ' + printMultiplicity($expectedMultiplicity) + ', got ' + printMultiplicity($keyValueVS.multiplicity->toOne()) + $siCtx);,
                                                   | $ctx
                                               );
                                               // Type check — resolve property type through class bindings (e.g., Z → String)

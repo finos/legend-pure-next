@@ -622,22 +622,16 @@ function platform::pure::functions::printer::protocol::printDotApplication(dot: 
     );
 }
 
-// `@TypeName[mul]` form used inside `cast(@T)` and similar holders.
+// The form used inside `cast(@T)` and similar holders.
 // Special cases for parameterized helpers:
 //   * type-only: `@T`
 //   * mul-only:  `@|m` (no type, parser surface is `@|mulName`)
-//   * both:      `@T[m]`
+//   * both:      `@T|m` (`@T[m]` is not valid)
 function platform::pure::functions::printer::protocol::printGenericTypeAndMultiplicityHolder(gmh: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1]): String[1]
 {
     let gt = if ($gmh.genericType->isEmpty(), | '', | printGenericType($gmh.genericType->toOne()));
-    let hasMul = !$gmh.multiplicity->isEmpty();
-    // When the type is absent / undefined (renders empty), use `@|m` — the
-    // parser surface for "multiplicity-only" holders like `toMultiplicity(@|m)`.
-    if ($gt == '' && $hasMul,
-        | '@|' + printMultiplicityArg($gmh.multiplicity->toOne()),
-        | let mul = if (!$hasMul, | '', | printMultiplicity($gmh.multiplicity->toOne()));
-          '@' + $gt + $mul;
-    );
+    let mul = $gmh.multiplicity->filter(m | !$m->instanceOf(platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity))->map(m | '|' + printMultiplicityArg($m))->joinStrings('');
+    '@' + $gt + $mul;
 }
 
 // Lambdas: multi-param wrapped in `{}`; single-param emitted bare (parser

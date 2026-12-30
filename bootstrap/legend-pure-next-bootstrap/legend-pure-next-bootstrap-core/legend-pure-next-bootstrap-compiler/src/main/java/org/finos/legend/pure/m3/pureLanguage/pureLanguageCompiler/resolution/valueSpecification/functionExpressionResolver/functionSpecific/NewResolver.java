@@ -22,6 +22,7 @@ import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.GenericTypeValue;
 import platform.pure.metamodel.valuespecification.FunctionExpression;
+import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolder;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
 import org.finos.legend.pure.m3.module.MetadataAccess;
@@ -254,13 +255,14 @@ public class NewResolver
                     }
 
                     // Multiplicity check: does property multiplicity subsume value multiplicity?
-                    if (prop._multiplicity() != null && keyValueVS._multiplicity() != null
-                            && !_Multiplicity.subsumes(prop._multiplicity(), keyValueVS._multiplicity()))
+                    Multiplicity expectedMultiplicity = _Multiplicity.makeAsConcreteAsPossible(prop._multiplicity(), classBindings);
+                    if (expectedMultiplicity != null && keyValueVS._multiplicity() != null
+                            && !_Multiplicity.subsumes(expectedMultiplicity, keyValueVS._multiplicity(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                     {
                         context.addError(new CompilationError(
                                 "Multiplicity mismatch for property '" + propName + "': expected "
-                                        + formatMultiplicity(prop._multiplicity()) + ", got "
-                                        + formatMultiplicity(keyValueVS._multiplicity()),
+                                        + _Multiplicity.print(expectedMultiplicity) + ", got "
+                                        + _Multiplicity.print(keyValueVS._multiplicity()),
                                 fe._sourceInformation()));
                     }
 
@@ -268,7 +270,7 @@ public class NewResolver
                     if (prop._genericType() != null && keyValueVS._genericType() != null)
                     {
                         GenericType resolvedPropGT = _Variance.makeAsConcreteAsPossible(prop._genericType(), classBindings, _Variance.Position.TAKES, model);
-                        if (!_GenericType.isCompatible(resolvedPropGT, keyValueVS._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
+                        if (!_GenericType.isCompatible(resolvedPropGT, keyValueVS._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                         {
                             context.addError(new CompilationError(
                                     "Type mismatch for property '" + propName + "': expected " + _GenericType.print(resolvedPropGT) + ", got " + _GenericType.print(keyValueVS._genericType()),
@@ -327,17 +329,6 @@ public class NewResolver
                 }
             }
         }
-    }
-
-    private static String formatMultiplicity(platform.pure.metamodel.multiplicity.Multiplicity m)
-    {
-        long lower = _Multiplicity.lowerBound(m);
-        Long upper = _Multiplicity.upperBound(m);
-        if (upper == null)
-        {
-            return lower == 0 ? "[*]" : "[" + lower + "..*]";
-        }
-        return lower == upper ? "[" + lower + "]" : "[" + lower + ".." + upper + "]";
     }
 
     private static void checkMissingProperties(

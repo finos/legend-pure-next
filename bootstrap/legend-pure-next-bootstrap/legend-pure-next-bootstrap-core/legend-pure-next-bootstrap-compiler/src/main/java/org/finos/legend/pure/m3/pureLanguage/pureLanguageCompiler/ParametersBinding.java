@@ -67,7 +67,7 @@ public abstract class ParametersBinding
     }
 
     /** The scope keys ({@link _GenericType#scopeKey}) of the type parameters of the function or class being compiled. */
-    public MutableSet<String> inScopeTypeParamKeys()
+    public MutableSet<String> inScopeParamKeys()
     {
         return Sets.mutable.empty();
     }

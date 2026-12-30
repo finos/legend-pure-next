@@ -22,9 +22,7 @@ import platform::pure::compiler::helper::relationType::*;
 import platform::pure::compiler::helper::column::*;
 import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::helper::multiplicity::*;
-import platform::pure::compiler::helper::lambda::*;
 import platform::pure::compiler::helper::functionExpression::*;
-import platform::pure::compiler::helper::variableExpression::*;
 import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::helper::property::*;
@@ -133,18 +131,6 @@ function platform::pure::compiler::helper::class::findInheritedProperty(generali
     }, []->cast(@Property<Nil, Any|*>))->head();
 }
 
-function platform::pure::compiler::helper::class::findQualifiedProperties(cls:Class<Any>[1], name:String[1]):QualifiedProperty<Any>[*]
-{
-    // Direct qualified properties
-    let directMatch = $cls.qualifiedProperties->filter(qp | $qp.name == $name);
-    // Inherited qualified properties via generalizations
-    let inherited = $cls.generalizations
-        ->map(g | $g.general->rawType())
-        ->filter(t | $t->instanceOf(Class))
-        ->map(t | $t->cast(@Class<Any>)->findQualifiedProperties($name));
-    $directMatch->concatenate($inherited);
-}
-
 // The qualified properties of an id (name and parameters, 'get_String_1_') a class has or inherits, its own
 // first: the one of the class, then the ones it overrides.
 function platform::pure::compiler::helper::class::findQualifiedPropertiesById(cls:Class<Any>[1], id:String[1], context:CompilerContext[1]):QualifiedProperty<Any>[*]
@@ -157,7 +143,7 @@ function platform::pure::compiler::helper::class::findQualifiedPropertiesById(cl
     $direct->concatenate($inherited);
 }
 
-// Context-aware findQualifiedProperties: resolves each parent class from the element map.
+// The qualified properties of a name a class has or inherits, its own first; each parent class is the one of the element map.
 function platform::pure::compiler::helper::class::findQualifiedProperties(cls:Class<Any>[1], name:String[1], context:CompilerContext[1]):QualifiedProperty<Any>[*]
 {
     let directMatch = $cls.qualifiedProperties->filter(qp | $qp.name == $name);
@@ -239,14 +225,15 @@ function <<test.Test>> platform::pure::compiler::helper::class::tests::testFindP
 
 function <<test.Test>> platform::pure::compiler::helper::class::tests::testFindQualifiedProperties():Boolean[1]
 {
+    let ctx = platform::pure::compiler::newPlainCompilerContext();
     let subClass = platform::pure::compiler::helper::class::tests::SubClass;
 
-    assertEquals(1, $subClass->findQualifiedProperties('subQual')->size());
-    assertEquals(1, $subClass->findQualifiedProperties('superQual')->size());
+    assertEquals(1, $subClass->findQualifiedProperties('subQual', $ctx)->size());
+    assertEquals(1, $subClass->findQualifiedProperties('superQual', $ctx)->size());
     // Since SubClass defines overloadedQual with different signature than SuperClass, both are returned
-    assertEquals(2, $subClass->findQualifiedProperties('overloadedQual')->size());
+    assertEquals(2, $subClass->findQualifiedProperties('overloadedQual', $ctx)->size());
 
-    assertEquals(0, $subClass->findQualifiedProperties('notFound')->size());
+    assertEquals(0, $subClass->findQualifiedProperties('notFound', $ctx)->size());
 }
 
 Class <<test.TestDependency>> platform::pure::compiler::helper::class::tests::Wrapper<Z>

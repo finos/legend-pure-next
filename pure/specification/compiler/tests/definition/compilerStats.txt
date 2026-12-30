@@ -140,6 +140,7 @@ valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariantRetu
 valueSpecification/functionExpression/functionApplication/generics/anyAsFunctionType inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/cast inferenceRollbacks: 4, candidateEvaluations: 9, CANDIDATE_FAILED = 4
 valueSpecification/functionExpression/functionApplication/generics/classTypeParam inferenceRollbacks: 0, candidateEvaluations: 4
+valueSpecification/functionExpression/functionApplication/generics/columnMultiplicity_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/fold inferenceRollbacks: 3, candidateEvaluations: 2, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1
 valueSpecification/functionExpression/functionApplication/generics/foldEmptyStart inferenceRollbacks: 12, candidateEvaluations: 8, LAMBDA_DISPATCH = 6, CANDIDATE_FAILED = 2, LAMBDA_TYPED_AGAIN = 2, PARAM_UNRESOLVED = 2
 valueSpecification/functionExpression/functionApplication/generics/foldSubtypeInit inferenceRollbacks: 5, candidateEvaluations: 9, LAMBDA_DISPATCH = 3, LAMBDA_TYPED_AGAIN = 1, PARAM_UNRESOLVED = 1
@@ -148,6 +149,9 @@ valueSpecification/functionExpression/functionApplication/generics/functionRefer
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAReferenceToAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_multiplicityResolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly inferenceRollbacks: 0, candidateEvaluations: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly_givenAFunctionOfMany inferenceRollbacks: 0, candidateEvaluations: 3
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly_givenALambda inferenceRollbacks: 1, candidateEvaluations: 3, LAMBDA_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_resolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 4
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_sameNameAsTheClass inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_sameNameAsTheFunctions inferenceRollbacks: 0, candidateEvaluations: 2
@@ -171,7 +175,9 @@ valueSpecification/functionExpression/functionApplication/generics/mapWithProper
 valueSpecification/functionExpression/functionApplication/generics/multipass inferenceRollbacks: 8, candidateEvaluations: 3, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 3
 valueSpecification/functionExpression/functionApplication/generics/multipassMultiplicity inferenceRollbacks: 8, candidateEvaluations: 3, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 3
 valueSpecification/functionExpression/functionApplication/generics/multiplicity inferenceRollbacks: 0, candidateEvaluations: 3
+valueSpecification/functionExpression/functionApplication/generics/multiplicityArgument_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_givenTwiceToAnOverload inferenceRollbacks: 0, candidateEvaluations: 6
+valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_passedOn inferenceRollbacks: 0, candidateEvaluations: 10
 valueSpecification/functionExpression/functionApplication/generics/nestedTypeArgumentBinding inferenceRollbacks: 0, candidateEvaluations: 4
 valueSpecification/functionExpression/functionApplication/generics/overload_argumentOfATypeParameter inferenceRollbacks: 1, candidateEvaluations: 8, CANDIDATE_FAILED = 1
 valueSpecification/functionExpression/functionApplication/generics/overload_lambdaInALambdaOfTheCallersTypeParameter inferenceRollbacks: 13, candidateEvaluations: 6, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 3, MULTI_CANDIDATE_PRE_RESOLVE = 1

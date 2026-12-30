@@ -217,12 +217,12 @@ public final class ClassHandler
                                         platform.pure.metamodel.multiplicity.Multiplicity msReturnMul = qp._multiplicity();
                                         platform.pure.metamodel.multiplicity.Multiplicity otherReturnMul = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.makeAsConcreteAsPossible(superProp._multiplicity(), bindings);
 
-                                        if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
+                                        if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                                         {
                                             String clsName = cls._name();
                                             context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return type is not covariant. Overridden property has return type '" + _GenericType.print(otherReturnGT) + "', but overriding property has return type '" + _GenericType.print(msReturnGT) + "'.", qp._sourceInformation()));
                                         }
-                                        if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul))
+                                        if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                                         {
                                             String clsName = cls._name();
                                             context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return multiplicity is not subsumed. Overridden property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(otherReturnMul) + "', but overriding property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(msReturnMul) + "'.", qp._sourceInformation()));
@@ -327,7 +327,7 @@ public final class ClassHandler
                         if (lastExpr._genericType() != null && _GenericType.type(lastExpr._genericType()) != null
                                 && prop._genericType() != null && _GenericType.type(prop._genericType()) != null)
                         {
-                            if (!_GenericType.isCompatible(prop._genericType(), lastExpr._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
+                            if (!_GenericType.isCompatible(prop._genericType(), lastExpr._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                             {
                                 context.addError(new CompilationError(
                                         "Default value type mismatch: expected " + _GenericType.print(prop._genericType())
@@ -338,7 +338,7 @@ public final class ClassHandler
                         // Multiplicity check
                         if (lastExpr._multiplicity() != null
                                 && !_Multiplicity.subsumes(
-                                        prop._multiplicity(), lastExpr._multiplicity()))
+                                        prop._multiplicity(), lastExpr._multiplicity(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                         {
                             context.addError(new CompilationError(
                                     "Default value multiplicity mismatch: expected " + _Multiplicity.print(prop._multiplicity())

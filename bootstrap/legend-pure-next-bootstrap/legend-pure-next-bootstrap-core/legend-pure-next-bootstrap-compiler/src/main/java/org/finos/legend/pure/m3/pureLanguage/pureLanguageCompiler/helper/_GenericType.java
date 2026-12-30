@@ -934,11 +934,11 @@ public class _GenericType
                     {
                         // a type parameter it is bound to tells nothing of it, unless in scope: the others do (V bound to K and to
                         // Pair2<String, Integer> is Pair2<String, Integer>, not their common Pair2)
-                        MutableList<GenericType> informative = boundTypes.reject(b -> b instanceof GenericTypeValue bv && bv._type() instanceof TypeParameter && !isTypeParameterIn(bv, bindings.inScopeTypeParamKeys()));
+                        MutableList<GenericType> informative = boundTypes.reject(b -> b instanceof GenericTypeValue bv && bv._type() instanceof TypeParameter && !isTypeParameterIn(bv, bindings.inScopeParamKeys()));
                         MutableList<GenericType> used = informative.isEmpty() ? boundTypes : informative;
                         yield used.size() == 1
                                 ? used.getFirst()
-                                : findCommonGenericType(Lists.mutable.withAll(used), bindings.inScopeTypeParamKeys(), model);
+                                : findCommonGenericType(Lists.mutable.withAll(used), bindings.inScopeParamKeys(), model);
                     }
                     yield genericType; // unresolved — return as-is
                 }
@@ -1402,7 +1402,7 @@ public class _GenericType
                     return false;
                 }
                 return declaredV._multiplicityArguments().zip(actualMulArgs).allSatisfy(pair ->
-                        _Multiplicity.subsumes(pair.getOne(), pair.getTwo()));
+                        _Multiplicity.isCompatible(pair.getOne(), pair.getTwo(), contravariant, inScope));
             }
         }
 

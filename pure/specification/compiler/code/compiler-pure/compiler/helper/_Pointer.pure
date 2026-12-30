@@ -115,31 +115,6 @@ function platform::pure::compiler::helper::pointer::toQualifiedPropertyPointer<T
     );
 }
 
-function platform::pure::compiler::helper::pointer::toStereotypePointer(s:Stereotype[1]):StereotypePointer[1]
-{
-    ^StereotypePointer(
-        path = $s.profile->toOne()->elementToPath(),
-        element = $s.value->toOne()
-    );
-}
-
-function platform::pure::compiler::helper::pointer::toTagPointer(t:Tag[1]):TagPointer[1]
-{
-    ^TagPointer(
-        path = $t.profile->toOne()->elementToPath(),
-        element = $t.value->toOne()
-    );
-}
-
-function platform::pure::compiler::helper::pointer::toEnumPointer(e:Enum[1]):EnumPointer[1]
-{
-    ^EnumPointer(
-        path = $e.classifierGenericType->toOne().type->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath(),
-        element = $e.name->toOne()
-    );
-}
-
-
 // Wrap any PackageableElement as the matching TempCompilerPointer subtype.
 // Use case: Package.children entries. Pass 1 puts skeleton elements in
 // children; pass 2/3 update elementMap but Package.children isn't refreshed,

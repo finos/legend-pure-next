@@ -295,7 +295,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                                               let msRetGT = makeAsConcreteAsPossible($mostSpecific.genericType->toOne(), $classBindings, $context);
                                                               let otRetGT = makeAsConcreteAsPossible($other.genericType->toOne(), $classBindings, $context);
                                                               let typesCompatible = isCompatibleGenericType($otRetGT, $msRetGT, $context);
-                                                              let mulMatch = multiplicitySubsumes(makeAsConcreteAsPossible($other.multiplicity->toOne(), $classBindings), makeAsConcreteAsPossible($mostSpecific.multiplicity->toOne(), $classBindings));
+                                                              let mulMatch = multiplicitySubsumes(makeAsConcreteAsPossible($other.multiplicity->toOne(), $classBindings), makeAsConcreteAsPossible($mostSpecific.multiplicity->toOne(), $classBindings), $context);
                                                               $typesCompatible && $mulMatch;
                                                         );
                                                   )
@@ -423,7 +423,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         let parameter = $qp.parameters->at($i);
         $argument.genericType->isEmpty() || $argument.multiplicity->isEmpty() || $parameter.genericType->isEmpty()
             || (isCompatibleGenericType(makeAsConcreteAsPossible($parameter.genericType->toOne(), $bindings, Position.TAKES, $context), $argument.genericType->toOne(), $context)
-                && multiplicitySubsumes(makeAsConcreteAsPossible($parameter.multiplicity->toOne(), $bindings), $argument.multiplicity->toOne()));
+                && multiplicitySubsumes(makeAsConcreteAsPossible($parameter.multiplicity->toOne(), $bindings), $argument.multiplicity->toOne(), $context));
     );
 }
 
@@ -433,7 +433,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 {
     integerRange(1, $qp.parameters->size())->forAll(i |
         isCompatibleGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $bindings, Position.TAKES, $context), makeAsConcreteAsPossible($qp.parameters->at($i).genericType->toOne(), $bindings, Position.TAKES, $context), $context)
-            && multiplicitySubsumes(makeAsConcreteAsPossible($other.parameters->at($i).multiplicity->toOne(), $bindings), makeAsConcreteAsPossible($qp.parameters->at($i).multiplicity->toOne(), $bindings));
+            && multiplicitySubsumes(makeAsConcreteAsPossible($other.parameters->at($i).multiplicity->toOne(), $bindings), makeAsConcreteAsPossible($qp.parameters->at($i).multiplicity->toOne(), $bindings), $context);
     );
 }
 

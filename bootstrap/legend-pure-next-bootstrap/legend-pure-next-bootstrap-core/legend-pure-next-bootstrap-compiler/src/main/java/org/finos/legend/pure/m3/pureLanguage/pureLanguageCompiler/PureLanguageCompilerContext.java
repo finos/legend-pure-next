@@ -16,6 +16,7 @@
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler;
 
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.function.LambdaFunction;
@@ -132,7 +133,7 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
                                                     expr, entry,
                                                     _FunctionExpression.extractResolvedParametersBinding(expr),
                                                     enclosingOwner,
-                                                    inScopeTypeParamKeys()
+                                                    inScopeParamKeys()
                                              );
         currentFunctionCallNode = node;
         return node;
@@ -355,24 +356,25 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
     }
 
     /**
-     * Return the scope keys of the enclosing type parameters (from the function or class being compiled, and its lambdas):
-     * see {@link _GenericType#scopeKey}.
+     * Return the scope keys of the enclosing type and multiplicity parameters (from the function or class being compiled,
+     * and its lambdas): see {@link _GenericType#scopeKey} and {@link _Multiplicity#scopeKey}.
      */
-    public MutableSet<String> inScopeTypeParamKeys()
+    public MutableSet<String> inScopeParamKeys()
     {
         return _GenericType.typeParamKeysOf(enclosingOwner)
-                .withAll(lambdas.flatCollect(LambdaFunction::_typeParameters).collect(tp -> _GenericType.scopeKey(tp._owner(), tp._name())));
+                .withAll(lambdas.flatCollect(LambdaFunction::_typeParameters).collect(tp -> _GenericType.scopeKey(tp._owner(), tp._name())))
+                .withAll(inScopeMultiplicityParamKeys());
     }
 
     /**
      * Return the scope keys of the enclosing multiplicity parameters (from the function or class being
-     * compiled): see {@link _GenericType#scopeKey}.
+     * compiled): see {@link _Multiplicity#scopeKey}.
      */
     public MutableSet<String> inScopeMultiplicityParamKeys()
     {
         MutableList<MultiplicityParameter> params = enclosingMultiplicityParams();
-        MutableSet<String> keys = params != null ? _GenericType.scopeKeysOf(params.collect(MultiplicityParameter::_owner), params.collect(MultiplicityParameter::_name)) : Sets.mutable.empty();
-        return keys.withAll(lambdas.flatCollect(LambdaFunction::_multiplicityParameters).collect(mp -> _GenericType.scopeKey(mp._owner(), mp._name())));
+        MutableSet<String> keys = params != null ? _Multiplicity.scopeKeysOf(params) : Sets.mutable.empty();
+        return keys.withAll(lambdas.flatCollect(LambdaFunction::_multiplicityParameters).collect(_Multiplicity::scopeKey));
     }
 
     /**

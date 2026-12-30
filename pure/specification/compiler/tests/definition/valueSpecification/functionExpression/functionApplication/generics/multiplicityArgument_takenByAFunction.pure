@@ -1,0 +1,60 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+Class test::Box<T|m>
+{
+  values: T[m];
+}
+
+function test::withOne(f: Function<{Box<Integer|1>[1]->Any[1]}>[1]): Any[1]
+{
+  1
+}
+
+function test::withMany(f: Function<{Box<Integer|*>[1]->Any[1]}>[1]): Any[1]
+{
+  1
+}
+
+function test::tst(f: Function<{Box<Integer|*>[1]->Any[1]}>[1]): Any[1]
+{
+  withOne($f)
+}
+
+###CompiledGraph
+class test::Box extends Any  ~Class<test::Box<T~test::Box|m~test::Box>>  @17:1-20:1
+  property values :T~test::Box[m~test::Box]  ~Property<test::Box<T~test::Box|m~test::Box>, T~test::Box|m~test::Box>
+
+function test::withOne_Function_1__Any_1_(f:Function<{test::Box<@Integer@|1>[1]->@Any@[1]}>[1]):@Any@[1]  ~UserDefinedFunction<{Function<{test::Box<@Integer@|1>[1]->@Any@[1]}>[1]->@Any@[1]}>
+  callsLambdaAtMostOnce f
+  AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:3-24:3
+
+function test::withMany_Function_1__Any_1_(f:Function<{test::Box<@Integer@|*>[1]->@Any@[1]}>[1]):@Any@[1]  ~UserDefinedFunction<{Function<{test::Box<@Integer@|*>[1]->@Any@[1]}>[1]->@Any@[1]}>
+  callsLambdaAtMostOnce f
+  AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @29:3-29:3
+
+function test::tst_Function_1__Any_1_(f:Function<{test::Box<@Integer@|*>[1]->@Any@[1]}>[1]):@Any@[1]  ~UserDefinedFunction<{Function<{test::Box<@Integer@|*>[1]->@Any@[1]}>[1]->@Any@[1]}>
+  callsLambdaAtMostOnce f
+  FunctionInvocation test::withOne_Function_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @34:3-34:13
+    Variable f :#Function<{test::Box<@Integer@|*>[1]->@Any@[1]}>##[1]#  ~@VariableExpression@  @34:11-34:12
+
+###ReverseIndex
+test::Box:
+  test::tst_Function_1__Any_1_
+  test::withMany_Function_1__Any_1_
+  test::withOne_Function_1__Any_1_
+test::withOne_Function_1__Any_1_:
+  test::tst_Function_1__Any_1_

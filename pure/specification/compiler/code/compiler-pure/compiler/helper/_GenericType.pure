@@ -314,7 +314,6 @@ function platform::pure::compiler::helper::genericType::printGenericTypeValue(gt
 }
 
 
-
 // GenericType accessors
 
 function platform::pure::compiler::helper::genericType::genericTypeTypeArguments(gt:GenericType[1]):GenericType[*]
@@ -366,7 +365,6 @@ function platform::pure::compiler::helper::genericType::isConcreteGenericTypeVal
           );
     );
 }
-
 
 
 // The key a type or multiplicity parameter is known by in a scope (isConcreteInContext): its owner's path and
@@ -502,12 +500,6 @@ function platform::pure::compiler::helper::genericType::asMultiplicityParameter(
     $multiplicity->match([mp : MultiplicityParameter[1] | $mp, a : Any[*] | []->cast(@MultiplicityParameter)])
 }
 
-function platform::pure::compiler::helper::genericType::collectReferencedMultiplicityParameterNames(genericType:GenericType[1]):String[*]
-{
-    $genericType->collectReferencedMultiplicityParameters()->map(mp | $mp.name)->removeDuplicates()
-}
-
-
 // Tests
 
 Class <<test.TestDependency>> platform::pure::compiler::helper::genericType::tests::MyClass<T>
@@ -623,15 +615,6 @@ function <<test.Test>> platform::pure::compiler::helper::genericType::tests::tes
 
     let ugt = ^UndefinedGenericType();
     assertEquals(0, $ugt->collectReferencedTypeParameterNames()->size());
-}
-
-function <<test.Test>> platform::pure::compiler::helper::genericType::tests::testCollectReferencedMultiplicityParameterNames():Boolean[1]
-{
-    let intGT = platform::pure::compiler::helper::genericType::tests::getPropGT('intProp');
-    assertEquals(0, $intGT->collectReferencedMultiplicityParameterNames()->size());
-
-    let ugt = ^UndefinedGenericType();
-    assertEquals(0, $ugt->collectReferencedMultiplicityParameterNames()->size());
 }
 
 // ============================================================================
@@ -1199,7 +1182,7 @@ function platform::pure::compiler::helper::genericType::isCompatibleGenericTypeV
                       | if($declared.multiplicityArguments->size() != $resolvedActualV.multiplicityArguments->size(),
                             | false,
                             | $declared.multiplicityArguments->zip($resolvedActualV.multiplicityArguments)->forAll({pair |
-                                  multiplicitySubsumes($pair.first, $pair.second);
+                                  isCompatibleMultiplicity($pair.first, $pair.second, $contravariant, $context);
                               })
                         );,
                       | true
@@ -1462,7 +1445,7 @@ function platform::pure::compiler::helper::genericType::reconcileInferredRT(expe
               );
               let reconciledMul = if($actualCol.multiplicity->isNotEmpty() && $actualCol.multiplicity->toOne()->instanceOf(Inferred)
                                       && $expectedCol.multiplicity->isNotEmpty()
-                                      && multiplicitySubsumes($expectedCol.multiplicity->toOne(), $actualCol.multiplicity->toOne()),
+                                      && multiplicitySubsumes($expectedCol.multiplicity->toOne(), $actualCol.multiplicity->toOne(), $context),
                   | asInferredMultiplicity($expectedCol.multiplicity->toOne()),
                   | if($actualCol.multiplicity->isNotEmpty(), | $actualCol.multiplicity->toOne(), | PureOne)
               );

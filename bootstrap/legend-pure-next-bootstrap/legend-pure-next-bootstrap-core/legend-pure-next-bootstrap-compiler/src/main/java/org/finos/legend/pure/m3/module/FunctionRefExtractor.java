@@ -44,9 +44,9 @@ import java.util.function.BiConsumer;
  * resolved function's path (or {@code Owner.propName} for properties) and the
  * caller is the enclosing top-level or sub-element compilation scope.
  *
- * <p>This replaces the in-flight {@code recordFunctionReference} hooks at the
- * function-application and dot-application resolver success sites. Those
- * hooks were vulnerable to multi-candidate trial pollution: when an outer
+ * <p>This replaces recording each reference as it is resolved, at the
+ * function-application and dot-application resolver success sites. That
+ * was vulnerable to multi-candidate trial pollution: when an outer
  * function-application's candidate trial failed and rolled back, sub-resolutions
  * fired during the failed trial were either kept (Java's pre-fix behaviour,
  * phantom edges) or lost (post-snapshot/restore behaviour, missing edges from

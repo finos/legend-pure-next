@@ -97,6 +97,7 @@ pure/specification/
 
 **Compiler** ([`compiler/`](pure/specification/compiler/)) — lowering from AST to resolved metamodel:
 - [`compiler.md`](pure/specification/compiler/compiler.md) — the normative three-pass model (skeleton → structural resolution → expression resolution + validation) and reverse-reference-index semantics.
+- [`type-and-multiplicity-parameters.md`](pure/specification/compiler/type-and-multiplicity-parameters.md) — who chooses a type or multiplicity parameter, what fits it, and the marks of class parameters, with examples.
 - [`tests/`](pure/specification/compiler/tests/definition/) — parameterized `###CompiledGraph` and `###Error` fixtures, mirrored per construct.
 - [`compiler-pure/`](pure/specification/compiler/code/compiler-pure/) — **the slice of the compiler written in Pure itself**. Its own `compiler/`, `printer/`, `test/` trees; this is what makes Legend Pure Next self-describing.
 

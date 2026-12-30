@@ -126,7 +126,7 @@ public class _RelationType
             // Check multiplicity compatibility
             if (declaredCol._multiplicity() != null && actualCol._multiplicity() != null)
             {
-                if (!_Multiplicity.subsumes(declaredCol._multiplicity(), actualCol._multiplicity()))
+                if (!_Multiplicity.isCompatible(declaredCol._multiplicity(), actualCol._multiplicity(), contravariant, inScope))
                 {
                     return false;
                 }
@@ -304,7 +304,7 @@ public class _RelationType
                                                 model))
                                         ._multiplicity(actualCol._multiplicity() instanceof Inferred
                                                 && expectedCol._multiplicity() != null
-                                                && _Multiplicity.subsumes(expectedCol._multiplicity(), actualCol._multiplicity())
+                                                && _Multiplicity.subsumes(expectedCol._multiplicity(), actualCol._multiplicity(), inScope)
                                                 ? _Multiplicity.asInferred(expectedCol._multiplicity(), model)
                                                 : actualCol._multiplicity());
                             }));

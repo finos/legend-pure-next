@@ -206,16 +206,6 @@ function platform::pure::compiler::helper::type::subtypeOfPath(subPath:String[1]
         || $subPath->linearizePath($context)->contains($superPath);
 }
 
-function platform::pure::compiler::helper::type::findCommonType(types:Type[*], context:platform::pure::compiler::CompilerContext[1]):Type[0..1]
-{
-    $types->findCommonType(false, $context)
-}
-
-function platform::pure::compiler::helper::type::findCommonType(types:Type[*], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Type[0..1]
-{
-    findCommonType($types, $contravariant, {x:Type[1] | $x}, $context);
-}
-
 function platform::pure::compiler::helper::type::findCommonType(types:Type[*], contravariant:Boolean[1], resolve:Function<{Type[1]->Type[1]}>[1], context:platform::pure::compiler::CompilerContext[1]):Type[0..1]
 {
     if([pair(| $types->isEmpty(), | []),
@@ -270,12 +260,6 @@ function platform::pure::compiler::helper::type::findTypeByPath(t:Type[1], path:
         | $live,
         | $live->directSupertypes($context)->map(p | findTypeByPath($p, $path, $context))->head();
     );
-}
-
-
-function platform::pure::compiler::helper::type::isFunctionType(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
-{
-    $t->linearize($context)->contains('platform::pure::metamodel::function::Function')
 }
 
 // Tests
@@ -346,30 +330,20 @@ function <<test.Test>> platform::pure::compiler::helper::type::tests::testFindCo
 {
     let ctx = platform::pure::compiler::newPlainCompilerContext();
     let sameTypes = [Integer, Integer];
-    assertEquals(Integer, $sameTypes->findCommonType($ctx));
+    assertEquals(Integer, $sameTypes->findCommonType(false, {x:Type[1] | $x}, $ctx));
     let numTypes = [Integer, Float];
-    assertEquals(Number, $numTypes->findCommonType($ctx));
+    assertEquals(Number, $numTypes->findCommonType(false, {x:Type[1] | $x}, $ctx));
     let mixedTypes = [Integer, String];
-    assertEquals(Any, $mixedTypes->findCommonType($ctx));
+    assertEquals(Any, $mixedTypes->findCommonType(false, {x:Type[1] | $x}, $ctx));
 
     // Covariant with Nil: Nil is ignored (LCA of {X, Nil} = X)
     let withNil = [Integer, Nil]->cast(@Type);
-    assertEquals(Integer, $withNil->findCommonType(false, $ctx));
+    assertEquals(Integer, $withNil->findCommonType(false, {x:Type[1] | $x}, $ctx));
 
     // Contravariant (GLB): result is always Nil for nominal types
-    assertEquals(Nil, [Integer, Float]->cast(@Type)->findCommonType(true, $ctx));
-    assertEquals(Nil, [Integer, String]->cast(@Type)->findCommonType(true, $ctx));
+    assertEquals(Nil, [Integer, Float]->cast(@Type)->findCommonType(true, {x:Type[1] | $x}, $ctx));
+    assertEquals(Nil, [Integer, String]->cast(@Type)->findCommonType(true, {x:Type[1] | $x}, $ctx));
 
     // Contravariant with Nil input: result is Nil
-    assertEquals(Nil, [Integer, Nil]->cast(@Type)->findCommonType(true, $ctx));
-}
-
-
-function <<test.Test>> platform::pure::compiler::helper::type::tests::testIsFunctionType():Boolean[1]
-{
-    let ctx = platform::pure::compiler::newPlainCompilerContext();
-    assertFalse(Integer->isFunctionType($ctx));
-    assertFalse(String->isFunctionType($ctx));
-    assertFalse(Class->isFunctionType($ctx));
-    assertFalse(Any->isFunctionType($ctx));
+    assertEquals(Nil, [Integer, Nil]->cast(@Type)->findCommonType(true, {x:Type[1] | $x}, $ctx));
 }

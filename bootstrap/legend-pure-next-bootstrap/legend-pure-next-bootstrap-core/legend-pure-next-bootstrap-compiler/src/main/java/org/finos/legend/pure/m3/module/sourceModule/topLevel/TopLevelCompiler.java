@@ -305,7 +305,7 @@ public class TopLevelCompiler
                     context.setImports(resolveImports(entry.section()));
                 }
                 long t0 = System.nanoTime();
-                context.setCurrentElement(entry.element(), fullPath);
+                context.setCurrentElement(fullPath);
                 PackageableElement updated;
                 try
                 {
@@ -313,7 +313,7 @@ public class TopLevelCompiler
                 }
                 finally
                 {
-                    context.setCurrentElement(null, null);
+                    context.setCurrentElement(null);
                 }
                 long elapsed = System.nanoTime() - t0;
                 elementTimings.computeIfAbsent(fullPath, k -> new long[5])[1] = elapsed;
@@ -364,7 +364,7 @@ public class TopLevelCompiler
             int rollbacksBefore = context.inferenceRollbackCount();
             int candidatesBefore = context.candidateEvaluationCount();
             long t0 = System.nanoTime();
-            context.setCurrentElement(entry.element(), fullPath);
+            context.setCurrentElement(fullPath);
             PackageableElement updated;
             try
             {
@@ -372,7 +372,7 @@ public class TopLevelCompiler
             }
             finally
             {
-                context.setCurrentElement(null, null);
+                context.setCurrentElement(null);
             }
             long elapsed = System.nanoTime() - t0;
             long[] timings = elementTimings.computeIfAbsent(fullPath, k -> new long[5]);

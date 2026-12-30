@@ -54,13 +54,13 @@ public class FunctionCallParametersBinding extends ParametersBinding
     private final MutableMap<String, TypeParameter> ownTypeParams;
     private final MutableMap<String, MultiplicityParameter> ownMulParams;
     private final TypeAndMultiplicityParametersOwner enclosingOwner;
-    private final MutableSet<String> inScopeTypeParamKeys;
+    private final MutableSet<String> inScopeParamKeys;
 
 
     FunctionCallParametersBinding(FunctionExpression expr, FunctionIndexEntry entry,
                                   ParametersBinding seed,
                                   TypeAndMultiplicityParametersOwner enclosingOwner,
-                                  MutableSet<String> inScopeTypeParamKeys)
+                                  MutableSet<String> inScopeParamKeys)
     {
         this.expr = expr;
         this.entry = entry;
@@ -71,7 +71,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
                 ? entry._multiplicityParameters().toMap(MultiplicityParameter::_name, mp -> mp)
                 : org.eclipse.collections.impl.factory.Maps.mutable.empty();
         this.enclosingOwner = enclosingOwner;
-        this.inScopeTypeParamKeys = inScopeTypeParamKeys;
+        this.inScopeParamKeys = inScopeParamKeys;
 
         // Copy seed bindings (pre-resolved type/mul params) into this.
         if (seed != null)
@@ -109,9 +109,9 @@ public class FunctionCallParametersBinding extends ParametersBinding
     public TypeAndMultiplicityParametersOwner enclosingOwner() { return enclosingOwner; }
 
     @Override
-    public MutableSet<String> inScopeTypeParamKeys()
+    public MutableSet<String> inScopeParamKeys()
     {
-        return inScopeTypeParamKeys;
+        return inScopeParamKeys;
     }
 
     /**
@@ -313,7 +313,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
         // The argument of an invariant parameter decides: no other type will do.
         invariantTypeBindings.forEachKeyValue((key, types) ->
         {
-            GenericType same = _GenericType.sameArgument(types, inScopeTypeParamKeys(), model);
+            GenericType same = _GenericType.sameArgument(types, inScopeParamKeys(), model);
             if (same != null)
             {
                 types.clear();
@@ -328,7 +328,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
             if (entry.getValue().size() > 1)
             {
                 GenericType common = _GenericType.findCommonGenericType(
-                        Lists.mutable.withAll(entry.getValue()), inScopeTypeParamKeys(), model);
+                        Lists.mutable.withAll(entry.getValue()), inScopeParamKeys(), model);
                 entry.getValue().clear();
                 entry.getValue().add(common);
             }

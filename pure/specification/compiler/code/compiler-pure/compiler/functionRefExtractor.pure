@@ -31,8 +31,8 @@ import platform::pure::functions::lang::*;
 // (or {@code Owner.propName} for properties) and caller is the enclosing
 // top-level or sub-element compilation scope.
 //
-// Replaces the in-flight {@code recordFunctionReference} hooks at the
-// function-/dot-application resolver success sites. Those hooks were prone
+// Replaces recording each reference as it is resolved, at the
+// function-/dot-application resolver success sites. That was prone
 // to multi-candidate trial pollution (cached lambda outcomes from a failed
 // trial could leak their recordings into the final index when a later
 // winning trial reused the cache). Deriving from compiled {@code func}

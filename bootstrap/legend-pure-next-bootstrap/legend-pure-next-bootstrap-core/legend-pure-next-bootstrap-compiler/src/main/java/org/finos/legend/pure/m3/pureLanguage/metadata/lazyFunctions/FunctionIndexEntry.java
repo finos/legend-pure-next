@@ -75,11 +75,6 @@ public abstract class FunctionIndexEntry implements PackageableFunction
         failOnResolve = fail;
     }
 
-    public static boolean isFailOnResolve()
-    {
-        return failOnResolve;
-    }
-
     private final FunctionType functionType;
     private final String fullPath;
     private final String functionName;
@@ -486,14 +481,6 @@ public abstract class FunctionIndexEntry implements PackageableFunction
             // Tiebreaker: fewer multiplicity parameters = more constrained = more specific
             return Integer.compare(e1.multiplicityParamCount(), e2.multiplicityParamCount());
         };
-    }
-
-    /**
-     * Compare two FunctionTypes by parameter specificity.
-     */
-    public static int compareFunctionTypes(FunctionType f1, FunctionType f2, MetadataAccess model)
-    {
-        return compareFunctionTypes(f1, f2, model, Lists.immutable.empty());
     }
 
     /**

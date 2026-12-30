@@ -1,10 +1,21 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 native function check(s: String[*]): Boolean[1];
 
-function g<|m>(f: Function<{String[m]->Boolean[1]}>[1]): String[m]
-{
-  []
-}
+native function g<|m>(f: Function<{String[m]->Boolean[1]}>[1]): String[m];
 
 function f<|m>(s: String[m], a: String[m]): String[1]
 {
@@ -19,26 +30,22 @@ function test(): Any[*]
 ###CompiledGraph
 native function check_String_MANY__Boolean_1_(s:@String@[*]):@Boolean@[1]  ~NativeFunction<{@String@[*]->@Boolean@[1]}>
 
-function g_Function_1__String_m_(f:Function<{@String@[m~g_Function_1__String_m_]->@Boolean@[1]}>[1]):@String@[m~g_Function_1__String_m_]  ~UserDefinedFunction<{Function<{@String@[m~g_Function_1__String_m_]->@Boolean@[1]}>[1]->@String@[m~g_Function_1__String_m_]}>
-  resultUpdatableInPlace
-  resultElementsUpdatableInPlace
-  callsLambdaAtMostOnce f
-  Collection :#Nil#[0]  ~@Collection@  @6:3-6:4
+native function g_Function_1__String_m_(f:Function<{@String@[m~g_Function_1__String_m_]->@Boolean@[1]}>[1]):@String@[m~g_Function_1__String_m_]  ~NativeFunction<{Function<{@String@[m~g_Function_1__String_m_]->@Boolean@[1]}>[1]->@String@[m~g_Function_1__String_m_]}>
 
 function f_String_m__String_m__String_1_(s:@String@[m~f_String_m__String_m__String_1_], a:@String@[m~f_String_m__String_m__String_1_]):@String@[1]  ~UserDefinedFunction<{@String@[m~f_String_m__String_m__String_1_], @String@[m~f_String_m__String_m__String_1_]->@String@[1]}>
-  AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @11:3-11:5
+  AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @22:3-22:5
 
 function test__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
-  FunctionInvocation f_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @16:3-16:33
+  FunctionInvocation f_String_m__String_m__String_1_ :#String##[1]#  ~@FunctionInvocation@  @27:3-27:33
     mulParam m -> #[2]#
-    Collection :#String#[2]  ~@Collection@  @16:5-16:14
-      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @16:6-16:8
-      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @16:11-16:13
-    FunctionInvocation g_Function_1__String_m_ :#String##[2]#  ~@FunctionInvocation@  @16:17-16:32
+    Collection :#String#[2]  ~@Collection@  @27:5-27:14
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @27:6-27:8
+      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @27:11-27:13
+    FunctionInvocation g_Function_1__String_m_ :#String##[2]#  ~@FunctionInvocation@  @27:17-27:32
       mulParam m -> #[2]#
-      Lambda(t:#String##[2]#) :#LambdaFunction<#{#String##[2]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @16:19-16:31
-        ArrowInvocation check_String_MANY__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @16:23-16:31
-          Variable t :#String##[2]#  ~@VariableExpression@  @16:21-16:22  updatableInPlaceIf t
+      Lambda(t:#String##[2]#) :#LambdaFunction<#{#String##[2]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @27:19-27:31
+        ArrowInvocation check_String_MANY__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @27:23-27:31
+          Variable t :#String##[2]#  ~@VariableExpression@  @27:21-27:22  updatableInPlaceIf t
 
 ###ReverseIndex
 check_String_MANY__Boolean_1_:

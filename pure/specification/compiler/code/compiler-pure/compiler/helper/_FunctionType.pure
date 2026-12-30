@@ -348,7 +348,7 @@ function platform::pure::compiler::helper::functionType::isCompatibleFunctionTyp
           if($declared->hasOwnParameters() || $actual->hasOwnParameters(),
               | let required = if($contravariant, | $actual, | $declared);
                 let given = if($contravariant, | $declared, | $actual);
-                let fixed = ^$context(ownerTypeParams = $context.ownerTypeParams->concatenate($required.typeParameters));
+                let fixed = ^$context(ownerTypeParams = $context.ownerTypeParams->concatenate($required.typeParameters), ownerMulParams = $context.ownerMulParams->concatenate($required.multiplicityParameters));
                 isCompatibleSignature($required, $given->instantiate($required, $fixed), false, $fixed);,
               | isCompatibleSignature($declared, $actual, $contravariant, $context)
           )
@@ -381,9 +381,10 @@ function platform::pure::compiler::helper::functionType::isCompatibleSignature(d
                   | isCompatibleGenericType($dp.genericType->toOne(), $ap.genericType->toOne(), !$contravariant, $context),
                   | true
               );
-              // A multiplicity parameter stands for what the function given takes, functions sharing no multiplicity
-              // included: a match takes arms of [0] and of [1].
-              let mulOk = $dp.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter) || isCompatibleMultiplicity($dp.multiplicity, $ap.multiplicity, !$contravariant);
+              // A multiplicity parameter of the call stands for what the function given takes, functions sharing no
+              // multiplicity included: a match takes arms of [0] and of [1].
+              let mulOk = ($dp.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter) && !$dp.multiplicity->isMultiplicityParameterInScope($context))
+                  || isCompatibleMultiplicity($dp.multiplicity, $ap.multiplicity, !$contravariant, $context);
               $typeOk && $mulOk;
           }),
         | true
@@ -395,7 +396,7 @@ function platform::pure::compiler::helper::functionType::isCompatibleSignature(d
               | true
           );
           let returnMulOk = if($declared.returnMultiplicity->isNotEmpty() && $actual.returnMultiplicity->isNotEmpty(),
-              | isCompatibleMultiplicity($declared.returnMultiplicity->toOne(), $actual.returnMultiplicity->toOne(), $contravariant),
+              | isCompatibleMultiplicity($declared.returnMultiplicity->toOne(), $actual.returnMultiplicity->toOne(), $contravariant, $context),
               | true
           );
           $returnTypeOk && $returnMulOk;
@@ -426,7 +427,7 @@ function platform::pure::compiler::helper::functionType::reconcileInferredFT(exp
             let apMul = $actualParam.multiplicity->toOne();
             let rMul = if($apMul->instanceOf(platform::pure::metamodel::Inferred)
                            && $p.first.multiplicity->isNotEmpty()
-                           && platform::pure::compiler::helper::multiplicity::multiplicitySubsumes($p.first.multiplicity->toOne(), $apMul),
+                           && platform::pure::compiler::helper::multiplicity::multiplicitySubsumes($p.first.multiplicity->toOne(), $apMul, $context),
                 | platform::pure::compiler::helper::multiplicity::asInferredMultiplicity($p.first.multiplicity->toOne()),
                 | $apMul
             );

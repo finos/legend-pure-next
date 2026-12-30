@@ -29,11 +29,6 @@ import platform::pure::compiler::helper::pointer::*;
 import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::*;
 
-function platform::pure::compiler::structural::constraintCompiler::compileConstraints(protocolConstraints:platform::pure::protocol::grammar::constraint::Constraint[*], ownerGenericType:GenericType[1], context:CompilerContext[1]):CompilerListResult<Constraint>[1]
-{
-    compileConstraints($protocolConstraints, $ownerGenericType, [], $context);
-}
-
 function platform::pure::compiler::structural::constraintCompiler::compileConstraints(protocolConstraints:platform::pure::protocol::grammar::constraint::Constraint[*], ownerGenericType:GenericType[1], extraScope:VariableExpression[*], context:CompilerContext[1]):CompilerListResult<Constraint>[1]
 {
     let thisVar = ^VariableExpression(
@@ -102,21 +97,6 @@ function platform::pure::compiler::structural::constraintCompiler::compileFuncti
     }, ^CompilerListResult<Constraint>(context = $context));
 }
 
-function platform::pure::compiler::structural::constraintCompiler::compileFunctionConstraints(constraints:Constraint[*], context:CompilerContext[1]):CompilerContext[1]
-{
-    $constraints->fold({constraint, cCtx |
-        if($constraint.functionDefinition->isEmpty(),
-            | $cCtx,
-            | let lambda = $constraint.functionDefinition->toOne()->cast(@LambdaFunction<Any>);
-              platform::pure::compiler::resolution::functionDefinitionResolver::resolveExpressionSequence(
-                  $lambda.expressionSequence,
-                  $lambda.parameters->cast(@VariableExpression),
-                  $cCtx
-              ).context;
-        );
-    }, $context);
-}
-
 function platform::pure::compiler::structural::constraintCompiler::resolveConstraints(constraints:Constraint[*], context:CompilerContext[1]):CompilerListResult<Constraint>[1]
 {
     $constraints->fold({constraint, acc |
@@ -156,16 +136,4 @@ function platform::pure::compiler::structural::constraintCompiler::resolveConstr
               ^$acc(values += $resolved.value, context = $resolved.context);
         );
     }, ^CompilerListResult<Constraint>(context = $context));
-}
-
-function platform::pure::compiler::structural::constraintCompiler::compileConstraints(elem:Any[1], context:CompilerContext[1]):CompilerContext[1]
-{
-    let constraints = $elem->match(
-        [
-            c : Class<Any>[1]     | $c.constraints,
-            p : PrimitiveType[1]  | $p.constraints,
-            a : Any[1]            | []
-        ]
-    );
-    resolveConstraints($constraints, $context).context;
 }

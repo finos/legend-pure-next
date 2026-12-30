@@ -1,0 +1,5 @@
+###Pure
+function protocol::with<T|m>(t: T[m]): T[m]
+{
+    $t->cast(@T|m)
+}

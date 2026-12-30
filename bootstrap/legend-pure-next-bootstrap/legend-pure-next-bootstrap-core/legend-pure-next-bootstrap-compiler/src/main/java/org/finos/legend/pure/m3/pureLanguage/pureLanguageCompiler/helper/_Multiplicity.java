@@ -22,6 +22,7 @@ import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.multiplicity.MultiplicityValueImpl;
 import platform.pure.metamodel.multiplicity.UserDefinedAdHocMultiplicityImpl;
 import platform.pure.metamodel.type.generics.GenericType;
+import org.eclipse.collections.api.factory.Sets;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.set.MutableSet;
 import org.finos.legend.pure.m3.module.MetadataAccess;
@@ -42,15 +43,15 @@ public final class _Multiplicity
      * the {@code specific} multiplicity. In other words, a value whose actual
      * multiplicity is {@code specific} can be passed where {@code general} is expected.
      * <p>
-     * If either multiplicity has a multiplicity parameter (e.g. {@code [m]}),
-     * the check is skipped (returns {@code true}) because the parameter will
-     * be resolved at a higher level.
+     * A multiplicity parameter in scope may stand for any number of values: but itself, only {@code [*]} is above it, and
+     * {@code [!]} below. Any other one is resolved by the call it belongs to: the check is skipped (returns {@code true}).
      *
      * @param general  the expected multiplicity (from the parameter declaration)
      * @param specific the actual multiplicity (from the argument at the call site)
+     * @param inScope  the scope keys of the parameters of the function or class being compiled
      * @return true if {@code general} subsumes {@code specific}
      */
-    public static boolean subsumes(Multiplicity general, Multiplicity specific)
+    public static boolean subsumes(Multiplicity general, Multiplicity specific, MutableSet<String> inScope)
     {
         if (general == null || specific == null
                 || general instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity
@@ -80,7 +81,22 @@ public final class _Multiplicity
             return specific instanceof platform.pure.metamodel.multiplicity.NilMultiplicity;
         }
 
-        // If either has a multiplicity parameter, skip concrete checking
+        boolean generalInScope = general instanceof MultiplicityParameter g && inScope.contains(scopeKey(g));
+        boolean specificInScope = specific instanceof MultiplicityParameter s && inScope.contains(scopeKey(s));
+        if (generalInScope && specificInScope)
+        {
+            return ((MultiplicityParameter) general)._name().equals(((MultiplicityParameter) specific)._name());
+        }
+        if (specificInScope && !(general instanceof MultiplicityParameter))
+        {
+            return isUniversal(general);
+        }
+        if (generalInScope && !(specific instanceof MultiplicityParameter))
+        {
+            return false;
+        }
+
+        // Any other parameter: resolved by the call it belongs to
         if (general instanceof MultiplicityParameter || specific instanceof MultiplicityParameter)
         {
             return true;
@@ -113,6 +129,27 @@ public final class _Multiplicity
         return generalUpper >= specificUpper;
     }
 
+    /** As {@link #subsumes(Multiplicity, Multiplicity, MutableSet)}, with no parameter in scope. */
+    public static boolean subsumes(Multiplicity general, Multiplicity specific)
+    {
+        return subsumes(general, specific, Sets.mutable.empty());
+    }
+
+    /**
+     * The key a multiplicity parameter is known by in a scope: the one of {@link _GenericType#scopeKey}, marked so that it
+     * is not the one of a type parameter of the same name.
+     */
+    public static String scopeKey(MultiplicityParameter parameter)
+    {
+        return "|" + _GenericType.scopeKey(parameter._owner(), parameter._name());
+    }
+
+    /** The scope keys of parameters in scope: each one's own key, and its name. */
+    public static MutableSet<String> scopeKeysOf(MutableList<MultiplicityParameter> parameters)
+    {
+        return parameters.collect(_Multiplicity::scopeKey).toSet().withAll(parameters.collect(p -> "|" + p._name()));
+    }
+
     /**
      * Check multiplicity compatibility with variance awareness.
      * Mirrors {@link _GenericType#isCompatible(GenericType, GenericType, MetadataAccess)}.
@@ -125,9 +162,9 @@ public final class _Multiplicity
      * @param contravariant whether the context is contravariant
      * @return true if the multiplicities are compatible
      */
-    public static boolean isCompatible(Multiplicity declared, Multiplicity actual, boolean contravariant)
+    public static boolean isCompatible(Multiplicity declared, Multiplicity actual, boolean contravariant, MutableSet<String> inScope)
     {
-        return contravariant ? subsumes(actual, declared) : subsumes(declared, actual);
+        return contravariant ? subsumes(actual, declared, inScope) : subsumes(declared, actual, inScope);
     }
 
     /**
@@ -259,7 +296,7 @@ public final class _Multiplicity
      * an in-scope enclosing parameter (which is valid).
      *
      * @param multiplicity     the multiplicity to check
-     * @param scopeMulParams   the scope keys of the multiplicity parameters in scope ({@link _GenericType#scopeKey})
+     * @param scopeMulParams   the scope keys of the multiplicity parameters in scope ({@link #scopeKey})
      */
     public static boolean isConcreteInContext(Multiplicity multiplicity, MutableSet<String> scopeMulParams)
     {
@@ -271,7 +308,7 @@ public final class _Multiplicity
         {
             return true;
         }
-        return scopeMulParams.contains(_GenericType.scopeKey(mp._owner(), mp._name()));
+        return scopeMulParams.contains(scopeKey(mp));
     }
 
     /**

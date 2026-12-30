@@ -98,7 +98,7 @@ public class FunctionApplicationResolver
         int checkpoint = context.currentErrorCount();
         FunctionApplication result = tryFunctionApplication(expr, model, context);
         if (context.currentErrorCount() != checkpoint
-                && !isConcreteInContext(result._genericType(), result._multiplicity(), plcc.inScopeTypeParamKeys(), plcc.inScopeMultiplicityParamKeys()))
+                && !isConcreteInContext(result._genericType(), result._multiplicity(), plcc.inScopeParamKeys(), plcc.inScopeMultiplicityParamKeys()))
         {
             plcc.unresolvedCalls().getIfAbsentPut(position, Lists.mutable::empty)
                     .add(new PureLanguageCompilerContext.UnresolvedCall(stateNow, (FunctionApplication) result._copy(), context.snapshotErrorsFrom(checkpoint).toImmutable()));
@@ -184,7 +184,7 @@ public class FunctionApplicationResolver
                     if (preResolvePlcc == null)
                     {
                         preResolvePlcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
-                        preResolveScopeTypeParams = preResolvePlcc.inScopeTypeParamKeys();
+                        preResolveScopeTypeParams = preResolvePlcc.inScopeParamKeys();
                         preResolveScopeMulParams = preResolvePlcc.inScopeMultiplicityParamKeys();
                     }
                     boolean isSurfaceResolved = (resolved instanceof FunctionExpression fe)
@@ -366,7 +366,7 @@ public class FunctionApplicationResolver
                 {
                     // A type which was written is the one to keep
                     if (!_GenericType.isConcrete(givenLambda._parameters().get(j)._genericType())
-                            && !_GenericType.isCompatible(resolvedLambda._parameters().get(j)._genericType(), expectedFT._parameters().get(j)._genericType(), bindings.inScopeTypeParamKeys(), model))
+                            && !_GenericType.isCompatible(resolvedLambda._parameters().get(j)._genericType(), expectedFT._parameters().get(j)._genericType(), bindings.inScopeParamKeys(), model))
                     {
                         _GenericType.collectReferencedTypeParameters(p._genericType()).forEach(tp ->
                         {
@@ -407,7 +407,7 @@ public class FunctionApplicationResolver
                 ._resolvedMultiplicityParameters(null);
 
         MutableList<VariableExpression> funcParams = node.functionType(model)._parameters();
-        MutableSet<String> scopeTypeParams = plcc.inScopeTypeParamKeys();
+        MutableSet<String> scopeTypeParams = plcc.inScopeParamKeys();
         MutableSet<String> scopeMulParams = plcc.inScopeMultiplicityParamKeys();
 
         try
@@ -608,10 +608,10 @@ public class FunctionApplicationResolver
             GenericType expectedGT = _Variance.makeAsConcreteAsPossible(declaredParam._genericType(), bindings, _Variance.Position.TAKES, model);
             Multiplicity expectedMul = _Multiplicity.makeAsConcreteAsPossible(declaredParam._multiplicity(), bindings);
             context.debug("validateParam: expected=%s actual=%s", lazy(() -> _GenericType.print(expectedGT)), lazy(() -> _GenericType.print(argGT)));
-            GenericType reconciledArgGT = _GenericType.reconcileInferred(expectedGT, argGT, bindings.inScopeTypeParamKeys(), model);
+            GenericType reconciledArgGT = _GenericType.reconcileInferred(expectedGT, argGT, bindings.inScopeParamKeys(), model);
             context.debug("validateParam: reconciled=%s sameAsActual=%s", lazy(() -> _GenericType.print(reconciledArgGT)), reconciledArgGT == argGT);
             ValueSpecification reconciled = rebuildWithReconciledType(argVS, reconciledArgGT, model);
-            if (!errorReported[0] && (!_GenericType.isCompatible(expectedGT, reconciledArgGT, bindings.inScopeTypeParamKeys(), model) || !_Multiplicity.subsumes(expectedMul, argMul)))
+            if (!errorReported[0] && (!_GenericType.isCompatible(expectedGT, reconciledArgGT, bindings.inScopeParamKeys(), model) || !_Multiplicity.subsumes(expectedMul, argMul, bindings.inScopeParamKeys())))
             {
                 context.addError(noMatchingFunction(expr));
                 errorReported[0] = true;

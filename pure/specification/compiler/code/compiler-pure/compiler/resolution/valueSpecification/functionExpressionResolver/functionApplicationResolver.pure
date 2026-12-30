@@ -745,7 +745,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                     ]);
                     let updatedBindings = $acc.bindings;
                     let typeOk = isCompatibleGenericType($expectedGT, $reconciledArgGT, $context);
-                    let mulOk = multiplicitySubsumes($expectedMul, $argMul);
+                    let mulOk = multiplicitySubsumes($expectedMul, $argMul, $context);
                     if(!$typeOk || !$mulOk,
                         | ^$acc(reconciledParams += $reconciledVS, bindings = $updatedBindings, failed = true);,
                         | ^$acc(reconciledParams += $reconciledVS, bindings = $updatedBindings)

@@ -52,9 +52,9 @@ public class EnclosedParametersBinding extends ParametersBinding
     }
 
     @Override
-    public MutableSet<String> inScopeTypeParamKeys()
+    public MutableSet<String> inScopeParamKeys()
     {
-        return outer.inScopeTypeParamKeys();
+        return outer.inScopeParamKeys();
     }
 
     @Override

@@ -122,7 +122,7 @@ public class FunctionDefinitionResolver
             String kind, String name, GenericType declaredGT, GenericType actualGT,
             SourceInformation srcInfo, MetadataAccess model, CompilationContext context)
     {
-        if (actualGT != null && !_GenericType.isCompatible(declaredGT, actualGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeTypeParamKeys(), model))
+        if (actualGT != null && !_GenericType.isCompatible(declaredGT, actualGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
         {
             context.addError(new CompilationError(
                     "Return type error in " + kind + " '" + name + "': "
@@ -136,7 +136,7 @@ public class FunctionDefinitionResolver
             String kind, String name, Multiplicity declaredMul, Multiplicity actualMul,
             SourceInformation srcInfo, CompilationContext context)
     {
-        if (actualMul != null && !_Multiplicity.subsumes(declaredMul, actualMul))
+        if (actualMul != null && !_Multiplicity.subsumes(declaredMul, actualMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
         {
             context.addError(new CompilationError(
                     "Return multiplicity error in " + kind + " '" + name + "': "

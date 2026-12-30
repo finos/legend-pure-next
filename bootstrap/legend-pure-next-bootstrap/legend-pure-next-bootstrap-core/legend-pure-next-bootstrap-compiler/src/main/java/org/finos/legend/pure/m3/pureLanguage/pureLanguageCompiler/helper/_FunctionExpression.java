@@ -103,7 +103,7 @@ public final class _FunctionExpression
                 {
                     GenericType boundGT = boundTypes.size() == 1
                             ? boundTypes.getFirst()
-                            : _GenericType.findCommonGenericType(Lists.mutable.withAll(boundTypes), bindings.inScopeTypeParamKeys(), model);
+                            : _GenericType.findCommonGenericType(Lists.mutable.withAll(boundTypes), bindings.inScopeParamKeys(), model);
                     if (boundGT != null)
                     {
                         resolvedTypes.add(new ResolvedTypeParameterImpl(model)

@@ -142,14 +142,34 @@ function platform::pure::compiler::helper::multiplicity::multiplicitySubsumes(ge
     )
 }
 
+// The same where parameters are in scope, those of the function or class being compiled: one may stand for any number of
+// values, so that but itself, only [*] is above it, and [!] below. Any other one is resolved by the call it belongs to.
+function platform::pure::compiler::helper::multiplicity::multiplicitySubsumes(general:Multiplicity[1], specific:Multiplicity[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    let generalInScope = $general->isMultiplicityParameterInScope($context);
+    let specificInScope = $specific->isMultiplicityParameterInScope($context);
+    if([pair(| $generalInScope && $specificInScope,                                 | $general->cast(@MultiplicityParameter).name == $specific->cast(@MultiplicityParameter).name),
+        pair(| $specificInScope && $general->instanceOf(ConcreteMultiplicity),      | $general->isUniversalMultiplicity()),
+        pair(| $generalInScope && $specific->instanceOf(ConcreteMultiplicity),      | false)],
+       | $general->multiplicitySubsumes($specific));
+}
+
+function platform::pure::compiler::helper::multiplicity::isMultiplicityParameterInScope(m:Multiplicity[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $m->match([
+        p : MultiplicityParameter[1] | $context.ownerMulParams->exists(o | scopeKeys($o.owner, $o.name)->contains(scopeKey($p.owner, $p.name))),
+        o : Multiplicity[1]          | false
+    ])
+}
+
 
 // Multiplicity compatibility (variance-aware)
 
-function platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicity(declared:Multiplicity[1], actual:Multiplicity[1], contravariant:Boolean[1]):Boolean[1]
+function platform::pure::compiler::helper::multiplicity::isCompatibleMultiplicity(declared:Multiplicity[1], actual:Multiplicity[1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
 {
     if($contravariant,
-        | $actual->multiplicitySubsumes($declared),
-        | $declared->multiplicitySubsumes($actual)
+        | $actual->multiplicitySubsumes($declared, $context),
+        | $declared->multiplicitySubsumes($actual, $context)
     )
 }
 
@@ -329,14 +349,15 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testIsCompatibleMultiplicity():Boolean[1]
 {
+    let ctx = platform::pure::compiler::newPlainCompilerContext();
     // Covariant (default): declared subsumes actual
-    assert(ZeroMany->isCompatibleMultiplicity(PureOne, false));
-    assert(ZeroMany->isCompatibleMultiplicity(ZeroOne, false));
-    assertFalse(PureOne->isCompatibleMultiplicity(ZeroMany, false));
+    assert(ZeroMany->isCompatibleMultiplicity(PureOne, false, $ctx));
+    assert(ZeroMany->isCompatibleMultiplicity(ZeroOne, false, $ctx));
+    assertFalse(PureOne->isCompatibleMultiplicity(ZeroMany, false, $ctx));
 
     // Contravariant: actual subsumes declared
-    assert(PureOne->isCompatibleMultiplicity(ZeroMany, true));
-    assertFalse(ZeroMany->isCompatibleMultiplicity(PureOne, true));
+    assert(PureOne->isCompatibleMultiplicity(ZeroMany, true, $ctx));
+    assertFalse(ZeroMany->isCompatibleMultiplicity(PureOne, true, $ctx));
 }
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testFindCommonMultiplicity():Boolean[1]
@@ -429,4 +450,3 @@ function platform::pure::compiler::helper::multiplicity::subsumesMultiplicity(m1
     let ub2 = multiplicityUpperBound($m2);
     $lb1 <= $lb2 && ($ub1 == -1 || ($ub2 != -1 && $ub1 >= $ub2));
 }
-
