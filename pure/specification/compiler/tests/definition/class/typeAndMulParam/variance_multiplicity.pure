@@ -1,0 +1,44 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Source<|m>
+{
+  values: String[m];
+  gives: Function<{Integer[1]->String[m]}>[1];
+  givesASource: Function<{Integer[1]->Source<|m>[1]}>[1];
+  // Given a function, it calls it with its values: they are given, not taken
+  takesAFunctionOfThem: Function<{Function<{String[m]->Any[*]}>[1]->Any[*]}>[1];
+  // The m of the function type is its own, not the one of the class
+  takesAnyNumber: Function<<|m>{String[m]->Any[*]}>[1];
+  read() {$this.values}: String[m];
+}
+
+###CompiledGraph
+class pack::Source extends Any  ~Class<pack::Source<|m~pack::Source>>  @17:1-27:1
+  property values :@String@[m~pack::Source]  ~Property<pack::Source<|m~pack::Source>, @String@|m~pack::Source>
+  property gives :Function<{@Integer@[1]->@String@[m~pack::Source]}>[1]  ~Property<pack::Source<|m~pack::Source>, Function<{@Integer@[1]->@String@[m~pack::Source]}>|1>
+  property givesASource :Function<{@Integer@[1]->pack::Source<|m~pack::Source>[1]}>[1]  ~Property<pack::Source<|m~pack::Source>, Function<{@Integer@[1]->pack::Source<|m~pack::Source>[1]}>|1>
+  property takesAFunctionOfThem :Function<{Function<{@String@[m~pack::Source]->@Any@[*]}>[1]->@Any@[*]}>[1]  ~Property<pack::Source<|m~pack::Source>, Function<{Function<{@String@[m~pack::Source]->@Any@[*]}>[1]->@Any@[*]}>|1>
+  property takesAnyNumber :Function<<|m>{@String@[m~{}]->@Any@[*]}>[1]  ~Property<pack::Source<|m~pack::Source>, Function<<|m>{@String@[m~{}]->@Any@[*]}>|1>
+  qualifiedProperty read() :@String@[m~pack::Source]
+    DotApplication pack::Source.values :#String##[m~pack::Source]#  ~@DotApplication@  @26:16-26:22
+      Variable this :#pack::Source<|m~pack::Source>##[1]#  ~@VariableExpression@  @26:11-26:15
+
+###ReverseIndex
+pack::Source:
+  pack::Source.givesASource
+pack::Source.values:
+  pack::Source.read_

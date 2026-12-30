@@ -55,14 +55,19 @@ function platform::pure::functions::printer::compiled::printCompiledFunctionPara
     $p.name->orElse('') + ': ' + printGenericType($p.genericType->toOne(), $ctx) + printMultiplicity($p.multiplicity->toOne());
 }
 
+function platform::pure::functions::printer::compiled::printVarianceMark(variance: Variance[1]): String[1]
+{
+    if([pair(| $variance == Variance.Contravariant, | '-'), pair(| $variance == Variance.Invariant, | '=')], | '');
+}
+
 // `<T1, T2|m1, m2>` — emitted only when at least one type/mul param present.
 function platform::pure::functions::printer::compiled::printCompiledTypeAndMulParams(typeParams: TypeParameter[*], mulParams: MultiplicityParameter[*]): String[1]
 {
     if ($typeParams->isEmpty() && $mulParams->isEmpty(),
         | '',
-        | // A contravariant one as it is declared, '-U'.
-          let t = $typeParams->map(tp | if ($tp.contravariant == true, | '-', | '') + $tp.name)->joinStrings(',');
-          let m = $mulParams->map(mp | $mp.name)->joinStrings(',');
+        | // As it is declared: a contravariant one '-U', an invariant one '=U', and the same for a multiplicity.
+          let t = $typeParams->map(tp | printVarianceMark($tp.variance) + $tp.name)->joinStrings(',');
+          let m = $mulParams->map(mp | printVarianceMark($mp.variance) + $mp.name)->joinStrings(',');
           let sep = if ($mulParams->isEmpty(), | '', | '|');
           '<' + $t + $sep + $m + '>';
     );

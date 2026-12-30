@@ -1,0 +1,40 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+No matching function 'test::withMany' found for argument types (Function<{test::Box<Integer|1>[1]->Any[1]}>[1]) (at valueSpecification/functionExpression/functionApplication/generics/multiplicityArgument_E_takenByAFunction:35c3-35c20)
+
+###Pure
+Class test::Box<T|m>
+{
+  values: T[m];
+}
+
+function test::withOne(f: Function<{test::Box<Integer|1>[1]->Any[1]}>[1]): Any[1]
+{
+  1
+}
+
+function test::withMany(f: Function<{test::Box<Integer|*>[1]->Any[1]}>[1]): Any[1]
+{
+  1
+}
+
+function test::tst(f: Function<{test::Box<Integer|1>[1]->Any[1]}>[1]): Any[1]
+{
+  test::withMany($f)
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 1

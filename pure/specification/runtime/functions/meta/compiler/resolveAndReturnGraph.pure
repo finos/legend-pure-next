@@ -27,13 +27,13 @@ import platform::pure::test::pct::*;
 // the compilation result.
 native function platform::pure::functions::meta::resolveAndReturnGraph(elements:Map<String, platform::pure::metamodel::PackageableElement>[1]):platform::pure::metamodel::PackageableElement[*];
 
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let result = $f->eval(|platform::pure::functions::meta::resolveAndReturnGraph(newMap([]->cast(@Pair<String, platform::pure::metamodel::PackageableElement>))));
     assertEquals(0, $result->size());
 }
 
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphPassthrough<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphPassthrough(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // No pointers in the graph — resolveAndReturnGraph still produces a
     // fresh deep copy with the same shape. Use a live element (Class)
@@ -56,7 +56,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 // which sidesteps a TS-translator bug in parameterized-class construction
 // (^ClassPointer<T>(...) emits a bogus classifierGenericType path) while
 // still exercising the same pointer-detection + resolution path.
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphRewritesPrimitiveTypePointer<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphRewritesPrimitiveTypePointer(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let result = $f->eval(|
         let ptr = ^platform::pure::metamodel::pointer::PrimitiveTypePointer(
@@ -75,7 +75,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 // enum-valued slots hold the same values, so they still carry their enumeration
 // type and compare equal to the literal. (A host that types enum singletons by
 // identity loses both if it copies the value instead.)
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphPreservesEnumValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphPreservesEnumValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let aggregation = $f->eval(|
         let property = ^platform::pure::metamodel::function::property::Property<Nil,Any|*>(
@@ -95,7 +95,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 // A pointer to an element of the graph resolves to that element's RESOLVED copy — the one returned —
 // so the result is self-consistent: a stereotype's profile is the returned profile, a property's owner
 // the returned class (not the input element they were copied from).
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphPointsIntoTheResolvedGraph<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphPointsIntoTheResolvedGraph(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let profile = ^platform::pure::metamodel::extension::Profile(name = 'RG_P',
@@ -121,7 +121,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 
 // Every slot is resolved, an object's own classifier included, however deep the object sits: here an enum
 // value inside the default value of an enumeration's property, classified by a pointer to that enumeration.
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphResolvesNestedClassifiers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphResolvesNestedClassifiers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let value = ^platform::pure::metamodel::type::Enum(name = 'V', classifierGenericType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = ^platform::pure::metamodel::pointer::EnumerationPointer<Any>(path = 'platform::pure::functions::meta::RG_E')));
@@ -146,7 +146,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 }
 
 // The resolved copy keeps the graph's shape: an object reached from two places is still one object.
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphKeepsSharedObjectsShared<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphKeepsSharedObjectsShared(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let shared = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = String);
@@ -162,7 +162,7 @@ function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraph
 
 // A pointer that names nothing — neither an element of the graph nor one already loaded — is an error: the
 // graph handed back must hold no pointers.
-function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphFailsOnAnUnresolvablePointer<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::testResolveAndReturnGraphFailsOnAnUnresolvablePointer(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(| $f->eval(|
         let cls = ^platform::pure::metamodel::type::Class<Any>(name = 'RG_Dangling',

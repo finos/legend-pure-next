@@ -2,19 +2,24 @@
 # Auto-maintained by RdfFbsSchemaGenerator. Append-only.
 # Format: TableName.field_name=ID
 
+PropertyGraphTreeDef.classifier_generic_type_type=0
 PropertyGraphTreeDef.classifier_generic_type=1
 PropertyGraphTreeDef.source_information=2
 PropertyGraphTreeDef.sub_trees=3
 PropertyGraphTreeDef.name=4
 PropertyGraphTreeDef.property=5
+PropertyGraphTreeDef.parameters_type=6
 PropertyGraphTreeDef.parameters=7
 PropertyGraphTreeDef.alias=8
 PropertyGraphTreeDef.sub_type=9
 
+RootGraphTreeDef.classifier_generic_type_type=0
 RootGraphTreeDef.classifier_generic_type=1
 RootGraphTreeDef.source_information=2
 RootGraphTreeDef.sub_trees=3
+RootGraphTreeDef.multiplicity_type=4
 RootGraphTreeDef.multiplicity=5
+RootGraphTreeDef.generic_type_type=6
 RootGraphTreeDef.generic_type=7
 RootGraphTreeDef.class=8
 

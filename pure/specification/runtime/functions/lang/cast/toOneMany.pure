@@ -27,7 +27,7 @@ native function
 native function <<PCT.function>> platform::pure::functions::lang::toOneMany<T>(values:T[*], message: String[1]):T[1..*];
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(InferredOneMany, $f->eval(|{|toOneMany('a')}.expressionSequence->at(0).multiplicity));
     assertIs(InferredOneMany, $f->eval(|{|toOneMany(['a', 'b', 'c'])}.expressionSequence->at(0).multiplicity));
@@ -35,7 +35,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToO
     assertIs(InferredOneMany, $f->eval(|{|[1, 2, 3]->filter(x | $x > 1)->toOneMany()}.expressionSequence->at(0).multiplicity));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneMany<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneMany(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a', $f->eval(|'a'->toOneMany()));
     assertEquals(['a', 'b', 'c'], $f->eval(|['a', 'b', 'c']->toOneMany()));
@@ -43,17 +43,17 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToO
     assertEquals([2, 3], $f->eval(|[1, 2, 3]->filter(x | $x > 1)->toOneMany()));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyWithMessage<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyWithMessage(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['a', 'b'], $f->eval(|['a', 'b']->toOneMany('no values')));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyWithMessageFailsOnNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyWithMessageFailsOnNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|[]->cast(@String)->toOneMany('no values')), 'no values');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyFailsOnNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOneMany::testToOneManyFailsOnNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|[]->cast(@String)->toOneMany()), 'toOneMany expected at least 1 element, got 0');
 }

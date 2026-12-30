@@ -1,0 +1,5 @@
+###Pure
+Class x::Both<-T,=U,V|m>
+{
+    val: V[m];
+}

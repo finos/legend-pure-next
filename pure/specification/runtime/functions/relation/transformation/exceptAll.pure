@@ -26,7 +26,7 @@ function <<PCT.function>> platform::pure::functions::relation::exceptAll<T>(rel1
   ^RelationValue<T>(columns = $value.columns, rows = $value->groups($names)->map(g | $g.rows->drop($other->get($g.rows->at(0)->rowKey($names)).values->size())));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::exceptAll::testExceptAll<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::exceptAll::testExceptAll(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -46,7 +46,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::exceptAll::tes
                    3'''->csvToRelation(@(a:Integer)))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::exceptAll::testExceptAllWithEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::exceptAll::testExceptAllWithEmptyCells(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

@@ -47,4 +47,7 @@ public final class RollbackSite
 
     /** Post-finishProcessing rollback in the collection branch — discards errors that {@code VSR.resolve} re-produced for already-processed elements. */
     public static final String POST_FINISH_COLLECTION_ROLLBACK = "POST_FINISH_COLLECTION_ROLLBACK";
+
+    /** A lambda whose parameters were typed with less than what the call was then found to be of: typed again. */
+    public static final String LAMBDA_TYPED_AGAIN = "LAMBDA_TYPED_AGAIN";
 }

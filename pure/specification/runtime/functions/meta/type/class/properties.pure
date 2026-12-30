@@ -27,7 +27,7 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::meta::pro
     ^$resultWithAssoProps(values += $theClass.generalizations->map(generalization | properties($generalization.general))).values;
 }
 
-function <<PCT.test>>  platform::pure::functions::meta::tests::properties::testProperties<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::meta::tests::properties::testProperties(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let allProps = $f->eval(|^CC_Address(name='Hoboken', type=CC_GeographicEntityType.CITY)->genericType()->properties());
     assertEquals(CC_Address.properties->concatenate(CC_Address.propertiesFromAssociations)->concatenate(CC_GeographicEntity.properties)->concatenate(Any.properties), $allProps);

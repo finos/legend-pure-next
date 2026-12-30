@@ -18,7 +18,7 @@ import platform::pure::metamodel::relation::*;
 
 // The cell an aggregate gives for the rows a row of a window looks at: none when it gives nothing, or when they
 // have no value to aggregate.
-function platform::pure::functions::relation::value::windowAggregateOf<T,K,V>(partition:Relation<T>[1], window:Window<T>[1], row:T[1], agg:AggColSpec<{Relation<T>[1],Window<T>[1],T[1]->K[0..1]},{K[*]->V[0..1]}, Any>[1]):Pair<String, Any>[0..1]
+function platform::pure::functions::relation::value::windowAggregateOf<T,K,V>(partition:Relation<T>[1], window:Window<T>[1], row:T[1], agg:WindowAggColSpec<T, K, V, Any>[1]):Pair<String, Any>[0..1]
 {
   let values = $partition->frameRows($window, $row)->map(r | $agg.map->eval($partition, $window, $r));
   if($values->isEmpty(), | [], | $agg.reduce->eval($values)->map(v | pair($agg.name, $v)));

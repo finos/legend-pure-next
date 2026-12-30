@@ -24,7 +24,7 @@ native function
     }
     platform::pure::functions::boolean::or(first:Boolean[1], second:Boolean[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testBinaryTruthTable<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testBinaryTruthTable(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true || true));
     assert($f->eval(|true || false));
@@ -32,13 +32,13 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::o
     assertFalse($f->eval(|false || false));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testBinaryExpressions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testBinaryExpressions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|(1 == 1) || (2 == 3)));
     assertFalse($f->eval(|(1 == 2) || (2 == 3)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testTernaryTruthTable<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testTernaryTruthTable(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true || true || true));
     assert($f->eval(|true || true || false));
@@ -50,18 +50,18 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::o
     assertFalse($f->eval(|false || false || false));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testTernaryExpressions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testTernaryExpressions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|(1 != 1) || (2 == 3) || true));
     assertFalse($f->eval(|(1 == 2) || (2 == 3) || false));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testShortCircuitSimple<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testShortCircuitSimple(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true || (12/0 > 0)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testShortCircuit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::conjunctions::or::testShortCircuit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|
         let val1 = ^List<String>(values=['Claudius', 'Ptolemy']);

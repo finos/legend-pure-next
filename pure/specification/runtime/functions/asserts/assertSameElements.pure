@@ -37,7 +37,7 @@ function platform::pure::functions::asserts::assertSameElements(expected:Any[*],
 }
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertSameElements<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertSameElements(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertSameElements([1, 2], [1, 2])));
     assert($f->eval(|assertSameElements([1, 2], [2, 1])));

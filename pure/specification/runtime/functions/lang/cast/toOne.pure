@@ -28,7 +28,7 @@ native function
 native function <<PCT.function>> {inPlaceUpdate.resultMayHoldElementsOf='values'} platform::pure::functions::lang::toOne<T>(values:T[*], message: String[1]): T[1];
 
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(InferredPureOne, $f->eval(|{|toOne('a')}.expressionSequence->at(0).multiplicity));
     assertIs(InferredPureOne, $f->eval(|{|toOne(['a'])}.expressionSequence->at(0).multiplicity));
@@ -36,7 +36,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneMu
     assertIs(InferredPureOne, $f->eval(|{|[1, 2, 3]->filter(x | $x == 1)->toOne()}.expressionSequence->at(0).multiplicity));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a', $f->eval(|'a'->toOne()));
     assertEquals(1, $f->eval(|[1, 2, 3]->head()->toOne()));
@@ -44,7 +44,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOne<Z
 }
 
 // A collection written with one value is that value.
-function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneOfACollectionOfOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneOfACollectionOfOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|1 == [1]->toOne()));
     assert($f->eval(|1 == [1]->toOne('not one')));
@@ -52,7 +52,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneOf
     assertEquals('ab', $f->eval(|['a']->toOne() + 'b'));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneHeldAsAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::toOne::testToOneHeldAsAFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|platform::pure::functions::lang::toOne_T_MANY__T_1_->eval([1])));
     assertError(|$f->eval(|platform::pure::functions::lang::toOne_T_MANY__T_1_->eval([1, 2])), 'toOne expected exactly 1 element, got 2');

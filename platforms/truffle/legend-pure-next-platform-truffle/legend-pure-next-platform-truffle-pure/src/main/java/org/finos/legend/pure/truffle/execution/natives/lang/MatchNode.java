@@ -18,10 +18,13 @@ package org.finos.legend.pure.truffle.execution.natives.lang;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
 import com.oracle.truffle.api.nodes.NodeInfo;
+import org.eclipse.collections.api.factory.Lists;
+import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
 import org.finos.legend.pure.truffle.execution.types.RawClosure;
 import org.finos.legend.pure.truffle.execution.ast.call.RawLambdaCallNode;
 import org.finos.legend.pure.truffle.execution.natives.collection.CollectionHelper;
+import org.finos.legend.pure.truffle.execution.natives.meta.MetaHelper;
 import org.finos.legend.pure.truffle.compiler.module.MetadataAccess;
 import org.finos.legend.pure.truffle.compiler.helper._GenericType;
 import org.finos.legend.pure.truffle.compiler.helper._Type;
@@ -89,8 +92,8 @@ public final class MatchNode extends PureNode
         Object value = values[0];
         Object matchFns = values[1];
 
-        Object valueType = getRawValueType(value, context);
         int valueCount = getRawValueCount(value);
+        MutableList<Object> valueTypes = valueTypes(value, valueCount, resolver);
 
         // Iterate over match functions
         int fnCount = CollectionHelper.size(matchFns);
@@ -134,7 +137,7 @@ public final class MatchNode extends PureNode
                 }
             }
 
-            if (!matchesBranch(fd, valueType, valueCount, resolver))
+            if (!matchesBranch(fd, valueTypes, valueCount, resolver))
             {
                 continue;
             }
@@ -170,11 +173,23 @@ public final class MatchNode extends PureNode
         return CollectionHelper.size(value);
     }
 
-    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private static Object getRawValueType(Object value,
-                                          org.finos.legend.pure.truffle.execution.PureContext context)
+    /** The types of the values, each once: values are of a type when each of them is, whatever type is found above them all. */
+    private static MutableList<Object> valueTypes(Object value, int valueCount, MetadataAccess resolver)
     {
-        return org.finos.legend.pure.truffle.execution.natives.meta.MetaHelper.getRawValueType(value, context.resolver());
+        if (valueCount == 1)
+        {
+            return Lists.mutable.with(MetaHelper.getRawValueType(value, resolver));
+        }
+        MutableList<Object> types = Lists.mutable.empty();
+        for (int i = 0; i < valueCount; i++)
+        {
+            Object type = MetaHelper.getRawValueType(CollectionHelper.at(value, i), resolver);
+            if (!types.contains(type))
+            {
+                types.add(type);
+            }
+        }
+        return types;
     }
 
     private static final int SLOT_PARAMETERS =
@@ -192,7 +207,7 @@ public final class MatchNode extends PureNode
 
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private static boolean matchesBranch(Object fd,
-                                         Object valueType,
+                                         MutableList<Object> valueTypes,
                                          int valueCount,
                                          MetadataAccess resolver)
     {
@@ -231,7 +246,7 @@ public final class MatchNode extends PureNode
         if (paramGT != null)
         {
             Object paramType = _GenericType.type(paramGT);
-            if (paramType != null && valueType != null && !_Type.subtypeOf(valueType, paramType, resolver))
+            if (paramType != null && valueTypes.anySatisfy(valueType -> valueType != null && !_Type.subtypeOf(valueType, paramType, resolver)))
             {
                 return false;
             }

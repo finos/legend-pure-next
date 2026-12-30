@@ -18,6 +18,12 @@ function meta::pure::functions::collection::first<T>(set: T[*]): T[0..1]
    $set->head();
 }
 
+// A property found by reflection says nothing of the objects it is of (Property<Nil, V|m>): legacy code maps any to it.
+function meta::pure::functions::collection::map<V|m>(objects: Any[*], property: meta::pure::metamodel::function::property::Property<Nil, V|m>[1]): V[*]
+{
+   $objects->platform::pure::functions::collection::map(o: Any[1] | $property->meta::pure::functions::lang::eval($o));
+}
+
 // Legacy's slice refuses bounds the wrong way round, where next gives nothing (the loader's redirected()).
 function meta::pure::bridge::functions::checkedSlice<T>(set: T[*], start: Integer[1], end: Integer[1]): T[*]
 {

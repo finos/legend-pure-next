@@ -18,51 +18,48 @@ Class MyClass<Z>
   value: Z[1];
 }
 
-function f<T>(s: T[*]): MyClass<T>[1]
+function f<T>(s: T[1]): MyClass<T>[1]
 {
-  ^MyClass<T>(value = 'ok')
+  ^MyClass<T>(value = $s)
 }
 
 function test(): Any[*]
 {
-  f(['a', 'b']).value + 'ee'
+  f('a').value + 'ee'
 }
 
 ###CompiledGraph
 class MyClass extends Any  ~Class<MyClass<Z~MyClass>>  @16:1-19:1
   property value :Z~MyClass[1]  ~Property<MyClass<Z~MyClass>, Z~MyClass|1>
 
-function f_T_MANY__MyClass_1_(s:T~f_T_MANY__MyClass_1_[*]):MyClass<T~f_T_MANY__MyClass_1_>[1]  ~UserDefinedFunction<{T~f_T_MANY__MyClass_1_[*]->MyClass<T~f_T_MANY__MyClass_1_>[1]}>
+function f_T_1__MyClass_1_(s:T~f_T_1__MyClass_1_[1]):MyClass<T~f_T_1__MyClass_1_>[1]  ~UserDefinedFunction<{T~f_T_1__MyClass_1_[1]->MyClass<T~f_T_1__MyClass_1_>[1]}>
   resultUpdatableInPlace
-  doesNotKeep s
-  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#MyClass<T~f_T_MANY__MyClass_1_>##[1]#  ~@FunctionInvocation@  @23:3-23:27
-    typeParam T -> MyClass<T~f_T_MANY__MyClass_1_>
-    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<MyClass<T~f_T_MANY__MyClass_1_>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<MyClass<T~f_T_MANY__MyClass_1_>|1>  @23:3-23:27
-    Collection :#KeyExpression#[1]  ~@Collection@  @23:3-23:27
-      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @23:15-23:26
-        AtomicValue  'value' :@String@[1]  ~@AtomicValue@  @23:15-23:26
-        AtomicValue  'ok' :@String@[1]  ~@AtomicValue@  @23:23-23:26
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#MyClass<T~f_T_1__MyClass_1_>##[1]#  ~@FunctionInvocation@  @23:3-23:25
+    typeParam T -> MyClass<T~f_T_1__MyClass_1_>
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<MyClass<T~f_T_1__MyClass_1_>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<MyClass<T~f_T_1__MyClass_1_>|1>  @23:3-23:25
+    Collection :#KeyExpression#[1]  ~@Collection@  @23:3-23:25
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @23:15-23:24
+        AtomicValue  'value' :@String@[1]  ~@AtomicValue@  @23:15-23:24
+        Variable s :#T~f_T_1__MyClass_1_##[1]#  ~@VariableExpression@  @23:23-23:24
 
 function test__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
-  FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @28:16-28:28
-    DotApplication MyClass.value :#String##[1]#  ~@DotApplication@  @28:16-28:21
-      FunctionInvocation f_T_MANY__MyClass_1_ :#MyClass<#String#>##[1]#  ~@FunctionInvocation@  @28:3-28:15
-        typeParam T -> #String#
-        Collection :#String#[2]  ~@Collection@  @28:5-28:14
-          AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @28:6-28:8
-          AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @28:11-28:13
-    AtomicValue  'ee' :@String@[1]  ~@AtomicValue@  @28:25-28:28
+  FunctionInvocation plus_String_1__String_1__String_1_ :#String##[1]#  ~@FunctionInvocation@  @28:9-28:21
+    DotApplication MyClass.value :#String##[1]#  ~@DotApplication@  @28:9-28:14
+      FunctionInvocation f_T_1__MyClass_1_ :#MyClass<@String@>##[1]#  ~@FunctionInvocation@  @28:3-28:8
+        typeParam T -> @String@
+        AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @28:5-28:7
+    AtomicValue  'ee' :@String@[1]  ~@AtomicValue@  @28:18-28:21
 
 ###ReverseIndex
 MyClass:
-  f_T_MANY__MyClass_1_
+  f_T_1__MyClass_1_
 MyClass.value:
   test__Any_MANY_
-f_T_MANY__MyClass_1_:
+f_T_1__MyClass_1_:
   test__Any_MANY_
 platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
-  f_T_MANY__MyClass_1_
+  f_T_1__MyClass_1_
 platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
-  f_T_MANY__MyClass_1_
+  f_T_1__MyClass_1_
 platform::pure::functions::string::plus_String_1__String_1__String_1_:
   test__Any_MANY_

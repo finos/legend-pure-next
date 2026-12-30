@@ -41,13 +41,13 @@ function platform::pure::functions::asserts::assertEquals(expected:Any[*], actua
 
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertEquals<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertEquals(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertEquals(1, 1)));
     assert($f->eval(|assertEquals('aaa', 'aaa')));
 }
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertEqualsWithCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertEqualsWithCollections(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertEquals([1, 2], [1, 2])));
     assert($f->eval(|assertEquals(['aaa'], ['aaa'])));

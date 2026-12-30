@@ -15,8 +15,8 @@
 ###Pure
 import test::*;
 
-// A value of the caller's multiplicity parameter (Z[y], from an eval) given to an overloaded function twice: the
-// first call's overload resolution must leave the second's value as it is (Z[y], not Z[*]).
+// A value whose multiplicity an eval resolves (the y of a function type) given to an overloaded function twice: the
+// first call's overload resolution must leave the second's value as it is ([1], not [*]).
 Class test::LType
 {
 }
@@ -31,7 +31,7 @@ function test::check(instance: Any[1], type: String[1]): Boolean[1]
   true
 }
 
-function test::overloadedTwice<Z|y>(f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]
+function test::overloadedTwice(f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[1]
 {
   check($f->eval(|1), ^LType());
   check($f->eval(|1), ^LType());
@@ -48,15 +48,15 @@ function test::check_Any_1__String_1__Boolean_1_(instance:@Any@[1], type:@String
   doesNotKeep instance
   AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @31:3-31:6
 
-function test::overloadedTwice_Function_1__Boolean_1_(f:Function<{Function<{->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<{Function<{->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->@Boolean@[1]}>
+function test::overloadedTwice_Function_1__Boolean_1_(f:Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>[1]):@Boolean@[1]  ~UserDefinedFunction<{Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>[1]->@Boolean@[1]}>
   callsLambdaRepeatedly f
   FunctionInvocation test::check_Any_1__LType_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @36:3-36:31
     ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @36:11-36:20
-      typeParam T -> #Function<#{->#Integer##[*]#}#>#
+      typeParam T -> #Function<#{->#Integer##[1]#}#>#
       typeParam V -> @Integer@
       mulParam m -> [1]
       mulParam n -> #[1]#
-      Variable f :#Function<{Function<{->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>##[1]#  ~@VariableExpression@  @36:9-36:10
+      Variable f :#Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>##[1]#  ~@VariableExpression@  @36:9-36:10
       Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @36:18-36:19
         AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @36:19-36:19
     FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#test::LType##[1]#  ~@FunctionInvocation@  @36:23-36:30
@@ -64,11 +64,11 @@ function test::overloadedTwice_Function_1__Boolean_1_(f:Function<{Function<{->Z~
       TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::LType|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::LType|1>  @36:23-36:30
   FunctionInvocation test::check_Any_1__LType_1__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @37:3-37:31
     ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @37:11-37:20
-      typeParam T -> #Function<#{->#Integer##[*]#}#>#
+      typeParam T -> #Function<#{->#Integer##[1]#}#>#
       typeParam V -> @Integer@
       mulParam m -> [1]
       mulParam n -> #[1]#
-      Variable f :#Function<{Function<{->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>[1]->Z~test::overloadedTwice_Function_1__Boolean_1_[y~test::overloadedTwice_Function_1__Boolean_1_]}>##[1]#  ~@VariableExpression@  @37:9-37:10
+      Variable f :#Function<<Z|y>{Function<{->Z~{}[y~{}]}>[1]->Z~{}[y~{}]}>##[1]#  ~@VariableExpression@  @37:9-37:10
       Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @37:18-37:19
         AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @37:19-37:19
     FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#test::LType##[1]#  ~@FunctionInvocation@  @37:23-37:30

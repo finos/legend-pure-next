@@ -33,24 +33,24 @@ import platform::pure::test::pct::*;
 //   ])
 native function <<PCT.function>> {inPlaceUpdate.callsLambdaRepeatedly='thunks'} platform::pure::functions::collection::firstNonEmpty<T>(thunks:Function<{->T[*]}>[*]):T[*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testFirstThunkWins<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testFirstThunkWins(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('first', $f->eval(|firstNonEmpty([| 'first', | 'second'])->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testEmptyFirstFallsThrough<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testEmptyFirstFallsThrough(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let empty = []->cast(@String);
     assertEquals('second', $f->eval(|firstNonEmpty([| $empty, | 'second'])->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testAllEmptyReturnsEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testAllEmptyReturnsEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let empty = []->cast(@String);
     assert($f->eval(|firstNonEmpty([| $empty, | $empty])->isEmpty()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testCapturesParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testCapturesParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Each thunk closes over the local `pick` variable. Mirrors how
     // production callers use firstNonEmpty (e.g. resolveElement walks
@@ -62,7 +62,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpt
     assertEquals('matched', $f->eval(|firstNonEmpty([| []->cast(@String), | $pick])->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testShortCircuit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testShortCircuit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // The second thunk would error if evaluated (toOne on empty). If
     // firstNonEmpty short-circuits correctly, the first thunk's non-empty
@@ -70,14 +70,14 @@ function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpt
     assertEquals('first', $f->eval(|firstNonEmpty([| 'first', | []->cast(@String)->toOne()])->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testThreeStrategies<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testThreeStrategies(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let empty = []->cast(@String);
     assertEquals('third', $f->eval(|firstNonEmpty([| $empty, | $empty, | 'third'])->toOne()));
 }
 
 // Thunks held as a collection of functions, not written in the call.
-function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testThunksHeld<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::firstNonEmpty::testThunksHeld(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let empty = []->cast(@String);
     let thunks = [{| $empty}, {| 'second'}]->reverse()->reverse();

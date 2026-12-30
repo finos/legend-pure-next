@@ -35,6 +35,7 @@ import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::function::property::*;
 import platform::pure::metamodel::multiplicity::*;
 import platform::pure::compiler::*;
+import platform::pure::compiler::helper::variance::*;
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::resolveFunctionExpression(fi:FunctionExpression[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
 {
@@ -330,7 +331,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                               && !$fi.parametersValues->at(0).genericType->toOne()->instanceOf(CompilerNotSetGenericType)
                               && $fi.parametersValues->at(0).genericType->toOne()->rawType()->isNotEmpty()
                               && $fi.parametersValues->at(0).genericType->toOne()->rawType()->toOne()->instanceOf(Class);
-          let bindings = if($classBindingsAvailable,
+          let known = if($classBindingsAvailable,
               | let receiverGT = $fi.parametersValues->at(0).genericType->toOne();
                 // Deref the raw type so we read typeParameters off the live class,
                 // not a ClassPointer (whose typeParameters slot is empty by design).
@@ -341,16 +342,17 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                 buildBindingsFromGenericType($rawOwner, $receiverGT);,
               | $baseBindings
           );
+          let bindings = $known->withInvariantArguments($ft, $context);
           // For non-class properties where DotApplicationResolver already set the type, preserve it
           let alreadyResolved = $isProperty && !$classBindingsAvailable
                                 && $fi.genericType->isNotEmpty() && !$fi.genericType->toOne()->instanceOf(CompilerNotSetGenericType);
           let returnGT = if($alreadyResolved,
               | asInferredGenericType($fi.genericType->toOne()),
-              | asInferredGenericType(makeAsConcreteAsPossible($ft.returnType->toOne(), $bindings, $context))
+              | asInferredGenericType(makeAsConcreteAsPossible($ft.returnType->toOne(), $bindings, Position.GIVES, $context))
           );
           let returnMul = if($alreadyResolved,
               | asInferredMultiplicity($fi.multiplicity->toOne()),
-              | asInferredMultiplicity(makeAsConcreteAsPossible($ft.returnMultiplicity->toOne(), $bindings))
+              | asInferredMultiplicity(makeAsConcreteAsPossible($ft.returnMultiplicity->toOne(), $bindings, Position.GIVES))
           );
           debug($context, | 'finalize: ' + $fi.functionName->toOne()
               + ' gt=' + printGenericType($returnGT)

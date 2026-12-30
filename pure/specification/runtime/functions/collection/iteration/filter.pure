@@ -27,24 +27,24 @@ native function
     platform::pure::functions::collection::filter<T>(value:T[*], func:Function<{T[1]->Boolean[1]}>[1]):T[*];
 
 
-function <<PCT.test>> platform::pure::functions::collection::tests::filter::testFilterLiteral<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::filter::testFilterLiteral(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Doe'], $f->eval(|['Smith', 'Doe', 'Branche']->filter(s | equal($s->length(), 3))));
     assertEquals(['Branche', 'Doe'], $f->eval(|['Smith', 'Branche', 'Doe']->filter(s | $s != 'Smith')));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::filter::testFilterLiteralFromVar<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::filter::testFilterLiteralFromVar(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let set = ['Smith', 'Branche', 'Doe'];
     assertEquals(['Smith', 'Doe'], $f->eval(|$set->filter(s | $s->length() < 6)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::filter::testLambdaAsFunctionParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::filter::testLambdaAsFunctionParameter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['Doe'], $f->eval(|filter(['Smith', 'Doe', 'Branche'], s | equal($s->length(), 3))));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::filter::testFilterInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::filter::testFilterInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let smith = ^CO_Person(firstName='Fabrice', lastName='Smith');
     let doe = ^CO_Person(firstName='Pierre', lastName='Doe');

@@ -20,7 +20,7 @@ function <<PCT.function, PCT.platformOnly>> platform::pure::functions::meta::isT
     $m->instanceOf(ConcreteMultiplicity) && $m->cast(@ConcreteMultiplicity).upperBound->isNotEmpty() && $m->cast(@ConcreteMultiplicity).upperBound->toOne().value == 1 && $m->cast(@ConcreteMultiplicity).lowerBound.value == 1;
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::isToOne::testIsToOne<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::isToOne::testIsToOne(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|PureZero->isToOne()));
     assertFalse($f->eval(|ZeroOne->isToOne()));

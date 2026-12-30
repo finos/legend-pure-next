@@ -41,23 +41,23 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     debug($context, | 'enrichRelationTypeHolder: ' + $funcName + ' bindings={' + $bindingsDebug->joinStrings(',') + '}');
     if([pair(| $funcName == 'funcColSpec' || $funcName == 'funcColSpec2',
              | let enriched = enrichColumnTypeHolder($resolvedParams, 0, 1, 2);
-               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 2, $bindings);
+               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 2, $bindings, $context);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
         pair(| $funcName == 'funcColSpecArray' || $funcName == 'funcColSpecArray2',
              | let enriched = mergeColSpecArrayTypeHolder($resolvedParams);
-               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 1, $bindings);
+               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 1, $bindings, $context);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
         pair(| $funcName == 'aggColSpec' || $funcName == 'aggColSpec2',
              | let enriched = enrichColumnTypeHolder($resolvedParams, 1, 2, 3);
-               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 3, $bindings);
+               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 3, $bindings, $context);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
         pair(| $funcName == 'aggColSpecArray' || $funcName == 'aggColSpecArray2',
              | let enriched = mergeColSpecArrayTypeHolder($resolvedParams);
-               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 1, $bindings);
+               let updatedBindings = updateTypeHolderBinding($ft, $enriched, 1, $bindings, $context);
                ^EnrichResult(resolvedParams = $enriched, bindings = $updatedBindings, context = $context);),
         pair(| $funcName == 'colSpecArray' || $funcName == 'colSpec',
              | let result = tryResolveSubsetForTypeHolder($resolvedParams, $ft, $bindings, $context, $exprSourceInformation);
-               let updatedBindings = updateTypeHolderBinding($ft, $result.resolvedParams, 1, $result.bindings);
+               let updatedBindings = updateTypeHolderBinding($ft, $result.resolvedParams, 1, $result.bindings, $context);
                ^$result(bindings = $updatedBindings);)],
        | ^EnrichResult(resolvedParams = $resolvedParams, bindings = $bindings, context = $context)
     );
@@ -204,7 +204,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     ]);
 }
 
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::relationColumnResolver::updateTypeHolderBinding(ft:FunctionType[1], paramValues:ValueSpecification[*], typeHolderArgIdx:Integer[1], bindings:platform::pure::compiler::helper::parametersBinding::ParametersBinding[1]):platform::pure::compiler::helper::parametersBinding::ParametersBinding[1]
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::relationColumnResolver::updateTypeHolderBinding(ft:FunctionType[1], paramValues:ValueSpecification[*], typeHolderArgIdx:Integer[1], bindings:platform::pure::compiler::helper::parametersBinding::ParametersBinding[1], context:CompilerContext[1]):platform::pure::compiler::helper::parametersBinding::ParametersBinding[1]
 {
     let enrichedGT = $paramValues->at($typeHolderArgIdx).genericType;
     if($enrichedGT->isNotEmpty() && !$enrichedGT->toOne()->instanceOf(CompilerNotSetGenericType),
@@ -218,7 +218,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                         if($enrichedTypeArgs->isNotEmpty(),
                             | // Clear existing binding before adding enriched value (mirrors Java updateTypeHolderBinding line 378: bound.clear())
                               let cleared = ^$bindings(typeBindings = $bindings.typeBindings->put($typeParamName, ^List<GenericType>(values = [])));
-                              collectTypeParameterBindings(buildUserDefinedGenericType(buildTypeParameter($typeParamName, false)), $enrichedTypeArgs->at(0), $cleared);,
+                              collectTypeParameterBindings(buildUserDefinedGenericType(buildTypeParameter($typeParamName)), $enrichedTypeArgs->at(0), $cleared, $context);,
                             | $bindings
                         );,
                     a:Any[1] | $bindings

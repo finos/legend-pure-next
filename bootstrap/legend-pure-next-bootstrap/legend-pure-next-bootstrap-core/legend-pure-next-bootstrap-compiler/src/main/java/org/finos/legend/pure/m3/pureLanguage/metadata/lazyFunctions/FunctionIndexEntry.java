@@ -25,7 +25,6 @@ import platform.pure.metamodel.function.PackageableFunction;
 import platform.pure.metamodel.multiplicity.ConcreteMultiplicity;
 import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.multiplicity.MultiplicityParameter;
-import platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl;
 import platform.pure.metamodel.type.ElementOverride;
 import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.Type;
@@ -45,6 +44,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Generi
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 import java.util.Comparator;
 import java.util.Objects;
@@ -74,11 +74,6 @@ public abstract class FunctionIndexEntry implements PackageableFunction
         failOnResolve = fail;
     }
 
-    public static boolean isFailOnResolve()
-    {
-        return failOnResolve;
-    }
-
     private final FunctionType functionType;
     private final String fullPath;
     private final String functionName;
@@ -100,12 +95,12 @@ public abstract class FunctionIndexEntry implements PackageableFunction
         MutableSet<String> typeParamNames = _FunctionType.collectReferencedTypeParameterNames(functionType);
         this.typeParamCount = typeParamNames.size();
         this.typeParameters = typeParamNames.collect(name ->
-                                (TypeParameter) new TypeParameterImpl(model)._name(name)._contravariant(false)._owner(this)).toList();
+                                (TypeParameter) new TypeParameterImpl(model)._name(name)._variance(_Variance.of("Covariant", model))._owner(this)).toList();
 
         MutableSet<String> mulParamNames = _FunctionType.collectReferencedMultiplicityParameterNames(functionType);
         this.multiplicityParamCount = mulParamNames.size();
         this.multiplicityParameters = mulParamNames.collect(name ->
-                (MultiplicityParameter) new UserDefinedMultiplicityParameterImpl(model)._name(name)._owner(this)).toList();
+                (MultiplicityParameter) _Multiplicity.newParameter(name, model)._owner(this)).toList();
     }
 
     // ========================================================================
@@ -485,14 +480,6 @@ public abstract class FunctionIndexEntry implements PackageableFunction
             // Tiebreaker: fewer multiplicity parameters = more constrained = more specific
             return Integer.compare(e1.multiplicityParamCount(), e2.multiplicityParamCount());
         };
-    }
-
-    /**
-     * Compare two FunctionTypes by parameter specificity.
-     */
-    public static int compareFunctionTypes(FunctionType f1, FunctionType f2, MetadataAccess model)
-    {
-        return compareFunctionTypes(f1, f2, model, Lists.immutable.empty());
     }
 
     /**

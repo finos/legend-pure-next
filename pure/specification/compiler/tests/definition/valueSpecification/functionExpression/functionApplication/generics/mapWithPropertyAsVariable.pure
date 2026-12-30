@@ -24,7 +24,7 @@ Class test::MPV_Person
 function test::testMapWithPropertyAsVariable(): Boolean[1]
 {
   let vals = [^MPV_Person(firstName = 'a', lastName = 'a'), ^MPV_Person(firstName = 'b', lastName = 'b')];
-  let property = MPV_Person.properties->filter(p|$p.name == 'lastName')->toOne();
+  let property = MPV_Person.properties->filter(p|$p.name == 'lastName')->toOne()->cast(@Property<MPV_Person, Any|*>);
   assertEquals(['a', 'b'], $vals->map($property));
 }
 
@@ -59,31 +59,34 @@ function test::testMapWithPropertyAsVariable__Boolean_1_():@Boolean@[1]  ~UserDe
           FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @26:90-26:103
             AtomicValue  'lastName' :@String@[1]  ~@AtomicValue@  @26:90-26:103
             AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @26:101-26:103
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Property<#test::MPV_Person#, #Any#>##[1]#  ~@FunctionInvocation@  @27:3-27:80
-    typeParam T -> #Property<#test::MPV_Person#, #Any#>#
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Property<test::MPV_Person, @Any@|*>##[1]#  ~@FunctionInvocation@  @27:3-27:116
+    typeParam T -> #Property<test::MPV_Person, @Any@|*>#
     mulParam m -> #[1]#
     AtomicValue  'property' :@String@[1]  ~@AtomicValue@  @27:7-27:14
-    ArrowInvocation toOne_T_MANY__T_1_ :#Property<#test::MPV_Person#, #Any#>##[1]#  ~@ArrowInvocation@  @27:72-27:80
-      typeParam T -> #Property<#test::MPV_Person#, #Any#>#
-      ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#test::MPV_Person#, #Any#>##[*]#  ~@ArrowInvocation@  @27:39-27:71
-        typeParam T -> #Property<#test::MPV_Person#, #Any#>#
-        DotApplication platform::pure::metamodel::type::Class.properties :#Property<test::MPV_Person, @Any@|*>##[*]#  ~@DotApplication@  @27:28-27:38
-          AtomicValue  test::MPV_Person :#Class<test::MPV_Person>#[1]  ~@AtomicValue@  @27:18-27:27
-        Lambda(p:#Property<test::MPV_Person, @Any@|*>##[1]#) :#LambdaFunction<#{#Property<test::MPV_Person, @Any@|*>##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @27:48-27:70
-          FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @27:52-27:70
-            DotApplication platform::pure::metamodel::NamedElement.name :#String##[1]#  ~@DotApplication@  @27:52-27:56
-              Variable p :#Property<test::MPV_Person, @Any@|*>##[1]#  ~@VariableExpression@  @27:50-27:51
-            AtomicValue  'lastName' :@String@[1]  ~@AtomicValue@  @27:61-27:70
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Property<test::MPV_Person, @Any@|*>##[1]#  ~@ArrowInvocation@  @27:81-27:116
+      typeParam T -> Property<test::MPV_Person, @Any@|*>
+      mulParam m -> #[1]#
+      ArrowInvocation toOne_T_MANY__T_1_ :#Property<#Nil#, #Any#|#[*]#>##[1]#  ~@ArrowInvocation@  @27:72-27:80
+        typeParam T -> #Property<#Nil#, #Any#|#[*]#>#
+        ArrowInvocation filter_T_MANY__Function_1__T_MANY_ :#Property<#Nil#, #Any#|#[*]#>##[*]#  ~@ArrowInvocation@  @27:39-27:71
+          typeParam T -> #Property<#Nil#, #Any#|#[*]#>#
+          DotApplication platform::pure::metamodel::type::Class.properties :#Property<@Nil@, @Any@|*>##[*]#  ~@DotApplication@  @27:28-27:38
+            AtomicValue  test::MPV_Person :#Class<test::MPV_Person>#[1]  ~@AtomicValue@  @27:18-27:27
+          Lambda(p:#Property<@Nil@, @Any@|*>##[1]#) :#LambdaFunction<#{#Property<@Nil@, @Any@|*>##[1]#->#Boolean##[1]#}#>#[1]  ~@AtomicValue@  @27:48-27:70
+            FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @27:52-27:70
+              DotApplication platform::pure::metamodel::NamedElement.name :#String##[1]#  ~@DotApplication@  @27:52-27:56
+                Variable p :#Property<@Nil@, @Any@|*>##[1]#  ~@VariableExpression@  @27:50-27:51
+              AtomicValue  'lastName' :@String@[1]  ~@AtomicValue@  @27:61-27:70
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Property<test::MPV_Person, @Any@|*>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Property<test::MPV_Person, @Any@|*>|?>  @27:88-27:115
   FunctionInvocation assertEquals_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @28:3-28:49
     Collection :#String#[2]  ~@Collection@  @28:16-28:25
       AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @28:17-28:19
       AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @28:22-28:24
-    ArrowInvocation map_T_m__Function_1__V_m_ :#Any##[2]#  ~@ArrowInvocation@  @28:33-28:48
+    ArrowInvocation map_T_MANY__Function_1__V_MANY_ :#Any##[*]#  ~@ArrowInvocation@  @28:33-28:48
       typeParam T -> #test::MPV_Person#
-      typeParam V -> #Any#
-      mulParam m -> #[2]#
+      typeParam V -> @Any@
       Variable vals :#test::MPV_Person##[2]#  ~@VariableExpression@  @28:28-28:32  updatableInPlace
-      Variable property :#Property<#test::MPV_Person#, #Any#>##[1]#  ~@VariableExpression@  @28:39-28:47
+      Variable property :#Property<test::MPV_Person, @Any@|*>##[1]#  ~@VariableExpression@  @28:39-28:47
 
 ###ReverseIndex
 platform::pure::functions::asserts::assertEquals_Any_MANY__Any_MANY__Boolean_1_:
@@ -92,7 +95,9 @@ platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
   test::testMapWithPropertyAsVariable__Boolean_1_
 platform::pure::functions::collection::filter_T_MANY__Function_1__T_MANY_:
   test::testMapWithPropertyAsVariable__Boolean_1_
-platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+platform::pure::functions::collection::map_T_MANY__Function_1__V_MANY_:
+  test::testMapWithPropertyAsVariable__Boolean_1_
+platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
   test::testMapWithPropertyAsVariable__Boolean_1_
 platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
   test::testMapWithPropertyAsVariable__Boolean_1_

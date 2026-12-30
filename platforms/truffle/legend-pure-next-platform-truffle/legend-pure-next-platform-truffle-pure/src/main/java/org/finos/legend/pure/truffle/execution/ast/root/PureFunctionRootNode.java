@@ -21,9 +21,13 @@ import com.oracle.truffle.api.nodes.ExplodeLoop;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.nodes.RootNode;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
+import org.finos.legend.pure.truffle.compiler.helper._Any;
+import org.finos.legend.pure.truffle.compiler.helper._GenericType;
 import org.finos.legend.pure.truffle.compiler.module.MetadataAccess;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
+import org.finos.legend.pure.truffle.execution.types.RawClosure;
 import org.finos.legend.pure.truffle.execution.PureContext;
+import org.finos.legend.pure.truffle.execution.PureDynamicObject;
 import org.finos.legend.pure.truffle.execution.PureLanguage;
 
 /**
@@ -127,6 +131,10 @@ public final class PureFunctionRootNode extends RootNode
     private final String[] funcTypeVarNames;
     @CompilationFinal(dimensions = 1)
     private final int[] funcMulVarArgIdx;
+
+    @CompilationFinal(dimensions = 1)
+    private final PureContext.ResultOf[] resultsOf;
+
     @CompilationFinal(dimensions = 1)
     private final String[] funcMulVarNames;
 
@@ -145,14 +153,14 @@ public final class PureFunctionRootNode extends RootNode
     public PureFunctionRootNode(PureLanguage language, String name,
                                 FrameLayout layout, PureNode[] body)
     {
-        this(language, name, layout, body, null, false, EMPTY_INT, EMPTY_STR, EMPTY_INT, EMPTY_STR, EMPTY_LONG, EMPTY_LONG);
+        this(language, name, layout, body, null, false, EMPTY_INT, EMPTY_STR, EMPTY_INT, EMPTY_STR, EMPTY_RESULTS_OF, EMPTY_LONG, EMPTY_LONG);
     }
 
     public PureFunctionRootNode(PureLanguage language, String name,
                                 FrameLayout layout, PureNode[] body,
                                 com.oracle.truffle.api.source.SourceSection sourceSection)
     {
-        this(language, name, layout, body, sourceSection, false, EMPTY_INT, EMPTY_STR, EMPTY_INT, EMPTY_STR, EMPTY_LONG, EMPTY_LONG);
+        this(language, name, layout, body, sourceSection, false, EMPTY_INT, EMPTY_STR, EMPTY_INT, EMPTY_STR, EMPTY_RESULTS_OF, EMPTY_LONG, EMPTY_LONG);
     }
 
     public PureFunctionRootNode(PureLanguage language, String name,
@@ -160,19 +168,7 @@ public final class PureFunctionRootNode extends RootNode
                                 com.oracle.truffle.api.source.SourceSection sourceSection,
                                 boolean mayBindTypeVars)
     {
-        this(language, name, layout, body, sourceSection, mayBindTypeVars, EMPTY_INT, EMPTY_STR, EMPTY_INT, EMPTY_STR, EMPTY_LONG, EMPTY_LONG);
-    }
-
-    public PureFunctionRootNode(PureLanguage language, String name,
-                                FrameLayout layout, PureNode[] body,
-                                com.oracle.truffle.api.source.SourceSection sourceSection,
-                                boolean mayBindTypeVars,
-                                int[] funcTypeVarArgIdx, String[] funcTypeVarNames,
-                                int[] funcMulVarArgIdx, String[] funcMulVarNames)
-    {
-        this(language, name, layout, body, sourceSection, mayBindTypeVars,
-                funcTypeVarArgIdx, funcTypeVarNames, funcMulVarArgIdx, funcMulVarNames,
-                EMPTY_LONG, EMPTY_LONG);
+        this(language, name, layout, body, sourceSection, mayBindTypeVars, EMPTY_INT, EMPTY_STR, EMPTY_INT, EMPTY_STR, EMPTY_RESULTS_OF, EMPTY_LONG, EMPTY_LONG);
     }
 
     public PureFunctionRootNode(PureLanguage language, String name,
@@ -181,6 +177,7 @@ public final class PureFunctionRootNode extends RootNode
                                 boolean mayBindTypeVars,
                                 int[] funcTypeVarArgIdx, String[] funcTypeVarNames,
                                 int[] funcMulVarArgIdx, String[] funcMulVarNames,
+                                PureContext.ResultOf[] resultsOf,
                                 long[] paramUpperBound, long[] paramLowerBound)
     {
         super(language, layout.descriptor());
@@ -196,6 +193,7 @@ public final class PureFunctionRootNode extends RootNode
         this.funcTypeVarNames = funcTypeVarNames != null ? funcTypeVarNames : EMPTY_STR;
         this.funcMulVarArgIdx = funcMulVarArgIdx != null ? funcMulVarArgIdx : EMPTY_INT;
         this.funcMulVarNames = funcMulVarNames != null ? funcMulVarNames : EMPTY_STR;
+        this.resultsOf = resultsOf;
         this.paramUpperBound = paramUpperBound != null ? paramUpperBound : EMPTY_LONG;
         this.paramLowerBound = paramLowerBound != null ? paramLowerBound : EMPTY_LONG;
     }
@@ -203,6 +201,7 @@ public final class PureFunctionRootNode extends RootNode
     private static final int[] EMPTY_INT = new int[0];
     private static final String[] EMPTY_STR = new String[0];
     private static final long[] EMPTY_LONG = new long[0];
+    private static final PureContext.ResultOf[] EMPTY_RESULTS_OF = new PureContext.ResultOf[0];
 
     @Override
     public com.oracle.truffle.api.source.SourceSection getSourceSection()
@@ -269,8 +268,8 @@ public final class PureFunctionRootNode extends RootNode
         // push onto the context stacks for the body (so `cast(@T|m)` can
         // resolve T and m), pop after. Empty-array branches fold out under
         // PE for the common case (functions with no parametric `<T>`/`<T|m>`).
-        boolean hasFuncTypeVars = funcTypeVarArgIdx.length > 0;
-        boolean hasFuncMulVars = funcMulVarArgIdx.length > 0;
+        boolean hasFuncTypeVars = funcTypeVarArgIdx.length > 0 || resultsOf.length > 0;
+        boolean hasFuncMulVars = funcMulVarArgIdx.length > 0 || resultsOf.length > 0;
         boolean hasClassTypeVars = !classTypeBindings.isEmpty();
         org.finos.legend.pure.truffle.execution.PureContext ctx =
                 (hasFuncTypeVars || hasFuncMulVars || hasClassTypeVars) ? org.finos.legend.pure.truffle.execution.PureLanguage.get(this) : null;
@@ -373,6 +372,15 @@ public final class PureFunctionRootNode extends RootNode
                 bindings.put(funcTypeVarNames[i], resolvedType);
             }
         }
+        for (PureContext.ResultOf resultOf : resultsOf)
+        {
+            Object functionType = resultOf.typeParameter() == null ? null : functionTypeOfArgument(arguments, resultOf);
+            Object type = functionType == null ? null : _GenericType.type(_Any.read(functionType, "returnType"));
+            if (type != null && !_Any.isType(type, "platform::pure::metamodel::type::generics::TypeParameter", resolver))
+            {
+                bindings.putIfAbsent(resultOf.typeParameter(), type);
+            }
+        }
         return bindings;
     }
 
@@ -393,7 +401,24 @@ public final class PureFunctionRootNode extends RootNode
                 bindings.put(funcMulVarNames[i], mul);
             }
         }
+        for (PureContext.ResultOf resultOf : resultsOf)
+        {
+            Object functionType = resultOf.multiplicityParameter() == null ? null : functionTypeOfArgument(arguments, resultOf);
+            Object multiplicity = functionType == null ? null : _Any.read(functionType, "returnMultiplicity");
+            if (multiplicity != null && !_Any.isType(multiplicity, "platform::pure::metamodel::multiplicity::MultiplicityParameter", ctx.resolver()))
+            {
+                bindings.putIfAbsent(resultOf.multiplicityParameter(), multiplicity);
+            }
+        }
         return bindings;
+    }
+
+    private static Object functionTypeOfArgument(Object[] arguments, PureContext.ResultOf resultOf)
+    {
+        Object argument = resultOf.argument() < arguments.length ? arguments[resultOf.argument()] : null;
+        Object function = argument instanceof RawClosure closure ? closure.lambda() : argument;
+        Object classifier = function instanceof PureDynamicObject ? _Any.read(function, "classifierGenericType") : null;
+        return classifier == null ? null : PureContext.functionTypeArgument(classifier);
     }
 
     private static int countOfArg(Object arg)

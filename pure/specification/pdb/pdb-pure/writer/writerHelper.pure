@@ -80,6 +80,30 @@ function platform::pure::pdb::writerHelper::onStack(stack:Any[*], obj:Any[1]):Bo
    $stack->exists(x | is($x, $obj));
 }
 
+// The owner a type or multiplicity parameter is written with. That of a function type's own parameter is the function type
+// around it that declares it, whatever copy of it the parameter holds: the nearest one, since the parameters of a function
+// type hide those of the same name around it. That of a lambda's is the lambda around it whose parameters have that owner,
+// which its copies share: a function type in its body can have a parameter of the same name. Mirrors the Java writer.
+function platform::pure::pdb::writerHelper::parameterOwner(stack:Any[*], owner:Any[0..1], name:String[1]):Any[0..1]
+{
+   if([pair(| $owner->exists(o | $o->instanceOf(platform::pure::metamodel::type::FunctionType)),
+            | $stack->filter(x | $x->match([
+                 ft : platform::pure::metamodel::type::FunctionType[1] | $ft.typeParameters.name->contains($name) || $ft.multiplicityParameters.name->contains($name),
+                 a  : Any[1] | false
+              ]))->platform::pure::pdb::writerHelper::nearest($name)),
+       pair(| $owner->exists(o | $o->instanceOf(platform::pure::metamodel::function::LambdaFunction)),
+            | $stack->filter(x | $x->match([
+                 l : platform::pure::metamodel::function::LambdaFunction<Any>[1] | $l.typeParameters.owner->concatenate($l.multiplicityParameters.owner)->exists(o | is($o, $owner->toOne())),
+                 a : Any[1] | false
+              ]))->platform::pure::pdb::writerHelper::nearest($name))],
+      | $owner);
+}
+
+function platform::pure::pdb::writerHelper::nearest(around:Any[*], name:String[1]):Any[1]
+{
+   if($around->isEmpty(), | fail('PDB writer: the parameter \'' + $name + '\' of a function type or of a lambda is used outside of it'); [];, | $around->last())->toOne();
+}
+
 // PointerRef { kind (id 0, byte enum, default Element/0), path: [string] (id 1) }.
 // Matches the reference writePointerRef byte-for-byte: strings created in path
 // order, then the offset vector, then the table adding kind THEN path.
@@ -304,9 +328,10 @@ function platform::pure::pdb::writerHelper::stored(obj:Any[1], ownerPath:String[
       ->rawEvalProperty($obj)
 }
 
+// Of a class known by its path: that what it is read on is one of that class is for the caller to see to.
 function platform::pure::pdb::writerHelper::propertyNamed(ownerPath:String[1], name:String[1]):Property<Any,Any|*>[1]
 {
-   $ownerPath->pathToElement()->cast(@Class<Any>).properties->filter(p | $p.name == $name)->toOne()
+   $ownerPath->pathToElement()->cast(@Class<Any>).properties->filter(p | $p.name == $name)->toOne()->cast(@Property<Any, Any|*>)
 }
 
 function platform::pure::pdb::writerHelper::pointerPath(obj:Any[1]):String[1]

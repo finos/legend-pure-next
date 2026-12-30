@@ -27,7 +27,7 @@ function platform::pure::functions::lang::fail(): Boolean[1]
     fail('fail');
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::fail::testFailWithMessage<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::fail::testFailWithMessage(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let result = tryEval(|fail('boom'));
@@ -37,7 +37,7 @@ function <<PCT.test>> platform::pure::functions::lang::tests::fail::testFailWith
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::fail::testFailNoArg<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::fail::testFailNoArg(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let result = tryEval(|fail());

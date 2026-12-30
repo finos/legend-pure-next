@@ -2,6 +2,7 @@
 # Auto-maintained by RdfFbsSchemaGenerator. Append-only.
 # Format: TableName.field_name=ID
 
+BusinessMilestoningDef.classifier_generic_type_type=0
 BusinessMilestoningDef.classifier_generic_type=1
 BusinessMilestoningDef.source_information=2
 BusinessMilestoningDef.from=3
@@ -9,16 +10,19 @@ BusinessMilestoningDef.thru=4
 BusinessMilestoningDef.thru_is_inclusive=5
 BusinessMilestoningDef.infinity_date=6
 
+BusinessSnapshotMilestoningDef.classifier_generic_type_type=0
 BusinessSnapshotMilestoningDef.classifier_generic_type=1
 BusinessSnapshotMilestoningDef.source_information=2
 BusinessSnapshotMilestoningDef.snapshot_date=3
 
+ColumnReferenceDef.classifier_generic_type_type=0
 ColumnReferenceDef.classifier_generic_type=1
 ColumnReferenceDef.source_information=2
 ColumnReferenceDef.relation=3
 ColumnReferenceDef.column=4
 ColumnReferenceDef.is_target=5
 
+DatabaseDef.classifier_generic_type_type=0
 DatabaseDef.classifier_generic_type=1
 DatabaseDef.source_information=2
 DatabaseDef.stereotypes=3
@@ -28,92 +32,123 @@ DatabaseDef.package=6
 DatabaseDef.includes=7
 DatabaseDef.schemas=8
 DatabaseDef.joins=9
+DatabaseDef.filters_type=10
 DatabaseDef.filters=11
 
+DecimalTypeDef.classifier_generic_type_type=0
 DecimalTypeDef.classifier_generic_type=1
 DecimalTypeDef.source_information=2
 DecimalTypeDef.kind=3
 DecimalTypeDef.precision=4
 DecimalTypeDef.scale=5
 
+EmbeddedMappingDef.classifier_generic_type_type=0
 EmbeddedMappingDef.classifier_generic_type=1
 EmbeddedMappingDef.source_information=2
 EmbeddedMappingDef.property=3
 EmbeddedMappingDef.source_id=4
 EmbeddedMappingDef.target_id=5
+EmbeddedMappingDef.local_type_type=6
 EmbeddedMappingDef.local_type=7
+EmbeddedMappingDef.local_multiplicity_type=8
 EmbeddedMappingDef.local_multiplicity=9
+EmbeddedMappingDef.primary_key_type=10
 EmbeddedMappingDef.primary_key=11
+EmbeddedMappingDef.properties_type=12
 EmbeddedMappingDef.properties=13
 EmbeddedMappingDef.otherwise=14
 
+FilterDef.classifier_generic_type_type=0
 FilterDef.classifier_generic_type=1
 FilterDef.source_information=2
 FilterDef.name=3
+FilterDef.operation_type=4
 FilterDef.operation=5
 
+FloatLiteralDef.classifier_generic_type_type=0
 FloatLiteralDef.classifier_generic_type=1
 FloatLiteralDef.source_information=2
 FloatLiteralDef.value=3
 
+FunctionCallDef.classifier_generic_type_type=0
 FunctionCallDef.classifier_generic_type=1
 FunctionCallDef.source_information=2
 FunctionCallDef.name=3
+FunctionCallDef.arguments_type=4
 FunctionCallDef.arguments=5
 
+InlineMappingDef.classifier_generic_type_type=0
 InlineMappingDef.classifier_generic_type=1
 InlineMappingDef.source_information=2
 InlineMappingDef.property=3
 InlineMappingDef.source_id=4
 InlineMappingDef.target_id=5
+InlineMappingDef.local_type_type=6
 InlineMappingDef.local_type=7
+InlineMappingDef.local_multiplicity_type=8
 InlineMappingDef.local_multiplicity=9
 InlineMappingDef.id=10
 
+IntegerLiteralDef.classifier_generic_type_type=0
 IntegerLiteralDef.classifier_generic_type=1
 IntegerLiteralDef.source_information=2
 IntegerLiteralDef.value=3
 
+JoinDef.classifier_generic_type_type=0
 JoinDef.classifier_generic_type=1
 JoinDef.source_information=2
 JoinDef.name=3
+JoinDef.operation_type=4
 JoinDef.operation=5
 
+JoinNavigationDef.classifier_generic_type_type=0
 JoinNavigationDef.classifier_generic_type=1
 JoinNavigationDef.source_information=2
 JoinNavigationDef.steps=3
+JoinNavigationDef.operation_type=4
 JoinNavigationDef.operation=5
 
+JoinStepDef.classifier_generic_type_type=0
 JoinStepDef.classifier_generic_type=1
 JoinStepDef.source_information=2
 JoinStepDef.database=3
 JoinStepDef.join=4
 JoinStepDef.type_=5
 
+LiteralListDef.classifier_generic_type_type=0
 LiteralListDef.classifier_generic_type=1
 LiteralListDef.source_information=2
+LiteralListDef.values_type=3
 LiteralListDef.values=4
 
+MultiGrainFilterDef.classifier_generic_type_type=0
 MultiGrainFilterDef.classifier_generic_type=1
 MultiGrainFilterDef.source_information=2
 MultiGrainFilterDef.name=3
+MultiGrainFilterDef.operation_type=4
 MultiGrainFilterDef.operation=5
 
+OperationMappingDef.classifier_generic_type_type=0
 OperationMappingDef.classifier_generic_type=1
 OperationMappingDef.source_information=2
 OperationMappingDef.property=3
 OperationMappingDef.source_id=4
 OperationMappingDef.target_id=5
+OperationMappingDef.local_type_type=6
 OperationMappingDef.local_type=7
+OperationMappingDef.local_multiplicity_type=8
 OperationMappingDef.local_multiplicity=9
+OperationMappingDef.operation_type=10
 OperationMappingDef.operation=11
 OperationMappingDef.enumeration_mapping=12
 
+OtherwiseDef.classifier_generic_type_type=0
 OtherwiseDef.classifier_generic_type=1
 OtherwiseDef.source_information=2
 OtherwiseDef.id=3
 OtherwiseDef.steps=4
 
+ProcessingMilestoningDef.classifier_generic_type_type=0
 ProcessingMilestoningDef.classifier_generic_type=1
 ProcessingMilestoningDef.source_information=2
 ProcessingMilestoningDef.in=3
@@ -121,22 +156,27 @@ ProcessingMilestoningDef.out=4
 ProcessingMilestoningDef.out_is_inclusive=5
 ProcessingMilestoningDef.infinity_date=6
 
+ProcessingSnapshotMilestoningDef.classifier_generic_type_type=0
 ProcessingSnapshotMilestoningDef.classifier_generic_type=1
 ProcessingSnapshotMilestoningDef.source_information=2
 ProcessingSnapshotMilestoningDef.snapshot_date=3
 
+RelationReferenceDef.classifier_generic_type_type=0
 RelationReferenceDef.classifier_generic_type=1
 RelationReferenceDef.source_information=2
 RelationReferenceDef.database=3
 RelationReferenceDef.schema=4
 RelationReferenceDef.name=5
 
+RelationalAssociationMappingDef.classifier_generic_type_type=0
 RelationalAssociationMappingDef.classifier_generic_type=1
 RelationalAssociationMappingDef.source_information=2
 RelationalAssociationMappingDef.id=3
 RelationalAssociationMappingDef.association=4
+RelationalAssociationMappingDef.properties_type=5
 RelationalAssociationMappingDef.properties=6
 
+RelationalClassMappingDef.classifier_generic_type_type=0
 RelationalClassMappingDef.classifier_generic_type=1
 RelationalClassMappingDef.source_information=2
 RelationalClassMappingDef.id=3
@@ -146,10 +186,14 @@ RelationalClassMappingDef.extends=6
 RelationalClassMappingDef.main_table=7
 RelationalClassMappingDef.filter=8
 RelationalClassMappingDef.distinct=9
+RelationalClassMappingDef.group_by_type=10
 RelationalClassMappingDef.group_by=11
+RelationalClassMappingDef.primary_key_type=12
 RelationalClassMappingDef.primary_key=13
+RelationalClassMappingDef.properties_type=14
 RelationalClassMappingDef.properties=15
 
+SchemaDef.classifier_generic_type_type=0
 SchemaDef.classifier_generic_type=1
 SchemaDef.source_information=2
 SchemaDef.name=3
@@ -159,27 +203,33 @@ SchemaDef.tables=6
 SchemaDef.views=7
 SchemaDef.tabular_functions=8
 
+SimpleTypeDef.classifier_generic_type_type=0
 SimpleTypeDef.classifier_generic_type=1
 SimpleTypeDef.source_information=2
 SimpleTypeDef.kind=3
 
+SizedTypeDef.classifier_generic_type_type=0
 SizedTypeDef.classifier_generic_type=1
 SizedTypeDef.source_information=2
 SizedTypeDef.kind=3
 SizedTypeDef.size=4
 
+StringLiteralDef.classifier_generic_type_type=0
 StringLiteralDef.classifier_generic_type=1
 StringLiteralDef.source_information=2
 StringLiteralDef.value=3
 
+TableColumnDef.classifier_generic_type_type=0
 TableColumnDef.classifier_generic_type=1
 TableColumnDef.source_information=2
 TableColumnDef.name=3
 TableColumnDef.stereotypes=4
 TableColumnDef.tagged_values=5
+TableColumnDef.type__type=6
 TableColumnDef.type_=7
 TableColumnDef.nullable=8
 
+TableDef.classifier_generic_type_type=0
 TableDef.classifier_generic_type=1
 TableDef.source_information=2
 TableDef.name=3
@@ -187,30 +237,37 @@ TableDef.stereotypes=4
 TableDef.tagged_values=5
 TableDef.columns=6
 TableDef.primary_key=7
+TableDef.milestoning_type=8
 TableDef.milestoning=9
 
+TabularFunctionDef.classifier_generic_type_type=0
 TabularFunctionDef.classifier_generic_type=1
 TabularFunctionDef.source_information=2
 TabularFunctionDef.name=3
 TabularFunctionDef.columns=4
 
+ViewColumnDef.classifier_generic_type_type=0
 ViewColumnDef.classifier_generic_type=1
 ViewColumnDef.source_information=2
 ViewColumnDef.name=3
 ViewColumnDef.target_set=4
+ViewColumnDef.operation_type=5
 ViewColumnDef.operation=6
 ViewColumnDef.primary_key=7
 
+ViewDef.classifier_generic_type_type=0
 ViewDef.classifier_generic_type=1
 ViewDef.source_information=2
 ViewDef.name=3
 ViewDef.stereotypes=4
 ViewDef.tagged_values=5
 ViewDef.filter=6
+ViewDef.group_by_type=7
 ViewDef.group_by=8
 ViewDef.distinct=9
 ViewDef.columns=10
 
+ViewFilterDef.classifier_generic_type_type=0
 ViewFilterDef.classifier_generic_type=1
 ViewFilterDef.source_information=2
 ViewFilterDef.database=3

@@ -116,7 +116,7 @@ function platform::pure::functions::printer::protocol::printTypeAndMulArgs(typeA
 {
     if ($typeArgs->isEmpty() && $mulArgs->isEmpty(),
         | '',
-        | let t = $typeArgs->map(g | printGenericType($g))->joinStrings(', ');
+        | let t = $typeArgs->map(g | if($g->instanceOf(platform::pure::protocol::grammar::type::generics::UndefinedGenericType), | '?', | printGenericType($g)))->joinStrings(', ');
           let sep = if ($mulArgs->isEmpty(), | '', | '|');
           let m = $mulArgs->map(mul | printMultiplicityArg($mul))->joinStrings(', ');
           '<' + $t + $sep + $m + '>';
@@ -146,7 +146,7 @@ function platform::pure::functions::printer::protocol::printTypeVariableValues(v
 }
 
 // `{P1[m1], P2[m2] -> R[mret]}` — anonymous parameter types separated by
-// commas; arrow then return type.
+// commas; arrow then return type. After its own parameters when it has some: `<Z|y>{Z[y]->Z[y]}`.
 function platform::pure::functions::printer::protocol::printFunctionType(ft: platform::pure::protocol::grammar::type::FunctionType[1]): String[1]
 {
     // FunctionType parameters use `,` (no space) — matches the parser's
@@ -154,7 +154,7 @@ function platform::pure::functions::printer::protocol::printFunctionType(ft: pla
     let params = $ft.parameters->map(p | printGenericType($p.genericType->toOne()) + if ($p.multiplicity->isEmpty(), | '', | printMultiplicity($p.multiplicity->toOne())))->joinStrings(',');
     let ret = if ($ft.returnType->isEmpty(), | '', | printGenericType($ft.returnType->toOne()));
     let retMul = if ($ft.returnMultiplicity->isEmpty(), | '', | printMultiplicity($ft.returnMultiplicity->toOne()));
-    '{' + $params + '->' + $ret + $retMul + '}';
+    printTypeAndMulParams($ft.typeParameters, $ft.multiplicityParameters) + '{' + $params + '->' + $ret + $retMul + '}';
 }
 
 // `(col1:T1[m1], col2:T2[m2], ...)` — RelationType prints as a comma-separated
@@ -224,7 +224,8 @@ function platform::pure::functions::printer::protocol::printMultiplicity(m: plat
         p:   platform::pure::protocol::grammar::multiplicity::Multiplicity_Pointer[1] | mulPointerToBracket($p.value),
         c:   platform::pure::protocol::grammar::multiplicity::ConcreteMultiplicity[1] | concreteMulToBracket($c),
         mp:  platform::pure::protocol::grammar::multiplicity::MultiplicityParameter[1] | '[' + $mp.name + ']',
-        u:   platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] | ''
+        u:   platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] | '',
+        n:   platform::pure::protocol::grammar::multiplicity::NilMultiplicity[1] | '[!]'
     ]);
 }
 

@@ -186,6 +186,12 @@ public abstract class BuiltObject extends PureObject
         return null;
     }
 
+    /** What a PDB holds of an enum value is its name: the value itself, for a property of an enumeration, or the name as it is. */
+    protected Object __enumValue(String property, String name)
+    {
+        return name;
+    }
+
     /** Hold {@code held} in the property's field: false when the class has no such field, or it cannot hold that. */
     protected boolean __holdField(String property, List<Object> held)
     {

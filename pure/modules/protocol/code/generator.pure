@@ -145,7 +145,7 @@ function platform::pure::protocol::generation::existingPointerWrapper(
 //   <<ProtocolInfo.maybePointer>>  a path OR a listed inline subtype  -> T_Protocol
 //   otherwise (incl. <<nonPointer>>) inline                          -> T, mapped
 function platform::pure::protocol::generation::protocolTypeOf(
-   p: platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Any, platform::pure::metamodel::type::Any|*>[1],
+   p: platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[1],
    metamodelPackage: String[1], protocolPackage: String[1]): String[1]
 {
    let raw = $p.genericType->platform::pure::metamodel::type::rawType()->toOne()->elementToPath();
@@ -195,7 +195,7 @@ function platform::pure::protocol::generation::emitPointerWrapper(path: String[1
 
 // `  name: Type[mul];`
 function platform::pure::protocol::generation::emitProperty(
-   p: platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Any, platform::pure::metamodel::type::Any|*>[1],
+   p: platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[1],
    metamodelPackage: String[1], protocolPackage: String[1]): String[1]
 {
    '   ' + $p.name->toOne() + ': ' + protocolTypeOf($p, $metamodelPackage, $protocolPackage)
@@ -205,7 +205,7 @@ function platform::pure::protocol::generation::emitProperty(
 // The properties that reach the protocol at all.
 function platform::pure::protocol::generation::protocolProperties(
    cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]
-): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Any, platform::pure::metamodel::type::Any|*>[*]
+): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*]
 {
    $cls.properties->filter(p | !hasProtocolStereotype($p.stereotypes, 'excluded'));
 }

@@ -145,7 +145,7 @@ function platform::pure::functions::printer::compiled::shortNameClashesWithAutoI
         || $short == 'DateTime' || $short == 'StrictDate' || $short == 'LatestDate' || $short == 'Number'
         || $short == 'Byte' || $short == 'Relation' || $short == 'Column' || $short == 'ColSpec'
         || $short == 'ColSpecArray' || $short == 'FuncColSpec' || $short == 'FuncColSpecArray'
-        || $short == 'AggColSpec' || $short == 'AggColSpecArray' || $short == 'Window'
+        || $short == 'AggColSpec' || $short == 'AggColSpecArray' || $short == 'WindowAggColSpec' || $short == 'WindowAggColSpecArray' || $short == 'Window'
         || $short == 'Frame' || $short == 'RowMapper';
 }
 

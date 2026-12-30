@@ -26,7 +26,7 @@ function platform::pure::compiler::helper::functionExpression::extractResolvedPa
     
     let withTypes = if($expr.resolvedTypeParameters->isEmpty(),
        | $emptyBindings,
-       | $expr.resolvedTypeParameters->fold({param, bb | $bb->addTypeBinding(buildTypeParameter($param.name, false), $param.value)}, $emptyBindings->cast(@ParametersBinding))
+       | $expr.resolvedTypeParameters->fold({param, bb | $bb->addTypeBinding(buildTypeParameter($param.name), $param.value)}, $emptyBindings->cast(@ParametersBinding))
     );
     
     let withMultiplicities = if($expr.resolvedMultiplicityParameters->isEmpty(),
@@ -98,8 +98,8 @@ function <<test.Test>> platform::pure::compiler::helper::functionExpression::tes
     let mul = PureOne;
     
     let b1 = newPlainParametersBinding();
-    let b2 = $b1->addTypeBinding(buildTypeParameter('T', false), $targetGT);
-    let b3 = $b2->addTypeBinding(buildTypeParameter('Z', false), $targetGT);
+    let b2 = $b1->addTypeBinding(buildTypeParameter('T'), $targetGT);
+    let b3 = $b2->addTypeBinding(buildTypeParameter('Z'), $targetGT);
     let bindings = $b3->addMultiplicityBinding(buildInferredMultiplicityParameter('m'), $mul);
     
     let expr = ^FunctionInvocation(
@@ -128,8 +128,8 @@ function <<test.Test>> platform::pure::compiler::helper::functionExpression::tes
     let mul = PureOne;
     
     let b1 = newPlainParametersBinding();
-    let b2 = $b1->addTypeBinding(buildTypeParameter('T', false), $targetGT);
-    let b3 = $b2->addTypeBinding(buildTypeParameter('Z', false), $targetGT);
+    let b2 = $b1->addTypeBinding(buildTypeParameter('T'), $targetGT);
+    let b3 = $b2->addTypeBinding(buildTypeParameter('Z'), $targetGT);
     let b4 = $b3->addMultiplicityBinding(buildInferredMultiplicityParameter('m'), $mul);
     let bindings = $b4->addMultiplicityBinding(buildInferredMultiplicityParameter('n'), $mul);
     

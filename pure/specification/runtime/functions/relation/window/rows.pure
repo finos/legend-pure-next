@@ -47,7 +47,7 @@ function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure
   ^Rows(offsetFrom = $offsetFrom, offsetTo = $offsetTo);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -68,7 +68,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows
 }
 
 // A row looking at none has no value.
-function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsAfter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsAfter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -89,7 +89,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows
 }
 
 // A row looking at none has no value.
-function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsFromTheFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsFromTheFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -109,7 +109,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(unbounded(), -1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsToTheLast<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsToTheLast(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -129,7 +129,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRows
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(0, unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsOfTheWholePartition<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rows::testRowsOfTheWholePartition(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

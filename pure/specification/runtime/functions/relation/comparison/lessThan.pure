@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::lessThan<U,Z>(val
   $value->isNotEmpty() && $rel->columnValues()->platform::pure::functions::collection::exists(c | $value->toOne()->compare($c) < 0);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::lessThan::testLessThan<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::lessThan::testLessThan(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([true, false],
                $f->eval(| [1->lessThan('''
@@ -34,7 +34,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::lessThan::test
                    2'''->csvToRelation(@(a:Integer[0..1])))]));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::lessThan::testLessThanNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::lessThan::testLessThanNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([false, false],
                $f->eval(| [[1]->filter(x | $x > 5)->head()->lessThan('''

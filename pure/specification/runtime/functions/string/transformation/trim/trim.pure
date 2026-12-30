@@ -17,7 +17,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::string::trim(str:String[1]):String[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::trim::testTrim<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::trim::testTrim(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('A Simple Text To Trim', $f->eval(|' A Simple Text To Trim    '->trim()));
     assertEquals('A Simple Text To Trim', $f->eval(|' A Simple Text To Trim'->trim()));

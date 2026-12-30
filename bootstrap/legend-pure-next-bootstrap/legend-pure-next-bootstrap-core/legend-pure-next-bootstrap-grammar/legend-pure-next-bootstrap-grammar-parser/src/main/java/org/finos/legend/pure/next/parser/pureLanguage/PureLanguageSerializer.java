@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.next.parser.pureLanguage;
 
+import platform.pure.protocol.grammar.Enum_Pointer;
 import platform.pure.protocol.grammar.Package_Pointer;
 import platform.pure.protocol.grammar.constraint.Constraint;
 import platform.pure.protocol.grammar.extension.Profile;
@@ -56,9 +57,7 @@ import platform.pure.protocol.grammar.valuespecification.Island;
 import platform.pure.protocol.grammar.valuespecification.ValueSpecification;
 import platform.pure.protocol.grammar.valuespecification.VariableExpression;
 import org.eclipse.collections.api.factory.Lists;
-import org.eclipse.collections.api.factory.Sets;
 import org.eclipse.collections.api.list.MutableList;
-import org.eclipse.collections.api.set.MutableSet;
 import org.eclipse.collections.impl.utility.ListIterate;
 
 import java.util.function.BiConsumer;
@@ -490,10 +489,10 @@ public class PureLanguageSerializer
         MutableList<ValueSpecification> body = lambda._expressionSequence();
 
         boolean multiStatement = body != null && body.size() > 1;
-        boolean braced = (params != null && params.size() > 1) || multiStatement;
+        boolean braced = params == null || params.size() != 1 || multiStatement;
         boolean hasTypeAnnotation = hasLambdaTypeAnnotation(params);
 
-        // Multi-param or multi-statement uses curly braces: without them the statements after the first
+        // Only one parameter and one statement go without curly braces: without them the statements after the first
         // would be read as the enclosing block's
         if (braced)
         {
@@ -749,6 +748,10 @@ public class PureLanguageSerializer
         {
             return "?";
         }
+        if (mult instanceof platform.pure.protocol.grammar.multiplicity.NilMultiplicity)
+        {
+            return "!";
+        }
         if (mult instanceof MultiplicityParameter mp)
         {
             return mp._name();
@@ -876,6 +879,7 @@ public class PureLanguageSerializer
     private void serializeFunctionType(final StringBuilder sb,
                                         final FunctionType ft)
     {
+        serializeParameters(sb, ft._typeParameters(), ft._multiplicityParameters());
         sb.append("{");
         MutableList<VariableExpression> params = ft._parameters();
         if (params != null)
@@ -967,6 +971,17 @@ public class PureLanguageSerializer
         serializeGenericType(sb, op._right());
     }
 
+    /** {@code -T} is contravariant, {@code =T} invariant, {@code T} covariant, and the same for a multiplicity parameter. */
+    private static String varianceMark(final Enum_Pointer variance)
+    {
+        return variance == null ? "" : switch (variance._extraPointerValues().getFirst()._value())
+        {
+            case "Contravariant" -> "-";
+            case "Invariant" -> "=";
+            default -> "";
+        };
+    }
+
     /**
      * Serialize type parameters for functions: {@code <T,Z,K,V>} or
      * {@code <T|m>}
@@ -974,106 +989,42 @@ public class PureLanguageSerializer
     private void serializeTypeParameters(final StringBuilder sb,
             final MutableList<TypeParameter> params, final PackageableFunction func)
     {
-        // Collect multiplicity param names from function multiplicities
-        MutableSet<String> mulParamNames = collectMultiplicityParamNames(func);
-        boolean hasTypeParams = params != null && !params.isEmpty();
-        boolean hasMulParams = !mulParamNames.isEmpty();
-
-        if (hasTypeParams || hasMulParams)
-        {
-            sb.append("<");
-            if (hasTypeParams)
-            {
-                appendJoining(sb, params, ",", (b, tp) -> b.append(tp._name()));
-            }
-            if (hasMulParams)
-            {
-                sb.append("|");
-                appendJoining(sb, mulParamNames.toList(), ",", (b, name) -> b.append(name));
-            }
-            sb.append(">");
-        }
+        serializeParameters(sb, params, func._multiplicityParameters());
     }
 
     /**
-     * Serialize type parameters for classes with contravariance:
-     * {@code <T, -U>} or {@code <T|m>}
+     * Serialize type parameters for classes with their variance:
+     * {@code <T,-U,=V>} or {@code <T|m,-n,=o>}
      */
     private void serializeTypeParametersWithContravariance(final StringBuilder sb,
             final MutableList<TypeParameter> params, final platform.pure.protocol.grammar.type.Class classDef)
     {
-        // Collect multiplicity param names from class properties
-        MutableSet<String> mulParamNames = collectMultiplicityParamNamesFromClass(classDef);
-        boolean hasTypeParams = params != null && !params.isEmpty();
-        boolean hasMulParams = !mulParamNames.isEmpty();
+        serializeParameters(sb, params, classDef._multiplicityParameters());
+    }
 
+    /**
+     * Serialize the type and multiplicity parameters an element declares, if any: {@code <T,U|m>}.
+     */
+    private void serializeParameters(final StringBuilder sb, final MutableList<TypeParameter> params,
+            final MutableList<MultiplicityParameter> mulParams)
+    {
+        boolean hasTypeParams = params != null && params.notEmpty();
+        boolean hasMulParams = mulParams != null && mulParams.notEmpty();
         if (hasTypeParams || hasMulParams)
         {
             sb.append("<");
             if (hasTypeParams)
             {
-                appendJoining(sb, params, ", ", (b, tp) ->
-                {
-                    if (tp._contravariant() != null && Boolean.TRUE.equals(tp._contravariant()))
-                    {
-                        b.append("-");
-                    }
-                    b.append(tp._name());
-                });
+                appendJoining(sb, params, ",", (b, tp) -> b.append(varianceMark(tp._variance())).append(tp._name()));
             }
             if (hasMulParams)
             {
                 sb.append("|");
-                appendJoining(sb, mulParamNames.toList(), ",", (b, name) -> b.append(name));
+                appendJoining(sb, mulParams, ",", (b, mp) -> b.append(varianceMark(mp._variance())).append(mp._name()));
             }
             sb.append(">");
         }
     }
-
-    /**
-     * Collect multiplicity parameter names from a function's
-     * parameters and return type.
-     */
-    private MutableSet<String> collectMultiplicityParamNames(final PackageableFunction func)
-    {
-        MutableSet<String> names = Sets.mutable.empty();
-        if (func._parameters() != null)
-        {
-            for (VariableExpression param : func._parameters())
-            {
-                if (param._multiplicity() instanceof MultiplicityParameter mp)
-                {
-                    names.add(mp._name());
-                }
-            }
-        }
-        if (func._returnMultiplicity() instanceof MultiplicityParameter retMp)
-        {
-            names.add(retMp._name());
-        }
-        return names;
-    }
-
-    /**
-     * Collect multiplicity parameter names from a class's properties.
-     */
-    private MutableSet<String> collectMultiplicityParamNamesFromClass(final platform.pure.protocol.grammar.type.Class classDef)
-    {
-        MutableSet<String> names = Sets.mutable.empty();
-        if (classDef._properties() != null)
-        {
-            for (Property prop : classDef._properties())
-            {
-                if (prop._multiplicity() instanceof MultiplicityParameter mp)
-                {
-                    names.add(mp._name());
-                }
-            }
-        }
-        return names;
-    }
-
-
 
     /**
      * Serialize a collection element, wrapping negative expressions in parens.
@@ -2268,50 +2219,7 @@ private void serializeQualifiedProperty(
 
     private String serializeMultiplicity(final Multiplicity mult)
     {
-        if (mult == null)
-        {
-            return "[1]";
-        }
-
-        // Check for multiplicity parameter reference
-        if (mult instanceof MultiplicityParameter mp)
-        {
-            return "[" + mp._name() + "]";
-        }
-
-        int lower = 0;
-        Integer upper = null;
-
-        if (mult instanceof ConcreteMultiplicity cm)
-        {
-            if (cm._lowerBound() != null && cm._lowerBound()._value() != null)
-            {
-                lower = ((Number) cm._lowerBound()._value()).intValue();
-            }
-
-            if (cm._upperBound() != null
-                    && cm._upperBound()._value() != null)
-            {
-                upper = ((Number) cm._upperBound()._value()).intValue();
-            }
-        }
-
-        if (upper == null)
-        {
-            if (lower == 0)
-            {
-                return "[*]";
-            }
-            return "[" + lower + "..*]";
-        }
-        else if (lower == upper)
-        {
-            return "[" + lower + "]";
-        }
-        else
-        {
-            return "[" + lower + ".." + upper + "]";
-        }
+        return mult == null ? "[1]" : "[" + serializeMultiplicityParts(mult) + "]";
     }
 
     /**

@@ -25,7 +25,7 @@ native function
 
 native function <<PCT.function, inPlaceUpdate.NewCollectionResult>> {inPlaceUpdate.resultMayHoldElementsOf='set'} platform::pure::functions::collection::add<T>(set:T[*], val:T[1]):T[1..*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::add::testAdd<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::add::testAdd(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let set = ['a','b'];
     let newSet = $f->eval(|$set->add('c'));
@@ -33,7 +33,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::add::testAdd
     assertEquals($newSet, ['a', 'b', 'c']);
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::add::testAddWithOffset<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::add::testAddWithOffset(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let set = ['a','b'];
     let newSet = $f->eval(|$set->add(1, 'c'));

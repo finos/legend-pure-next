@@ -17,7 +17,7 @@ import platform::pure::functions::relation::value::*;
 import platform::pure::metamodel::relation::*;
 
 // The cell an aggregate gives for a group of rows: none when they have no value to aggregate, whatever the aggregate gives for nothing.
-function platform::pure::functions::relation::value::groupAggregateOf<T,K,V>(rows:T[*], agg:AggColSpec<{T[1]->K[0..1]},{K[*]->V[0..1]}, Any>[1]):Pair<String, Any>[0..1]
+function platform::pure::functions::relation::value::groupAggregateOf<T,K,V>(rows:T[*], agg:AggColSpec<T, K, V, Any>[1]):Pair<String, Any>[0..1]
 {
   if($rows->map(r | $agg.map->eval($r))->isEmpty(), | [], | $rows->aggregateOf($agg));
 }

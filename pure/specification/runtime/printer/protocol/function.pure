@@ -62,14 +62,20 @@ function platform::pure::functions::printer::protocol::printFunctionParameter(p:
     $n + ': ' + $gt + $mul;
 }
 
+function platform::pure::functions::printer::protocol::printVariance(variance: platform::pure::protocol::grammar::Enum_Pointer[0..1]): String[1]
+{
+    let name = $variance.extraPointerValues.value;
+    if([pair(| $name == 'Contravariant', | '-'), pair(| $name == 'Invariant', | '=')], | '');
+}
+
 // `<T1, T2|m1, m2>` — emitted only when at least one type/mul param is present.
 function platform::pure::functions::printer::protocol::printTypeAndMulParams(typeParams: platform::pure::protocol::grammar::type::generics::TypeParameter[*], mulParams: platform::pure::protocol::grammar::multiplicity::MultiplicityParameter[*]): String[1]
 {
     if ($typeParams->isEmpty() && $mulParams->isEmpty(),
         | '',
-        | // A contravariant one as it is declared, '-U'.
-          let t = $typeParams->map(tp | if ($tp.contravariant == true, | '-', | '') + $tp.name)->joinStrings(',');
-          let m = $mulParams->map(mp | $mp.name)->joinStrings(',');
+        | // As it is declared: a contravariant one '-U', an invariant one '=U', and the same for a multiplicity.
+          let t = $typeParams->map(tp | printVariance($tp.variance) + $tp.name)->joinStrings(',');
+          let m = $mulParams->map(mp | printVariance($mp.variance) + $mp.name)->joinStrings(',');
           let sep = if ($mulParams->isEmpty(), | '', | '|');
           '<' + $t + $sep + $m + '>';
     );

@@ -31,8 +31,8 @@ native function <<PCT.function>>
       lineOffset: Integer[1]
    ): AntlrContext[1];
 
-function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testParseM3<Z|y>(
-   f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]
+function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testParseM3(
+   f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]
 ): Boolean[1]
 {
    let ruleName = $f->eval(|
@@ -42,8 +42,8 @@ function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr:
    assertEquals('definition', $ruleName);
 }
 
-function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testParseTop<Z|y>(
-   f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]
+function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testParseTop(
+   f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]
 ): Boolean[1]
 {
    let ruleName = $f->eval(|
@@ -53,8 +53,8 @@ function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr:
    assertEquals('document', $ruleName);
 }
 
-function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testUnknownGrammarThrows<Z|y>(
-   f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]
+function <<PCT.test>> platform::pure::functions::meta::antlr::tests::parseAntlr::testUnknownGrammarThrows(
+   f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]
 ): Boolean[1]
 {
    assertError(

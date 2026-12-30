@@ -17,7 +17,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::math::sign(number:Number[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::math::tests::sign::testSign<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::sign::testSign(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-1, $f->eval(|sign(-10)));
     assertEquals(0, $f->eval(|sign(0)));

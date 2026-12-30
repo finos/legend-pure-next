@@ -1,0 +1,32 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Return multiplicity error in function 'tst_Box_MANY__Integer_1_': expected [1], got [*] (at valueSpecification/functionExpression/functionApplication/generics/multiplicityArgumentKeptByFilter_E_returned:25c34-25c40)
+
+###Pure
+Class test::Box<T|m>
+{
+  values: T[m];
+}
+
+function test::tst(boxes: test::Box<Integer|*>[*]): Integer[1]
+{
+  $boxes->filter(b | true)->at(0).values
+}
+
+###CompilerStats
+inferenceRollbacks: 1
+candidateEvaluations: 2
+rollbackSites:
+  LAMBDA_DISPATCH = 1

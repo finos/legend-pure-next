@@ -15,12 +15,14 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.functionExpressionResolver.functionSpecific;
 
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import platform.pure.metamodel.SourceInformation;
 import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.GenericTypeValue;
 import platform.pure.metamodel.valuespecification.FunctionExpression;
+import platform.pure.metamodel.multiplicity.Multiplicity;
 import platform.pure.metamodel.valuespecification.GenericTypeAndMultiplicityHolder;
 import platform.pure.metamodel.valuespecification.ValueSpecification;
 import org.finos.legend.pure.m3.module.MetadataAccess;
@@ -29,6 +31,7 @@ import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 public class NewResolver
 {
@@ -252,21 +255,22 @@ public class NewResolver
                     }
 
                     // Multiplicity check: does property multiplicity subsume value multiplicity?
-                    if (prop._multiplicity() != null && keyValueVS._multiplicity() != null
-                            && !_Multiplicity.subsumes(prop._multiplicity(), keyValueVS._multiplicity()))
+                    Multiplicity expectedMultiplicity = _Variance.makeAsConcreteAsPossible(prop._multiplicity(), classBindings, _Variance.Position.TAKES, model);
+                    if (expectedMultiplicity != null && keyValueVS._multiplicity() != null
+                            && !_Multiplicity.subsumes(expectedMultiplicity, keyValueVS._multiplicity(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                     {
                         context.addError(new CompilationError(
                                 "Multiplicity mismatch for property '" + propName + "': expected "
-                                        + formatMultiplicity(prop._multiplicity()) + ", got "
-                                        + formatMultiplicity(keyValueVS._multiplicity()),
+                                        + _Multiplicity.print(expectedMultiplicity) + ", got "
+                                        + _Multiplicity.print(keyValueVS._multiplicity()),
                                 fe._sourceInformation()));
                     }
 
                     // Type check: resolve property type through class bindings, then compare
                     if (prop._genericType() != null && keyValueVS._genericType() != null)
                     {
-                        GenericType resolvedPropGT = _GenericType.makeAsConcreteAsPossible(prop._genericType(), classBindings, model);
-                        if (!fits(resolvedPropGT, keyValueVS._genericType(), model))
+                        GenericType resolvedPropGT = _Variance.makeAsConcreteAsPossible(prop._genericType(), classBindings, _Variance.Position.TAKES, model);
+                        if (!_GenericType.isCompatible(resolvedPropGT, keyValueVS._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                         {
                             context.addError(new CompilationError(
                                     "Type mismatch for property '" + propName + "': expected " + _GenericType.print(resolvedPropGT) + ", got " + _GenericType.print(keyValueVS._genericType()),
@@ -276,22 +280,6 @@ public class NewResolver
                 }
             }
         });
-    }
-
-    /**
-     * Whether a value of a type can be held by a property of another. A type parameter of the enclosing function may be
-     * any type: a value of it fits a property of that parameter, or of Any.
-     */
-    private static boolean fits(GenericType property, GenericType value, MetadataAccess model)
-    {
-        platform.pure.metamodel.type.Type propertyType = _GenericType.type(property);
-        if (_GenericType.type(value) instanceof platform.pure.metamodel.type.generics.TypeParameter
-                && propertyType != null
-                && !(propertyType instanceof platform.pure.metamodel.type.generics.TypeParameter))
-        {
-            return org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type.isTopType(propertyType);
-        }
-        return _GenericType.isCompatible(property, value, model);
     }
 
     /**
@@ -341,17 +329,6 @@ public class NewResolver
                 }
             }
         }
-    }
-
-    private static String formatMultiplicity(platform.pure.metamodel.multiplicity.Multiplicity m)
-    {
-        long lower = _Multiplicity.lowerBound(m);
-        Long upper = _Multiplicity.upperBound(m);
-        if (upper == null)
-        {
-            return lower == 0 ? "[*]" : "[" + lower + "..*]";
-        }
-        return lower == upper ? "[" + lower + "]" : "[" + lower + ".." + upper + "]";
     }
 
     private static void checkMissingProperties(

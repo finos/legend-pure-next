@@ -19,5 +19,6 @@ import platform::pure::metamodel::relation::*;
 // to, the check being the cast of a value to the type of the column.
 function platform::pure::functions::relation::value::checkedColumn<T|m>(rels:Relation<T>[m], name:String[1], check:Function<{Any[1]->Any[1]}>[1]):Relation<T>[m]
 {
-  $rels->columnCells($name)->fold({v, r | $check->eval($v); $r;}, $rels);
+  $rels->columnCells($name)->fold({v, checked | $check->eval($v); $checked;}, true);
+  $rels;
 }

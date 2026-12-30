@@ -75,7 +75,15 @@
           },
           "multiplicity" : {
             "_type" : "UserDefinedMultiplicityParameter",
-            "name" : "m"
+            "name" : "m",
+            "variance" : {
+              "_type" : "Enum_Pointer",
+              "extraPointerValues" : [ {
+                "_type" : "PointerValue",
+                "value" : "Covariant"
+              } ],
+              "value" : "platform::pure::metamodel::type::generics::Variance"
+            }
           },
           "p_sourceInformation" : {
             "_type" : "SourceInformation",
@@ -89,7 +97,15 @@
       "functionName" : "with",
       "multiplicityParameters" : [ {
         "_type" : "UserDefinedMultiplicityParameter",
-        "name" : "m"
+        "name" : "m",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Covariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
       } ],
       "name" : "with_T_m__T_m_",
       "p_sourceInformation" : {
@@ -121,7 +137,15 @@
         },
         "multiplicity" : {
           "_type" : "UserDefinedMultiplicityParameter",
-          "name" : "m"
+          "name" : "m",
+          "variance" : {
+            "_type" : "Enum_Pointer",
+            "extraPointerValues" : [ {
+              "_type" : "PointerValue",
+              "value" : "Covariant"
+            } ],
+            "value" : "platform::pure::metamodel::type::generics::Variance"
+          }
         },
         "name" : "t",
         "p_sourceInformation" : {
@@ -148,12 +172,27 @@
       },
       "returnMultiplicity" : {
         "_type" : "UserDefinedMultiplicityParameter",
-        "name" : "m"
+        "name" : "m",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Covariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
       },
       "typeParameters" : [ {
         "_type" : "TypeParameter",
-        "contravariant" : false,
-        "name" : "T"
+        "name" : "T",
+        "variance" : {
+          "_type" : "Enum_Pointer",
+          "extraPointerValues" : [ {
+            "_type" : "PointerValue",
+            "value" : "Covariant"
+          } ],
+          "value" : "platform::pure::metamodel::type::generics::Variance"
+        }
       } ]
     } ],
     "parserName" : "Pure"

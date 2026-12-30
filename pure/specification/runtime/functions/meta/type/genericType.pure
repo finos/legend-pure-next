@@ -18,7 +18,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::meta::genericType(any:Any[*]):GenericTypeValue[1];
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let expected = [Class, CC_Person];
     assertEquals($expected, $f->eval(|
@@ -27,12 +27,12 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testG
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(CC_Person, $f->eval(|^CC_Person(firstName='Pierre', lastName='Doe')->genericType().type->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeFromEnum<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeFromEnum(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let expected = [Enumeration, CC_GeographicEntityType];
     assertEquals($expected, $f->eval(|
@@ -41,18 +41,18 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testG
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeFromEnumVal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeFromEnumVal(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(CC_GeographicEntityType, $f->eval(|CC_GeographicEntityType.CITY->genericType().type->toOne()));
 }
 
 // A string is a String whatever it says: naming an enum value does not make it one.
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOfStringNamingAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOfStringNamingAnEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(String, $f->eval(|'platform::pure::functions::meta::tests::model::CC_GeographicEntityType.CITY'->genericType().type->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeWithGenerics<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeWithGenerics(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let expected = [CC_List, String];
     assertEquals($expected, $f->eval(|
@@ -61,7 +61,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testG
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testClassTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testClassTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // CC_List<T> has one type parameter T
     assert($f->eval(|
@@ -72,11 +72,11 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testC
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testNewTypeParameterMatch<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testNewTypeParameterMatch(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // TypeParameter created via new should match in a match expression
     assert($f->eval(|
-        let tp = ^TypeParameter(name='T', contravariant=false);
+        let tp = ^TypeParameter(name='T');
         assert($tp->instanceOf(TypeParameter), 'new TypeParameter should instanceOf TypeParameter');
         assertEquals('tp:T', $tp->match([
             t:TypeParameter[1] | 'tp:' + $t.name,
@@ -85,11 +85,11 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testN
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTypeParameterInGenericType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTypeParameterInGenericType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // TypeParameter stored in a GenericType should still match as TypeParameter
     assert($f->eval(|
-        let tp = ^TypeParameter(name='T', contravariant=false);
+        let tp = ^TypeParameter(name='T');
         let extracted = ^UserDefinedGenericType(type=$tp)->cast(@GenericTypeValue).type->toOne();
         assert($extracted->instanceOf(TypeParameter), 'extracted type should be TypeParameter');
         assertEquals('tp:T', $extracted->match([
@@ -100,7 +100,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testT
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTypeParameterFromClassTypeParams<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTypeParameterFromClassTypeParams(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // TypeParameter accessed from a PDB-loaded generic class should match
     assert($f->eval(|
@@ -114,12 +114,12 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testT
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testCopyPreservesTypeParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testCopyPreservesTypeParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Create a class with typeParameters, then copy-with to add a property.
     // The copy should preserve typeParameters.
     assert($f->eval(|
-        let tp = ^TypeParameter(name='T', contravariant=false);
+        let tp = ^TypeParameter(name='T');
         let cls = new(^UserDefinedGenericType(type=Class, typeArguments=[^UserDefinedGenericType(type=Any)]))->cast(@Class<Any>);
         let withTp = ^$cls(name='TestGeneric', typeParameters=[$tp]);
         assertEquals(1, $withTp.typeParameters->size());
@@ -132,7 +132,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testC
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeArgumentsOnProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeArgumentsOnProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // CC_Person.locations has type CC_Location[*] — no type args
     assertIs(CC_Location, $f->eval(|CC_Person.properties->filter(p | $p.name == 'locations')->toOne().genericType->toOne()->cast(@GenericTypeValue).type->toOne()));
@@ -145,7 +145,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testG
 // a lambda fall through to the catch-all and error with "No match branch
 // accepts value of Pure type org.finos.legend.pure.truffle.execution.
 // PureDynamicObject@..." — the bare JVM identity instead of a Pure type.
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnLambda<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnLambda(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(platform::pure::metamodel::function::LambdaFunction,
              $f->eval(|let lambda = {| 1 + 2}; $lambda->genericType().type->toOne();));
@@ -158,14 +158,14 @@ function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testG
 // is empty. Non-capturing lambdas (see `testGenericTypeOnLambda`) do get the
 // classifier; only the capturing path is buggy. Match-side companions live
 // in lang/flow/match.pure.
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnCapturingLambda<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnCapturingLambda(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(platform::pure::metamodel::function::LambdaFunction,
              $f->eval(|let a = 5; let lambda = {| $a + 1}; $lambda->genericType().type->toOne();));
 }
 
 // The type of a class names the class with its own parameters, Class<Property<U, V|m>>: a class of the metamodel's too.
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTheTypeOfAClassHasItsParameters<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testTheTypeOfAClassHasItsParameters(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['2|1', '2|1', '1|1', '1|0'], $f->eval(|
         [platform::pure::metamodel::function::property::Property, platform::pure::metamodel::relation::Column,
@@ -187,13 +187,13 @@ function <<test.TestDependency>> platform::pure::functions::meta::tests::generic
     $text->length()
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnFunctionGivenForAnyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnFunctionGivenForAnyMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('UserDefinedFunction(text)1', $f->eval(|
         platform::pure::functions::meta::tests::genericType::lengthOf_String_1__Integer_1_->platform::pure::functions::meta::tests::genericType::typeOfFunction('abc')));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnLambdaGivenForAnyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnLambdaGivenForAnyMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('LambdaFunction(word)1', $f->eval(|
         let lambda = {word:String[1] | $word->length()};
@@ -205,7 +205,7 @@ function <<test.TestDependency>> platform::pure::functions::meta::tests::generic
     $func->genericType().type->toOne()->cast(@PackageableElement).name->toOne() + ' ' + $func->eval($value)->map(v | $v->toString())->joinStrings(',');
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnPropertyGivenForAnyMultiplicity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::genericType::testGenericTypeOnPropertyGivenForAnyMultiplicity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('Property Pierre', $f->eval(|
         let property = CC_Person.properties->filter(p | $p.name == 'firstName')->toOne()->cast(@Function<{CC_Person[1]->String[1]}>);

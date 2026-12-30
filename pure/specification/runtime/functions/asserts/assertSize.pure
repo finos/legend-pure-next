@@ -38,7 +38,7 @@ function platform::pure::functions::asserts::assertSize(collection:Any[*], size:
 }
 
 
-function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertSize<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::asserts::tests::testSuccessAssertSize(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|assertSize([1, 2, 3], 3)));
     assert($f->eval(|assertSize(['a', 'b'], 2)));

@@ -48,17 +48,17 @@ function platform::pure::compiler::helper::genericTypeOperation::collectGenericT
         ->concatenate($gto.right->collectReferencedTypeParameterNames());
 }
 
-function platform::pure::compiler::helper::genericTypeOperation::collectGenericTypeOperationTypeParameterBindings(gto:GenericTypeOperation[1], argGT:GenericType[1], bindings:ParametersBinding[1]):ParametersBinding[1]
+function platform::pure::compiler::helper::genericTypeOperation::collectGenericTypeOperationTypeParameterBindings(gto:GenericTypeOperation[1], argGT:GenericType[1], bindings:ParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):ParametersBinding[1]
 {
     let argSubset = $argGT->match([a : GenericTypeOperation[1] | if($a.operationType == GenericTypeOperationType.Subset, | $a, | []), o : Any[1] | []]);
     if([// a subset given for a subset ((?:String)⊆T for (?:Z)⊆T): each side binds the other's — mirrors Java
         pair(| $gto.operationType == GenericTypeOperationType.Subset && $argSubset->isNotEmpty(),
-             | let b1 = collectTypeParameterBindings($gto.left, $argSubset->toOne().left, $bindings);
-               collectTypeParameterBindings($gto.right, $argSubset->toOne().right, $b1);),
-        pair(| $gto.operationType == GenericTypeOperationType.Subset, | collectTypeParameterBindings($gto.left, $argGT, $bindings)),
+             | let b1 = collectTypeParameterBindings($gto.left, $argSubset->toOne().left, $bindings, $context);
+               collectTypeParameterBindings($gto.right, $argSubset->toOne().right, $b1, $context);),
+        pair(| $gto.operationType == GenericTypeOperationType.Subset, | collectTypeParameterBindings($gto.left, $argGT, $bindings, $context)),
         pair(| $gto.operationType == GenericTypeOperationType.Equal,
-             | let b1 = collectTypeParameterBindings($gto.left, $argGT, $bindings);
-               collectTypeParameterBindings($gto.right, $argGT, $b1);)],
+             | let b1 = collectTypeParameterBindings($gto.left, $argGT, $bindings, $context);
+               collectTypeParameterBindings($gto.right, $argGT, $b1, $context);)],
        | $bindings
     );
 }

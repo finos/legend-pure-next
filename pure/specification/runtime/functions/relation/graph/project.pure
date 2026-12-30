@@ -39,7 +39,7 @@ Class <<test.TestDependency>> platform::pure::functions::relation::tests::projec
   years : Integer[*];
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::project::testProjectObjects<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::project::testProjectObjects(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -50,7 +50,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::project::testP
                $f->eval(| [^Person(name = 'ann'), ^Person(name = 'bo')]->project(~[n : p | $p.name, l : p | $p.name->length()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::project::testProjectSeveralValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::project::testProjectSeveralValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -64,7 +64,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::project::testP
                $f->eval(| [^Person(name = 'ann', pets = ['cat', 'dog'], years = [1, 2]), ^Person(name = 'bo', years = 3)]->project(~[n : p | $p.name, p : p | $p.pets, y : p | $p.years])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::project::testProjectARelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::project::testProjectARelation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

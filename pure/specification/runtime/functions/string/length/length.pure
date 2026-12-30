@@ -22,18 +22,18 @@ native function
     }
     platform::pure::functions::string::length(str:String[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::length::testLength<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::length::testLength(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(43, $f->eval(|length('the quick brown fox jumps over the lazy dog')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::length::testEmptyLength<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::length::testEmptyLength(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0, $f->eval(|length('')));
 }
 
 // An escape stands for one character.
-function <<PCT.test>> platform::pure::functions::string::tests::length::testLengthOfEscapes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::length::testLengthOfEscapes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(9, $f->eval(|'\n\t\r\b\f\"\0\\\''->length()));
     assertEquals(3, $f->eval(|'a\0b'->length()));

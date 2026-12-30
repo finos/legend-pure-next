@@ -26,15 +26,22 @@ Class platform::pure::compiler::helper::parametersBinding::ParametersBinding
 {
     typeBindings: Map<String, List<GenericType>>[1];
     multiplicityBindings: Map<String, List<Multiplicity>>[1];
+    // Those of the type bindings which are the arguments of invariant parameters: no other type will do, so that they decide
+    invariantTypeBindings: Map<String, List<GenericType>>[1];
+    invariantMultiplicityBindings: Map<String, List<Multiplicity>>[1];
+    // The scope keys of the parameters of the function types these bindings are looked at from inside of: bound by nothing
+    // there, each application of the function resolving them anew
+    enclosedParameters: String[*];
 }
 
 Class platform::pure::compiler::helper::parametersBinding::PlainParametersBinding extends ParametersBinding
 {
 }
 
-Class platform::pure::compiler::helper::parametersBinding::EnclosingOwnerParametersBinding extends ParametersBinding
+// Gives the parameters of an owner to another one which has the same (Z of the function type a lambda is given for is Z of the
+// lambda), by scope key: those of any other owner, of the same name or not, stay as they are.
+Class platform::pure::compiler::helper::parametersBinding::RenamedParametersBinding extends ParametersBinding
 {
-    owner: TypeAndMultiplicityParametersOwner[1];
 }
 
 Class platform::pure::compiler::helper::parametersBinding::FunctionCallParametersBinding extends ParametersBinding
@@ -43,42 +50,128 @@ Class platform::pure::compiler::helper::parametersBinding::FunctionCallParameter
     function: TypeAndMultiplicityParametersOwner[0..1]; // Corresponds to FunctionIndexEntry
     ownTypeParams: Map<String, TypeParameter>[1];
     ownMulParams: Map<String, MultiplicityParameter>[1];
-    enclosingOwner: EnclosingOwnerParametersBinding[0..1];
+    enclosingOwner: String[0..1]; // The path of the function or class being compiled
 }
 
 function platform::pure::compiler::helper::parametersBinding::newPlainParametersBinding():PlainParametersBinding[1]
 {
     ^PlainParametersBinding(
         typeBindings = newMap([]->cast(@Pair<String, List<GenericType>>)),
-        multiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>))
+        multiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>)),
+        invariantTypeBindings = newMap([]->cast(@Pair<String, List<GenericType>>)),
+        invariantMultiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>))
     );
 }
 
+function platform::pure::compiler::helper::parametersBinding::newRenamedParametersBinding(from:TypeAndMultiplicityParametersOwner[1], to:TypeAndMultiplicityParametersOwner[1]):RenamedParametersBinding[1]
+{
+    ^RenamedParametersBinding(
+        typeBindings = newMap($from.typeParameters->zip($to.typeParameters)->map(p | pair(scopeKey($p.first.owner, $p.first.name), ^List<GenericType>(values = [buildUserDefinedGenericType($p.second)])))),
+        multiplicityBindings = newMap($from.multiplicityParameters->zip($to.multiplicityParameters)->map(p | pair(scopeKey($p.first.owner, $p.first.name), ^List<Multiplicity>(values = [$p.second])))),
+        invariantTypeBindings = newMap([]->cast(@Pair<String, List<GenericType>>)),
+        invariantMultiplicityBindings = newMap([]->cast(@Pair<String, List<Multiplicity>>))
+    );
+}
+
+// A parameter of the function/class being compiled is given: a call resolves those of the function it calls, and of the
+// function types it is given — mirrors Java FunctionCallParametersBinding.addTypeBinding.
 function platform::pure::compiler::helper::parametersBinding::addTypeBinding(pb:ParametersBinding[1], typeParam:TypeParameter[1], argGT:GenericType[1]):ParametersBinding[1]
 {
     $pb->match([
         fcpb : FunctionCallParametersBinding[1] |
-            if($fcpb.enclosingOwner->isNotEmpty()
-                  && $typeParam.owner->isNotEmpty()
-                  && ownersMatch($typeParam.owner->toOne(), $fcpb.enclosingOwner->toOne().owner),
-                | // Route to enclosing owner
-                  ^$fcpb(
-                      enclosingOwner = $fcpb.enclosingOwner->toOne()->addTypeBinding($typeParam, $argGT)->cast(@EnclosingOwnerParametersBinding)
-                  ),
-                | // Add locally
-                  ^$fcpb(typeBindings = $fcpb.typeBindings->putMapList($fcpb->bindingKey($typeParam.owner, $typeParam.name), $argGT))
+            if($fcpb->isGiven($typeParam.owner),
+                | $fcpb,
+                | ^$fcpb(typeBindings = $fcpb.typeBindings->putMapList($fcpb->bindingKey($typeParam.owner, $typeParam.name), $argGT))
             ),
         other : ParametersBinding[1] |
             ^$other(typeBindings = $other.typeBindings->putMapList($typeParam.name, $argGT))
     ])
 }
 
-// Java's `addTypeBinding` does `typeParam._owner() == enclosingOwner.owner()` — pointer
-// equality that works because Java mutates one canonical instance per owner. In
-// Pure-on-Truffle each `^...(field = ...)` clones, so the same logical owner exists
-// as multiple object instances during compilation (e.g. captured in scope when typeparams
-// are minted vs. read back from elementMap when FCPB is built). Fall back to qualified-path
-// comparison when both are PackageableElements so routing matches Java's intent.
+// Adds the binding of a type parameter which is the argument of an invariant one: `?` if its type is not known — mirrors
+// Java ParametersBinding.addInvariantTypeBinding.
+function platform::pure::compiler::helper::parametersBinding::addInvariantTypeBinding(pb:ParametersBinding[1], typeParam:TypeParameter[1], argGT:GenericType[1]):ParametersBinding[1]
+{
+    let bound = $pb->addTypeBinding($typeParam, $argGT);
+    $bound->keyOf($typeParam)->match([
+        key : String[1]     | ^$bound(invariantTypeBindings = $bound.invariantTypeBindings->putMapList($key, $argGT)),
+        none : String[0..1] | $bound
+    ]);
+}
+
+// The same for a multiplicity parameter.
+function platform::pure::compiler::helper::parametersBinding::addInvariantMultiplicityBinding(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1], argMul:Multiplicity[1]):ParametersBinding[1]
+{
+    let bound = $pb->addMultiplicityBinding($mulParam, $argMul);
+    $bound->keyOf($mulParam)->match([
+        key : String[1]     | ^$bound(invariantMultiplicityBindings = $bound.invariantMultiplicityBindings->putMapList($key, $argMul)),
+        none : String[0..1] | $bound
+    ]);
+}
+
+// What a type parameter is bound by: nothing for one that is not to be.
+function platform::pure::compiler::helper::parametersBinding::keyOf(pb:ParametersBinding[1], typeParam:TypeParameter[1]):String[0..1]
+{
+    $pb->match([
+        fcpb : FunctionCallParametersBinding[1] | if($fcpb->isGiven($typeParam.owner), | [], | $fcpb->bindingKey($typeParam.owner, $typeParam.name)),
+        other : ParametersBinding[1]            | $typeParam.name
+    ])
+}
+
+function platform::pure::compiler::helper::parametersBinding::keyOf(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):String[0..1]
+{
+    $pb->match([
+        fcpb : FunctionCallParametersBinding[1] | if($fcpb->isGiven($mulParam.owner), | [], | $fcpb->bindingKey($mulParam.owner, $mulParam.name)),
+        other : ParametersBinding[1]            | $mulParam.name
+    ])
+}
+
+// Whether a type parameter is the argument of an invariant one, of a type which is not known.
+function platform::pure::compiler::helper::parametersBinding::isUnknown(pb:ParametersBinding[1], typeParam:TypeParameter[1]):Boolean[1]
+{
+    $pb->keyOf($typeParam)->exists(k | $pb.invariantTypeBindings->get($k)->holdsUnknown())
+}
+
+// The same for a multiplicity parameter.
+function platform::pure::compiler::helper::parametersBinding::isUnknown(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):Boolean[1]
+{
+    $pb->keyOf($mulParam)->exists(k | $pb.invariantMultiplicityBindings->get($k)->holdsUnknownMultiplicity())
+}
+
+function platform::pure::compiler::helper::parametersBinding::hasUnknown(pb:ParametersBinding[1]):Boolean[1]
+{
+    $pb.invariantTypeBindings->keyValues()->exists(kv | $kv.second->holdsUnknown())
+        || $pb.invariantMultiplicityBindings->keyValues()->exists(kv | $kv.second->holdsUnknownMultiplicity())
+}
+
+function platform::pure::compiler::helper::parametersBinding::holdsUnknown(types:List<GenericType>[0..1]):Boolean[1]
+{
+    $types.values->exists(t | $t->instanceOf(UndefinedGenericType))
+}
+
+function platform::pure::compiler::helper::parametersBinding::holdsUnknownMultiplicity(multiplicities:List<Multiplicity>[0..1]):Boolean[1]
+{
+    $multiplicities.values->exists(m | $m->instanceOf(UndefinedMultiplicity))
+}
+
+// Leaves out the parameters of a type or a multiplicity which is not known: it tells nothing of them.
+function platform::pure::compiler::helper::parametersBinding::removeUnknown(pb:ParametersBinding[1]):ParametersBinding[1]
+{
+    let types = $pb.invariantTypeBindings->keyValues()->filter(kv | $kv.second->holdsUnknown()).first;
+    let multiplicities = $pb.invariantMultiplicityBindings->keyValues()->filter(kv | $kv.second->holdsUnknownMultiplicity()).first;
+    if($types->isEmpty() && $multiplicities->isEmpty(),
+        | $pb,
+        | ^$pb(typeBindings = $pb.typeBindings->withoutKeys($types), invariantTypeBindings = $pb.invariantTypeBindings->withoutKeys($types),
+               multiplicityBindings = $pb.multiplicityBindings->withoutKeys($multiplicities), invariantMultiplicityBindings = $pb.invariantMultiplicityBindings->withoutKeys($multiplicities))
+    );
+}
+
+function platform::pure::compiler::helper::parametersBinding::withoutKeys<T>(map:Map<String, List<T>>[1], keys:String[*]):Map<String, List<T>>[1]
+{
+    newMap($map->keyValues()->filter(kv | !$keys->contains($kv.first)))
+}
+
+// An owner is the same by its path: each `^...(field = ...)` is a copy, so that a function or class stands as many instances.
 function platform::pure::compiler::helper::parametersBinding::ownersMatch(a:Any[1], b:Any[1]):Boolean[1]
 {
     if($a == $b,
@@ -93,15 +186,13 @@ function platform::pure::compiler::helper::parametersBinding::ownersMatch(a:Any[
     )
 }
 
-// Routed by owner, as addTypeBinding: a multiplicity parameter of the enclosing function/class is bound in
-// the enclosing owner, not taken for the callee's own of the same name (a caller's m and eval's) — mirrors
-// Java FunctionCallParametersBinding.addMultiplicityBinding.
+// See addTypeBinding.
 function platform::pure::compiler::helper::parametersBinding::addMultiplicityBinding(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1], argMul:Multiplicity[1]):ParametersBinding[1]
 {
     $pb->match([
         fcpb : FunctionCallParametersBinding[1] |
-            if($fcpb->isEnclosingOwners($mulParam.owner),
-                | ^$fcpb(enclosingOwner = $fcpb.enclosingOwner->toOne()->addMultiplicityBinding($mulParam, $argMul)->cast(@EnclosingOwnerParametersBinding)),
+            if($fcpb->isGiven($mulParam.owner),
+                | $fcpb,
                 | ^$fcpb(multiplicityBindings = $fcpb.multiplicityBindings->putMapList($fcpb->bindingKey($mulParam.owner, $mulParam.name), $argMul))
             ),
         other : ParametersBinding[1] |
@@ -120,31 +211,48 @@ function platform::pure::compiler::helper::parametersBinding::bindingKey(fcpb:Fu
 // What a multiplicity parameter is bound to, where it lives: see typeBindingsOf.
 function platform::pure::compiler::helper::parametersBinding::multiplicityBindingsOf(pb:ParametersBinding[1], mulParam:MultiplicityParameter[1]):List<Multiplicity>[0..1]
 {
-    $pb->match([
-        fcpb : FunctionCallParametersBinding[1] | $fcpb.multiplicityBindings->get($fcpb->bindingKey($mulParam.owner, $mulParam.name)),
+    if($pb->isEnclosed($mulParam.owner, $mulParam.name), | [], | $pb->match([
+        fcpb : FunctionCallParametersBinding[1] |
+            let key = $fcpb->bindingKey($mulParam.owner, $mulParam.name);
+            let invariant = $fcpb.invariantMultiplicityBindings->get($key);
+            if($invariant->isNotEmpty(), | $invariant, | $fcpb.multiplicityBindings->get($key));,
+        renamed : RenamedParametersBinding[1] | $renamed.multiplicityBindings->get(scopeKey($mulParam.owner, $mulParam.name)),
         other : ParametersBinding[1] | $other.multiplicityBindings->get($mulParam.name)
+    ]))
+}
+
+// A parameter of a function type, seen from inside of it.
+function platform::pure::compiler::helper::parametersBinding::isEnclosed(pb:ParametersBinding[1], owner:Any[0..1], name:String[1]):Boolean[1]
+{
+    $pb.enclosedParameters->isNotEmpty() && $pb.enclosedParameters->contains(scopeKey($owner, $name))
+}
+
+// A parameter of the function/class being compiled, or of a lambda in it: those of a lambda are only known in its body, and
+// are given in all of it.
+function platform::pure::compiler::helper::parametersBinding::isGiven(fcpb:FunctionCallParametersBinding[1], owner:Any[0..1]):Boolean[1]
+{
+    $owner->match([
+        pe : PackageableElement[1]                                       | $pe->elementToPath() == $fcpb.enclosingOwner,
+        l  : platform::pure::metamodel::function::LambdaFunction<Any>[1] | true,
+        a  : Any[0..1]                                                   | false
     ])
 }
 
-// A parameter owned by the function/class enclosing the call.
-function platform::pure::compiler::helper::parametersBinding::isEnclosingOwners(fcpb:FunctionCallParametersBinding[1], owner:Any[0..1]):Boolean[1]
-{
-    $fcpb.enclosingOwner->isNotEmpty() && $owner->isNotEmpty() && ownersMatch($owner->toOne(), $fcpb.enclosingOwner->toOne().owner)
-}
-
-// What a type parameter is bound to, where it lives: one of the function/class enclosing the call in the enclosing
-// owner, never taken for the callee's own of the same name (a caller's T inside the type the callee's T is bound to
-// is not that T again) — mirrors Java ParametersBinding.typeBindingsOf.
+// What a type parameter is bound to: nothing for one of the function/class being compiled, never what the callee's own of
+// the same name is — mirrors Java ParametersBinding.typeBindingsOf.
 function platform::pure::compiler::helper::parametersBinding::typeBindingsOf(pb:ParametersBinding[1], typeParam:TypeParameter[1]):List<GenericType>[0..1]
 {
-    $pb->match([
+    if($pb->isEnclosed($typeParam.owner, $typeParam.name), | [], | $pb->match([
         fcpb : FunctionCallParametersBinding[1] |
-            if($fcpb->isEnclosingOwners($typeParam.owner),
-                | $fcpb.enclosingOwner->toOne().typeBindings->get($typeParam.name),
-                | $fcpb.typeBindings->get($fcpb->bindingKey($typeParam.owner, $typeParam.name))
+            if($fcpb->isGiven($typeParam.owner),
+                | [],
+                | let key = $fcpb->bindingKey($typeParam.owner, $typeParam.name);
+                  let invariant = $fcpb.invariantTypeBindings->get($key);
+                  if($invariant->isNotEmpty(), | $invariant, | $fcpb.typeBindings->get($key));
             ),
+        renamed : RenamedParametersBinding[1] | $renamed.typeBindings->get(scopeKey($typeParam.owner, $typeParam.name)),
         other : ParametersBinding[1] | $other.typeBindings->get($typeParam.name)
-    ])
+    ]))
 }
 
 function platform::pure::compiler::helper::parametersBinding::putMapList<K,V>(map:Map<K,List<V>>[1], key:K[1], value:V[1]):Map<K,List<V>>[1]
@@ -157,15 +265,15 @@ function platform::pure::compiler::helper::parametersBinding::putMapList<K,V>(ma
     $map->put($key, $newList);
 }
 
-function platform::pure::compiler::helper::parametersBinding::unify_step1_pairwiseBind(fcpb:FunctionCallParametersBinding[1]):FunctionCallParametersBinding[1]
+function platform::pure::compiler::helper::parametersBinding::unify_step1_pairwiseBind(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
 {
     $fcpb.typeBindings->keyValues()->fold({kv, b |
         if($kv.second.values->size() > 1,
             | let vals = $kv.second.values;
               integerRange($vals->size())->fold({i, b2 |
                   integerRange($i + 1, $vals->size())->fold({j, b3 |
-                      let res1 = collectTypeParameterBindings($vals->at($i), $vals->at($j), $b3);
-                      collectTypeParameterBindings($vals->at($j), $vals->at($i), $res1);
+                      let res1 = collectTypeParameterBindings($vals->at($i), $vals->at($j), $b3, $context);
+                      collectTypeParameterBindings($vals->at($j), $vals->at($i), $res1, $context);
                   }, $b2)
               }, $b);,
             | $b
@@ -183,11 +291,9 @@ function platform::pure::compiler::helper::parametersBinding::unify_step2_transi
             if($gtv.type->isNotEmpty(),
                 | $gtv.type->toOne()->match([
                       tp : TypeParameter[1] |
-                          // the target where it lives: the enclosing owner's, never a local one of its name
-                          // (a caller's T and the callee's)
                           let targetName = $tp.name;
-                          let targetBinding = if($tb->isEnclosingOwners($tp.owner),
-                              | $tb.enclosingOwner->toOne().typeBindings->get($targetName),
+                          let targetBinding = if($tb->isGiven($tp.owner),
+                              | [],
                               | $tb.typeBindings->get($tb->bindingKey($tp.owner, $targetName))
                           );
 
@@ -237,8 +343,8 @@ function platform::pure::compiler::helper::parametersBinding::unify_step3_transi
     $mul->match([
         mp : MultiplicityParameter[1] |
             let targetName = $mp.name;
-            let targetBinding = if($tb->isEnclosingOwners($mp.owner),
-                | $tb.enclosingOwner->toOne().multiplicityBindings->get($targetName),
+            let targetBinding = if($tb->isGiven($mp.owner),
+                | [],
                 | $tb.multiplicityBindings->get($tb->bindingKey($mp.owner, $targetName))
             );
             if($targetBinding->isNotEmpty() && $targetBinding->toOne().values->size() == 1,
@@ -271,63 +377,80 @@ function platform::pure::compiler::helper::parametersBinding::unify_step3_transi
     );
 }
 
-function platform::pure::compiler::helper::parametersBinding::unify_preReduce_Helper(fcpb:FunctionCallParametersBinding[1], kvName:String[1], kvValues:List<GenericType>[1]):FunctionCallParametersBinding[1]
+// The same for the multiplicities of a function type itself, which another binding tells: n is y and [3] means y is [3] —
+// mirrors Java.
+function platform::pure::compiler::helper::parametersBinding::unify_step1_pairwiseBindMultiplicities(fcpb:FunctionCallParametersBinding[1]):FunctionCallParametersBinding[1]
 {
-    let newValsAndChanged = $kvValues.values->fold({gt, agg |
-        let keepOriginal = pair(^List<GenericType>(values=$agg.first.values->concatenate($gt)), $agg.second);
-        $gt->match([
-            gtv : GenericTypeValue[1] |
-                if($gtv.type->isNotEmpty(),
-                    | $gtv.type->toOne()->match([
-                          tp : TypeParameter[1] |
-                              if($tp.owner->isNotEmpty() && ownersMatch($tp.owner->toOne(), $fcpb.enclosingOwner->toOne().owner),
-                                  | let ownerBinding = $fcpb.enclosingOwner->toOne().typeBindings->get($tp.name);
-                                    if($ownerBinding->isNotEmpty() && $ownerBinding->toOne().values->size() == 1,
-                                        | let ownerResolved = $ownerBinding->toOne().values->at(0);
-                                          $ownerResolved->match([
-                                              resV : GenericTypeValue[1] |
-                                                  if($resV.type->isNotEmpty(),
-                                                      | $resV.type->toOne()->match([
-                                                            tp2 : TypeParameter[1] | $keepOriginal,
-                                                            other2 : Type[1] | pair(^List<GenericType>(values=$agg.first.values->concatenate($ownerResolved)), true)
-                                                        ]);,
-                                                      | pair(^List<GenericType>(values=$agg.first.values->concatenate($ownerResolved)), true)
-                                                  );,
-                                              other : GenericType[1] | pair(^List<GenericType>(values=$agg.first.values->concatenate($ownerResolved)), true)
-                                          ]);,
-                                        | $keepOriginal
-                                    );,
-                                  | $keepOriginal
-                              );,
-                          other : Type[1] | $keepOriginal
-                      ]);,
-                    | $keepOriginal
-                );,
-            other : GenericType[1] | $keepOriginal
-        ]);
-    }, pair(^List<GenericType>(), false));
-    
-    if($newValsAndChanged.second,
-        | ^$fcpb(typeBindings = $fcpb.typeBindings->put($kvName, $newValsAndChanged.first)),
-        | $fcpb
-    );
+    $fcpb.multiplicityBindings->keyValues()->fold({kv, b |
+        let own = $kv.second.values->filter(m | $m->isOfAFunctionType());
+        let told = $kv.second.values->filter(m | !$m->isOfAFunctionType());
+        $own->fold({o, b2 | $told->fold({t, b3 | $b3->addMultiplicityBinding($o->cast(@MultiplicityParameter), $t)}, $b2)}, $b);
+    }, $fcpb->cast(@ParametersBinding))->cast(@FunctionCallParametersBinding);
 }
 
-function platform::pure::compiler::helper::parametersBinding::unify_step4_preReduceEnclosing(fcpb:FunctionCallParametersBinding[1]):FunctionCallParametersBinding[1]
+function platform::pure::compiler::helper::parametersBinding::isOfAFunctionType(multiplicity:Multiplicity[1]):Boolean[1]
 {
-    if($fcpb.enclosingOwner->isEmpty(),
-        | $fcpb,
-        | let kvs = $fcpb.typeBindings->keyValues();
-          fold($kvs, {kv, b |
-              if($kv.second.values->size() > 1,
-                  | unify_preReduce_Helper($b, $kv.first, $kv.second),
-                  | $b
-              );
-          }, $fcpb);
-    );
+    $multiplicity->match([
+        mp : MultiplicityParameter[1] | $mp.owner->exists(o | $o->instanceOf(FunctionType)),
+        m  : Multiplicity[1]          | false
+    ])
 }
 
-function platform::pure::compiler::helper::parametersBinding::unify_step5_finalReduce(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
+// Whether the call resolves one of its parameters to one of a function it is given, which means nothing outside of that
+// function: for run<V>(f:Function<<Z>{Z[1]->V[1]}>[1]) given {z | $z}, V would be the Z of the lambda. To know once they are
+// unified — mirrors Java.
+function platform::pure::compiler::helper::parametersBinding::resolvesToAParameterOfAnArgument(pb:ParametersBinding[1]):Boolean[1]
+{
+    $pb->match([
+        fcpb : FunctionCallParametersBinding[1] |
+            $fcpb.ownTypeParams->keys()->exists(name | $fcpb.typeBindings->get($name).values->exists(g | $g->refersToParametersOfAFunctionType()))
+                || $fcpb.ownMulParams->keys()->exists(name | $fcpb.multiplicityBindings->get($name).values->exists(m | $m->isOfAFunctionType())),
+        other : ParametersBinding[1] | false
+    ])
+}
+
+// The parameters of a function type itself are resolved by this call: what refers to them has what they are bound to, before
+// it is compared to the rest ({->Z[y]} and {->Boolean[1]} are the same once Z is Boolean and y is 1) — mirrors Java.
+function platform::pure::compiler::helper::parametersBinding::unify_step4_functionTypeParameters(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
+{
+    let types = $fcpb.typeBindings->keyValues()->fold({kv, b |
+        if($kv.second.values->exists(g | $g->refersToParametersOfAFunctionType()),
+            | ^$b(typeBindings = $b.typeBindings->put($kv.first, ^List<GenericType>(values = $kv.second.values->map(g |
+                  if($g->refersToParametersOfAFunctionType(), | $g->makeAsConcreteAsPossible($b, $context), | $g))))),
+            | $b
+        )
+    }, $fcpb);
+    $types.multiplicityBindings->keyValues()->fold({kv, b |
+        if($kv.second.values->exists(m | $m->isOfAFunctionType()),
+            | ^$b(multiplicityBindings = $b.multiplicityBindings->put($kv.first, ^List<Multiplicity>(values = $kv.second.values->map(m |
+                  if($m->isOfAFunctionType(), | $m->makeAsConcreteAsPossible($b), | $m))))),
+            | $b
+        )
+    }, $types);
+}
+
+// The argument of an invariant parameter decides: no other type will do — mirrors Java.
+function platform::pure::compiler::helper::parametersBinding::unify_step5_invariant(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
+{
+    let types = $fcpb.invariantTypeBindings->keyValues()->fold({kv, b |
+        sameArgument($kv.second.values, $context)->match([
+            same : GenericType[1]    | let only = ^List<GenericType>(values = $same);
+                                       ^$b(invariantTypeBindings = $b.invariantTypeBindings->put($kv.first, $only),
+                                           typeBindings = $b.typeBindings->put($kv.first, $only));,
+            none : GenericType[0..1] | $b
+        ])
+    }, $fcpb);
+    $types.invariantMultiplicityBindings->keyValues()->fold({kv, b |
+        sameMultiplicityArgument($kv.second.values, $context)->match([
+            same : Multiplicity[1]    | let only = ^List<Multiplicity>(values = $same);
+                                        ^$b(invariantMultiplicityBindings = $b.invariantMultiplicityBindings->put($kv.first, $only),
+                                            multiplicityBindings = $b.multiplicityBindings->put($kv.first, $only));,
+            none : Multiplicity[0..1] | $b
+        ])
+    }, $types);
+}
+
+function platform::pure::compiler::helper::parametersBinding::unify_step6_finalReduce(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
 {
     let st1 = fold($fcpb.typeBindings->keyValues(), {kv, b |
         if($kv.second.values->size() > 1,
@@ -354,11 +477,12 @@ function platform::pure::compiler::helper::parametersBinding::unify_step5_finalR
 
 function platform::pure::compiler::helper::parametersBinding::unify(fcpb:FunctionCallParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):FunctionCallParametersBinding[1]
 {
-    let step1 = unify_step1_pairwiseBind($fcpb);
+    let step1 = unify_step1_pairwiseBind($fcpb, $context)->unify_step1_pairwiseBindMultiplicities();
     let step2 = unify_step2_transitiveType($step1);
     let step3 = unify_step3_transitiveMul($step2);
-    let step4 = unify_step4_preReduceEnclosing($step3);
-    unify_step5_finalReduce($step4, $context);
+    let step4 = unify_step4_functionTypeParameters($step3, $context);
+    let step5 = unify_step5_invariant($step4, $context);
+    unify_step6_finalReduce($step5, $context);
 }
 
 function platform::pure::compiler::helper::parametersBinding::toString(pb:ParametersBinding[1]):String[1]

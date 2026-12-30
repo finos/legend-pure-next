@@ -154,6 +154,7 @@ function platform::extensions::pure::translation::decompile::toProtocolFunctionT
 //     or `y` that the canonical recompile must re-bind.
 //   - ConcreteMultiplicity ad-hoc (e.g. `[2..5]`) -> UserDefinedAdHocMultiplicity
 //     with the literal lowerBound/upperBound.
+//   - NilMultiplicity (`[!]`) -> itself.
 function platform::extensions::pure::translation::decompile::toProtocolMultiplicity(
    m: platform::pure::metamodel::multiplicity::Multiplicity[1]
 ): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1]
@@ -161,7 +162,9 @@ function platform::extensions::pure::translation::decompile::toProtocolMultiplic
    if ($m->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter),
       | // Parameter multiplicities — `T[m]`, lambda `{-> X[y]}` return slot, etc.
         let mp = $m->cast(@platform::pure::metamodel::multiplicity::MultiplicityParameter);
-        ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $mp.name->toOne())
+        ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $mp.name->toOne(), variance = ^platform::pure::protocol::grammar::Enum_Pointer(
+           value              = 'platform::pure::metamodel::type::generics::Variance',
+           extraPointerValues = ^platform::pure::protocol::grammar::PointerValue(value = 'Covariant')))
            ->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol);,
    |if ($m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity),
       | // Every concrete multiplicity — named (PureOne/ZeroMany/OneMany/ZeroOne/
@@ -181,10 +184,13 @@ function platform::extensions::pure::translation::decompile::toProtocolMultiplic
                  )]
            )
         )->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol);,
+   |if ($m->instanceOf(platform::pure::metamodel::multiplicity::NilMultiplicity),
+      | ^platform::pure::protocol::grammar::multiplicity::NilMultiplicity()
+           ->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
       | // Undefined / not-yet-resolved — leave undefined for the recompile to infer.
         ^platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity()
            ->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol);
-   ));
+   )));
 }
 
 // ----------------------------------------------------------------------------

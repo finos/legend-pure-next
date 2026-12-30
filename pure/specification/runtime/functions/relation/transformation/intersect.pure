@@ -26,7 +26,7 @@ function <<PCT.function>> platform::pure::functions::relation::intersect<T>(rel1
   ^RelationValue<T>(columns = $value.columns, rows = $value.rows->filter(r | $other->get($r->rowKey($names))->isNotEmpty()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::intersect::testIntersect<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::intersect::testIntersect(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -44,7 +44,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::intersect::tes
                    3'''->csvToRelation(@(a:Integer)))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::intersect::testIntersectWithEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::intersect::testIntersectWithEmptyCells(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

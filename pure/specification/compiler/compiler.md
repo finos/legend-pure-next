@@ -14,6 +14,9 @@ may legally reference element `B` even when `B` is declared after `A` in the
 same file. The compiler therefore creates every element's skeleton before
 resolving any cross-references that depend on it.
 
+Which types and multiplicities fit one another in a call is described in
+[Type and multiplicity parameters](type-and-multiplicity-parameters.md).
+
 ## Why this matters
 
 The order in which slots get populated determines what a cross-reference

@@ -23,7 +23,7 @@ native function
     }
 platform::pure::functions::variant::convert::toJson(variant: Variant[1]): String[1];
 
-function <<PCT.test>> platform::pure::functions::variant::convert::tests::toJson::testObjectToJson<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::variant::convert::tests::toJson::testObjectToJson(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('{"Hello":null}', $f->eval(|fromJson('{ "Hello" : null }')->toJson()));
     assertEquals('{"Hello":"World"}', $f->eval(|fromJson('{ "Hello" : "World" }')->toJson()));

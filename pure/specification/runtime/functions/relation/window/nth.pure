@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::nth<T>(rel:Relati
   $rel->frameRows($window, $row)->drop($position - 1)->head();
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::nth::testNth<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::nth::testNth(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

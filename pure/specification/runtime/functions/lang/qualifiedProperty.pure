@@ -34,19 +34,19 @@ Class <<test.TestDependency>> platform::pure::functions::lang::tests::qualifiedP
     lookup(key: String[1]) {'text ' + $key}: String[1];
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testChosenByArgumentType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testChosenByArgumentType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('by label a', $f->eval(|^QP_Shelf().get('a')));
     assertEquals('by index 2', $f->eval(|^QP_Shelf().get(2)));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testMostSpecificChosenAcrossAHierarchy<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testMostSpecificChosenAcrossAHierarchy(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('text a', $f->eval(|^QP_LabelledShelf().lookup('a')));
     assertEquals('any', $f->eval(|^QP_LabelledShelf().lookup(1)));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testAnOverrideRunsForItsOwnParametersOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testAnOverrideRunsForItsOwnParametersOnly(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // typed as the superclass: the instance's class decides, for the one it overrides and no other
     assertEquals('labelled text a', $f->eval(|^QP_LabelledShelf()->cast(@QP_Shelf).describe('a')));
@@ -54,12 +54,12 @@ function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty:
     assertEquals('shelf text a', $f->eval(|^QP_Shelf().describe('a')));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testEachHasItsOwnId<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testEachHasItsOwnId(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['get_Integer_1_', 'get_String_1_'], $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.name == 'get').id->sort()));
 }
 
-function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testEvaluatedByReflection<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::lang::tests::qualifiedProperty::testEvaluatedByReflection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('by index 4', $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.id == 'get_Integer_1_')->toOne()->evaluate([^List<Any>(values=^QP_Shelf()), ^List<Any>(values=4)])));
     assertEquals('by label b', $f->eval(|QP_Shelf.qualifiedProperties->filter(q | $q.id == 'get_String_1_')->toOne()->evaluate([^List<Any>(values=^QP_Shelf()), ^List<Any>(values='b')])));

@@ -1,0 +1,113 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Step<|=m>
+{
+  start: String[m];
+  next: Function<{String[m]->String[m]}>[1];
+}
+
+function pack::run<|m>(s: Step<|m>[1]): String[m]
+{
+  $s.next->eval($s.start)
+}
+
+function pack::start(s: Step<|?>[1]): String[*]
+{
+  $s.start
+}
+
+function pack::go(s: Step<|?>[1]): String[*]
+{
+  run($s)
+}
+
+function pack::next<|m>(s: Step<|m>[1], value: String[m]): String[m]
+{
+  $s.next->eval($value)
+}
+
+function pack::known(s: Step<|1>[1]): String[1]
+{
+  next($s, 'one')
+}
+
+###CompiledGraph
+class pack::Step extends Any  ~Class<pack::Step<|=m~pack::Step>>  @17:1-21:1
+  property start :@String@[=m~pack::Step]  ~Property<pack::Step<|=m~pack::Step>, @String@|=m~pack::Step>
+  property next :Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>[1]  ~Property<pack::Step<|=m~pack::Step>, Function<{@String@[=m~pack::Step]->@String@[=m~pack::Step]}>|1>
+
+function pack::run_Step_1__String_m_(s:pack::Step<|m~pack::run_Step_1__String_m_>[1]):@String@[m~pack::run_Step_1__String_m_]  ~UserDefinedFunction<{pack::Step<|m~pack::run_Step_1__String_m_>[1]->@String@[m~pack::run_Step_1__String_m_]}>
+  doesNotKeep s
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[m~pack::run_Step_1__String_m_]#  ~@ArrowInvocation@  @25:10-25:25
+    typeParam T -> #String#
+    typeParam V -> @String@
+    mulParam m -> [m~pack::run_Step_1__String_m_]
+    mulParam n -> [m~pack::run_Step_1__String_m_]
+    DotApplication pack::Step.next :#Function<#{@String@[m~pack::run_Step_1__String_m_]->@String@[m~pack::run_Step_1__String_m_]}#>##[1]#  ~@DotApplication@  @25:5-25:9
+      Variable s :#pack::Step<|m~pack::run_Step_1__String_m_>##[1]#  ~@VariableExpression@  @25:3-25:4
+    DotApplication pack::Step.start :#String##[m~pack::run_Step_1__String_m_]#  ~@DotApplication@  @25:19-25:24
+      Variable s :#pack::Step<|m~pack::run_Step_1__String_m_>##[1]#  ~@VariableExpression@  @25:17-25:18
+
+function pack::start_Step_1__String_MANY_(s:pack::Step<|?>[1]):@String@[*]  ~UserDefinedFunction<{pack::Step<|?>[1]->@String@[*]}>
+  doesNotKeep s
+  DotApplication pack::Step.start :#String##[*]#  ~@DotApplication@  @30:5-30:10
+    Variable s :#pack::Step<|?>##[1]#  ~@VariableExpression@  @30:3-30:4
+
+function pack::go_Step_1__String_MANY_(s:pack::Step<|?>[1]):@String@[*]  ~UserDefinedFunction<{pack::Step<|?>[1]->@String@[*]}>
+  doesNotKeep s
+  FunctionInvocation pack::run_Step_1__String_m_ :#String##[*]#  ~@FunctionInvocation@  @35:3-35:9
+    mulParam m -> [?]
+    Variable s :#pack::Step<|?>##[1]#  ~@VariableExpression@  @35:7-35:8  updatableInPlaceIf s
+
+function pack::next_Step_1__String_m__String_m_(s:pack::Step<|m~pack::next_Step_1__String_m__String_m_>[1], value:@String@[m~pack::next_Step_1__String_m__String_m_]):@String@[m~pack::next_Step_1__String_m__String_m_]  ~UserDefinedFunction<{pack::Step<|m~pack::next_Step_1__String_m__String_m_>[1], @String@[m~pack::next_Step_1__String_m__String_m_]->@String@[m~pack::next_Step_1__String_m__String_m_]}>
+  doesNotKeep s
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[m~pack::next_Step_1__String_m__String_m_]#  ~@ArrowInvocation@  @40:10-40:23
+    typeParam T -> #String#
+    typeParam V -> @String@
+    mulParam m -> [m~pack::next_Step_1__String_m__String_m_]
+    mulParam n -> [m~pack::next_Step_1__String_m__String_m_]
+    DotApplication pack::Step.next :#Function<#{@String@[m~pack::next_Step_1__String_m__String_m_]->@String@[m~pack::next_Step_1__String_m__String_m_]}#>##[1]#  ~@DotApplication@  @40:5-40:9
+      Variable s :#pack::Step<|m~pack::next_Step_1__String_m__String_m_>##[1]#  ~@VariableExpression@  @40:3-40:4
+    Variable value :#String##[m~pack::next_Step_1__String_m__String_m_]#  ~@VariableExpression@  @40:17-40:22
+
+function pack::known_Step_1__String_1_(s:pack::Step<|1>[1]):@String@[1]  ~UserDefinedFunction<{pack::Step<|1>[1]->@String@[1]}>
+  doesNotKeep s
+  FunctionInvocation pack::next_Step_1__String_m__String_m_ :#String##[1]#  ~@FunctionInvocation@  @45:3-45:17
+    mulParam m -> [1]
+    Variable s :#pack::Step<|1>##[1]#  ~@VariableExpression@  @45:8-45:9  updatableInPlaceIf s
+    AtomicValue  'one' :@String@[1]  ~@AtomicValue@  @45:12-45:16
+
+###ReverseIndex
+pack::Step:
+  pack::go_Step_1__String_MANY_
+  pack::known_Step_1__String_1_
+  pack::next_Step_1__String_m__String_m_
+  pack::run_Step_1__String_m_
+  pack::start_Step_1__String_MANY_
+pack::Step.next:
+  pack::next_Step_1__String_m__String_m_
+  pack::run_Step_1__String_m_
+pack::Step.start:
+  pack::run_Step_1__String_m_
+  pack::start_Step_1__String_MANY_
+pack::next_Step_1__String_m__String_m_:
+  pack::known_Step_1__String_1_
+pack::run_Step_1__String_m_:
+  pack::go_Step_1__String_MANY_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  pack::next_Step_1__String_m__String_m_
+  pack::run_Step_1__String_m_

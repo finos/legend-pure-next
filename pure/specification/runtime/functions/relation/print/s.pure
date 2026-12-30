@@ -44,32 +44,32 @@ function platform::pure::functions::relation::quoteCell(text:String[1]):String[1
   '\'' + $text->replace('\\', '\\\\')->replace('\'', '\\\'') + '\'';
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::s::testAValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::s::testAValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('1', $f->eval(| s(1)));
   assertEquals('abc', $f->eval(| s('abc')));
   assertEquals('2014-02-27', $f->eval(| s(%2014-02-27)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::s::testNoValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::s::testNoValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('null', $f->eval(| s([])));
   assertEquals('null', $f->eval(| s([], Integer)));
   assertEquals('\'null\'', $f->eval(| s([], Variant)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::s::testATextLikeJsonIsQuoted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::s::testATextLikeJsonIsQuoted(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('\'{"a": "it\\\'s"}\'', $f->eval(| s('{"a": "it\'s"}')));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::s::testAVariantIsQuoted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::s::testAVariantIsQuoted(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('\'[1,2]\'', $f->eval(| s(fromJson('[1, 2]'))));
 }
 
 // Its scale is kept, as toString keeps it.
-function <<PCT.test>> platform::pure::functions::relation::tests::s::testADecimal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::s::testADecimal(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('11d', $f->eval(| s(11d)));
   assertEquals('-1.10d', $f->eval(| s(-1.10d)));

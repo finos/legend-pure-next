@@ -273,6 +273,7 @@ public final class GenericFbDecoder
                 {"InferredPackageableMultiplicity", mu + "InferredPackageableMultiplicity"},
                 {"InferredMultiplicityParameter", mu + "InferredMultiplicityParameter"},
                 {"UndefinedMultiplicity", mu + "UndefinedMultiplicity"},
+                {"NilMultiplicity", mu + "NilMultiplicity"},
                 {"CompilerNotSetMultiplicity", mu + "CompilerNotSetMultiplicity"},
                 {"MultiplicityValue", mu + "MultiplicityValue"},
                 {"Package", p + "Package"},

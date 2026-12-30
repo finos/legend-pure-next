@@ -2,6 +2,7 @@
 # Auto-maintained by RdfFbsSchemaGenerator. Append-only.
 # Format: TableName.field_name=ID
 
+AssociationViewDef.classifier_generic_type_type=0
 AssociationViewDef.classifier_generic_type=1
 AssociationViewDef.source_information=2
 AssociationViewDef.id=3
@@ -13,6 +14,7 @@ AssociationViewDef.line_width=8
 AssociationViewDef.label=9
 AssociationViewDef.association=10
 
+DiagramDef.classifier_generic_type_type=0
 DiagramDef.classifier_generic_type=1
 DiagramDef.source_information=2
 DiagramDef.stereotypes=3
@@ -26,6 +28,7 @@ DiagramDef.property_views=10
 DiagramDef.association_views=11
 DiagramDef.generalization_views=12
 
+GeneralizationViewDef.classifier_generic_type_type=0
 GeneralizationViewDef.classifier_generic_type=1
 GeneralizationViewDef.source_information=2
 GeneralizationViewDef.id=3
@@ -36,11 +39,13 @@ GeneralizationViewDef.color=7
 GeneralizationViewDef.line_width=8
 GeneralizationViewDef.label=9
 
+PointDef.classifier_generic_type_type=0
 PointDef.classifier_generic_type=1
 PointDef.source_information=2
 PointDef.x=3
 PointDef.y=4
 
+PropertyViewDef.classifier_generic_type_type=0
 PropertyViewDef.classifier_generic_type=1
 PropertyViewDef.source_information=2
 PropertyViewDef.id=3
@@ -52,6 +57,7 @@ PropertyViewDef.line_width=8
 PropertyViewDef.label=9
 PropertyViewDef.property=10
 
+RelationshipViewDef.classifier_generic_type_type=0
 RelationshipViewDef.classifier_generic_type=1
 RelationshipViewDef.source_information=2
 RelationshipViewDef.id=3
@@ -62,6 +68,7 @@ RelationshipViewDef.color=7
 RelationshipViewDef.line_width=8
 RelationshipViewDef.label=9
 
+TypeViewDef.classifier_generic_type_type=0
 TypeViewDef.classifier_generic_type=1
 TypeViewDef.source_information=2
 TypeViewDef.id=3
@@ -71,5 +78,6 @@ TypeViewDef.height=6
 TypeViewDef.color=7
 TypeViewDef.stereotypes_visible=8
 TypeViewDef.attributes_visible=9
+TypeViewDef.type__type=10
 TypeViewDef.type_=11
 

@@ -1,0 +1,36 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+No matching function 'test::agg' found for argument types (LambdaFunction<{Any[1]->Number[1]}>[1], LambdaFunction<{Integer[*]->Integer[1]}>[1]) (at valueSpecification/functionExpression/functionApplication/generics/typeParameterGivenAndTaken_E_takesLess:31c3-31c55)
+
+###Pure
+Class test::Agg<-T, =K, V>
+{
+  map: Function<{T[1]->K[0..1]}>[1];
+  reduce: Function<{K[*]->V[0..1]}>[1];
+}
+
+function test::agg<U,V,K>(map: Function<{U[1]->V[0..1]}>[1], reduce: Function<{V[*]->K[0..1]}>[1]): test::Agg<U, V, K>[1]
+{
+  ^test::Agg<U, V, K>(map = $map, reduce = $reduce)
+}
+
+function test::go(n: Number[1]): Any[1]
+{
+  test::agg({x: Any[1]|$n}, {y: Integer[*]|$y->size()})
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 5

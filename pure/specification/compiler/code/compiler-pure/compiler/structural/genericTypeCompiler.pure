@@ -24,6 +24,7 @@ import platform::pure::compiler::structural::relationTypeCompiler::*;
 import platform::pure::compiler::structural::sourceInformationCompiler::*;
 import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::helper::pointer::*;
+import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::*;
 
 function platform::pure::compiler::structural::genericTypeCompiler::compileGenericType(protocolGT:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*]):CompilerResult<GenericType>[1]
@@ -150,9 +151,26 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                   );
             );,
         ft:platform::pure::protocol::grammar::type::FunctionType[1] |
+            // The parameters of its own, resolved by each application of the function: they hide those of the same name of the
+            // function or class being compiled. Their owner stands for the function type, which holds them: it is known by
+            // where it is written (scopeKey).
+            let hasOwn = $ft.typeParameters->isNotEmpty() || $ft.multiplicityParameters->isNotEmpty();
+            let written = if($hasOwn, | compileSourceInformation($ft.p_sourceInformation, $context), | []);
+            let signature = newFunctionType();
+            let owner_ft = ^$signature(
+                typeParameters = $ft.typeParameters->map(tp | buildTypeParameter($tp.name)),
+                multiplicityParameters = $ft.multiplicityParameters->map(mp | buildUserDefinedMultiplicityParameter($mp.name)),
+                sourceInformation = $written
+            );
+            let ownTypeParameters = $ft.typeParameters->map(tp | let own = buildTypeParameter($tp.name); ^$own(owner = $owner_ft););
+            let ownMultiplicityParameters = $ft.multiplicityParameters->map(mp | buildUserDefinedMultiplicityParameter($mp.name, $owner_ft));
+            let inScope = $ownTypeParameters->concatenate($typeParameters->filter(tp | !$ownTypeParameters->exists(own | $own.name == $tp.name)));
+            let ftContext = if($hasOwn,
+                | ^$context(ownerMulParams = $ownMultiplicityParameters->concatenate($context.ownerMulParams->filter(mp | !$ownMultiplicityParameters->exists(own | $own.name == $mp.name)))),
+                | $context);
             let ftParamAccum = $ft.parameters->fold({fp, acc |
                 let fpType = $fp.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-                let fpGtResult = $fpType->compileGenericType($acc.context, $packagePath, $typeParameters, '', $owner);
+                let fpGtResult = $fpType->compileGenericType($acc.context, $packagePath, $inScope, '', $owner);
                 let fpMult = $fp.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($acc.context);
                 ^$acc(
                     values += ^VariableExpression(
@@ -165,18 +183,21 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                     ),
                     context = $fpGtResult.context
                 );
-            }, ^CompilerListResult<VariableExpression>(context = $context));
-            let ftReturnGT = $ft.returnType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ftParamAccum.context, $packagePath, $typeParameters, '', $owner);
+            }, ^CompilerListResult<VariableExpression>(context = $ftContext));
+            let ftReturnGT = $ft.returnType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ftParamAccum.context, $packagePath, $inScope, '', $owner);
             let ftReturnMul = $ft.returnMultiplicity->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($ftParamAccum.context);
             let functionType = new(^UserDefinedGenericType(type = FunctionType))->cast(@FunctionType);
             let compiledFT = ^$functionType(
                 parameters = $ftParamAccum.values,
                 returnType = $ftReturnGT.value->toOne(),
-                returnMultiplicity = $ftReturnMul
+                returnMultiplicity = $ftReturnMul,
+                typeParameters = $ownTypeParameters,
+                multiplicityParameters = $ownMultiplicityParameters,
+                sourceInformation = $written
             );
             ^CompilerResult<GenericType>(
                 value = buildUserDefinedGenericType($compiledFT),
-                context = $ftReturnGT.context
+                context = if($hasOwn, | ^$ftReturnGT.context(ownerMulParams = $context.ownerMulParams), | $ftReturnGT.context)
             );,
         rt:platform::pure::protocol::grammar::relation::RelationType[1] |
             let rtResult = compileRelationType($rt, $context, $packagePath, $typeParameters, $owner);

@@ -1,3 +1,17 @@
+// Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 ###Pure
 function test::tst(v: String[*]): String[0..1]
 {
@@ -6,19 +20,18 @@ function test::tst(v: String[*]): String[0..1]
 
 ###CompiledGraph
 function test::tst_String_MANY__String_$0_1$_(v:@String@[*]):@String@[0..1]  ~UserDefinedFunction<{@String@[*]->@String@[0..1]}>
-  ArrowInvocation match_Any_MANY__Function_$1_MANY$__T_m_ :#String##[0..1]#  ~@ArrowInvocation@  @4:5-4:65
+  ArrowInvocation match_Any_MANY__Function_$1_MANY$__T_m_ :#String##[0..1]#  ~@ArrowInvocation@  @18:5-18:65
     typeParam T -> #String#
     mulParam m -> #[0..1]#
-    mulParam n -> [?]
-    Variable v :#String##[*]#  ~@VariableExpression@  @4:3-4:4  updatableInPlaceIf v
-    Collection :#LambdaFunction<#{#String#[?]->#String##[0..1]#}#>#[3]  ~@Collection@  @4:13-4:64
-      Lambda(a:@String@[0]) :#LambdaFunction<#{@String@[0]->#Nil#[0]}#>#[1]  ~@AtomicValue@  @4:14-4:27
+    Variable v :#String##[*]#  ~@VariableExpression@  @18:3-18:4  updatableInPlaceIf v
+    Collection :#LambdaFunction<#{#String#[!]->#String##[0..1]#}#>#[3]  ~@Collection@  @18:13-18:64
+      Lambda(a:@String@[0]) :#LambdaFunction<#{@String@[0]->#Nil#[0]}#>#[1]  ~@AtomicValue@  @18:14-18:27
         resultUpdatableInPlace
-        Collection :#Nil#[0]  ~@Collection@  @4:26-4:27
-      Lambda(b:@String@[1]) :#LambdaFunction<#{@String@[1]->#String##[1]#}#>#[1]  ~@AtomicValue@  @4:30-4:43
-        Variable b :#String##[1]#  ~@VariableExpression@  @4:42-4:43
-      Lambda(c:@String@[*]) :#LambdaFunction<#{@String@[*]->@String@[1]}#>#[1]  ~@AtomicValue@  @4:46-4:63
-        AtomicValue  'many' :@String@[1]  ~@AtomicValue@  @4:58-4:63
+        Collection :#Nil#[0]  ~@Collection@  @18:26-18:27
+      Lambda(b:@String@[1]) :#LambdaFunction<#{@String@[1]->#String##[1]#}#>#[1]  ~@AtomicValue@  @18:30-18:43
+        Variable b :#String##[1]#  ~@VariableExpression@  @18:42-18:43
+      Lambda(c:@String@[*]) :#LambdaFunction<#{@String@[*]->@String@[1]}#>#[1]  ~@AtomicValue@  @18:46-18:63
+        AtomicValue  'many' :@String@[1]  ~@AtomicValue@  @18:58-18:63
 
 ###ReverseIndex
 platform::pure::functions::lang::match_Any_MANY__Function_$1_MANY$__T_m_:

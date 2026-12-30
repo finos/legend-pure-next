@@ -279,7 +279,7 @@ function meta::pure::functions::meta::reactivate(vs: meta::pure::metamodel::valu
    let names = $vars->keys();
    let parameters = $names->map(n | $n->meta::pure::bridge::functions::variableOf($vars->get($n)->toOne().values));
    let lambda = ^platform::pure::metamodel::function::LambdaFunction<Any>(parameters = $parameters, expressionSequence = $expression);
-   $lambda->platform::pure::functions::lang::evaluate($names->map(n | $vars->get($n)->toOne()));
+   $lambda->platform::pure::functions::lang::evaluate($names->map(n | $vars->get($n)->toOne()))->meta::pure::bridge::m3::withLegacyAggregates();
 }
 
 // A variable of the type and the multiplicity of the values it holds: what the expression was compiled with.

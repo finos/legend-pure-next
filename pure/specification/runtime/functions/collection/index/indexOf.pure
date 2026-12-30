@@ -17,12 +17,12 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> {inPlaceUpdate.doesNotKeep='set,value'} platform::pure::functions::collection::indexOf<T>(set:T[*], value:T[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::indexof::testIndexOf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::indexof::testIndexOf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(2, $f->eval(|['a', 'b', 'c', 'd']->indexOf('c')));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::indexof::testIndexOfOneElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::indexof::testIndexOfOneElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(0, $f->eval(|'c'->indexOf('c')));
    assertEquals(-1, $f->eval(|'c'->indexOf('b')));

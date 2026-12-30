@@ -28,7 +28,7 @@ function <<PCT.function>> platform::pure::functions::relation::rename<T,Z,K,V>(r
   );
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rename::testRename<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rename::testRename(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -44,7 +44,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::rename::testRe
                    3, z'''->csvToRelation(@(a:Integer, b:String))->rename(~a, ~c)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rename::testReadARenamedColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rename::testReadARenamedColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([2, 3, 4], $f->eval(| '''
       a, b
@@ -53,7 +53,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::rename::testRe
       3, z'''->csvToRelation(@(a:Integer, b:String))->rename(~a, ~c)->map(r | $r.c + 1)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::rename::testRenameAColumnWithEmptyCells<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::rename::testRenameAColumnWithEmptyCells(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

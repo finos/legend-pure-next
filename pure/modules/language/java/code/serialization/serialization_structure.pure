@@ -329,7 +329,7 @@ function <<access.private>> platform::extensions::language::java::serialization:
       },
       {|
          let properties      = $type.properties;
-         let propsWithValues = $properties->map(p| pair($p.name->toOne(), list($p->eval($a))))->filter(p| $p.second.values->isNotEmpty());
+         let propsWithValues = $properties->map(p| pair($p.name->toOne(), list($p->evaluate(list($a)))))->filter(p| $p.second.values->isNotEmpty());
          let propsText       = if($propsWithValues->isEmpty(),
                                   | '',
                                   |

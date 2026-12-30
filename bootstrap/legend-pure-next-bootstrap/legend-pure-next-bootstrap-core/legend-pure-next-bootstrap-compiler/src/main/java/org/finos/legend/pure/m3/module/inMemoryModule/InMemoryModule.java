@@ -118,11 +118,6 @@ public final class InMemoryModule implements Module
         elements.forEach(this::addElement);
     }
 
-    public void removeElement(String path)
-    {
-        this.elements.remove(path);
-    }
-
     public List<PackageableElement> elements()
     {
         return List.copyOf(this.elements.values());

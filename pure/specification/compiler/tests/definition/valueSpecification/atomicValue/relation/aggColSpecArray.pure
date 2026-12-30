@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Pure
-native function test<Z,V,K>(z: Relation<Z>[1], x: AggColSpecArray<{Z[1]->V[0..1]}, {V[*]->K[0..1]}, Any>[1]): Any[1];
+native function test<Z,K>(z: Relation<Z>[1], x: AggColSpecArray<Z, K, Any>[1]): Any[1];
 
 native function _sum(x: Integer[*]): Integer[1];
 
@@ -25,7 +25,7 @@ function test(): Any[1]
 }
 
 ###CompiledGraph
-native function test_Relation_1__AggColSpecArray_1__Any_1_(z:Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], x:AggColSpecArray<{Z~test_Relation_1__AggColSpecArray_1__Any_1_[1]->V~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, {V~test_Relation_1__AggColSpecArray_1__Any_1_[*]->K~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, @Any@>[1]):@Any@[1]  ~NativeFunction<{Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], AggColSpecArray<{Z~test_Relation_1__AggColSpecArray_1__Any_1_[1]->V~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, {V~test_Relation_1__AggColSpecArray_1__Any_1_[*]->K~test_Relation_1__AggColSpecArray_1__Any_1_[0..1]}, @Any@>[1]->@Any@[1]}>
+native function test_Relation_1__AggColSpecArray_1__Any_1_(z:Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], x:AggColSpecArray<Z~test_Relation_1__AggColSpecArray_1__Any_1_, K~test_Relation_1__AggColSpecArray_1__Any_1_, @Any@>[1]):@Any@[1]  ~NativeFunction<{Relation<Z~test_Relation_1__AggColSpecArray_1__Any_1_>[1], AggColSpecArray<Z~test_Relation_1__AggColSpecArray_1__Any_1_, K~test_Relation_1__AggColSpecArray_1__Any_1_, @Any@>[1]->@Any@[1]}>
 
 native function _sum_Integer_MANY__Integer_1_(x:@Integer@[*]):@Integer@[1]  ~NativeFunction<{@Integer@[*]->@Integer@[1]}>
 
@@ -33,25 +33,23 @@ native function _concat_String_MANY__String_1_(x:@String@[*]):@String@[1]  ~Nati
 
 function test__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
   FunctionInvocation test_Relation_1__AggColSpecArray_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @24:3-24:103
-    typeParam K -> @Any@
-    typeParam V -> #Any#
+    typeParam K -> #Any#
     typeParam Z -> #(ok:#String##[1]#)#
     ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#Relation<(ok:@String@[1])>##[1]#  ~@ArrowInvocation@  @24:10-24:39
       typeParam T -> Relation<(ok:@String@[1])>
       mulParam m -> [1]
       AtomicValue  '' :@String@[1]  ~@AtomicValue@  @24:8-24:9
       TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<Relation<(ok:@String@[1])>|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<Relation<(ok:@String@[1])>|?>  @24:17-24:38
-    FunctionInvocation aggColSpecArray_AggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpecArray_1_ :#AggColSpecArray<#{#(ok:#String##[1]#)#[1]->@Any@[0..1]}#, {@Nil@[*]->@Any@[0..1]}, #(name:#Integer##[1]#, other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:42-24:102
-      typeParam K -> #Any#
-      typeParam P -> #(name:#Integer##[1]#, other:#String##[1]#)#
-      typeParam T -> #Any#
-      typeParam U -> #(ok:#String##[1]#)#
+    FunctionInvocation aggColSpecArray_AggColSpec_MANY__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpecArray_1_ :#AggColSpecArray<#(ok:#String##[1]#)#, #Any#, #(name:#Integer##[1]#, other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:42-24:102
+      typeParam R -> #(name:#Integer##[1]#, other:#String##[1]#)#
+      typeParam S -> #Any#
+      typeParam T -> #(ok:#String##[1]#)#
       typeParam V -> #Any#
-      Collection :#AggColSpec<#{#(ok:#String##[1]#)##[1]#->#Any##[0..1]#}#, #{#Nil##[*]#->#Any##[0..1]#}#, #Any#>#[2]  ~@Collection@
-        FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#(ok:#String##[1]#)#[1]->#Integer#[0..1]}#, #{#Integer#[*]->#Integer#[0..1]}#, #(name:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:44-24:68
+      Collection :#AggColSpec<#(ok:#String##[1]#)#, ?, #Any#, #Any#>#[2]  ~@Collection@
+        FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#(ok:#String##[1]#)#, #Integer#, #Integer#, #(name:#Integer##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:44-24:68
           typeParam K -> #Integer#
-          typeParam T -> #(name:#Integer##[1]#)#
-          typeParam U -> #(ok:#String##[1]#)#
+          typeParam R -> #(name:#Integer##[1]#)#
+          typeParam T -> #(ok:#String##[1]#)#
           typeParam V -> #Integer#
           Lambda(x:#(ok:@String@[1])##[1]#) :#LambdaFunction<#{#(ok:@String@[1])##[1]#->@Integer@[1]}#>#[1]  ~@AtomicValue@  @24:51-24:53
             AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:53-24:53
@@ -60,10 +58,10 @@ function test__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
               Variable y :#Integer##[*]#  ~@VariableExpression@  @24:59-24:60  updatableInPlaceIf y
           AtomicValue  'name' :@String@[1]  ~@AtomicValue@  @24:44-24:47
           TypeHolder :CompilerGenericTypeAndMultiplicityHolder<#(name:#Integer##[1]#)#|1>[1]  ~CompilerGenericTypeAndMultiplicityHolder
-        FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#{#(ok:#String##[1]#)#[1]->#String#[0..1]}#, #{#String#[*]->#String#[0..1]}#, #(other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:71-24:101
+        FunctionInvocation aggColSpec_Function_1__Function_1__String_1__CompilerGenericTypeAndMultiplicityHolder_1__AggColSpec_1_ :#AggColSpec<#(ok:#String##[1]#)#, #String#, #String#, #(other:#String##[1]#)#>##[1]#  ~@FunctionInvocation@  @24:71-24:101
           typeParam K -> #String#
-          typeParam T -> #(other:#String##[1]#)#
-          typeParam U -> #(ok:#String##[1]#)#
+          typeParam R -> #(other:#String##[1]#)#
+          typeParam T -> #(ok:#String##[1]#)#
           typeParam V -> #String#
           Lambda(x:#(ok:@String@[1])##[1]#) :#LambdaFunction<#{#(ok:@String@[1])##[1]#->@String@[1]}#>#[1]  ~@AtomicValue@  @24:79-24:83
             AtomicValue  'e' :@String@[1]  ~@AtomicValue@  @24:81-24:83

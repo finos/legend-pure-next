@@ -22,20 +22,20 @@ import platform::pure::functions::binary::*;
 // element name, path and pointer segment.
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::binary::binaryUtf8(b:Binary[1], pos:Integer[1], length:Integer[1]):String[1];
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testRange<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testRange(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a::b', $f->eval(|0x613A3A62->binaryUtf8(0, 4)));
     assertEquals('::', $f->eval(|0x613A3A62->binaryUtf8(1, 2)));
     assertEquals('', $f->eval(|0x613A3A62->binaryUtf8(2, 0)));
 }
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testMultiByte<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testMultiByte(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // U+20AC EURO SIGN, offset past a leading ASCII byte
     assertEquals('€', $f->eval(|0x61E282AC->binaryUtf8(1, 3)));
 }
 
-function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testBinaryUtf8OutOfBoundsFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::binary::tests::binaryUtf8::testBinaryUtf8OutOfBoundsFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|binaryUtf8(stringToUtf8Bytes('ab'), 0, 4)), 'binaryUtf8 [0, 4) out of bounds for a Binary of 2 byte(s)');
     assertError(|$f->eval(|binaryUtf8(stringToUtf8Bytes('ab'), 1, 2)), 'binaryUtf8 [1, 3) out of bounds for a Binary of 2 byte(s)');

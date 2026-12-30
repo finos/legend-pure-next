@@ -33,25 +33,25 @@ function
     $strings->joinStrings('', $separator, '')
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStrings<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStrings(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a,b,c', $f->eval(|joinStrings(['a', 'b', 'c'], ',')));
     assertEquals('[a,b,c]', $f->eval(|joinStrings(['a', 'b', 'c'], '[', ',', ']')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStringsUsingGenericArrow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStringsUsingGenericArrow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a,b,c', $f->eval(|['a', 'b', 'c']->joinStrings(',')));
     assertEquals('[a,b,c]', $f->eval(|['a', 'b', 'c']->joinStrings('[', ',', ']')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStringsSingleString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStringsSingleString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('a', $f->eval(|joinStrings(['a'], ',')));
     assertEquals('[a]', $f->eval(|joinStrings(['a'], '[', ',', ']')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStringsNoStrings<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::joinStrings::testJoinStringsNoStrings(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('', $f->eval(|joinStrings(['a']->tail(), ',')));
     assertEquals('[]', $f->eval(|joinStrings(['a']->tail(), '[', ',', ']')));

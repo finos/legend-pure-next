@@ -17,14 +17,14 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::math::sqrt(number:Number[1]):Float[1];
 
-function <<PCT.test>> platform::pure::functions::math::tests::testSquareRoot<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::testSquareRoot(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(0.0, $f->eval(|sqrt(0)));
    assertEquals(3.0, $f->eval(|sqrt(9)));
    assertEquals(0.1, $f->eval(|sqrt(0.01)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::testSquareRootEval<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::testSquareRootEval(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(3.0, $f->eval(|sqrt_Number_1__Float_1_->eval(9)));
 }

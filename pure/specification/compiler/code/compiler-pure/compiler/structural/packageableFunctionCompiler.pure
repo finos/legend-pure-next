@@ -23,7 +23,7 @@ import platform::pure::compiler::*;
 
 function platform::pure::compiler::structural::packageableFunctionCompiler::compileTypeParameters(typeParameters:platform::pure::protocol::grammar::type::generics::TypeParameter[*]):TypeParameter[*]
 {
-    $typeParameters->map(tp | buildTypeParameter($tp.name, false));
+    $typeParameters->map(tp | buildTypeParameter($tp.name));
 }
 
 function platform::pure::compiler::structural::packageableFunctionCompiler::compileFunctionClassifierGenericType(functionMetaType:Type[1], parameters:VariableExpression[*], returnGenericType:GenericType[1], returnMultiplicity:Multiplicity[1]):UserDefinedGenericType[1]

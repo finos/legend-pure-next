@@ -17,7 +17,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::string::parseBoolean(string:String[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseBoolean::testParseTrue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseBoolean::testParseTrue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|parseBoolean('true')));
     assert($f->eval(|parseBoolean('True')));
@@ -27,7 +27,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseBoolean::te
     assert($f->eval(|parseBoolean('TRUE')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseBoolean::testParseFalse<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseBoolean::testParseFalse(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|parseBoolean('false')));
     assertFalse($f->eval(|parseBoolean('False')));

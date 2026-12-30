@@ -17,55 +17,55 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::math::ceiling(number:Number[1]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testPositiveIntegerCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testPositiveIntegerCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|ceiling(17)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNegativeIntegerCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNegativeIntegerCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-17, $f->eval(|ceiling(-17)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testPositiveFloatCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testPositiveFloatCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(18, $f->eval(|ceiling(17.9)));
     assertEquals(18, $f->eval(|ceiling(17.5)));
     assertEquals(18, $f->eval(|ceiling(17.01)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testPositiveFloatWithZeroDecimalCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testPositiveFloatWithZeroDecimalCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17, $f->eval(|ceiling(17.0)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNegativeFloatCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNegativeFloatCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-17, $f->eval(|ceiling(-17.9)));
     assertEquals(-17, $f->eval(|ceiling(-17.5)));
     assertEquals(-17, $f->eval(|ceiling(-17.01)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNegativeFloatWithZeroDecimalCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNegativeFloatWithZeroDecimalCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-17, $f->eval(|ceiling(-17.0)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testDecimalCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testDecimalCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(4, $f->eval(|3.14d->ceiling()));
     assertEquals(-3, $f->eval(|ceiling(-3.14d)));
 }
 
 // A value known only as a Number: an Integer, a Float and a Decimal.
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNumberCeiling<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testNumberCeiling(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let numbers = [17, 3.14, 3.64]->cast(@Number);
     assertEquals([17, 4, 4], $f->eval(|$numbers->map(n | $n->ceiling())));
 }
 
 // Beyond 64 bits, the largest Integer or the smallest.
-function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testCeilingBeyond64Bits<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::ceiling::testCeilingBeyond64Bits(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(9223372036854775807, $f->eval(|ceiling(pow(10, 30))));
     assertEquals('-9223372036854775808', $f->eval(|ceiling(-pow(10, 30))->toString()));

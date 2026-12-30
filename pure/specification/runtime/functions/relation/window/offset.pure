@@ -25,7 +25,7 @@ function <<PCT.function>> platform::pure::functions::relation::offset<T>(rel:Rel
   if($index >= 0 && $index < $rows->size(), | $rows->at($index), | []);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOffset<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOffset(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -45,7 +45,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOf
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->offset($r, -1).v})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOffsetAfter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOffsetAfter(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -65,7 +65,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOf
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $p->offset($r, 1).v})->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOffsetOfTheRowItself<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::offset::testOffsetOfTheRowItself(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

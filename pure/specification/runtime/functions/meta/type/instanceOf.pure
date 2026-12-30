@@ -18,7 +18,7 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function, PCT.platformOnly>> platform::pure::functions::meta::instanceOf(instance:Any[1], type:Type[1]):Boolean[1];
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|1->instanceOf(Integer)));
     assertEquals(true, $f->eval(|1->instanceOf(Number)));
@@ -45,7 +45,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(false, $f->eval(|true->instanceOf(Float)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfPrimitiveType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfPrimitiveType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|Boolean->instanceOf(PrimitiveType)));
     assertEquals(true, $f->eval(|Date->instanceOf(PrimitiveType)));
@@ -55,13 +55,13 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(true, $f->eval(|String->instanceOf(PrimitiveType)));
 }
 
-function <<PCT.test>>   platform::pure::functions::meta::tests::instanceOf::testInstanceOfDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>   platform::pure::functions::meta::tests::instanceOf::testInstanceOfDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|%2015-01-01->instanceOf(Date)));
     assertEquals(false, $f->eval(|1->instanceOf(Date)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // an enum value is an instance of its enumeration and of the metamodel's Enum
     assertEquals(true, $f->eval(|CC_GeographicEntityType.CITY->instanceOf(CC_GeographicEntityType)));
@@ -71,14 +71,14 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
 }
 
 // A string is a String whatever it says: naming an enum value does not make it one.
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfStringNamingAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfStringNamingAnEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|'platform::pure::functions::meta::tests::model::CC_GeographicEntityType.CITY'->instanceOf(String)));
     assertEquals(false, $f->eval(|'platform::pure::functions::meta::tests::model::CC_GeographicEntityType.CITY'->instanceOf(CC_GeographicEntityType)));
     assertEquals(false, $f->eval(|'platform::pure::functions::meta::tests::model::CC_GeographicEntityType.CITY'->instanceOf(platform::pure::metamodel::type::Enum)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfInstance<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfInstance(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|let a = ^CC_Address(name='Jersey City', type=CC_GeographicEntityType.CITY); $a->instanceOf(CC_Address);));
     assertEquals(true, $f->eval(|let a = ^CC_Address(name='Jersey City', type=CC_GeographicEntityType.CITY); $a->instanceOf(CC_GeographicEntity);));
@@ -87,21 +87,21 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(false, $f->eval(|let a = ^CC_Address(name='Jersey City', type=CC_GeographicEntityType.CITY); $a->instanceOf(Integer);));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfClass<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfClass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|CC_Person->instanceOf(Class)));
     assertEquals(true, $f->eval(|CC_Person->instanceOf(Type)));
     assertEquals(true, $f->eval(|CC_Person->instanceOf(Any)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfEnum<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfEnum(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|CC_GeographicEntityType->instanceOf(Type)));
     assertEquals(true, $f->eval(|CC_GeographicEntityType->instanceOf(Any)));
     assertEquals(false, $f->eval(|CC_GeographicEntityType->instanceOf(Class)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromEnumVal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromEnumVal(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|CC_GeographicEntityType.CITY->instanceOf(CC_GeographicEntityType)));
     assertEquals(true, $f->eval(|CC_GeographicEntityType.CITY->instanceOf(Enum)));
@@ -130,7 +130,7 @@ Class <<test.TestDependency>> platform::pure::functions::meta::tests::instanceOf
     value: Number[1];
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromAnyProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromAnyProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|let h1 = ^platform::pure::functions::meta::tests::instanceOf::AnyHolder(value = 42); $h1.value->instanceOf(Integer);));
     assertEquals(true, $f->eval(|let h1 = ^platform::pure::functions::meta::tests::instanceOf::AnyHolder(value = 42); $h1.value->instanceOf(Number);));
@@ -150,7 +150,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
 // Number. Without this, `instanceOf(Integer)` on a value extracted from a
 // Number-typed field would return false even though the runtime value IS an
 // Integer.
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromSupertypeProperty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfFromSupertypeProperty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|let n = ^platform::pure::functions::meta::tests::instanceOf::NumberHolder(value = 7); $n.value->instanceOf(Integer);));
     assertEquals(true, $f->eval(|let n = ^platform::pure::functions::meta::tests::instanceOf::NumberHolder(value = 7); $n.value->instanceOf(Number);));
@@ -165,7 +165,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
 // representation is honored over the runtime type: `%2015-03-14` is stored as
 // a Java String, but its declared type is StrictDate (or the property type
 // might be Date). `instanceOf` must return StrictDate, not String.
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfDateLiteralKeepsDateType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfDateLiteralKeepsDateType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|%2015-03-14->instanceOf(StrictDate)));
     assertEquals(true, $f->eval(|%2015-03-14->instanceOf(Date)));
@@ -183,7 +183,7 @@ Class <<test.TestDependency>> platform::pure::functions::meta::tests::instanceOf
 {
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfAClassNamedAsAPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfAClassNamedAsAPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(false, $f->eval(|%2014-01-01->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Date)));
     assertEquals(false, $f->eval(|'a'->instanceOf(platform::pure::functions::meta::tests::instanceOf::sameName::Any)));
@@ -192,7 +192,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(false, $f->eval(|^platform::pure::functions::meta::tests::instanceOf::sameName::Date()->instanceOf(Date)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfTimeLiteral<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfTimeLiteral(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|%12:30:45->instanceOf(StrictTime)));
     assertEquals(true, $f->eval(|%12:30:45->instanceOf(Any)));
@@ -202,7 +202,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testIn
     assertEquals(false, $f->eval(|%2015-03-14->instanceOf(StrictTime)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfVariant<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::instanceOf::testInstanceOfVariant(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([true, false], $f->eval(|let v = platform::pure::functions::variant::convert::fromJson('1')->cast(@Any);
                                           [$v->instanceOf(platform::pure::metamodel::variant::Variant), $v->instanceOf(Integer)];));

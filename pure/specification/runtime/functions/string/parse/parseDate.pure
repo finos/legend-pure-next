@@ -17,27 +17,27 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function>> platform::pure::functions::string::parseDate(string:String[1]):Date[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-02-27T10:01:35.231')));
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-2-27T10:01:35.231')));
 }
 
 // A date has the parts it is written with: an hour alone does not get minutes.
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithHourOnly<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithHourOnly(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2014-02-27T10, $f->eval(|parseDate('2014-02-27T10')));
     assertEquals('2014-02-27T10', $f->eval(|parseDate('2014-2-27T10')->toString()));
     assertEquals('2014-02-27T10', $f->eval(|%2014-02-27T10->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithZ<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithZ(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-02-27T10:01:35.231Z')));
     assertEquals(%2014-02-27T10:01:35.231, $f->eval(|parseDate('2014-2-27T10:01:35.231Z')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithTimezone<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateWithTimezone(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2014-02-27T10:01:35.231-0500, $f->eval(|parseDate('2014-02-27T10:01:35.231-0500')));
     assertEquals(%2014-02-27T15:01:35.231+0000, $f->eval(|parseDate('2014-02-27T10:01:35.231-0500')));
@@ -46,7 +46,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
     assertEquals(%2014-02-27T05:01:35.231+0000, $f->eval(|parseDate('2014-2-27T10:01:35.231+0500')));
 }
 
-//function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateTypes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+//function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateTypes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 //{
 //   let dt = $f->eval(|parseDate('2014-02-27T00:00:00.000000'));
 //   assertInstanceOf($dt, DateTime);
@@ -58,7 +58,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
 //}
 
 // A date is a year followed by as many of its parts as are written, each within its range.
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOfAnotherTextFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|parseDate('x')), 'For input string: "x"');
     assertError(|$f->eval(|parseDate('')), 'For input string: ""');
@@ -68,7 +68,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
     assertError(|$f->eval(|parseDate('20140227x')), 'For input string: "20140227x"');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOutOfRangeFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOutOfRangeFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|parseDate('2014-13-01')), 'For input string: "2014-13-01"');
     assertError(|$f->eval(|parseDate('2014-00-01')), 'For input string: "2014-00-01"');
@@ -79,7 +79,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testP
     assertError(|$f->eval(|parseDate('2014-02-27T10:01:60')), 'For input string: "2014-02-27T10:01:60"');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOfALeapDay<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDate::testParseDateOfALeapDay(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(%2012-02-29, $f->eval(|parseDate('2012-02-29')));
 }

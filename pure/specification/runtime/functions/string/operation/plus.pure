@@ -25,12 +25,12 @@ native function
     }
     platform::pure::functions::string::plus(left:String[1], right:String[1]):String[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::plus::testPlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::plus::testPlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('ap', $f->eval(|'a' + 'p'));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiPlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiPlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|'the quick brown fox' + ' jumps over ' + 'the lazy dog'));
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|('the quick brown fox' + ' jumps over ') + 'the lazy dog'));
@@ -38,25 +38,25 @@ function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiP
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|'the quick brown fox' + (' ' + 'jumps' + ' ' + 'over' + ' ' + 'the lazy dog')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiPlusWithFunctionExpressions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiPlusWithFunctionExpressions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('1 2 3', $f->eval(|toString(1) + ' ' + toString(1 + 1) + ' ' + toString(2 + 1)));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiPlusWithPropertyExpressions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::plus::testMultiPlusWithPropertyExpressions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let hoboken = ^P_Location(place='Hoboken, NJ', type=P_GeographicEntityType.CITY);
     let jc = ^P_Location(place='Jersey City, NJ', type=P_GeographicEntityType.CITY);
     assertEquals('Hoboken, NJ; Jersey City, NJ', $f->eval(|$hoboken.place + '; ' + $jc.place));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::plus::testPlusInCollect<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::plus::testPlusInCollect(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let people = [^P_Person(firstName='Pierre', lastName='Doe'), ^P_Person(firstName='Kevin', lastName='RoeDoe')];
     assertEquals(['Doe, Pierre', 'RoeDoe, Kevin'], $f->eval(|$people->map(p | $p.lastName->at(0) + ', ' + $p.firstName->at(0))));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::plus::testPlusInIterate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::plus::testPlusInIterate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let people = [^P_Person(firstName='Pierre', lastName='Doe'), ^P_Person(firstName='Kevin', lastName='RoeDoe'), ^P_Person(firstName='Andrew', lastName='Some_LName')];
     assertEquals('names; Doe, Pierre; RoeDoe, Kevin; Some_LName, Andrew', $f->eval(|$people->fold({p, s | $s + '; ' + $p.lastName->at(0) + ', ' + $p.firstName->at(0)}, 'names')));

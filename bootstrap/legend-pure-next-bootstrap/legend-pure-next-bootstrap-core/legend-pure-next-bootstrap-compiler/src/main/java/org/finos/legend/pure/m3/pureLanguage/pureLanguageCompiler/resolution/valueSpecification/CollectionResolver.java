@@ -23,6 +23,7 @@ import platform.pure.metamodel.valuespecification.ValueSpecification;
 import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 
@@ -34,7 +35,7 @@ public class CollectionResolver
         return (Collection) ((Collection) col._copy())
                 ._values(vs)
                 ._multiplicity(multiplicityOfLiteral(col, vs, model))
-                ._genericType(_GenericType.asInferred(_GenericType.findCommonGenericType(vs.collect(ValueSpecification::_genericType), model), model));
+                ._genericType(_GenericType.asInferred(_GenericType.findCommonGenericType(vs.collect(ValueSpecification::_genericType), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model), model));
     }
 
     /**

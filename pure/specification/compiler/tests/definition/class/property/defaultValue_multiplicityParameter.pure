@@ -36,10 +36,10 @@ class pack::Wrapper extends Any  ~Class<pack::Wrapper<V~pack::Wrapper|m~pack::Wr
       ArrowInvocation toOne_T_MANY__T_1_ :#String##[1]#  ~@ArrowInvocation@  @25:53-25:61
         typeParam T -> #String#
         FunctionInvocation map_T_$0_1$__Function_1__V_$0_1$_ :#String##[0..1]#  ~@FunctionInvocation@  @25:48-25:52
-          typeParam T -> #pack::Box<V~pack::Wrapper>#
+          typeParam T -> #pack::Box<V~pack::Wrapper|m~pack::Wrapper>#
           typeParam V -> #String#
-          ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#pack::Box<V~pack::Wrapper>##[0..1]#  ~@ArrowInvocation@  @25:31-25:47
-            typeParam T -> #pack::Box<V~pack::Wrapper>#
+          ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#pack::Box<V~pack::Wrapper|m~pack::Wrapper>##[0..1]#  ~@ArrowInvocation@  @25:31-25:47
+            typeParam T -> #pack::Box<V~pack::Wrapper|m~pack::Wrapper>#
             mulParam m -> #[0..1]#
             DotApplication pack::Wrapper.next :#Any##[0..1]#  ~@DotApplication@  @25:26-25:30
               Variable this :#pack::Wrapper<V~pack::Wrapper|m~pack::Wrapper>##[1]#  ~@VariableExpression@  @25:21-25:25

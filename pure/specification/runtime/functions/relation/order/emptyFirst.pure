@@ -23,7 +23,7 @@ function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure
   ^SortInfo<T>(column = $sortInfo.column, direction = $sortInfo.direction, emptyOrder = EmptyOrder.FIRST);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::emptyFirst::testEmptyFirst<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::emptyFirst::testEmptyFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(['DESC', 'FIRST'], $f->eval(| let info = ~a:Integer->descending()->emptyFirst();
                                     [$info.direction->toString(), $info.emptyOrder->toOne()->toString()];));

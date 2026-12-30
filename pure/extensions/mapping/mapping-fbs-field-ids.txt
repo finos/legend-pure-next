@@ -2,26 +2,32 @@
 # Auto-maintained by RdfFbsSchemaGenerator. Append-only.
 # Format: TableName.field_name=ID
 
+EnumValueMappingDef.classifier_generic_type_type=0
 EnumValueMappingDef.classifier_generic_type=1
 EnumValueMappingDef.source_information=2
 EnumValueMappingDef.value=3
+EnumValueMappingDef.sources_type=4
 EnumValueMappingDef.sources=5
 
+EnumValueSourceDef.classifier_generic_type_type=0
 EnumValueSourceDef.classifier_generic_type=1
 EnumValueSourceDef.source_information=2
 EnumValueSourceDef.enumeration=3
 EnumValueSourceDef.value=4
 
+EnumerationMappingDef.classifier_generic_type_type=0
 EnumerationMappingDef.classifier_generic_type=1
 EnumerationMappingDef.source_information=2
 EnumerationMappingDef.name=3
 EnumerationMappingDef.enumeration=4
 EnumerationMappingDef.values=5
 
+IntegerSourceDef.classifier_generic_type_type=0
 IntegerSourceDef.classifier_generic_type=1
 IntegerSourceDef.source_information=2
 IntegerSourceDef.value=3
 
+MappingDef.classifier_generic_type_type=0
 MappingDef.classifier_generic_type=1
 MappingDef.source_information=2
 MappingDef.stereotypes=3
@@ -33,11 +39,13 @@ MappingDef.includes=8
 MappingDef.association_mappings=9
 MappingDef.enumeration_mappings=10
 
+MappingIncludeDef.classifier_generic_type_type=0
 MappingIncludeDef.classifier_generic_type=1
 MappingIncludeDef.source_information=2
 MappingIncludeDef.mapping=3
 MappingIncludeDef.substitutions=4
 
+OperationClassMappingDef.classifier_generic_type_type=0
 OperationClassMappingDef.classifier_generic_type=1
 OperationClassMappingDef.source_information=2
 OperationClassMappingDef.id=3
@@ -48,48 +56,59 @@ OperationClassMappingDef.operation=7
 OperationClassMappingDef.members=8
 OperationClassMappingDef.condition=9
 
+PureClassMappingDef.classifier_generic_type_type=0
 PureClassMappingDef.classifier_generic_type=1
 PureClassMappingDef.source_information=2
 PureClassMappingDef.id=3
 PureClassMappingDef.class=4
 PureClassMappingDef.root=5
 PureClassMappingDef.extends=6
+PureClassMappingDef.source_type=7
 PureClassMappingDef.source=8
 PureClassMappingDef.filter=9
 PureClassMappingDef.properties=10
 
+PurePropertyMappingDef.classifier_generic_type_type=0
 PurePropertyMappingDef.classifier_generic_type=1
 PurePropertyMappingDef.source_information=2
 PurePropertyMappingDef.property=3
 PurePropertyMappingDef.source_id=4
 PurePropertyMappingDef.target_id=5
+PurePropertyMappingDef.local_type_type=6
 PurePropertyMappingDef.local_type=7
+PurePropertyMappingDef.local_multiplicity_type=8
 PurePropertyMappingDef.local_multiplicity=9
 PurePropertyMappingDef.expression=10
 PurePropertyMappingDef.enumeration_mapping=11
 PurePropertyMappingDef.explodes=12
 
+StoreSubstitutionDef.classifier_generic_type_type=0
 StoreSubstitutionDef.classifier_generic_type=1
 StoreSubstitutionDef.source_information=2
 StoreSubstitutionDef.original=3
 StoreSubstitutionDef.replacement=4
 
+StringSourceDef.classifier_generic_type_type=0
 StringSourceDef.classifier_generic_type=1
 StringSourceDef.source_information=2
 StringSourceDef.value=3
 
+XStoreAssociationMappingDef.classifier_generic_type_type=0
 XStoreAssociationMappingDef.classifier_generic_type=1
 XStoreAssociationMappingDef.source_information=2
 XStoreAssociationMappingDef.id=3
 XStoreAssociationMappingDef.association=4
 XStoreAssociationMappingDef.properties=5
 
+XStorePropertyMappingDef.classifier_generic_type_type=0
 XStorePropertyMappingDef.classifier_generic_type=1
 XStorePropertyMappingDef.source_information=2
 XStorePropertyMappingDef.property=3
 XStorePropertyMappingDef.source_id=4
 XStorePropertyMappingDef.target_id=5
+XStorePropertyMappingDef.local_type_type=6
 XStorePropertyMappingDef.local_type=7
+XStorePropertyMappingDef.local_multiplicity_type=8
 XStorePropertyMappingDef.local_multiplicity=9
 XStorePropertyMappingDef.expression=10
 

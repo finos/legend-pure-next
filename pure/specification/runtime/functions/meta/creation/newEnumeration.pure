@@ -126,7 +126,7 @@ function platform::pure::functions::meta::creation::newEnumerationValue(valueNam
     ^$baseEnum(name = $valueName);
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewEnumeration<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewEnumeration(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let en = platform::pure::functions::meta::creation::newEnumeration('TestEnum', ^Package(name='test', package=^Package(name='Root')), ['A', 'B', 'C']);
@@ -144,7 +144,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewE
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewEnumerationValueCGT<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::creation::testNewEnumerationValueCGT(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let en = platform::pure::functions::meta::creation::newEnumeration('TestEnum2', ^Package(name='test', package=^Package(name='Root')), ['X', 'Y']);

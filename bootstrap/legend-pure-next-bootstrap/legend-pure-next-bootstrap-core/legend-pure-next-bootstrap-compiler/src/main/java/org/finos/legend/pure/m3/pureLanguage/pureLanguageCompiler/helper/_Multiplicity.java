@@ -22,6 +22,7 @@ import platform.pure.metamodel.multiplicity.MultiplicityParameter;
 import platform.pure.metamodel.multiplicity.MultiplicityValueImpl;
 import platform.pure.metamodel.multiplicity.UserDefinedAdHocMultiplicityImpl;
 import platform.pure.metamodel.type.generics.GenericType;
+import org.eclipse.collections.api.factory.Sets;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.set.MutableSet;
 import org.finos.legend.pure.m3.module.MetadataAccess;
@@ -42,15 +43,15 @@ public final class _Multiplicity
      * the {@code specific} multiplicity. In other words, a value whose actual
      * multiplicity is {@code specific} can be passed where {@code general} is expected.
      * <p>
-     * If either multiplicity has a multiplicity parameter (e.g. {@code [m]}),
-     * the check is skipped (returns {@code true}) because the parameter will
-     * be resolved at a higher level.
+     * A multiplicity parameter in scope may stand for any number of values: but itself, only {@code [*]} is above it, and
+     * {@code [!]} below. Any other one is resolved by the call it belongs to: the check is skipped (returns {@code true}).
      *
      * @param general  the expected multiplicity (from the parameter declaration)
      * @param specific the actual multiplicity (from the argument at the call site)
+     * @param inScope  the scope keys of the parameters of the function or class being compiled
      * @return true if {@code general} subsumes {@code specific}
      */
-    public static boolean subsumes(Multiplicity general, Multiplicity specific)
+    public static boolean subsumes(Multiplicity general, Multiplicity specific, MutableSet<String> inScope)
     {
         if (general == null || specific == null
                 || general instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity
@@ -74,7 +75,28 @@ public final class _Multiplicity
             return generalUndefined == specificUndefined;
         }
 
-        // If either has a multiplicity parameter, skip concrete checking
+        // No number of values is acceptable to `[!]`: it fits inside every multiplicity, and only itself fits inside it.
+        if (general instanceof platform.pure.metamodel.multiplicity.NilMultiplicity || specific instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return specific instanceof platform.pure.metamodel.multiplicity.NilMultiplicity;
+        }
+
+        boolean generalInScope = general instanceof MultiplicityParameter g && inScope.contains(scopeKey(g));
+        boolean specificInScope = specific instanceof MultiplicityParameter s && inScope.contains(scopeKey(s));
+        if (generalInScope && specificInScope)
+        {
+            return ((MultiplicityParameter) general)._name().equals(((MultiplicityParameter) specific)._name());
+        }
+        if (specificInScope && !(general instanceof MultiplicityParameter))
+        {
+            return isUniversal(general);
+        }
+        if (generalInScope && !(specific instanceof MultiplicityParameter))
+        {
+            return false;
+        }
+
+        // Any other parameter: resolved by the call it belongs to
         if (general instanceof MultiplicityParameter || specific instanceof MultiplicityParameter)
         {
             return true;
@@ -107,6 +129,33 @@ public final class _Multiplicity
         return generalUpper >= specificUpper;
     }
 
+    /** As {@link #subsumes(Multiplicity, Multiplicity, MutableSet)}, with no parameter in scope. */
+    public static boolean subsumes(Multiplicity general, Multiplicity specific)
+    {
+        return subsumes(general, specific, Sets.mutable.empty());
+    }
+
+    /**
+     * The key a multiplicity parameter is known by in a scope: the one of {@link _GenericType#scopeKey}, marked so that it
+     * is not the one of a type parameter of the same name.
+     */
+    public static String scopeKey(MultiplicityParameter parameter)
+    {
+        return "|" + _GenericType.scopeKey(parameter._owner(), parameter._name());
+    }
+
+    /** The scope keys of parameters in scope: each one's own key, and its name. */
+    public static MutableSet<String> scopeKeysOf(MutableList<MultiplicityParameter> parameters)
+    {
+        return parameters.collect(_Multiplicity::scopeKey).toSet().withAll(parameters.collect(p -> "|" + p._name()));
+    }
+
+    /** A parameter of a function, a covariant one: only those of a class have a mark. */
+    public static platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl newParameter(String name, MetadataAccess model)
+    {
+        return new platform.pure.metamodel.multiplicity.UserDefinedMultiplicityParameterImpl(model)._name(name)._variance(_Variance.of("Covariant", model));
+    }
+
     /**
      * Check multiplicity compatibility with variance awareness.
      * Mirrors {@link _GenericType#isCompatible(GenericType, GenericType, MetadataAccess)}.
@@ -119,9 +168,37 @@ public final class _Multiplicity
      * @param contravariant whether the context is contravariant
      * @return true if the multiplicities are compatible
      */
-    public static boolean isCompatible(Multiplicity declared, Multiplicity actual, boolean contravariant)
+    public static boolean isCompatible(Multiplicity declared, Multiplicity actual, boolean contravariant, MutableSet<String> inScope)
     {
-        return contravariant ? subsumes(actual, declared) : subsumes(declared, actual);
+        return contravariant ? subsumes(actual, declared, inScope) : subsumes(declared, actual, inScope);
+    }
+
+    /** The same for the arguments of a parameter of a class, whose variance decides. */
+    static boolean isCompatibleArgument(MultiplicityParameter parameter, Multiplicity declared, Multiplicity actual, boolean contravariant, MutableSet<String> inScope)
+    {
+        if (parameter != null && _Variance.isInvariant(parameter))
+        {
+            return contravariant ? isCompatibleInvariant(actual, declared, inScope) : isCompatibleInvariant(declared, actual, inScope);
+        }
+        return isCompatible(declared, actual, contravariant != (parameter != null && _Variance.isContravariant(parameter)), inScope);
+    }
+
+    /** The argument of an invariant parameter: a multiplicity fits itself only, and all fit the {@code ?} which stands for one not known. */
+    private static boolean isCompatibleInvariant(Multiplicity expected, Multiplicity given, MutableSet<String> inScope)
+    {
+        return expected instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity || subsumes(expected, given, inScope) && subsumes(given, expected, inScope);
+    }
+
+    /** The argument that values of a type have in common for an invariant parameter: {@code ?} if they do not all have the same. */
+    public static Multiplicity sameArgument(MutableList<Multiplicity> arguments, MutableSet<String> inScope, MetadataAccess model)
+    {
+        if (arguments.anySatisfy(a -> a == null || a instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity))
+        {
+            return null;
+        }
+        return arguments.allSatisfy(a -> isCompatibleInvariant(arguments.getFirst(), a, inScope) && isCompatibleInvariant(a, arguments.getFirst(), inScope))
+                ? arguments.getFirst()
+                : new platform.pure.metamodel.multiplicity.UndefinedMultiplicityImpl(model);
     }
 
     /**
@@ -184,6 +261,10 @@ public final class _Multiplicity
         {
             return "[?]";
         }
+        if (m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return "[!]";
+        }
         long lower = lowerBound(m);
         Long upper = upperBound(m);
         if (upper == null)
@@ -213,6 +294,10 @@ public final class _Multiplicity
         if (m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity)
         {
             return "?";
+        }
+        if (m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return "!";
         }
         long lower = lowerBound(m);
         Long upper = upperBound(m);
@@ -245,7 +330,7 @@ public final class _Multiplicity
      * an in-scope enclosing parameter (which is valid).
      *
      * @param multiplicity     the multiplicity to check
-     * @param scopeMulParams   the scope keys of the multiplicity parameters in scope ({@link _GenericType#scopeKey})
+     * @param scopeMulParams   the scope keys of the multiplicity parameters in scope ({@link #scopeKey})
      */
     public static boolean isConcreteInContext(Multiplicity multiplicity, MutableSet<String> scopeMulParams)
     {
@@ -257,7 +342,7 @@ public final class _Multiplicity
         {
             return true;
         }
-        return scopeMulParams.contains(_GenericType.scopeKey(mp._owner(), mp._name()));
+        return scopeMulParams.contains(scopeKey(mp));
     }
 
     /**
@@ -344,7 +429,8 @@ public final class _Multiplicity
     public static Multiplicity asInferred(Multiplicity multiplicity, MetadataAccess model)
     {
         if (multiplicity == null || multiplicity instanceof platform.pure.metamodel.Inferred
-                || multiplicity instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity)
+                || multiplicity instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity
+                || multiplicity instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
         {
             return multiplicity;
         }
@@ -357,6 +443,7 @@ public final class _Multiplicity
                 return multiplicity;
             }
             return new platform.pure.metamodel.multiplicity.InferredMultiplicityParameterImpl(model)
+                    ._variance(mp._variance())
                     ._name(mp._name())
                     ._owner(mp._owner());
         }
@@ -403,7 +490,7 @@ public final class _Multiplicity
     /**
      * Find the common (widest) multiplicity for a list of multiplicities.
      * Takes the minimum lower bound and maximum upper bound across all inputs. The same multiplicity parameter
-     * given several times is what they have in common.
+     * given several times is what they have in common. {@code [!]} adds nothing to the others.
      *
      * @param multiplicities the multiplicities to unify
      * @return the common multiplicity
@@ -417,6 +504,11 @@ public final class _Multiplicity
         if (multiplicities.size() == 1)
         {
             return multiplicities.getFirst();
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity))
+        {
+            MutableList<Multiplicity> others = multiplicities.reject(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity);
+            return others.isEmpty() ? multiplicities.getFirst() : findCommonMultiplicity(others, model);
         }
         if (multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter)
                 && multiplicities.collect(m -> _GenericType.scopeKey(((MultiplicityParameter) m)._owner(), ((MultiplicityParameter) m)._name())).distinct().size() == 1)
@@ -458,8 +550,9 @@ public final class _Multiplicity
 
     /**
      * The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
-     * accept, a function taking [*] taking [1] too. Null when they share none ([0] and [1]). One not known yet
-     * leaves the answer not known; a parameter ([m]) has no bounds to compare: it is shared with itself only.
+     * accept, a function taking [*] taking [1] too. {@code [!]} when they share none ([0] and [1]). One not known yet
+     * leaves the answer not known, and an undefined one (`?`) gives null; a parameter ([m]) has no bounds to compare:
+     * it is shared with itself only.
      */
     public static Multiplicity findSharedMultiplicity(MutableList<Multiplicity> multiplicities, MetadataAccess model)
     {
@@ -476,21 +569,25 @@ public final class _Multiplicity
         {
             return notSet;
         }
-        if (multiplicities.anySatisfy(m -> m instanceof MultiplicityParameter))
-        {
-            String name = multiplicities.getFirst() instanceof MultiplicityParameter first ? first._name() : null;
-            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && parameter._name().equals(name)) ? multiplicities.getFirst() : null;
-        }
         if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity))
         {
             return null;
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity))
+        {
+            return new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof MultiplicityParameter))
+        {
+            String name = multiplicities.getFirst() instanceof MultiplicityParameter first ? first._name() : null;
+            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && parameter._name().equals(name)) ? multiplicities.getFirst() : new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
         }
         long maxLower = multiplicities.collectLong(_Multiplicity::lowerBound).max();
         MutableList<Long> uppers = multiplicities.collect(_Multiplicity::upperBound).select(java.util.Objects::nonNull);
         Long minUpper = uppers.isEmpty() ? null : uppers.min();
         if (minUpper != null && maxLower > minUpper)
         {
-            return null;
+            return new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
         }
         InferredAdHocMultiplicityImpl result = new InferredAdHocMultiplicityImpl(model);
         result._lowerBound(new MultiplicityValueImpl(model)._value(maxLower));

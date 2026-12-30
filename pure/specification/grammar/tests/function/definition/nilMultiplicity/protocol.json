@@ -1,0 +1,202 @@
+{
+  "_type" : "PureFile",
+  "sections" : [ {
+    "_type" : "Section",
+    "elements" : [ {
+      "_type" : "UserDefinedFunction",
+      "expressionSequence" : [ {
+        "_type" : "AtomicValue",
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "value" : "platform::pure::metamodel::type::primitives::String"
+          }
+        },
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 8,
+          "endLine" : 17,
+          "startColumn" : 3,
+          "startLine" : 17
+        },
+        "value" : "type"
+      } ],
+      "functionName" : "run",
+      "name" : "run_Function_1__GenericTypeAndMultiplicityHolder_$0_1$__String_1_",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 18,
+        "startColumn" : 1,
+        "startLine" : 15
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "protocol"
+      },
+      "parameters" : [ {
+        "_type" : "VariableExpression",
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 34,
+              "endLine" : 15,
+              "startColumn" : 27,
+              "startLine" : 15
+            },
+            "value" : "Function"
+          },
+          "typeArguments" : [ {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "FunctionType",
+              "parameters" : [ {
+                "_type" : "VariableExpression",
+                "genericType" : {
+                  "_type" : "UserDefinedGenericType",
+                  "type" : {
+                    "_type" : "Type_Pointer",
+                    "p_sourceInformation" : {
+                      "_type" : "SourceInformation",
+                      "endColumn" : 39,
+                      "endLine" : 15,
+                      "startColumn" : 37,
+                      "startLine" : 15
+                    },
+                    "value" : "Nil"
+                  }
+                },
+                "multiplicity" : {
+                  "_type" : "NilMultiplicity"
+                }
+              } ],
+              "returnMultiplicity" : {
+                "_type" : "UserDefinedAdHocMultiplicity",
+                "lowerBound" : {
+                  "_type" : "MultiplicityValue",
+                  "value" : 0
+                }
+              },
+              "returnType" : {
+                "_type" : "UserDefinedGenericType",
+                "type" : {
+                  "_type" : "Type_Pointer",
+                  "p_sourceInformation" : {
+                    "_type" : "SourceInformation",
+                    "endColumn" : 47,
+                    "endLine" : 15,
+                    "startColumn" : 45,
+                    "startLine" : 15
+                  },
+                  "value" : "Any"
+                }
+              }
+            }
+          } ]
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedAdHocMultiplicity",
+          "lowerBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          },
+          "upperBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          }
+        },
+        "name" : "f",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 55,
+          "endLine" : 15,
+          "startColumn" : 24,
+          "startLine" : 15
+        }
+      }, {
+        "_type" : "VariableExpression",
+        "genericType" : {
+          "_type" : "UserDefinedGenericType",
+          "multiplicityArguments" : [ {
+            "_type" : "NilMultiplicity"
+          } ],
+          "type" : {
+            "_type" : "Type_Pointer",
+            "p_sourceInformation" : {
+              "_type" : "SourceInformation",
+              "endColumn" : 95,
+              "endLine" : 15,
+              "startColumn" : 64,
+              "startLine" : 15
+            },
+            "value" : "GenericTypeAndMultiplicityHolder"
+          },
+          "typeArguments" : [ {
+            "_type" : "UserDefinedGenericType",
+            "type" : {
+              "_type" : "Type_Pointer",
+              "p_sourceInformation" : {
+                "_type" : "SourceInformation",
+                "endColumn" : 99,
+                "endLine" : 15,
+                "startColumn" : 97,
+                "startLine" : 15
+              },
+              "value" : "Any"
+            }
+          } ]
+        },
+        "multiplicity" : {
+          "_type" : "UserDefinedAdHocMultiplicity",
+          "lowerBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 0
+          },
+          "upperBound" : {
+            "_type" : "MultiplicityValue",
+            "value" : 1
+          }
+        },
+        "name" : "type",
+        "p_sourceInformation" : {
+          "_type" : "SourceInformation",
+          "endColumn" : 108,
+          "endLine" : 15,
+          "startColumn" : 58,
+          "startLine" : 15
+        }
+      } ],
+      "returnGenericType" : {
+        "_type" : "UserDefinedGenericType",
+        "type" : {
+          "_type" : "Type_Pointer",
+          "p_sourceInformation" : {
+            "_type" : "SourceInformation",
+            "endColumn" : 117,
+            "endLine" : 15,
+            "startColumn" : 112,
+            "startLine" : 15
+          },
+          "value" : "String"
+        }
+      },
+      "returnMultiplicity" : {
+        "_type" : "UserDefinedAdHocMultiplicity",
+        "lowerBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        },
+        "upperBound" : {
+          "_type" : "MultiplicityValue",
+          "value" : 1
+        }
+      }
+    } ],
+    "parserName" : "Pure"
+  } ],
+  "sourceId" : "testFile"
+}

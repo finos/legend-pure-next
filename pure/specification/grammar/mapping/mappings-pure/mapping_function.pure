@@ -161,6 +161,8 @@ function platform::pure::parser::mappings::buildMultSig(mulCtx: AntlrContext[1])
 
    if($arg->hasToken('QUESTION'),
       | 'UNDEFINED',
+      | if($arg->hasToken('NOT'),
+      | 'NIL',
       | if($arg->hasChild('identifier'),
            | $arg->getChild('identifier')->toOne()->getText(),
            | if($fromMul->isNotEmpty() && $toStar,
@@ -169,5 +171,5 @@ function platform::pure::parser::mappings::buildMultSig(mulCtx: AntlrContext[1])
                      | '$' + $fromMul->toOne()->getText() + '_' + $toMul->toOne()->getText() + '$',
                      | if($toStar,
                           | 'MANY',
-                          | $toMul->toOne()->getText())))));
+                          | $toMul->toOne()->getText()))))));
 }

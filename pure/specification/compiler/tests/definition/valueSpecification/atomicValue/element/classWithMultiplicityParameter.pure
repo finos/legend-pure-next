@@ -27,7 +27,7 @@ function test(): Integer[1]
 
 ###CompiledGraph
 class a::G extends Any  ~Class<a::G<T~a::G|m~a::G>>  @17:1-20:1
-  property p :T~a::G[m]  ~Property<a::G<T~a::G|m~a::G>, T~a::G|m>
+  property p :T~a::G[m~a::G]  ~Property<a::G<T~a::G|m~a::G>, T~a::G|m~a::G>
 
 function test__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
   FunctionInvocation letFunction_String_1__T_m__T_m_ :#Class<#a::G<?|?>#>##[1]#  ~@FunctionInvocation@  @24:3-24:11
@@ -36,7 +36,7 @@ function test__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
     AtomicValue  'g' :@String@[1]  ~@AtomicValue@  @24:7-24:7
     AtomicValue  a::G :#Class<#a::G<?|?>#>#[1]  ~@AtomicValue@  @24:11-24:11
   ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @25:16-25:23
-    DotApplication platform::pure::metamodel::type::Class.properties :#Property<#a::G<?|?>#, @Any@|*>##[*]#  ~@DotApplication@  @25:5-25:15
+    DotApplication platform::pure::metamodel::type::Class.properties :#Property<@Nil@, @Any@|*>##[*]#  ~@DotApplication@  @25:5-25:15
       Variable g :#Class<#a::G<?|?>#>##[1]#  ~@VariableExpression@  @25:3-25:4
 
 ###ReverseIndex

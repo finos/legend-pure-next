@@ -27,7 +27,7 @@ native function <<PCT.function>>
     }
 platform::pure::functions::string::parseDecimal(string:String[1], precision: Integer[1], scale: Integer[1]):Decimal[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimal<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimal(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3.14159d, $f->eval(|parseDecimal('3.14159d')));
     assertEquals(3.14159d, $f->eval(|parseDecimal('3.14159')));
@@ -36,7 +36,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::te
     assertEquals(-3.1415900000d, $f->eval(|parseDecimal('-0000003.1415900000')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseZero<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseZero(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.0d, $f->eval(|parseDecimal('0.0')));
     assertEquals(0.000d, $f->eval(|parseDecimal('-000.000')));
@@ -55,12 +55,12 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::te
 // (literal + native both call Double.parseDouble on the same string), so the
 // bit patterns match. This test introduces arithmetic between two separately-
 // parsed Decimals, which surfaces the precision loss.
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalPreservesPrecisionThroughArithmetic<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalPreservesPrecisionThroughArithmetic(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(parseDecimal('0.3'), $f->eval(|parseDecimal('0.1') + parseDecimal('0.2')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalWithPrecisionScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalWithPrecisionScale(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(123.13d, $f->eval(|parseDecimal('123.126', 5, 2)));
     assertEquals(123.123d, $f->eval(|parseDecimal('123.123', 7, 3)));
@@ -71,7 +71,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::te
 }
 
 // A Decimal read from a text has the scale written, or the one asked for.
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalScale(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.10', $f->eval(|parseDecimal('3.10')->toString()));
     assertEquals('0.000', $f->eval(|parseDecimal('-000.000')->toString()));
@@ -79,7 +79,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::te
     assertEquals('123.13', $f->eval(|parseDecimal('123.126', 5, 2)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalOfAnotherTextFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalOfAnotherTextFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(|$f->eval(|parseDecimal('x')), 'For input string: "x"');
     assertError(|$f->eval(|parseDecimal('')), 'For input string: ""');
@@ -94,7 +94,7 @@ function <<test.Test>> platform::pure::functions::string::tests::parseDecimal::t
     assertError(| toString(parseDecimal('x')), 'For input string: "x"\nPure stack trace:\n    at lambda (string/parse/parseDecimal.pure:94c28)');
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalHalf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::parseDecimal::testParseDecimalHalf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.13d, $f->eval(|parseDecimal('0.125', 5, 2)));
 }

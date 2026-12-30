@@ -28,7 +28,7 @@ function <<PCT.function>> platform::pure::functions::relation::ntile<T>(rel:Rela
   if($index < $inLarger, | floor($index / ($small + 1)) + 1, | $larger + floor(($index - $inLarger) / $small) + 1);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::ntile::testNtile<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::ntile::testNtile(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -48,7 +48,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::ntile::testNti
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~id->ascending()), ~x: {p, w, r | $p->ntile($r, 2)})->sort(~id->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::ntile::testNtileWithMoreBucketsThanRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::ntile::testNtileWithMoreBucketsThanRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

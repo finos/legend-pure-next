@@ -23,7 +23,7 @@ function <<PCT.function>> platform::pure::functions::relation::unionAll<T>(rel1:
   $rel1->concatenate($rel2);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::unionAll::testUnionAll<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::unionAll::testUnionAll(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

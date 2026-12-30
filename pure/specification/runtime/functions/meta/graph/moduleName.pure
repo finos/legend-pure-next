@@ -24,18 +24,18 @@ function platform::pure::functions::meta::moduleName(element:PackageableElement[
 native function platform::pure::functions::meta::moduleNameOfPath(path:String[1]):String[0..1];
 
 
-function <<PCT.test>> platform::pure::functions::meta::tests::moduleName::testModuleName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::moduleName::testModuleName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('core', $f->eval(|platform::pure::functions::meta::moduleName(platform::pure::metamodel::type::Class)));
     assertEquals('core', $f->eval(|platform::pure::functions::meta::moduleName(platform::pure::functions::meta::fullPath_PackageableElement_1__String_1_)));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::moduleName::testModuleNameOfAPackage<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::moduleName::testModuleNameOfAPackage(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|platform::pure::functions::meta::moduleName(pathToElement('platform::pure::functions::meta'))));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::moduleName::testModuleNameOfAPathNoModuleHolds<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::moduleName::testModuleNameOfAPathNoModuleHolds(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEmpty($f->eval(|platform::pure::functions::meta::moduleNameOfPath('platform::pure::functions::meta::NotThere')));
 }

@@ -1,0 +1,116 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+Class test::Box<T|m>
+{
+  values: T[m];
+}
+
+function test::many(s: Any[*]): Any[*]
+{
+  $s
+}
+
+function test::same<T|n>(s: T[n]): T[n]
+{
+  $s
+}
+
+function test::tst<T|m>(s: T[m], f: Function<{T[m]->Any[m]}>[1]): Any[*]
+{
+  many($s);
+  many(same($s));
+  many($f->eval($s));
+  many(^Box<T|m>(values = $s).values);
+  $s->match([a:String[1]|$a, b:Any[*]|'other']);
+}
+
+function test::back<T|m>(s: T[m]): T[m]
+{
+  same($s)
+}
+
+###CompiledGraph
+class test::Box extends Any  ~Class<test::Box<T~test::Box|m~test::Box>>  @17:1-20:1
+  property values :T~test::Box[m~test::Box]  ~Property<test::Box<T~test::Box|m~test::Box>, T~test::Box|m~test::Box>
+
+function test::many_Any_MANY__Any_MANY_(s:@Any@[*]):@Any@[*]  ~UserDefinedFunction<{@Any@[*]->@Any@[*]}>
+  resultUpdatableInPlaceIf s
+  Variable s :#Any##[*]#  ~@VariableExpression@  @24:3-24:4
+
+function test::same_T_n__T_n_(s:T~test::same_T_n__T_n_[n~test::same_T_n__T_n_]):T~test::same_T_n__T_n_[n~test::same_T_n__T_n_]  ~UserDefinedFunction<{T~test::same_T_n__T_n_[n~test::same_T_n__T_n_]->T~test::same_T_n__T_n_[n~test::same_T_n__T_n_]}>
+  Variable s :#T~test::same_T_n__T_n_##[n~test::same_T_n__T_n_]#  ~@VariableExpression@  @29:3-29:4
+
+function test::tst_T_m__Function_1__Any_MANY_(s:T~test::tst_T_m__Function_1__Any_MANY_[m~test::tst_T_m__Function_1__Any_MANY_], f:Function<{T~test::tst_T_m__Function_1__Any_MANY_[m~test::tst_T_m__Function_1__Any_MANY_]->@Any@[m~test::tst_T_m__Function_1__Any_MANY_]}>[1]):@Any@[*]  ~UserDefinedFunction<{T~test::tst_T_m__Function_1__Any_MANY_[m~test::tst_T_m__Function_1__Any_MANY_], Function<{T~test::tst_T_m__Function_1__Any_MANY_[m~test::tst_T_m__Function_1__Any_MANY_]->@Any@[m~test::tst_T_m__Function_1__Any_MANY_]}>[1]->@Any@[*]}>
+  callsLambdaAtMostOnce f
+  FunctionInvocation test::many_Any_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @34:3-34:10
+    Variable s :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@VariableExpression@  @34:8-34:9
+  FunctionInvocation test::many_Any_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @35:3-35:16
+    FunctionInvocation test::same_T_n__T_n_ :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@FunctionInvocation@  @35:8-35:15
+      typeParam T -> #T~test::tst_T_m__Function_1__Any_MANY_#
+      mulParam n -> #[m~test::tst_T_m__Function_1__Any_MANY_]#
+      Variable s :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@VariableExpression@  @35:13-35:14
+  FunctionInvocation test::many_Any_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @36:3-36:20
+    ArrowInvocation eval_Function_1__T_n__V_m_ :#Any##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@ArrowInvocation@  @36:10-36:19
+      typeParam T -> T~test::tst_T_m__Function_1__Any_MANY_
+      typeParam V -> @Any@
+      mulParam m -> [m~test::tst_T_m__Function_1__Any_MANY_]
+      mulParam n -> [m~test::tst_T_m__Function_1__Any_MANY_]
+      Variable f :#Function<{T~test::tst_T_m__Function_1__Any_MANY_[m~test::tst_T_m__Function_1__Any_MANY_]->@Any@[m~test::tst_T_m__Function_1__Any_MANY_]}>##[1]#  ~@VariableExpression@  @36:8-36:9
+      Variable s :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@VariableExpression@  @36:17-36:18
+  FunctionInvocation test::many_Any_MANY__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @37:3-37:37
+    DotApplication test::Box.values :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@DotApplication@  @37:30-37:36
+      FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#test::Box<T~test::tst_T_m__Function_1__Any_MANY_|m~test::tst_T_m__Function_1__Any_MANY_>##[1]#  ~@FunctionInvocation@  @37:8-37:29
+        typeParam T -> test::Box<T~test::tst_T_m__Function_1__Any_MANY_|m~test::tst_T_m__Function_1__Any_MANY_>
+        TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<test::Box<T~test::tst_T_m__Function_1__Any_MANY_|m~test::tst_T_m__Function_1__Any_MANY_>|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<test::Box<T~test::tst_T_m__Function_1__Any_MANY_|m~test::tst_T_m__Function_1__Any_MANY_>|1>  @37:8-37:29
+        Collection :#KeyExpression#[1]  ~@Collection@  @37:8-37:29
+          FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @37:18-37:28
+            AtomicValue  'values' :@String@[1]  ~@AtomicValue@  @37:18-37:28
+            Variable s :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@VariableExpression@  @37:27-37:28
+  ArrowInvocation match_Any_MANY__Function_$1_MANY$__T_m_ :#String##[1]#  ~@ArrowInvocation@  @38:5-38:47
+    typeParam T -> #String#
+    mulParam m -> #[1]#
+    Variable s :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@VariableExpression@  @38:3-38:4
+    Collection :#LambdaFunction<#{#Nil##[1]#->#String##[1]#}#>#[2]  ~@Collection@  @38:13-38:46
+      Lambda(a:@String@[1]) :#LambdaFunction<#{@String@[1]->#String##[1]#}#>#[1]  ~@AtomicValue@  @38:14-38:27
+        Variable a :#String##[1]#  ~@VariableExpression@  @38:26-38:27
+      Lambda(b:@Any@[*]) :#LambdaFunction<#{@Any@[*]->@String@[1]}#>#[1]  ~@AtomicValue@  @38:30-38:45
+        AtomicValue  'other' :@String@[1]  ~@AtomicValue@  @38:39-38:45
+
+function test::back_T_m__T_m_(s:T~test::back_T_m__T_m_[m~test::back_T_m__T_m_]):T~test::back_T_m__T_m_[m~test::back_T_m__T_m_]  ~UserDefinedFunction<{T~test::back_T_m__T_m_[m~test::back_T_m__T_m_]->T~test::back_T_m__T_m_[m~test::back_T_m__T_m_]}>
+  FunctionInvocation test::same_T_n__T_n_ :#T~test::back_T_m__T_m_##[m~test::back_T_m__T_m_]#  ~@FunctionInvocation@  @43:3-43:10
+    typeParam T -> #T~test::back_T_m__T_m_#
+    mulParam n -> #[m~test::back_T_m__T_m_]#
+    Variable s :#T~test::back_T_m__T_m_##[m~test::back_T_m__T_m_]#  ~@VariableExpression@  @43:8-43:9
+
+###ReverseIndex
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::tst_T_m__Function_1__Any_MANY_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  test::tst_T_m__Function_1__Any_MANY_
+platform::pure::functions::lang::match_Any_MANY__Function_$1_MANY$__T_m_:
+  test::tst_T_m__Function_1__Any_MANY_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  test::tst_T_m__Function_1__Any_MANY_
+test::Box:
+  test::tst_T_m__Function_1__Any_MANY_
+test::Box.values:
+  test::tst_T_m__Function_1__Any_MANY_
+test::many_Any_MANY__Any_MANY_:
+  test::tst_T_m__Function_1__Any_MANY_
+test::same_T_n__T_n_:
+  test::back_T_m__T_m_
+  test::tst_T_m__Function_1__Any_MANY_

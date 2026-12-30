@@ -84,7 +84,7 @@ function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure
   ^Window<T>(sortInfo = $sortInfo, frame = $frame);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverNamesSortAndFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverNamesSortAndFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -104,7 +104,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over('grp', ~id->ascending(), rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverNamesWithoutAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverNamesWithoutAFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -124,7 +124,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over('grp', ~id->ascending(), []), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -144,7 +144,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~grp->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnWithAFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -164,7 +164,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~grp->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnSorted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnSorted(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -184,7 +184,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnSortedWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAColumnSortedWithAFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -204,7 +204,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(-1, 0)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -224,7 +224,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id]), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsWithAFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -244,7 +244,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id], rows(unbounded(), unbounded())), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsSorted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsSorted(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -264,7 +264,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id], ~v->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending(), ~v->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsSortedWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverColumnsSortedWithAFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -284,7 +284,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~[grp, id], ~v->ascending(), rows(0, 1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending(), ~v->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSorted<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSorted(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -304,7 +304,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~id->ascending()), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort(~id->ascending())->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSortedByColumns<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSortedByColumns(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -324,7 +324,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over([~grp->ascending(), ~id->ascending()]), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSortedWithAFrame<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAllRowsSortedWithAFrame(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -345,7 +345,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
 }
 
 // The first row of each partition looks at none: its sum is not 0.
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAFrameWithoutRows<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverAFrameWithoutRows(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -365,7 +365,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::over::testOver
                    2, 1, 7'''->csvToRelation(@(grp:Integer, id:Integer, v:Integer))->extend(over(~grp, ~id->ascending(), rows(-1, -1)), ~x: {p, w, r | $r.v} : y | $y->fold({v, s | $v + $s}, 0))->sort([~grp->ascending(), ~id->ascending()])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverRowsWithoutValues<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::over::testOverRowsWithoutValues(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

@@ -25,7 +25,7 @@ function <<PCT.function>> platform::pure::functions::collection::contains<Z>(col
     $collection->exists(x | $comparator->eval($value, $x))
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::contains::testContainsPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::contains::testContainsPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let col = [1, 2, 5, 2, 'a', true, %2014-02-01, 'c'];
     assert($f->eval(|$col->contains(1)));
@@ -42,7 +42,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::contains::te
     assertFalse($f->eval(|$col->contains(false)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::contains::testContainsNonPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::contains::testContainsNonPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let f1 = ^CO_Firm(legalName='f1');
     let f2 = ^CO_Firm(legalName='f2');
@@ -67,7 +67,7 @@ function <<test.TestDependency>> platform::pure::functions::collection::tests::c
 }
 
 
-function <<PCT.test>> platform::pure::functions::collection::tests::contains::testContainsWithFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::contains::testContainsWithFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let f1 = ^ClassWithoutEquality(name='f1');
     let f2 = ^ClassWithoutEquality(name='f2');

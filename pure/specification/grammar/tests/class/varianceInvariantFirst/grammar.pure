@@ -1,0 +1,10 @@
+###Pure
+Class x::Box<=T,-U|m>
+{
+    val: T[m];
+}
+
+Class x::Alone<=T>
+{
+    val: T[1];
+}

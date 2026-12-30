@@ -40,7 +40,7 @@ native function <<PCT.function, PCT.platformOnly>>
 // same expected shape.
 // ----------------------------------------------------------------------------
 
-function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaSingleString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaSingleString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(
       'ok',
@@ -48,7 +48,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues
    );
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaSequence<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaSequence(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(
       [1, 2, 5],
@@ -56,7 +56,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues
    );
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaNoOpenVariables<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaNoOpenVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(
       [],
@@ -65,7 +65,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues
 }
 
 // What a lambda binds itself with `let`, or a lambda it holds does, is not captured.
-function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaHoldingLets<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::openVariableValues::testOpenVariableValuesForLambdaHoldingLets(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
    assertEquals(
       ['a'],

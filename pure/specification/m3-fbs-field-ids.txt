@@ -4,22 +4,29 @@
 
 AncestorRef.depth=0
 
+AnnotationDef.classifier_generic_type_type=0
 AnnotationDef.classifier_generic_type=1
 AnnotationDef.source_information=2
 
+ArrowInvocationDef.classifier_generic_type_type=0
 ArrowInvocationDef.classifier_generic_type=1
 ArrowInvocationDef.source_information=2
+ArrowInvocationDef.multiplicity_type=3
 ArrowInvocationDef.multiplicity=4
+ArrowInvocationDef.generic_type_type=5
 ArrowInvocationDef.generic_type=6
 ArrowInvocationDef.resolved_type_parameters=7
 ArrowInvocationDef.resolved_multiplicity_parameters=8
+ArrowInvocationDef.func_type=9
 ArrowInvocationDef.func=10
+ArrowInvocationDef.parameters_values_type=11
 ArrowInvocationDef.parameters_values=12
 ArrowInvocationDef.function_name=13
 ArrowInvocationDef.updatable_in_place_if_parameter=14
 ArrowInvocationDef.updatable_in_place=15
 ArrowInvocationDef.elements_updatable_in_place=16
 
+AssociationDef.classifier_generic_type_type=0
 AssociationDef.classifier_generic_type=1
 AssociationDef.source_information=2
 AssociationDef.tagged_values=3
@@ -29,19 +36,25 @@ AssociationDef.package=6
 AssociationDef.properties=7
 AssociationDef.qualified_properties=8
 
+AtomicValueDef.classifier_generic_type_type=0
 AtomicValueDef.classifier_generic_type=1
 AtomicValueDef.source_information=2
+AtomicValueDef.multiplicity_type=3
 AtomicValueDef.multiplicity=4
+AtomicValueDef.generic_type_type=5
 AtomicValueDef.generic_type=6
+AtomicValueDef.value_type=7
 AtomicValueDef.value=8
 
 BooleanValueDef.val=0
 
+ClassDef.classifier_generic_type_type=0
 ClassDef.classifier_generic_type=1
 ClassDef.source_information=2
 ClassDef.properties=3
 ClassDef.qualified_properties=4
 ClassDef.type_parameters=5
+ClassDef.multiplicity_parameters_type=6
 ClassDef.multiplicity_parameters=7
 ClassDef.tagged_values=8
 ClassDef.stereotypes=9
@@ -53,53 +66,74 @@ ClassDef.type_variables=14
 ClassDef.properties_from_associations=15
 ClassDef.qualified_properties_from_associations=16
 
+CollectionDef.classifier_generic_type_type=0
 CollectionDef.classifier_generic_type=1
 CollectionDef.source_information=2
+CollectionDef.multiplicity_type=3
 CollectionDef.multiplicity=4
+CollectionDef.generic_type_type=5
 CollectionDef.generic_type=6
+CollectionDef.values_type=7
 CollectionDef.values=8
 
+ColumnDef.classifier_generic_type_type=0
 ColumnDef.classifier_generic_type=1
 ColumnDef.source_information=2
 ColumnDef.tagged_values=3
 ColumnDef.stereotypes=4
+ColumnDef.generic_type_type=5
 ColumnDef.generic_type=6
 ColumnDef.name=7
+ColumnDef.multiplicity_type=8
 ColumnDef.multiplicity=9
 ColumnDef.name_wild_card=10
 
+CompilerGenericTypeAndMultiplicityHolderDef.classifier_generic_type_type=0
 CompilerGenericTypeAndMultiplicityHolderDef.classifier_generic_type=1
 CompilerGenericTypeAndMultiplicityHolderDef.source_information=2
+CompilerGenericTypeAndMultiplicityHolderDef.multiplicity_type=3
 CompilerGenericTypeAndMultiplicityHolderDef.multiplicity=4
+CompilerGenericTypeAndMultiplicityHolderDef.generic_type_type=5
 CompilerGenericTypeAndMultiplicityHolderDef.generic_type=6
 
+CompilerNotSetGenericTypeDef.classifier_generic_type_type=0
 CompilerNotSetGenericTypeDef.classifier_generic_type=1
 CompilerNotSetGenericTypeDef.source_information=2
 
+CompilerNotSetMultiplicityDef.classifier_generic_type_type=0
 CompilerNotSetMultiplicityDef.classifier_generic_type=1
 CompilerNotSetMultiplicityDef.source_information=2
 
+ConstraintDef.classifier_generic_type_type=0
 ConstraintDef.classifier_generic_type=1
 ConstraintDef.source_information=2
 ConstraintDef.name=3
+ConstraintDef.function_definition_type=4
 ConstraintDef.function_definition=5
 ConstraintDef.enforcement_level=6
 ConstraintDef.owner=7
 ConstraintDef.external_id=8
+ConstraintDef.message_function_type=9
 ConstraintDef.message_function=10
 
+ConstraintsGetterOverrideDef.classifier_generic_type_type=0
 ConstraintsGetterOverrideDef.classifier_generic_type=1
 ConstraintsGetterOverrideDef.source_information=2
 
 DecimalValueDef.val=0
 
+DotApplicationDef.classifier_generic_type_type=0
 DotApplicationDef.classifier_generic_type=1
 DotApplicationDef.source_information=2
+DotApplicationDef.multiplicity_type=3
 DotApplicationDef.multiplicity=4
+DotApplicationDef.generic_type_type=5
 DotApplicationDef.generic_type=6
 DotApplicationDef.resolved_type_parameters=7
 DotApplicationDef.resolved_multiplicity_parameters=8
+DotApplicationDef.func_type=9
 DotApplicationDef.func=10
+DotApplicationDef.parameters_values_type=11
 DotApplicationDef.parameters_values=12
 DotApplicationDef.function_name=13
 DotApplicationDef.updatable_in_place_if_parameter=14
@@ -163,13 +197,16 @@ ElementEntry.user_defined_multiplicity_parameter_val=53
 ElementEntry.user_defined_packageable_generic_type_val=54
 ElementEntry.user_defined_packageable_multiplicity_val=55
 ElementEntry.variable_expression_val=56
+ElementEntry.nil_multiplicity_val=57
 
+EnumDef.classifier_generic_type_type=0
 EnumDef.classifier_generic_type=1
 EnumDef.source_information=2
 EnumDef.tagged_values=3
 EnumDef.stereotypes=4
 EnumDef.name=5
 
+EnumerationDef.classifier_generic_type_type=0
 EnumerationDef.classifier_generic_type=1
 EnumerationDef.source_information=2
 EnumerationDef.properties=3
@@ -184,70 +221,105 @@ ExtensionValueDef.blob=1
 
 FloatValueDef.val=0
 
+FunctionInvocationDef.classifier_generic_type_type=0
 FunctionInvocationDef.classifier_generic_type=1
 FunctionInvocationDef.source_information=2
+FunctionInvocationDef.multiplicity_type=3
 FunctionInvocationDef.multiplicity=4
+FunctionInvocationDef.generic_type_type=5
 FunctionInvocationDef.generic_type=6
 FunctionInvocationDef.resolved_type_parameters=7
 FunctionInvocationDef.resolved_multiplicity_parameters=8
+FunctionInvocationDef.func_type=9
 FunctionInvocationDef.func=10
+FunctionInvocationDef.parameters_values_type=11
 FunctionInvocationDef.parameters_values=12
 FunctionInvocationDef.function_name=13
 FunctionInvocationDef.updatable_in_place_if_parameter=14
 FunctionInvocationDef.updatable_in_place=15
 FunctionInvocationDef.elements_updatable_in_place=16
 
+FunctionTypeDef.classifier_generic_type_type=0
 FunctionTypeDef.classifier_generic_type=1
 FunctionTypeDef.source_information=2
 FunctionTypeDef.generalizations=3
+FunctionTypeDef.return_multiplicity_type=4
 FunctionTypeDef.return_multiplicity=5
 FunctionTypeDef.parameters=6
+FunctionTypeDef.return_type_type=7
 FunctionTypeDef.return_type=8
+FunctionTypeDef.type_parameters=9
+FunctionTypeDef.multiplicity_parameters_type=10
+FunctionTypeDef.multiplicity_parameters=11
 
+GeneralizationDef.classifier_generic_type_type=0
 GeneralizationDef.classifier_generic_type=1
 GeneralizationDef.source_information=2
+GeneralizationDef.general_type=3
 GeneralizationDef.general=4
+GeneralizationDef.specific_type=5
 GeneralizationDef.specific=6
 
+GenericTypeAndMultiplicityHolderDef.classifier_generic_type_type=0
 GenericTypeAndMultiplicityHolderDef.classifier_generic_type=1
 GenericTypeAndMultiplicityHolderDef.source_information=2
+GenericTypeAndMultiplicityHolderDef.multiplicity_type=3
 GenericTypeAndMultiplicityHolderDef.multiplicity=4
+GenericTypeAndMultiplicityHolderDef.generic_type_type=5
 GenericTypeAndMultiplicityHolderDef.generic_type=6
 
+GenericTypeOperationDef.classifier_generic_type_type=0
 GenericTypeOperationDef.classifier_generic_type=1
 GenericTypeOperationDef.source_information=2
 GenericTypeOperationDef.operation_type=3
+GenericTypeOperationDef.right_type=4
 GenericTypeOperationDef.right=5
+GenericTypeOperationDef.left_type=6
 GenericTypeOperationDef.left=7
 
+InferredAdHocMultiplicityDef.classifier_generic_type_type=0
 InferredAdHocMultiplicityDef.classifier_generic_type=1
 InferredAdHocMultiplicityDef.source_information=2
 InferredAdHocMultiplicityDef.lower_bound=3
 InferredAdHocMultiplicityDef.upper_bound=4
 
+InferredGenericTypeDef.classifier_generic_type_type=0
 InferredGenericTypeDef.classifier_generic_type=1
 InferredGenericTypeDef.source_information=2
+InferredGenericTypeDef.type_arguments_type=3
 InferredGenericTypeDef.type_arguments=4
+InferredGenericTypeDef.type__type=5
 InferredGenericTypeDef.type_=6
+InferredGenericTypeDef.multiplicity_arguments_type=7
 InferredGenericTypeDef.multiplicity_arguments=8
+InferredGenericTypeDef.type_variable_values_type=9
 InferredGenericTypeDef.type_variable_values=10
 
+InferredMultiplicityParameterDef.classifier_generic_type_type=0
 InferredMultiplicityParameterDef.classifier_generic_type=1
 InferredMultiplicityParameterDef.source_information=2
-InferredMultiplicityParameterDef.owner=3
-InferredMultiplicityParameterDef.name=4
+InferredMultiplicityParameterDef.owner_type=3
+InferredMultiplicityParameterDef.owner=4
+InferredMultiplicityParameterDef.name=5
+InferredMultiplicityParameterDef.variance=6
 
+InferredPackageableGenericTypeDef.classifier_generic_type_type=0
 InferredPackageableGenericTypeDef.classifier_generic_type=1
 InferredPackageableGenericTypeDef.source_information=2
 InferredPackageableGenericTypeDef.tagged_values=3
 InferredPackageableGenericTypeDef.stereotypes=4
 InferredPackageableGenericTypeDef.name=5
 InferredPackageableGenericTypeDef.package=6
+InferredPackageableGenericTypeDef.type_arguments_type=7
 InferredPackageableGenericTypeDef.type_arguments=8
+InferredPackageableGenericTypeDef.type__type=9
 InferredPackageableGenericTypeDef.type_=10
+InferredPackageableGenericTypeDef.multiplicity_arguments_type=11
 InferredPackageableGenericTypeDef.multiplicity_arguments=12
+InferredPackageableGenericTypeDef.type_variable_values_type=13
 InferredPackageableGenericTypeDef.type_variable_values=14
 
+InferredPackageableMultiplicityDef.classifier_generic_type_type=0
 InferredPackageableMultiplicityDef.classifier_generic_type=1
 InferredPackageableMultiplicityDef.source_information=2
 InferredPackageableMultiplicityDef.tagged_values=3
@@ -259,29 +331,39 @@ InferredPackageableMultiplicityDef.upper_bound=8
 
 IntegerValueDef.val=0
 
+LambdaFunctionDef.classifier_generic_type_type=0
 LambdaFunctionDef.classifier_generic_type=1
 LambdaFunctionDef.source_information=2
 LambdaFunctionDef.parameters=3
+LambdaFunctionDef.expression_sequence_type=4
 LambdaFunctionDef.expression_sequence=5
 LambdaFunctionDef.open_variables=6
 LambdaFunctionDef.result_updatable_in_place_if_parameter=7
 LambdaFunctionDef.result_updatable_in_place=8
 LambdaFunctionDef.result_elements_updatable_in_place=9
+LambdaFunctionDef.type_parameters=10
+LambdaFunctionDef.multiplicity_parameters_type=11
+LambdaFunctionDef.multiplicity_parameters=12
 
+MultiplicityValueDef.classifier_generic_type_type=0
 MultiplicityValueDef.classifier_generic_type=1
 MultiplicityValueDef.source_information=2
 MultiplicityValueDef.value=3
 
+NativeFunctionDef.classifier_generic_type_type=0
 NativeFunctionDef.classifier_generic_type=1
 NativeFunctionDef.source_information=2
 NativeFunctionDef.type_parameters=3
+NativeFunctionDef.multiplicity_parameters_type=4
 NativeFunctionDef.multiplicity_parameters=5
 NativeFunctionDef.tagged_values=6
 NativeFunctionDef.stereotypes=7
 NativeFunctionDef.name=8
 NativeFunctionDef.package=9
 NativeFunctionDef.parameters=10
+NativeFunctionDef.return_multiplicity_type=11
 NativeFunctionDef.return_multiplicity=12
+NativeFunctionDef.return_generic_type_type=13
 NativeFunctionDef.return_generic_type=14
 NativeFunctionDef.function_name=15
 NativeFunctionDef.pre_constraints=16
@@ -294,9 +376,15 @@ NativeFunctionDef.result_may_hold_fields_of=22
 NativeFunctionDef.calls_lambda_repeatedly=23
 NativeFunctionDef.result_may_hold_elements_of=24
 
+NilDef.classifier_generic_type_type=0
 NilDef.classifier_generic_type=1
 NilDef.source_information=2
 
+NilMultiplicityDef.classifier_generic_type_type=0
+NilMultiplicityDef.classifier_generic_type=1
+NilMultiplicityDef.source_information=2
+
+PackageDef.classifier_generic_type_type=0
 PackageDef.classifier_generic_type=1
 PackageDef.source_information=2
 PackageDef.tagged_values=3
@@ -308,6 +396,7 @@ PackageDef.children=7
 PointerRef.kind=0
 PointerRef.path=1
 
+PrimitiveTypeDef.classifier_generic_type_type=0
 PrimitiveTypeDef.classifier_generic_type=1
 PrimitiveTypeDef.source_information=2
 PrimitiveTypeDef.constraints=3
@@ -318,6 +407,7 @@ PrimitiveTypeDef.package=7
 PrimitiveTypeDef.generalizations=8
 PrimitiveTypeDef.type_variables=9
 
+ProfileDef.classifier_generic_type_type=0
 ProfileDef.classifier_generic_type=1
 ProfileDef.source_information=2
 ProfileDef.tagged_values=3
@@ -327,53 +417,68 @@ ProfileDef.package=6
 ProfileDef.p_tags=7
 ProfileDef.p_stereotypes=8
 
+PropertyDef.classifier_generic_type_type=0
 PropertyDef.classifier_generic_type=1
 PropertyDef.source_information=2
 PropertyDef.tagged_values=3
 PropertyDef.stereotypes=4
 PropertyDef.owner=5
 PropertyDef.name=6
+PropertyDef.generic_type_type=7
 PropertyDef.generic_type=8
+PropertyDef.multiplicity_type=9
 PropertyDef.multiplicity=10
 PropertyDef.aggregation=11
 PropertyDef.default_value=12
 
+QualifiedPropertyDef.classifier_generic_type_type=0
 QualifiedPropertyDef.classifier_generic_type=1
 QualifiedPropertyDef.source_information=2
 QualifiedPropertyDef.parameters=3
+QualifiedPropertyDef.expression_sequence_type=4
 QualifiedPropertyDef.expression_sequence=5
 QualifiedPropertyDef.tagged_values=6
 QualifiedPropertyDef.stereotypes=7
 QualifiedPropertyDef.owner=8
 QualifiedPropertyDef.name=9
+QualifiedPropertyDef.generic_type_type=10
 QualifiedPropertyDef.generic_type=11
+QualifiedPropertyDef.multiplicity_type=12
 QualifiedPropertyDef.multiplicity=13
 QualifiedPropertyDef.result_updatable_in_place_if_parameter=14
 QualifiedPropertyDef.result_updatable_in_place=15
 QualifiedPropertyDef.result_elements_updatable_in_place=16
 QualifiedPropertyDef.id=17
 
+RelationDef.classifier_generic_type_type=0
 RelationDef.classifier_generic_type=1
 RelationDef.source_information=2
 
+RelationElementAccessorDef.classifier_generic_type_type=0
 RelationElementAccessorDef.classifier_generic_type=1
 RelationElementAccessorDef.source_information=2
 
+RelationTypeDef.classifier_generic_type_type=0
 RelationTypeDef.classifier_generic_type=1
 RelationTypeDef.source_information=2
 RelationTypeDef.generalizations=3
 RelationTypeDef.columns=4
 
+ResolvedMultiplicityParameterDef.classifier_generic_type_type=0
 ResolvedMultiplicityParameterDef.classifier_generic_type=1
 ResolvedMultiplicityParameterDef.source_information=2
+ResolvedMultiplicityParameterDef.value_type=3
 ResolvedMultiplicityParameterDef.value=4
 ResolvedMultiplicityParameterDef.name=5
 
+ResolvedTypeParameterDef.classifier_generic_type_type=0
 ResolvedTypeParameterDef.classifier_generic_type=1
 ResolvedTypeParameterDef.source_information=2
+ResolvedTypeParameterDef.value_type=3
 ResolvedTypeParameterDef.value=4
 ResolvedTypeParameterDef.name=5
 
+SourceInformationDef.classifier_generic_type_type=0
 SourceInformationDef.classifier_generic_type=1
 SourceInformationDef.source_information=2
 SourceInformationDef.end_line=3
@@ -382,6 +487,7 @@ SourceInformationDef.end_column=5
 SourceInformationDef.source_id=6
 SourceInformationDef.start_line=7
 
+StereotypeDef.classifier_generic_type_type=0
 StereotypeDef.classifier_generic_type=1
 StereotypeDef.source_information=2
 StereotypeDef.value=3
@@ -389,48 +495,61 @@ StereotypeDef.profile=4
 
 StringValueDef.val=0
 
+TagDef.classifier_generic_type_type=0
 TagDef.classifier_generic_type=1
 TagDef.source_information=2
 TagDef.profile=3
 TagDef.value=4
 
+TaggedValueDef.classifier_generic_type_type=0
 TaggedValueDef.classifier_generic_type=1
 TaggedValueDef.source_information=2
 TaggedValueDef.value=3
 TaggedValueDef.tag=4
 
+TestDef.classifier_generic_type_type=0
 TestDef.classifier_generic_type=1
 TestDef.source_information=2
 
+TypeParameterDef.classifier_generic_type_type=0
 TypeParameterDef.classifier_generic_type=1
 TypeParameterDef.source_information=2
 TypeParameterDef.generalizations=3
 TypeParameterDef.name=4
-TypeParameterDef.owner=5
-TypeParameterDef.contravariant=6
+TypeParameterDef.owner_type=5
+TypeParameterDef.owner=6
+TypeParameterDef.variance=7
 
+UndefinedGenericTypeDef.classifier_generic_type_type=0
 UndefinedGenericTypeDef.classifier_generic_type=1
 UndefinedGenericTypeDef.source_information=2
 
+UndefinedMultiplicityDef.classifier_generic_type_type=0
 UndefinedMultiplicityDef.classifier_generic_type=1
 UndefinedMultiplicityDef.source_information=2
 
+UserDefinedAdHocMultiplicityDef.classifier_generic_type_type=0
 UserDefinedAdHocMultiplicityDef.classifier_generic_type=1
 UserDefinedAdHocMultiplicityDef.source_information=2
 UserDefinedAdHocMultiplicityDef.lower_bound=3
 UserDefinedAdHocMultiplicityDef.upper_bound=4
 
+UserDefinedFunctionDef.classifier_generic_type_type=0
 UserDefinedFunctionDef.classifier_generic_type=1
 UserDefinedFunctionDef.source_information=2
 UserDefinedFunctionDef.parameters=3
+UserDefinedFunctionDef.expression_sequence_type=4
 UserDefinedFunctionDef.expression_sequence=5
 UserDefinedFunctionDef.type_parameters=6
+UserDefinedFunctionDef.multiplicity_parameters_type=7
 UserDefinedFunctionDef.multiplicity_parameters=8
 UserDefinedFunctionDef.tagged_values=9
 UserDefinedFunctionDef.stereotypes=10
 UserDefinedFunctionDef.name=11
 UserDefinedFunctionDef.package=12
+UserDefinedFunctionDef.return_multiplicity_type=13
 UserDefinedFunctionDef.return_multiplicity=14
+UserDefinedFunctionDef.return_generic_type_type=15
 UserDefinedFunctionDef.return_generic_type=16
 UserDefinedFunctionDef.function_name=17
 UserDefinedFunctionDef.pre_constraints=18
@@ -446,34 +565,51 @@ UserDefinedFunctionDef.result_may_hold_fields_of=27
 UserDefinedFunctionDef.calls_lambda_repeatedly=28
 UserDefinedFunctionDef.result_may_hold_elements_of=29
 
+UserDefinedGenericTypeAndMultiplicityHolderDef.classifier_generic_type_type=0
 UserDefinedGenericTypeAndMultiplicityHolderDef.classifier_generic_type=1
 UserDefinedGenericTypeAndMultiplicityHolderDef.source_information=2
+UserDefinedGenericTypeAndMultiplicityHolderDef.multiplicity_type=3
 UserDefinedGenericTypeAndMultiplicityHolderDef.multiplicity=4
+UserDefinedGenericTypeAndMultiplicityHolderDef.generic_type_type=5
 UserDefinedGenericTypeAndMultiplicityHolderDef.generic_type=6
 
+UserDefinedGenericTypeDef.classifier_generic_type_type=0
 UserDefinedGenericTypeDef.classifier_generic_type=1
 UserDefinedGenericTypeDef.source_information=2
+UserDefinedGenericTypeDef.type_arguments_type=3
 UserDefinedGenericTypeDef.type_arguments=4
+UserDefinedGenericTypeDef.type__type=5
 UserDefinedGenericTypeDef.type_=6
+UserDefinedGenericTypeDef.multiplicity_arguments_type=7
 UserDefinedGenericTypeDef.multiplicity_arguments=8
+UserDefinedGenericTypeDef.type_variable_values_type=9
 UserDefinedGenericTypeDef.type_variable_values=10
 
+UserDefinedMultiplicityParameterDef.classifier_generic_type_type=0
 UserDefinedMultiplicityParameterDef.classifier_generic_type=1
 UserDefinedMultiplicityParameterDef.source_information=2
-UserDefinedMultiplicityParameterDef.owner=3
-UserDefinedMultiplicityParameterDef.name=4
+UserDefinedMultiplicityParameterDef.owner_type=3
+UserDefinedMultiplicityParameterDef.owner=4
+UserDefinedMultiplicityParameterDef.name=5
+UserDefinedMultiplicityParameterDef.variance=6
 
+UserDefinedPackageableGenericTypeDef.classifier_generic_type_type=0
 UserDefinedPackageableGenericTypeDef.classifier_generic_type=1
 UserDefinedPackageableGenericTypeDef.source_information=2
 UserDefinedPackageableGenericTypeDef.tagged_values=3
 UserDefinedPackageableGenericTypeDef.stereotypes=4
 UserDefinedPackageableGenericTypeDef.name=5
 UserDefinedPackageableGenericTypeDef.package=6
+UserDefinedPackageableGenericTypeDef.type_arguments_type=7
 UserDefinedPackageableGenericTypeDef.type_arguments=8
+UserDefinedPackageableGenericTypeDef.type__type=9
 UserDefinedPackageableGenericTypeDef.type_=10
+UserDefinedPackageableGenericTypeDef.multiplicity_arguments_type=11
 UserDefinedPackageableGenericTypeDef.multiplicity_arguments=12
+UserDefinedPackageableGenericTypeDef.type_variable_values_type=13
 UserDefinedPackageableGenericTypeDef.type_variable_values=14
 
+UserDefinedPackageableMultiplicityDef.classifier_generic_type_type=0
 UserDefinedPackageableMultiplicityDef.classifier_generic_type=1
 UserDefinedPackageableMultiplicityDef.source_information=2
 UserDefinedPackageableMultiplicityDef.tagged_values=3
@@ -483,9 +619,12 @@ UserDefinedPackageableMultiplicityDef.package=6
 UserDefinedPackageableMultiplicityDef.lower_bound=7
 UserDefinedPackageableMultiplicityDef.upper_bound=8
 
+VariableExpressionDef.classifier_generic_type_type=0
 VariableExpressionDef.classifier_generic_type=1
 VariableExpressionDef.source_information=2
+VariableExpressionDef.multiplicity_type=3
 VariableExpressionDef.multiplicity=4
+VariableExpressionDef.generic_type_type=5
 VariableExpressionDef.generic_type=6
 VariableExpressionDef.name=7
 VariableExpressionDef.updatable_in_place_if_parameter=8

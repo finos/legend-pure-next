@@ -59,35 +59,35 @@ Class <<test.TestDependency>> platform::pure::functions::io::tests::TestBox
     inner : platform::pure::functions::io::tests::TestNested[1];
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('42', $f->eval(|print(42)));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Top-level strings render without surrounding quotes — matches what
     // stdout receives.
     assertEquals('hello', $f->eval(|print('hello')));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintBoolean<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintBoolean(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('true', $f->eval(|print(true)));
     assertEquals('false', $f->eval(|print(false)));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.14', $f->eval(|print(3.14)));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintEmpty<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintEmpty(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('', $f->eval(|print([]->cast(@Integer))));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintListPrimitives<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintListPrimitives(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         '''
@@ -98,7 +98,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintListPrimiti
     );
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintListStrings<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintListStrings(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         '''
@@ -109,7 +109,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintListStrings
     );
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintObject<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintObject(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         'TestPerson\n' +
@@ -118,7 +118,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintObject<Z|y>
         $f->eval(|print(^platform::pure::functions::io::tests::TestPerson(name='Alice', age=30))));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintListObjects<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintListObjects(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         'TestPerson\n' +
@@ -133,7 +133,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintListObjects
         ])));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintNestedObject<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintNestedObject(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(
         'TestNested\n' +
@@ -147,7 +147,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintNestedObjec
         ))));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintDeeplyNestedObject<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintDeeplyNestedObject(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // 3-level nesting (TestBox → TestNested → TestPerson) — verifies the
     // indent grows two spaces per level beyond the top level.
@@ -168,7 +168,7 @@ function <<PCT.test>> platform::pure::functions::io::tests::testPrintDeeplyNeste
         ))));
 }
 
-function <<PCT.test>> platform::pure::functions::io::tests::testPrintEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::io::tests::testPrintEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Enum value rendering diverges between backends today: Java-direct
     // walks the metaclass and prints `Color\n  name: 'RED'`, while Truffle

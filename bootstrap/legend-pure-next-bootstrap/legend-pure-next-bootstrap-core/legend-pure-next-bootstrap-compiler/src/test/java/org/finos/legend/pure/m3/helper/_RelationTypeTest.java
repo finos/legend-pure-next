@@ -117,16 +117,16 @@ public class _RelationTypeTest
         ScopedMetadataAccess scopedModel = new ScopedMetadataAccess(model.registry().module("test"), model.registry());
 
         // exact match
-        assertTrue(_RelationType.isCompatible(simpleRt, simpleRt, false, scopedModel));
+        assertTrue(_RelationType.isCompatible(simpleRt, simpleRt, false, org.eclipse.collections.impl.factory.Sets.mutable.empty(), scopedModel));
         
         // subRt has (col1:String, col2:Integer, col3:Float), which extends simpleRt horizontally
-        assertTrue(_RelationType.isCompatible(simpleRt, subRt, false, scopedModel));
+        assertTrue(_RelationType.isCompatible(simpleRt, subRt, false, org.eclipse.collections.impl.factory.Sets.mutable.empty(), scopedModel));
         
         // simpleRt is NOT compatible with subRt because it lacks col3
-        assertFalse(_RelationType.isCompatible(subRt, simpleRt, false, scopedModel));
+        assertFalse(_RelationType.isCompatible(subRt, simpleRt, false, org.eclipse.collections.impl.factory.Sets.mutable.empty(), scopedModel));
 
         // otherRt lacks col1, so not compatible
-        assertFalse(_RelationType.isCompatible(simpleRt, otherRt, false, scopedModel));
+        assertFalse(_RelationType.isCompatible(simpleRt, otherRt, false, org.eclipse.collections.impl.factory.Sets.mutable.empty(), scopedModel));
     }
 
     @Test

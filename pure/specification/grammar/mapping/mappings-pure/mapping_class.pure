@@ -39,10 +39,9 @@ function platform::pure::parser::mappings::classDefinition(): Rule[1]
             p_sourceInformation = buildSourceInfo($ctx, $o),
             name                = simpleNameOf($qn),
             package             = packagePtrOf($qn),
-            typeParameters      = $tpmp->map(t | $t->getChild('typeParametersWithVariance'))
-                                       ->map(tpv | $tpv->getChildren('typeParameterWithVariance')->map(p | buildTypeParameterWithVariance($p))),
-            multiplicityParameters = $tpmp->map(t | $t->getChild('multiplictyParameters'))
-                                          ->map(mp | $mp->getChildren('identifier')->map(i | buildMultParamDef($i))),
+            typeParameters      = $tpmp->map(t | buildTypeParametersWithVariance($t)),
+            multiplicityParameters = $tpmp->map(t | $t->getChild('multiplicityParametersWithVariance'))
+                                          ->map(mp | $mp->getChildren('multiplicityParameterWithVariance')->map(p | buildMultiplicityParameterWithVariance($p))),
             // typeVariableParameters: GROUP_OPEN functionVariableExpression* GROUP_CLOSE
             // — each becomes a VariableExpression on Class.typeVariables.
             typeVariables       = $ctx->getChild('typeVariableParameters')

@@ -33,7 +33,6 @@ import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl;
 import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity;
 import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicityImpl;
-import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.FunctionCallParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Function;
@@ -41,6 +40,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Functi
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._VariableExpression;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.ValueSpecificationResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.functionExpressionResolver.functionSpecific.NewResolver;
 import platform.pure.metamodel.valuespecification.AtomicValueImpl;
@@ -503,11 +503,11 @@ public final class FunctionExpressionResolver
             }
             else
             {
-                returnGT = _GenericType.asInferred(_GenericType.makeAsConcreteAsPossible(ft._returnType(), bindings, model), model);
-                returnMul = _Multiplicity.asInferred(_Multiplicity.makeAsConcreteAsPossible(ft._returnMultiplicity(), bindings), model);
+                _Variance.markInvariantArguments(bindings, ft);
+                returnGT = _GenericType.asInferred(_Variance.makeAsConcreteAsPossible(ft._returnType(), bindings, _Variance.Position.GIVES, model), model);
+                returnMul = _Multiplicity.asInferred(_Variance.makeAsConcreteAsPossible(ft._returnMultiplicity(), bindings, _Variance.Position.GIVES, model), model);
             }
-            FunctionCallParametersBinding currentNode = context.compilerContextExtensions(PureLanguageCompilerContext.class).currentFunctionCallNode();
-            context.debug("finalize: %s func=%s gt=%s mul=%s bindings=%s parentBindings=%s", resolved._functionName(), lazy(() -> CompilationContext.debugFunc(resolved._func())), lazy(() -> _GenericType.print(returnGT)), lazy(() -> _Multiplicity.print(returnMul)), bindings, lazy(() -> currentNode != null ? currentNode.printParentBindings() : "[]"));
+            context.debug("finalize: %s func=%s gt=%s mul=%s bindings=%s", resolved._functionName(), lazy(() -> CompilationContext.debugFunc(resolved._func())), lazy(() -> _GenericType.print(returnGT)), lazy(() -> _Multiplicity.print(returnMul)), bindings);
             FunctionExpression updated = (FunctionExpression) ((FunctionExpression)resolved._copy())
                     ._genericType(returnGT)
                     ._multiplicity(returnMul);

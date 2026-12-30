@@ -38,7 +38,6 @@ import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.pureLanguage.metadata.lazyFunctions.FunctionIndexEntry;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
-import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.FunctionCallParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Column;
@@ -90,8 +89,7 @@ public final class RelationColumnResolver
             return expr;
         }
         ListIterable<? extends ValueSpecification> paramValues = expr._parametersValues();
-        FunctionCallParametersBinding currentNode = context.compilerContextExtensions(PureLanguageCompilerContext.class).currentFunctionCallNode();
-        context.debug("enrichRelationTypeHolder: %s bindings=%s parentBindings=%s", funcName, bindings, lazy(() -> currentNode != null ? currentNode.printParentBindings() : "[]"));
+        context.debug("enrichRelationTypeHolder: %s bindings=%s", funcName, bindings);
         if (funcName.equals("funcColSpec") || funcName.equals("funcColSpec2"))
         {
             context.debug("enrichRelationTypeHolder: funcColSpec branch");
@@ -226,8 +224,7 @@ public final class RelationColumnResolver
         context.debug("tryResolveSubsetForTypeHolder: resolved Z=%s", lazy(() -> _GenericType.print(enrichedGT)));
 
         // Set the TypeHolder's GT to the resolved Z
-        ValueSpecification typeHolder = paramValues.get(1);
-        typeHolder._classifierGenericType(_GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model));
+        ValueSpecification typeHolder = typeHolderWithCgt(paramValues.get(1), model);
         typeHolder._genericType(
                 _GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model)
                         ._multiplicityArguments(Lists.mutable.with((Multiplicity) model.getElement("platform::pure::metamodel::multiplicity::PureOne")))
@@ -283,7 +280,7 @@ public final class RelationColumnResolver
         context.debug("resolveFromEqualWithWildcard: resolved V=%s", lazy(() -> _GenericType.print(enrichedGT)));
 
         return expr._parametersValues(
-                Lists.mutable.with(paramValues.get(0), setCgt(paramValues.get(1), model)
+                Lists.mutable.with(paramValues.get(0), typeHolderWithCgt(paramValues.get(1), model)
                                 ._genericType(_GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model)
                                         ._multiplicityArguments(Lists.mutable.with((Multiplicity) model.getElement("platform::pure::metamodel::multiplicity::PureOne")))
                                         ._typeArguments(Lists.mutable.with(enrichedGT))
@@ -355,7 +352,7 @@ public final class RelationColumnResolver
         return expr._parametersValues(
                 Lists.mutable.with(
                         paramValues.get(0),
-                        setCgt(paramValues.get(1), model)
+                        typeHolderWithCgt(paramValues.get(1), model)
                                 ._genericType(_GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model)
                                         ._multiplicityArguments(Lists.mutable.with((Multiplicity) model.getElement("platform::pure::metamodel::multiplicity::PureOne")))
                                         ._typeArguments(Lists.mutable.with(_GenericType.buildInferredGenericType(mergedRT, model))))
@@ -414,7 +411,7 @@ public final class RelationColumnResolver
                     );
 
         return expr._parametersValues(paramValues.collectWithIndex((x, y) ->
-                        y == typeHolderIdx ? setCgt(x, model)._genericType(_GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model)
+                        y == typeHolderIdx ? typeHolderWithCgt(x, model)._genericType(_GenericType.buildUserDefinedGenericType((platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model)
                                                             ._multiplicityArguments(Lists.mutable.with((Multiplicity) model.getElement("platform::pure::metamodel::multiplicity::PureOne")))
                                                             ._typeArguments(Lists.mutable.with(ownerGT)))
                                 : x
@@ -422,11 +419,15 @@ public final class RelationColumnResolver
         );
     }
 
-    /** Set CGT on a CompilerGenericTypeAndMultiplicityHolder so it can be serialized to PDB. */
-    private static ValueSpecification setCgt(ValueSpecification vs, MetadataAccess model)
+    /**
+     * A copy of a CompilerGenericTypeAndMultiplicityHolder with its CGT, so it can be serialized to PDB. The one given stays
+     * as it is: the call can still be refused, and an argument it was tried with says no more than before.
+     */
+    private static ValueSpecification typeHolderWithCgt(ValueSpecification vs, MetadataAccess model)
     {
-        vs._classifierGenericType(_GenericType.buildUserDefinedGenericType(
+        ValueSpecification typeHolder = (ValueSpecification) vs._copy();
+        typeHolder._classifierGenericType(_GenericType.buildUserDefinedGenericType(
                 (platform.pure.metamodel.type.Type) model.getElement("platform::pure::metamodel::valuespecification::CompilerGenericTypeAndMultiplicityHolder"), model));
-        return vs;
+        return typeHolder;
     }
 }

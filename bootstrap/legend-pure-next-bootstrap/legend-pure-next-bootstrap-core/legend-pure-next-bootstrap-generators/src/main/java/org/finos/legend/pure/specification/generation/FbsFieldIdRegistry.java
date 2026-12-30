@@ -116,6 +116,7 @@ public final class FbsFieldIdRegistry
      * FlatBuffer's implicit {@code <field>_type} byte (which lives at the
      * union's id minus one); without that reservation, flatc rejects the
      * schema with "union must be on second field" because it needs id ≥ 1.
+     * The slot is in the registry too, so that every number has its line.
      */
     public int idFor(String table, String field, boolean isUnion)
     {
@@ -126,15 +127,63 @@ public final class FbsFieldIdRegistry
         Integer existing = tableIds.get(field);
         if (existing != null)
         {
+            if (isUnion)
+            {
+                lockTypeOfUnion(table, tableIds, field, existing);
+            }
             return existing;
         }
         int max = tableIds.values().stream().mapToInt(Integer::intValue).max().orElse(-1);
         // Scalar: max + 1. Union: max + 2 — slot max+1 is the implicit
         // <field>_type byte; the union itself sits at max+2.
         int next = isUnion ? max + 2 : max + 1;
+        if (isUnion)
+        {
+            lockTypeOfUnion(table, tableIds, field, next);
+        }
         tableIds.put(field, next);
         dirty = true;
         return next;
+    }
+
+    /** The name FlatBuffers gives the field which holds the type of a union. */
+    static String typeOfUnion(String field)
+    {
+        return field + "_type";
+    }
+
+    /** A field that became a union keeps the id it had, and the one before, for its type, may be another field's. */
+    private void lockTypeOfUnion(String table, LinkedHashMap<String, Integer> tableIds, String field, int id)
+    {
+        String type = typeOfUnion(field);
+        for (Map.Entry<String, Integer> e : tableIds.entrySet())
+        {
+            if (e.getValue() == id - 1 && !e.getKey().equals(type))
+            {
+                throw new IllegalStateException("FBS field ids: " + table + "." + field + " is a union at id " + id
+                        + ", whose type takes id " + (id - 1) + ", already " + table + "." + e.getKey()
+                        + "'s: renumber " + table + " in m3-fbs-field-ids.txt (a union takes two consecutive ids)");
+            }
+        }
+        if (tableIds.put(type, id - 1) == null)
+        {
+            dirty = true;
+        }
+    }
+
+    /** Every number of a table is the one of a field: FlatBuffers wants them all. */
+    public void checkNoNumberIsMissing()
+    {
+        ids.forEach((table, tableIds) ->
+        {
+            for (int id = 0; id < tableIds.size(); id++)
+            {
+                if (!tableIds.containsValue(id))
+                {
+                    throw new IllegalStateException("FBS field ids: no field of " + table + " has id " + id + ": renumber " + table + " in m3-fbs-field-ids.txt");
+                }
+            }
+        });
     }
 
     /**

@@ -23,7 +23,7 @@ function <<PCT.function>> platform::pure::functions::relation::exists<T>(rel:Rel
   $rel->toRelationValue().rows->platform::pure::functions::collection::exists(r | $f->eval($r));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::exists::testExists<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::exists::testExists(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(true,
                $f->eval(| '''
@@ -33,7 +33,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::exists::testEx
                    3, c'''->csvToRelation(@(id:Integer, name:String))->exists(r | $r.id == 2)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::exists::testDoesNotExist<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::exists::testDoesNotExist(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(false,
                $f->eval(| '''
@@ -43,7 +43,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::exists::testDo
                    3, c'''->csvToRelation(@(id:Integer, name:String))->exists(r | $r.id == 7)));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::exists::testExistsForEachRowOfAnotherRelation<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::exists::testExistsForEachRowOfAnotherRelation(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(['a'],
                $f->eval(| '''

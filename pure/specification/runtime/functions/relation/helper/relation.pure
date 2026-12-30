@@ -42,17 +42,34 @@ Class platform::pure::metamodel::relation::FuncColSpecArray<Z,T> // Where T is o
 }
 
 
-Class platform::pure::metamodel::relation::AggColSpec<Z,V,T> // Where T is of type RelationType
+// An aggregate: what is read of each row (a K), and what is made of all that was read.
+Class platform::pure::metamodel::relation::AggColSpec<-T,=K,V,R> // Where T is the type of a row, and R of type RelationType
 {
     name : String[1];
-    map : Function<Z>[1];
-    reduce : Function<V>[1];
-    columns : Column<Nil, Any|*>[*]; // of T
+    map : Function<{T[1]->K[0..1]}>[1];
+    reduce : Function<{K[*]->V[0..1]}>[1];
+    columns : Column<Nil, Any|*>[*]; // of R
 }
 
-Class platform::pure::metamodel::relation::AggColSpecArray<A,B,T> // Where T is of type RelationType
+// Several of them: each has a K of its own.
+Class platform::pure::metamodel::relation::AggColSpecArray<-T,V,R> // Where T is the type of a row, and R of type RelationType
 {
-  aggSpecs : AggColSpec<A,B,Any>[*];
-  columns : Column<Nil, Any|*>[*]; // of T
+  aggSpecs : AggColSpec<T,?,V,Any>[*];
+  columns : Column<Nil, Any|*>[*]; // of R
 }
 
+// The same over the rows of a window: what is read of a row can depend on the others.
+Class platform::pure::metamodel::relation::WindowAggColSpec<-T,=K,V,R> // Where T is the type of a row, and R of type RelationType
+{
+    name : String[1];
+    map : Function<{Relation<T>[1], Window<T>[1], T[1]->K[0..1]}>[1];
+    reduce : Function<{K[*]->V[0..1]}>[1];
+    columns : Column<Nil, Any|*>[*]; // of R
+}
+
+// Several of them.
+Class platform::pure::metamodel::relation::WindowAggColSpecArray<-T,V,R> // Where T is the type of a row, and R of type RelationType
+{
+  aggSpecs : WindowAggColSpec<T,?,V,Any>[*];
+  columns : Column<Nil, Any|*>[*]; // of R
+}

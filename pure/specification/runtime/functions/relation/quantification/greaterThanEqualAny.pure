@@ -23,7 +23,7 @@ function <<PCT.function>> platform::pure::functions::relation::greaterThanEqualA
   $value->isNotEmpty() && $rel->columnValues()->platform::pure::functions::collection::exists(c | $value->toOne()->compare($c) >= 0);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::greaterThanEqualAny::testGreaterThanEqualAny<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::greaterThanEqualAny::testGreaterThanEqualAny(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([false, true, true, true],
                $f->eval(| [1, 2, 4, 5]->map(v | $v->greaterThanEqualAny('''
@@ -32,7 +32,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::greaterThanEqu
                    4'''->csvToRelation(@(a:Integer[0..1]))))));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::greaterThanEqualAny::testGreaterThanEqualAnyOfNothing<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::greaterThanEqualAny::testGreaterThanEqualAnyOfNothing(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([false, false],
                $f->eval(| [[1]->filter(x | $x > 5)->head()->greaterThanEqualAny('''

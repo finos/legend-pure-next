@@ -33,10 +33,11 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
     // Push sub-element caller path so references in each property's type
     // attribute to {@code Class.propName} in the reverse index. Mirrors Java
     // ClassHandler.secondPass withCallerSubElement wrapping.
+    // The multiplicity parameters of the class are in scope in all of it.
     let propertyAccum = $protocolClass.properties->fold({p, acc |
         let result = $acc.context->withCallerSubElement($p.name, {ctx | $p->compileProperty($ctx, $packagePath, $skeleton)});
         ^$acc(values += $result.value, context = $result.context);
-    }, ^CompilerListResult<Property<Nil, Any|*>>(context = $context));
+    }, ^CompilerListResult<Property<Nil, Any|*>>(context = ^$context(ownerMulParams = $skeleton.multiplicityParameters)));
     let compiledProperties = $propertyAccum.values;
     let ctx1 = $propertyAccum.context;
 
@@ -102,7 +103,7 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
             qualifiedProperties = $compiledQPs->map(qp | ^$qp(owner = ~.~)),
             constraints = $compiledConstraints
         ),
-        context = $ctx6
+        context = ^$ctx6(ownerMulParams = $context.ownerMulParams)
     );
 }
 

@@ -23,7 +23,7 @@ native function
     }
     platform::pure::functions::collection::at<T>(set:T[*], key:Integer[1]):T[1];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::at::testAt<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::at::testAt(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let collection = ['a', 'b', 'c'];
     assertEquals('a', $f->eval(|$collection->at(0)));
@@ -34,7 +34,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::at::testAt<Z
    assertEquals('a', $f->eval(|$singleItem->at(0)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::at::testAtOtherScenario<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::at::testAtOtherScenario(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let collection = ['a', 'b', 'c'];
     assertEquals('az', $f->eval(|$collection->map(x | $x + 'z')->at(0)));
@@ -42,7 +42,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::at::testAtOt
     assertEquals('cz', $f->eval(|$collection->map(x | $x + 'z')->at(2)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::at::testAtWithVariable<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::at::testAtWithVariable(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let collection = ['a', 'b', 'c'];
     let index = 1;

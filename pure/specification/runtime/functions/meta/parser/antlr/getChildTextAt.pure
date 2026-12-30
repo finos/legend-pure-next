@@ -24,8 +24,8 @@ native function <<PCT.function>>
       ctx: AntlrContext[1], idx: Integer[1]
    ): String[0..1];
 
-function <<PCT.test>> platform::pure::functions::meta::antlr::tests::getChildTextAt::testFirstChild<Z|y>(
-   f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]
+function <<PCT.test>> platform::pure::functions::meta::antlr::tests::getChildTextAt::testFirstChild(
+   f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]
 ): Boolean[1]
 {
    // The first child of a classDefinition is the {@code CLASS} keyword.

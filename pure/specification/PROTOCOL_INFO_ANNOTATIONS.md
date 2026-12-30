@@ -167,12 +167,16 @@ A taxonomy declares which of its concrete subtypes are **inline-only**
 Currently declared on:
 
 - `Type` — `FunctionType, RelationType, TypeParameter`
-- `GenericType` — `InferredGenericType, UserDefinedGenericType,
-  UndefinedGenericType, GenericTypeOperation`
-- `Multiplicity` — `UserDefinedAdHocMultiplicity, InferredAdHocMultiplicity,
-  UserDefinedMultiplicityParameter, InferredMultiplicityParameter,
-  UndefinedMultiplicity`
+- `GenericType` — `InferredGenericType, UndefinedGenericType,
+  UserDefinedGenericType, GenericTypeOperation`
+- `Multiplicity` — `UndefinedMultiplicity, UserDefinedMultiplicityParameter,
+  InferredAdHocMultiplicity, InferredMultiplicityParameter,
+  UserDefinedAdHocMultiplicity, NilMultiplicity`
 - `FunctionDefinition` — `LambdaFunction`
+
+The order counts: the PDB schema numbers the inline subtypes by their position
+in the list, and the archives hold those numbers. A new subtype goes at the
+end, and none is moved.
 
 Validator rules:
 

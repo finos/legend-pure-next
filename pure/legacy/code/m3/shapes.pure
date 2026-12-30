@@ -23,7 +23,7 @@ function meta::pure::bridge::m3::shapes::legacyShape(x: Any[1]): Any[0..1]
       f: platform::pure::metamodel::valuespecification::FunctionApplication[1] | $f->meta::pure::bridge::m3::shapes::literalOfALanguage(),
       c: platform::pure::metamodel::type::Class<Any>[1] | $c->meta::pure::bridge::m3::shapes::metamodelClass(),
       m: platform::pure::metamodel::multiplicity::ConcreteMultiplicity[1] | $m->meta::pure::bridge::m3::shapes::packagedMultiplicity(),
-      a: Any[1] | []
+      a: Any[1] | meta::pure::bridge::m3::legacyAggregate($a)
    ])
 }
 
@@ -33,8 +33,9 @@ function meta::pure::bridge::m3::shapes::metamodelClass(c: platform::pure::metam
    let path = $c->platform::pure::functions::meta::elementToPath();
    if(!$path->startsWith('platform::pure::metamodel::'),
       | [],
-      | meta::pure::bridge::m3::legacyClassPaths()->get($path)
-           ->map(p | meta::pure::bridge::m3::adapt($p->platform::pure::functions::meta::pathToElement())));
+      | meta::pure::bridge::m3::legacyClassPaths()->get($path)->map(p | $p->platform::pure::functions::meta::pathToElement())
+           ->concatenate(meta::pure::bridge::m3::legacyAggregateClasses()->get($path))->head()
+           ->map(e | meta::pure::bridge::m3::adapt($e)));
 }
 
 // [1], [0..1], [*] and [1..*] are the packaged multiplicities, wherever they are written.

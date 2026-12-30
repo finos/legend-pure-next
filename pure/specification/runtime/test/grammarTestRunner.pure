@@ -163,7 +163,7 @@ function <<test.TestDependency>> platform::pure::test::grammar::fieldJson(typeNa
 {
     let name = $property.name->toOne();
     let withType = !($typeName == 'AtomicValue' && $name == 'value');
-    let items = $property->eval($owner)->map(v | protocolJson($v, $withType));
+    let items = $property->evaluate(list($owner))->map(v | protocolJson($v, $withType));
     let json = if ($property.multiplicity->toOne()->isToMany(), | '[' + $items->joinStrings(',') + ']', | $items->joinStrings(''));
     if (['', '""', '[]', '{}']->contains($json), | [], | $name->toVariant()->toJson() + ':' + $json);
 }

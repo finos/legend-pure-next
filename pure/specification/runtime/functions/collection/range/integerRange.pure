@@ -46,7 +46,7 @@ native function
     }
     platform::pure::functions::collection::integerRange(start:Integer[1], end:Integer[1], step:Integer[1]):Integer[*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRange<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRange(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([0, 1, 2, 3, 4], $f->eval(|integerRange(0, 5, 1)));
     assertEquals([0, 1, 2, 3, 4], $f->eval(|integerRange(0, 5)));
@@ -57,7 +57,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::integerRange
     assertEquals([0, 1, 2, 3, 4], $f->eval(|[:5]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeWithStep<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeWithStep(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([1, 3, 5], $f->eval(|integerRange(1, 6, 2)));
     assertEquals([1, 4], $f->eval(|integerRange(1, 6, 3)));
@@ -72,7 +72,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::integerRange
     assertEquals([1], $f->eval(|[1:6:6]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeWithVariables<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeWithVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let start = 1;
     let stop = 5;
@@ -81,7 +81,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::integerRange
     assertEquals([1, 3], $f->eval(|[$start:$stop:$step]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testReverseRange<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testReverseRange(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([5, 4, 3, 2], $f->eval(|[5:1:-1]));
     assertEquals([5, 4, 3, 2], $f->eval(|integerRange(5, 1, -1)));
@@ -90,7 +90,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::integerRange
     assertEquals([5, 4, 3, 2], $f->eval(|[5:1:$step]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testReverseRangeWithStep<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testReverseRangeWithStep(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([5, 3], $f->eval(|[5:1:-2]));
     assertEquals([5, 2], $f->eval(|[5:1:-3]));
@@ -108,7 +108,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::integerRange
     assertEquals([5], $f->eval(|[5:1:$step3]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testReverseRangeWithPositiveStep<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testReverseRangeWithPositiveStep(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|integerRange(5, 1, 1)));
     assertEquals([], $f->eval(|integerRange(5, 1)));
@@ -116,13 +116,13 @@ function <<PCT.test>> platform::pure::functions::collection::tests::integerRange
     assertEquals([], $f->eval(|[5:1]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeWithStartStopEqual<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeWithStartStopEqual(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals([], $f->eval(|integerRange(5, 5)));
     assertEquals([], $f->eval(|[5:5]));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeStepError<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::integerRange::testRangeStepError(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertError(| $f->eval(|integerRange(0, 5, 0)), 'range step must not be 0');
 }

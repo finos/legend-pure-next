@@ -24,7 +24,7 @@ function <<PCT.function>> platform::pure::functions::relation::limit<T>(rel:Rela
   ^RelationValue<T>(columns = $value.columns, rows = $value.rows->take($size));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::limit::testLimit<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::limit::testLimit(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -39,7 +39,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::limit::testLim
                    3, z'''->csvToRelation(@(a:Integer, b:String))->limit(2)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::limit::testLimitToMoreRowsThanThereAre<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::limit::testLimitToMoreRowsThanThereAre(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

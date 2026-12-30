@@ -35,7 +35,7 @@ function <<test.TestDependency>> platform::pure::functions::tests::qualifiedProp
 }
 
 // A date it is given, handed on to a function that takes one.
-function <<PCT.test>> platform::pure::functions::tests::qualifiedPropertyParameters::testDateHandedOnToAFunction<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::tests::qualifiedPropertyParameters::testDateHandedOnToAFunction(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let period = ^platform::pure::functions::tests::qualifiedPropertyParameters::Period(start = %2024-03-10);
     assert($f->eval(|$period.startsIn(%2024-03-01, %2024-03-31)));

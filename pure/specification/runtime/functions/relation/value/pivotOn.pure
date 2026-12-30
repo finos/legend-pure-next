@@ -20,7 +20,7 @@ import platform::pure::metamodel::multiplicity::*;
 
 // A row for each group of rows with the same values in the columns that are neither pivoted nor read by an aggregate. It has these
 // columns, and one for each pivoted value and aggregate.
-function platform::pure::functions::relation::value::pivotOn<T,K,V>(rel:RelationValue<T>[1], pivoted:String[*], values:List<List<Any>>[*], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, Any>[1]):Relation<Any>[1]
+function platform::pure::functions::relation::value::pivotOn<T,V>(rel:RelationValue<T>[1], pivoted:String[*], values:List<List<Any>>[*], agg:AggColSpecArray<T, V, Any>[1]):Relation<Any>[1]
 {
   let read  = $agg.aggSpecs->map(a | $a.map->cast(@LambdaFunction<Any>)->columnsRead());
   let names = $rel.columns->map(c | $c.name->toOne())->filter(n | !$pivoted->contains($n) && !$read->contains($n));
@@ -39,7 +39,7 @@ function platform::pure::functions::relation::value::pivotedValues<T>(rel:Relati
 }
 
 // The cells of a group, for each value it has rows of.
-function platform::pure::functions::relation::value::pivotedCells<T,K,V>(group:RelationValue<T>[1], pivoted:String[*], values:List<List<Any>>[*], agg:AggColSpecArray<{T[1]->K[0..1]},{K[*]->V[0..1]}, Any>[1]):Pair<String, Any>[*]
+function platform::pure::functions::relation::value::pivotedCells<T,V>(group:RelationValue<T>[1], pivoted:String[*], values:List<List<Any>>[*], agg:AggColSpecArray<T, V, Any>[1]):Pair<String, Any>[*]
 {
   let rows = $group.rows->platform::pure::functions::collection::groupBy(r | $r->rowKey($pivoted));
   $values->filter(v | $rows->get($v)->isNotEmpty())

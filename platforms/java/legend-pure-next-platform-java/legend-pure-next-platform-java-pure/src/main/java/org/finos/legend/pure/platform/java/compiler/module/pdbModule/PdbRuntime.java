@@ -547,7 +547,7 @@ public final class PdbRuntime
             }
             return target;
         }
-        return value;
+        return value instanceof String text ? owner.__enumValue(property, text) : value;
     }
 
     /**

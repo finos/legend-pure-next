@@ -1,0 +1,68 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+Class test::Person
+{
+  name: String[1];
+}
+
+function test::run(f: Function<{Nil[!]->Any[*]}>[1]): Any[*]
+{
+  $f
+}
+
+function test::tst(): Any[*]
+{
+  run(a:String[1]|$a);
+  run(a:Integer[0]|'none');
+  run(a:String[*]|$a->size());
+  run(Person.properties->at(0));
+}
+
+###CompiledGraph
+class test::Person extends Any  ~Class<test::Person>  @17:1-20:1
+  property name :@String@[1]  ~Property<test::Person, @String@|1>
+
+function test::run_Function_1__Any_MANY_(f:Function<{@Nil@[!]->@Any@[*]}>[1]):@Any@[*]  ~UserDefinedFunction<{Function<{@Nil@[!]->@Any@[*]}>[1]->@Any@[*]}>
+  Variable f :#Function<{@Nil@[!]->@Any@[*]}>##[1]#  ~@VariableExpression@  @24:3-24:4
+
+function test::tst__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  FunctionInvocation test::run_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @29:3-29:21
+    Lambda(a:@String@[1]) :#LambdaFunction<#{@String@[1]->#String##[1]#}#>#[1]  ~@AtomicValue@  @29:7-29:20
+      Variable a :#String##[1]#  ~@VariableExpression@  @29:19-29:20
+  FunctionInvocation test::run_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @30:3-30:26
+    Lambda(a:@Integer@[0]) :#LambdaFunction<#{@Integer@[0]->@String@[1]}#>#[1]  ~@AtomicValue@  @30:7-30:25
+      AtomicValue  'none' :@String@[1]  ~@AtomicValue@  @30:20-30:25
+  FunctionInvocation test::run_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @31:3-31:29
+    Lambda(a:@String@[*]) :#LambdaFunction<#{@String@[*]->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @31:7-31:28
+      ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @31:21-31:28
+        Variable a :#String##[*]#  ~@VariableExpression@  @31:19-31:20  updatableInPlaceIf a
+  FunctionInvocation test::run_Function_1__Any_MANY_ :#Any##[*]#  ~@FunctionInvocation@  @32:3-32:31
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#Property<@Nil@, @Any@|*>##[1]#  ~@ArrowInvocation@  @32:24-32:30
+      typeParam T -> #Property<@Nil@, @Any@|*>#
+      DotApplication platform::pure::metamodel::type::Class.properties :#Property<@Nil@, @Any@|*>##[*]#  ~@DotApplication@  @32:13-32:23
+        AtomicValue  test::Person :#Class<test::Person>#[1]  ~@AtomicValue@  @32:7-32:12
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @32:29-32:29
+
+###ReverseIndex
+platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_:
+  test::tst__Any_MANY_
+platform::pure::functions::collection::size_Any_MANY__Integer_1_:
+  test::tst__Any_MANY_
+test::Person:
+  test::tst__Any_MANY_
+test::run_Function_1__Any_MANY_:
+  test::tst__Any_MANY_

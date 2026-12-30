@@ -24,9 +24,9 @@ function
         PCT.grammarDoc='~propName : {p,f,r|$r.val} : y|$y->sum()',
         PCT.grammarCharacters='~::'
     }
-    platform::pure::functions::relation::aggColSpec2<U,V,K,T>(map:Function<{Relation<U>[1], Window<U>[1], U[1]->V[0..1]}>[1], reduce:Function<{V[*]->K[0..1]}>[1], s:String[1], cl:CompilerGenericTypeAndMultiplicityHolder<T|1>[1]):AggColSpec<{Relation<U>[1], Window<U>[1], U[1]->V[0..1]}, {V[*]->K[0..1]}, T>[1]
+    platform::pure::functions::relation::aggColSpec2<T,K,V,R>(map:Function<{Relation<T>[1], Window<T>[1], T[1]->K[0..1]}>[1], reduce:Function<{K[*]->V[0..1]}>[1], s:String[1], cl:CompilerGenericTypeAndMultiplicityHolder<R|1>[1]):WindowAggColSpec<T, K, V, R>[1]
 {
-    ^AggColSpec<{Relation<U>[1], Window<U>[1], U[1]->V[0..1]}, {V[*]->K[0..1]}, T>
+    ^WindowAggColSpec<T, K, V, R>
     (
         columns = $cl.genericType->columns(),
         name = $s,

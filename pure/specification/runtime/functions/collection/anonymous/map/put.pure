@@ -26,22 +26,22 @@ platform::pure::functions::collection::put<U,V>(m:Map<U,V>[1], key:U[1], value:V
 //   ^$m(_values = $filtered->concatenate(pair($key, $value)));
 //}
 
-function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_emptyMap<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_emptyMap(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(newMap(pair('key1', 1)), $f->eval(|newMap([]->cast(@Pair<String, Integer>))->put('key1', 1)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_addsEntry<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_addsEntry(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(newMap([pair('key1', 0), pair('key2', 1)]), $f->eval(|newMap(pair('key1', 0))->put('key2', 1)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_overridesEntry<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_overridesEntry(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(newMap(pair('key1', 1)), $f->eval(|newMap(pair('key1', 0))->put('key1', 1)));
 }
 // A replaced key keeps its position in the map's order; only its value changes.
-function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_overridesEntryKeepsItsPosition<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_overridesEntryKeepsItsPosition(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['key1', 'key2', 'key3'], $f->eval(|newMap([pair('key1', 1), pair('key2', 2), pair('key3', 3)])->put('key1', 10)->keys()));
     assertEquals([10, 2, 3], $f->eval(|newMap([pair('key1', 1), pair('key2', 2), pair('key3', 3)])->put('key1', 10)->values()));
@@ -49,7 +49,7 @@ function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut
 
 // A Pure map is a value: every map keeps its entries, whatever is put into or removed from the maps made from it.
 // Hosts share structure between a map and the maps made from it, so this pins that nothing is ever shared mutably.
-function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_leavesEarlierMapsUnchanged<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_leavesEarlierMapsUnchanged(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(integerRange(0, 41)->concatenate([10, 20, -1, 19]), $f->eval(|
         let versions = integerRange(1, 41)->fold({i, acc | ^$acc(values = $acc.values->concatenate($acc.values->last()->toOne()->put($i, $i * 10)))},
@@ -67,7 +67,7 @@ Class <<test.TestDependency>> platform::pure::functions::collection::tests::put:
 }
 
 // A key is found by equality, not by identity.
-function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_replacesTheValueOfAnEqualKey<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::put::testPut_replacesTheValueOfAnEqualKey(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['second'], $f->eval(|newMap(pair(^platform::pure::functions::collection::tests::put::Isbn(code='1'), 'first'))->put(^platform::pure::functions::collection::tests::put::Isbn(code='1', note='again'), 'second')->values()));
     assertEquals('second', $f->eval(|newMap(pair(^platform::pure::functions::collection::tests::put::Isbn(code='1'), 'first'))->put(^platform::pure::functions::collection::tests::put::Isbn(code='1'), 'second')->get(^platform::pure::functions::collection::tests::put::Isbn(code='1'))));

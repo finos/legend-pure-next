@@ -1595,7 +1595,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    // One that cannot be called says why when it is.
    let body   = if ($call->isEmpty(),
                    | j_block(j_throw(j_new(javaClass('java.lang.UnsupportedOperationException'), [j_string($fn->withoutCoder())]))),
-                   | j_block($vars->map(v | $conv->rebindParameterOfAnyShape($v))->concatenate(j_return($call->toOne()))));
+                   | j_block($vars->map(v | $conv->rebindLambdaParameter($v))->concatenate(j_return($call->toOne()))));
    let lambda = j_lambda($vars->map(v | j_parameter(javaTypeVar('var'), $v.name + '_pureArg')), $body);
    $conv->withElementIdentity($lambda, $fn, $vars->size());
 }
@@ -5072,7 +5072,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    // A parameter is told by its name: its owner is the class or the function that declares it, not a value of its own.
    let isParameter = $v->instanceOf(platform::pure::metamodel::type::generics::TypeParameter) || $v->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter);
    let built = $cls->platform::extensions::language::java::translation::allMetamodelProperties()->filter(p | $p.name != 'classifierGenericType' && !($isParameter && $p.name == 'owner'))
-      ->fold({p, acc | platform::extensions::language::java::translation::setMetamodelProperty($conv, $acc, $clsType, $p, $p->eval($v))}, j_new($clsType, []));
+      ->fold({p, acc | platform::extensions::language::java::translation::setMetamodelProperty($conv, $acc, $clsType, $p, $p->evaluate(list($v)))}, j_new($clsType, []));
    let classified = $conv->withClassifier($built, $clsType, $cls, [], []);
    // The columns of a relation type say their type, which points back to it: they are told once it is built.
    if ($conv.metadataElements && $v->instanceOf(platform::pure::metamodel::relation::RelationType),
@@ -5080,7 +5080,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
       | $classified);
 }
 
-function <<access.private>> platform::extensions::language::java::translation::setMetamodelProperty(conv: Conventions[1], acc: Code[1], clsType: platform::extensions::language::java::metamodel::Type[1], p: platform::pure::metamodel::function::property::Property<Any, Any|*>[1], values: Any[*]): Code[1]
+function <<access.private>> platform::extensions::language::java::translation::setMetamodelProperty(conv: Conventions[1], acc: Code[1], clsType: platform::extensions::language::java::metamodel::Type[1], p: platform::pure::metamodel::function::property::Property<Nil, Any|*>[1], values: Any[*]): Code[1]
 {
    if([pair(| $values->isEmpty(), | $acc),
        pair(| $values->size() == 1, | $acc->invokeSetter($p.name->toOne(), $conv->translateMetamodelValue($values->toOne())->asValueOfProperty($p, $conv), $clsType))],
@@ -5088,7 +5088,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 }
 
 // Every property of `cls`, inherited ones included, metamodel ancestors and all (allUserProperties stops at them).
-function <<access.private>> platform::extensions::language::java::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any|*>[*]
+function <<access.private>> platform::extensions::language::java::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
 {
    let supers = $cls.generalizations->map(g | $g.general->rawType())
                     ->filter(t | $t->isNotEmpty() && $t->toOne()->instanceOf(platform::pure::metamodel::type::Class))
@@ -6884,7 +6884,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
    let cls     = $v->platform::pure::functions::meta::genericType()->rawType()->toOne()->cast(@platform::pure::metamodel::type::Class<Any>);
    let clsType = javaClass($cls->platform::extensions::language::java::translation::platform::platformTypeName(platform::extensions::language::java::translation::platform::platformRoot()) + 'Impl');
    $cls->allUserProperties()->fold({p, acc |
-      let values = $p->eval($v);
+      let values = $p->evaluate(list($v));
       if ($values->isEmpty(),
          | $acc,
          | $acc->invokeSetter($p.name->toOne(), $conv->translateAtomicValues($values)->asValueOfProperty($p, $conv), $clsType));
@@ -6901,7 +6901,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 
 // `cls`'s properties including those inherited from user superclasses, stopping
 // at metamodel ancestors. Same walk as the JS translator's allUserProperties.
-function <<access.private>> platform::extensions::language::java::translation::allUserProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Any, Any|*>[*]
+function <<access.private>> platform::extensions::language::java::translation::allUserProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
 {
    let supers = $cls.generalizations
                     ->map(g | $g.general->rawType())
@@ -6921,9 +6921,9 @@ function <<access.private>> platform::extensions::language::java::translation::c
    if (!$v->isUserClassInstance(),
       | []->cast(@platform::extensions::language::java::translation::ClassRef),
       | let cls    = $v->platform::pure::functions::meta::genericType()->rawType()->toOne()->cast(@platform::pure::metamodel::type::Class<Any>);
-        let props  = $cls->allUserProperties()->filter(p | $p->eval($v)->isNotEmpty());
+        let props  = $cls->allUserProperties()->filter(p | $p->evaluate(list($v))->isNotEmpty());
         let self   = ^platform::extensions::language::java::translation::ClassRef(className = $cls.name->toOne(), propertyNames = $props->map(p | $p.name->toOne()), purePath = $cls->elementToPath());
-        let nested = $props->map(p | $p->eval($v))->map(pv | $pv->classRefsFromValue());
+        let nested = $props->map(p | $p->evaluate(list($v)))->map(pv | $pv->classRefsFromValue());
         $self->concatenate($nested);
    );
 }
@@ -7164,27 +7164,8 @@ function <<access.private>> platform::extensions::language::java::translation::r
    let arg  = j_variable(javaObject(), $name + '_pureArg');
    // A parameter that is not [1] may be handed one value as itself: a function of several values is a function of one
    // too (`['a', 'b']->map({s: String[*] | ...})`), and what calls it as that does not know. A collection is itself.
+   // So is a function passed by name (`removeDuplicates(..., equal_Any_MANY__Any_MANY_)`).
    let value = if ($declared->platform::extensions::language::java::translation::isCollectionType(), | $arg->asCollectionOfAny($conv), | $arg);
-   j_declare(if ($declared->platform::extensions::language::java::metamodel::isJavaPrimitive(), | $declared, | $type), $name, $value->j_castWithoutChecks($type));
-}
-
-// The same for a parameter of a FUNCTION PASSED BY NAME: it is called through a slot that may be typed otherwise
-// (`removeDuplicates(..., equal_Any_MANY__Any_MANY_)` calls a function of [*] parameters with one value each), and
-// the slot is not known where the reference is translated. So what a parameter that is not [1] is handed is looked at.
-function <<access.private>> platform::extensions::language::java::translation::rebindParameterOfAnyShape(conv: Conventions[1], p: VariableExpression[1]): Code[1]
-{
-   // A single-valued primitive is declared primitive (`long x = (Long) x_pureArg`),
-   // as the translator types `$x`: declared boxed, `$x == $y` would become a
-   // reference comparison of two Longs.
-   let declared = $conv->pureTypeToJavaType($p.genericType, $p.multiplicity);
-   let type = $declared->toBoxed();
-   let name = $conv->platform::extensions::language::java::translation::javaNameFor($p.name);
-   let arg  = j_variable(javaObject(), $name + '_pureArg');
-   let value = if ($p.multiplicity->holdsManyValues(),
-      | j_conditional(j_instanceof($arg, javaList()), $arg,
-           j_conditional(j_eq($arg, j_null()), newPureList([], javaPureList()),
-              newPureList([$arg], javaPureList()), javaObject()), javaObject()),
-      | $arg);
    j_declare(if ($declared->platform::extensions::language::java::metamodel::isJavaPrimitive(), | $declared, | $type), $name, $value->j_castWithoutChecks($type));
 }
 
@@ -7232,7 +7213,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
 
 function <<access.private>> platform::extensions::language::java::translation::isParameterised(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Boolean[1]
 {
-   !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
+   !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity) && !$m->instanceOf(platform::pure::metamodel::multiplicity::NilMultiplicity);
 }
 
 // The parameters (by index) of `slot` that are of a parameterised multiplicity where `own`'s are not.
@@ -7917,7 +7898,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
 function <<access.private>> platform::extensions::language::java::translation::typesInInstance(x: Any[1]): platform::pure::metamodel::type::Type[*]
 {
    let cls = $x->platform::pure::functions::meta::genericType()->rawType()->toOne()->cast(@platform::pure::metamodel::type::Class<Any>);
-   $cls->concatenate($cls->allUserProperties()->map(p | $p->eval($x))->map(pv | $pv->typesInValue()));
+   $cls->concatenate($cls->allUserProperties()->map(p | $p->evaluate(list($x)))->map(pv | $pv->typesInValue()));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::collectNewClassRefsOne(conv: Conventions[1], vs: ValueSpecification[1]): platform::extensions::language::java::translation::ClassRef[*]

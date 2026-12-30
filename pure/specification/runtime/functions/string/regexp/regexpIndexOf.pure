@@ -36,13 +36,13 @@ function <<PCT.function>> {doc.doc = 'Returns the position of the specified occu
 native function <<PCT.function>> {doc.doc = 'Returns the position of the specified occurrence of the regular expression pattern in the string subject. Group number specifies which group to extract. Groups are specified by using parentheses in the regular expression. The group number defaults to 0. By default, it does case-sensitive matching and single-line mode, and POSIX wildcard character . does not match \n newline characters. The platform supports the full POSIX ERE (Extended Regular Expression) syntax.'}
   platform::pure::functions::string::regexpIndexOf(string:String[1], regexp:String[1], groupNumber:Integer[1], regexpParameters:RegexpParameter[1..*]):Integer[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpIndexOf::testRegexpIndexOf<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpIndexOf::testRegexpIndexOf(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(|'It was the best of times, it was the worst of times'->regexpIndexOf('was')));
   assertEquals(0, $f->eval(|'abc123def'->regexpIndexOf('([a-z]+)([0-9]+)')));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::regexpIndexOf::testRegexpIndexOf_GroupNumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::regexpIndexOf::testRegexpIndexOf_GroupNumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(3, $f->eval(|'abc123def'->regexpIndexOf('([a-z]+)([0-9]+)', 2)));
 }

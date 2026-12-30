@@ -31,62 +31,62 @@ native function <<PCT.function>> platform::pure::functions::math::plus(left:Deci
 native function <<PCT.function>> platform::pure::functions::math::plus(left:Number[1], right:Number[1]):Number[1];
 
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testSimplePlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testSimplePlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3, $f->eval(|1 + 2));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testComplexPlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testComplexPlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(19, $f->eval(|3 + (4 + 5) + 7));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testNegativePlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testNegativePlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-1, $f->eval(|1 + -2));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusMany<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusMany(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(19, $f->eval(|3 + 4 + 5 + 7));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testSinglePlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testSinglePlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(1, $f->eval(|+1));
     assertEquals(1, $f->eval(|++1));
     assertEquals(1, $f->eval(|+++1));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testSinglePlusType<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testSinglePlusType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(Integer, $f->eval(|type(+1)->toOne()));
     assertIs(Float, $f->eval(|type(+1.0)->toOne()));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testFloatPlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testFloatPlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEqWithinTolerance(1.7, $f->eval(|0.9 + 0.8), 0.01);
     assertEqWithinTolerance(1.7, $f->eval(|1 + 0.7), 0.01);
     assertEqWithinTolerance(1.7, $f->eval(|2 + -0.3), 0.01);
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(28, $f->eval(|plus(15,13)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(26.0, $f->eval(|plus(12.5,13.5)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusNumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusNumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(17.0, $f->eval(|plus(15,2.0)));
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlus<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlus(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(3.0d, $f->eval(|plus(1.0d, 2.0d)));
     assertEquals(4.0d, $f->eval(|plus(1.0d, 3)));
@@ -96,7 +96,7 @@ function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalP
 // Canonical IEEE-754 precision-loss case for addition: 0.1 + 0.2 in Double
 // yields 0.30000000000000004. In BigDecimal it's 0.3 exactly. Fails if
 // plus_Decimal unwraps to Double for the add (the pre-fix behaviour).
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusPreservesPrecision<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusPreservesPrecision(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(0.3d, $f->eval(|0.1d + 0.2d));
 }
@@ -107,7 +107,7 @@ function <<test.TestDependency>> platform::pure::functions::math::tests::plus::p
     $a + $b
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfNumbers<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfNumbers(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(88, $f->eval(|platform::pure::functions::math::tests::plus::plusNumbers(55, 33)));
     assertEquals(3.5, $f->eval(|platform::pure::functions::math::tests::plus::plusNumbers(2.5, 1.0)));
@@ -119,14 +119,14 @@ function <<test.TestDependency>> platform::pure::functions::math::tests::plus::p
     $a + $b
 }
 
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfAnIntegerAndANumber<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusOfAnIntegerAndANumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(13, $f->eval(|platform::pure::functions::math::tests::plus::plusIntegerAndNumber(10, 3)));
     assertEquals(12.5, $f->eval(|platform::pure::functions::math::tests::plus::plusIntegerAndNumber(10, 2.5)));
 }
 
 // The scale of a sum is the larger scale of its operands; an Integer operand has none.
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusScale<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalPlusScale(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.30', $f->eval(|(1.10d + 2.2d)->toString()));
     assertEquals('3.0', $f->eval(|(1.5d + 1.5d)->toString()));
@@ -134,7 +134,7 @@ function <<PCT.test>> platform::pure::functions::math::tests::plus::testDecimalP
 }
 
 // An Integer has 64 bits: beyond them it wraps, without a failure.
-function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusWraps<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::math::tests::plus::testPlusWraps(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(-9223372036854775807, $f->eval(|9223372036854775807 + 2));
 }

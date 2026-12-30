@@ -1,0 +1,35 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+No matching function 'test::takesOne' found for argument types (test::Box<Integer|m>[1]) (at valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_E_insideAMultiplicityArgument:30c3-30c20)
+
+###Pure
+Class test::Box<T|m>
+{
+  values: T[m];
+}
+
+function test::takesOne(b: test::Box<Integer|1>[1]): Any[1]
+{
+  $b
+}
+
+function test::tst<|m>(b: test::Box<Integer|m>[1]): Any[1]
+{
+  test::takesOne($b)
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 1

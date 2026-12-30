@@ -31,7 +31,7 @@ function platform::pure::functions::meta::lenientPathToElement(path:String[1]):P
 native function platform::pure::functions::meta::lenientPathToElement(path:String[1], separator:String[1]):PackageableElement[0..1];
 
 
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testPathToElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testPathToElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(CC_Person, $f->eval(|pathToElement('platform::pure::functions::meta::tests::model::CC_Person')));
     assertIs(CC_Person, $f->eval(|pathToElement('platform.pure.functions.meta.tests.model.CC_Person', '.')));
@@ -39,7 +39,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::tes
     assertIs(CC_Person.package->toOne(), $f->eval(|pathToElement('platform_pure_functions_meta_tests_model', '_')));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testLenientPathToElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testLenientPathToElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(CC_Person, $f->eval(|lenientPathToElement('platform::pure::functions::meta::tests::model::CC_Person')->toOne()));
     assertIs(CC_Person, $f->eval(|lenientPathToElement('platform.pure.functions.meta.tests.model.CC_Person', '.')->toOne()));
@@ -54,7 +54,7 @@ function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::tes
     assertEmpty($f->eval(|lenientPathToElement('platform_pure_functions_metal_tests_model', '_')));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testRootPathToElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testRootPathToElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(::, $f->eval(|pathToElement('::')));
     assertIs(::, $f->eval(|pathToElement('.', '.')));
@@ -62,17 +62,17 @@ function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::tes
     assertIs(::, $f->eval(|pathToElement('', '$')));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testNativeFunctionPathToElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testNativeFunctionPathToElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(platform::pure::functions::string::toString_Any_1__String_1_, $f->eval(|pathToElement('platform::pure::functions::string::toString_Any_1__String_1_')));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testConcreteFunctionDefinitionPathToElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testConcreteFunctionDefinitionPathToElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_, $f->eval(|pathToElement('platform::pure::functions::boolean::greaterThan_Number_1__Number_1__Boolean_1_')));
 }
 
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testTopLevelPathToElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertIs(Boolean, $f->eval(|pathToElement('platform::pure::metamodel::type::primitives::Boolean')));
     // Byte is a constrained primitive extension in the binary functions
@@ -92,19 +92,19 @@ function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::tes
 }
 
 // To be removed
-function <<PCT.test, platform::pure::profiles::doc.deprecated>> platform::pure::functions::meta::tests::testIsNativeFunctions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, platform::pure::profiles::doc.deprecated>> platform::pure::functions::meta::tests::testIsNativeFunctions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true));
 }
 
 // To be removed
-function <<PCT.test, platform::pure::profiles::doc.deprecated>> platform::pure::functions::meta::tests::testIsConcreteFunctionDefinitions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, platform::pure::profiles::doc.deprecated>> platform::pure::functions::meta::tests::testIsConcreteFunctionDefinitions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true));
 }
 
 // The root package has each top-level package once, the one its path gives, with what every module has in it.
-function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testRootPackageChildren<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::meta::tests::pathToElement::testRootPackageChildren(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let children = $f->eval(|pathToElement('::')->cast(@Package).children);
     assertEquals($children.name->removeDuplicates(), $children.name);

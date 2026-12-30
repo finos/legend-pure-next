@@ -25,10 +25,8 @@ import platform::extensions::language::java::*;
 // `args` are passed positionally to the static method. Auto-boxing maps
 // Pure Long → Java long/Long, Pure Double → double/Double, etc.
 //
-// Returns `Any[*]` so callers in generic contexts (e.g. PCT adapters typed
-// `<X|o>(...):X[o]`) can return this value directly — Pure widens `Any[*]`
-// to the caller's `X[o]` the same way the engine's relational PCT adapter
-// returns `Any[*]` from `resultToType` into an `X[o]` slot.
+// Returns `Any[*]`: a caller which knows what the method gives says so (`->cast(@X|o)` in a PCT adapter typed
+// `<X|o>(...):X[o]`).
 // ----------------------------------------------------------------------------
 
 native function platform::extensions::language::java::compileAndExecute(

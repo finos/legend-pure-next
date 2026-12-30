@@ -50,7 +50,7 @@ function <<PCT.function>> platform::pure::functions::meta::compileSource(sourceI
 }
 
 
-function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceFromPureFile<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceFromPureFile(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(6, $f->eval(|
         let file = platform::pure::functions::meta::parse('csFromFile',
@@ -63,7 +63,7 @@ function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tes
 }
 
 
-function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceReturnsCompiledElements<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceReturnsCompiledElements(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(['cs::t1', 'cs::t1::twice_Integer_1__Integer_1_'], $f->eval(|
         let r = platform::pure::functions::meta::compileSource('csReturns',
@@ -76,7 +76,7 @@ function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tes
 
 // The platform graph is IMMUTABLE: compiling must not register anything —
 // the compiled elements are valid only as the returned values of THIS call.
-function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceDoesNotMutatePlatformGraph<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceDoesNotMutatePlatformGraph(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|
         platform::pure::functions::meta::compileSource('csIsolated',
@@ -88,7 +88,7 @@ function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tes
     ));
 }
 
-function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceUnknownDependencyFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceUnknownDependencyFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|
         assertError(
@@ -98,7 +98,7 @@ function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tes
     ));
 }
 
-function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceCompileErrorFails<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test, PCT.requiresCompiler>> platform::pure::functions::meta::tests::compileSource::testCompileSourceCompileErrorFails(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|
         let r = platform::pure::functions::meta::compileSource('csBadSource',

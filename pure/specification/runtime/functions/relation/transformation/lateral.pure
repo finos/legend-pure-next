@@ -29,7 +29,7 @@ function <<PCT.function>> platform::pure::functions::relation::lateral<T,V>(rel:
   );
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateral<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateral(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -48,7 +48,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testL
                    4, z'''->csvToRelation(@(ref:Integer, city:String))->filter(r | $r.ref == $l.id))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateralOfNoRow<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateralOfNoRow(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS
@@ -66,7 +66,7 @@ function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testL
                    4, z'''->csvToRelation(@(ref:Integer, city:String))->filter(r | $r.ref == $l.id))->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateralWithAFlattenedValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::lateral::testLateralWithAFlattenedValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('''
       #TDS

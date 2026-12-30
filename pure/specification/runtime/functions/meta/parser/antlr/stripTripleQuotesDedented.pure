@@ -24,8 +24,8 @@ native function <<PCT.function>>
       text: String[1]
    ): String[1];
 
-function <<PCT.test>> platform::pure::functions::meta::antlr::tests::stripTripleQuotesDedented::testSimple<Z|y>(
-   f: Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]
+function <<PCT.test>> platform::pure::functions::meta::antlr::tests::stripTripleQuotesDedented::testSimple(
+   f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]
 ): Boolean[1]
 {
    assertEquals('abc',

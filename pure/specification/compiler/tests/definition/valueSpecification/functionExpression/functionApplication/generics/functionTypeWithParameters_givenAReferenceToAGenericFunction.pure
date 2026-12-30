@@ -1,0 +1,46 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+function test::same<Z|y>(z: Z[y]): Z[y]
+{
+  $z
+}
+
+function test::tst(): Integer[2]
+{
+  same_Z_y__Z_y_->eval([1, 2])
+}
+
+###CompiledGraph
+function test::same_Z_y__Z_y_(z:Z~test::same_Z_y__Z_y_[y~test::same_Z_y__Z_y_]):Z~test::same_Z_y__Z_y_[y~test::same_Z_y__Z_y_]  ~UserDefinedFunction<{Z~test::same_Z_y__Z_y_[y~test::same_Z_y__Z_y_]->Z~test::same_Z_y__Z_y_[y~test::same_Z_y__Z_y_]}>
+  Variable z :#Z~test::same_Z_y__Z_y_##[y~test::same_Z_y__Z_y_]#  ~@VariableExpression@  @19:3-19:4
+
+function test::tst__Integer_2_():@Integer@[2]  ~UserDefinedFunction<{->@Integer@[2]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @24:17-24:30
+    typeParam T -> #Integer#
+    typeParam V -> #Integer#
+    mulParam m -> [2]
+    mulParam n -> #[2]#
+    AtomicValue  test::same_Z_y__Z_y_ :#UserDefinedFunction<<Z|y>{Z~{}[y~{}]->Z~{}[y~{}]}>#[1]  ~@AtomicValue@  @24:3-24:16
+    Collection :#Integer#[2]  ~@Collection@  @24:24-24:29
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:25-24:25
+      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @24:28-24:28
+
+###ReverseIndex
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::tst__Integer_2_
+test::same_Z_y__Z_y_:
+  test::tst__Integer_2_

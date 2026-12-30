@@ -24,7 +24,7 @@ native function
     }
     platform::pure::functions::string::toString(any:Any[1]):String[1];
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testIntegerToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testIntegerToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('1', $f->eval(|1->toString()));
     assertEquals('-1', $f->eval(|toString(-1)));
@@ -32,32 +32,32 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testIn
 
 // A String's toString is the String itself, whatever it says: naming an enum value or looking like a
 // date changes nothing.
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testStringToStringIsItself<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testStringToStringIsItself(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('platform::pure::functions::lang::tests::model::LA_GeographicEntityType.CITY', $f->eval(|'platform::pure::functions::lang::tests::model::LA_GeographicEntityType.CITY'->toString()));
     assertEquals('2014-1-3', $f->eval(|'2014-1-3'->toString()));
     assertEquals('2014-01-03T1:2:3', $f->eval(|'2014-01-03T1:2:3'->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.14', $f->eval(|3.14->toString()));
     assertEquals('3.14159', $f->eval(|3.14159->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithExcessTrailingZeros<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithExcessTrailingZeros(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('17.0', $f->eval(|17.0->toString()));
     assertEquals('17.0', $f->eval(|17.000->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithNoLeadingZero<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithNoLeadingZero(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('0.01', $f->eval(|0.01->toString()));
     assertEquals('0.01', $f->eval(|.01->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithPositiveExponent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithPositiveExponent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('134210000.0', $f->eval(|134.21e6->toString()));
     assertEquals('134210000.0', $f->eval(|1.3421e8->toString()));
@@ -65,7 +65,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testFl
     assertEquals('134210000.0', $f->eval(|134210000.0->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithNegativeExponent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithNegativeExponent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('0.000000013421', $f->eval(|134.21e-10->toString()));
     assertEquals('0.000000013421', $f->eval(|1.3421e-8->toString()));
@@ -73,7 +73,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testFl
     assertEquals('0.000000013421', $f->eval(|0.000000013421->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithSmallNegativeExponent<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testFloatToStringWithSmallNegativeExponent(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     // Below the range where Java prints a plain decimal (1.0E-12): the digits of the value, with no trailing zero.
     assertEquals('0.000000000001', $f->eval(|1.0e-12->toString()));
@@ -82,24 +82,24 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testFl
     assertEquals('0.000000000000001', $f->eval(|1.0e-15->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testBooleanToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testBooleanToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('true', $f->eval(|true->toString()));
     assertEquals('false', $f->eval(|false->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testStringToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testStringToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('the quick brown fox jumps over the lazy dog', $f->eval(|'the quick brown fox jumps over the lazy dog'->toString()));
     assertEquals('', $f->eval(|''->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testSimpleDateToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testSimpleDateToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('2014-01-02T01:54:27.352', $f->eval(|%2014-01-01T20:54:27.352-0500->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateTimeWithTimezoneToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateTimeWithTimezoneToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('2014-01-01T00:00:00.0000', $f->eval(|%2014-01-01T00:00:00.0000+0000->toString()));
     assertEquals('2014-01-01T00:00:00.0000', $f->eval(|%2014-01-01T00:00:00.0000-0000->toString()));
@@ -114,7 +114,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testDa
     assertEquals('2014-01-01T00:00', $f->eval(|%2014-1-1T0:00-0000->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testStrictTimeToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testStrictTimeToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('12:30:45', $f->eval(|%12:30:45->toString()));
     assertEquals('12:30:45.123', $f->eval(|%12:30:45.123->toString()));
@@ -123,7 +123,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testSt
     assertEquals('12:30:00', $f->eval(|%12:30:00->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateTimeToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateTimeToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('2014-01-01T00:00:00.000', $f->eval(|%2014-01-01T00:00:00.000->toString()));
     assertEquals('2014-01-01T00:00:00.00', $f->eval(|%2014-01-01T00:00:00.00->toString()));
@@ -131,7 +131,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testDa
     assertEquals('2014-01-01T00:00:00', $f->eval(|%2014-1-1T0:00:00->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testDateToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('2014-01-01', $f->eval(|%2014-01-01->toString()));
     assertEquals('2014-01-01', $f->eval(|%2014-1-1->toString()));
@@ -143,36 +143,36 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testDa
     assertEquals('2014', $f->eval(|%2014->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testListToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testListToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('[a, b, c]', $f->eval(|^List<String>(values=['a', 'b', 'c'])->toString()));
     assertEquals('[[a, b], c]', $f->eval(|^List<Any>(values=[^List<String>(values=['a', 'b']), 'c'])->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testPairToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testPairToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('<a, b>', $f->eval(|^Pair<String, String>(first='a', second='b')->toString()));
     assertEquals('<a, 1>', $f->eval(|^Pair<String, Integer>(first='a', second=1)->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testPairCollectionToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testPairCollectionToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let pairs = [^Pair<String, String>(first='a', second='b'),^Pair<String, Integer>(first='a', second=1)];
     assertEquals('(<a, b>,<a, 1>)', $f->eval(|'('+ $pairs->map(p| $p->toString())->joinStrings(',')+ ')'));
 }
 
-//function <<PCT.test>> platform::pure::functions::string::tests::toString::testPersonToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+//function <<PCT.test>> platform::pure::functions::string::tests::toString::testPersonToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 //{
 //    let str = ^STR_Person(firstName='Pierre', lastName='Doe')->toString();
 //    assert($f->eval(|$str->startsWith('Anonymous_') || $str->startsWith('@_')));
 //}
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testClassToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testClassToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('STR_Person', $f->eval(|STR_Person->toString()));
 }
 
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testEnumerationToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testEnumerationToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('STR_GeographicEntityType', $f->eval(|STR_GeographicEntityType->toString()));
     assertEquals('CITY', $f->eval(|STR_GeographicEntityType.CITY->toString()));
@@ -198,7 +198,7 @@ Enum <<test.TestDependency>> platform::pure::functions::string::tests::toString:
 
 // A Decimal has a scale, the count of its digits after the point, and its text has every one of them: a trailing
 // zero is a digit. Two decimals of one value and two scales are equal, and print differently.
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testDecimalToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testDecimalToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('3.14', $f->eval(|3.14d->toString()));
     assertEquals('3.0', $f->eval(|3.0d->toString()));
@@ -211,7 +211,7 @@ function <<PCT.test>> platform::pure::functions::string::tests::toString::testDe
 }
 
 // By what the value holds, not by its declared type: pow gives a Number.
-function <<PCT.test>> platform::pure::functions::string::tests::toString::testNumberToString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::string::tests::toString::testNumberToString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals('1000000000000000000000000000000.0', $f->eval(|pow(10, 30)->toString()));
     assertEquals('1024.0', $f->eval(|pow(2, 10)->toString()));

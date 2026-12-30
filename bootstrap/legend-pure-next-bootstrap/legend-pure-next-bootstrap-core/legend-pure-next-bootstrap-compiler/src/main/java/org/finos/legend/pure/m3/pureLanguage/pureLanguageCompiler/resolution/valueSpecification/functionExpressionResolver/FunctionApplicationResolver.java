@@ -40,6 +40,8 @@ import org.eclipse.collections.api.map.MutableMap;
 import org.eclipse.collections.api.set.MutableSet;
 import org.eclipse.collections.impl.factory.Lists;
 import org.eclipse.collections.impl.factory.Sets;
+import org.eclipse.collections.api.tuple.Pair;
+import org.eclipse.collections.impl.tuple.Tuples;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
@@ -47,7 +49,6 @@ import org.finos.legend.pure.m3.module.sourceModule.topLevel.RollbackSite;
 import org.finos.legend.pure.m3.pureLanguage.metadata.CompositePureLanguageMetadata;
 import org.finos.legend.pure.m3.pureLanguage.metadata.PureLanguageMetadata;
 import org.finos.legend.pure.m3.pureLanguage.metadata.lazyFunctions.FunctionIndexEntry;
-import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.EnclosingOwnerParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.FunctionCallParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PlainParametersBinding;
@@ -55,6 +56,8 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCo
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._FunctionExpression;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._FunctionType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.AtomicValueResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.ValueSpecificationResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.functionExpressionResolver.functionSpecific.RelationColumnResolver;
@@ -95,7 +98,7 @@ public class FunctionApplicationResolver
         int checkpoint = context.currentErrorCount();
         FunctionApplication result = tryFunctionApplication(expr, model, context);
         if (context.currentErrorCount() != checkpoint
-                && !isConcreteInContext(result._genericType(), result._multiplicity(), plcc.inScopeTypeParamKeys(), plcc.inScopeMultiplicityParamKeys()))
+                && !isConcreteInContext(result._genericType(), result._multiplicity(), plcc.inScopeParamKeys(), plcc.inScopeMultiplicityParamKeys()))
         {
             plcc.unresolvedCalls().getIfAbsentPut(position, Lists.mutable::empty)
                     .add(new PureLanguageCompilerContext.UnresolvedCall(stateNow, (FunctionApplication) result._copy(), context.snapshotErrorsFrom(checkpoint).toImmutable()));
@@ -181,7 +184,7 @@ public class FunctionApplicationResolver
                     if (preResolvePlcc == null)
                     {
                         preResolvePlcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
-                        preResolveScopeTypeParams = preResolvePlcc.inScopeTypeParamKeys();
+                        preResolveScopeTypeParams = preResolvePlcc.inScopeParamKeys();
                         preResolveScopeMulParams = preResolvePlcc.inScopeMultiplicityParamKeys();
                     }
                     boolean isSurfaceResolved = (resolved instanceof FunctionExpression fe)
@@ -203,8 +206,6 @@ public class FunctionApplicationResolver
             MutableSet<String> enclosingMulParams = context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeMultiplicityParamKeys();
             candidates.sortThis(FunctionIndexEntry.mostSpecificFirst(model, preResolvedParams.collect(p -> knownMultiplicity(p._multiplicity(), enclosingMulParams))));
             MutableList<CompilationError> bestCandidateErrors = null;
-            EnclosingOwnerParametersBinding enclosing = context.compilerContextExtensions(PureLanguageCompilerContext.class).enclosingBindings();
-            EnclosingOwnerParametersBinding enclosingBefore = enclosing == null ? null : enclosing.copy();
             for (FunctionIndexEntry candidateEntry : candidates)
             {
                 int errorCheckpoint = context.currentErrorCount();
@@ -240,10 +241,6 @@ public class FunctionApplicationResolver
                 // trial did — a tiny residual that's within parity tolerance.
                 MutableList<CompilationError> candidateErrors = context.snapshotErrorsFrom(errorCheckpoint);
                 context.rollbackErrorsTo(errorCheckpoint, RollbackSite.CANDIDATE_FAILED);
-                if (enclosing != null)
-                {
-                    enclosing.restore(enclosingBefore);
-                }
                 if (bestCandidateErrors == null)
                 {
                     bestCandidateErrors = candidateErrors;
@@ -320,17 +317,97 @@ public class FunctionApplicationResolver
             MetadataAccess model,
             CompilationContext context)
     {
+        int checkpoint = context.currentErrorCount();
+        LambdasToTypeAgain toTypeAgain = new LambdasToTypeAgain();
+        FunctionExpression result = resolveArguments(expr, entry, Lists.mutable.empty(), toTypeAgain, model, context);
+        if (toTypeAgain.bindings.isEmpty())
+        {
+            return result;
+        }
+        context.debug("typing again the lambdas %s with %s", toTypeAgain.indices, toTypeAgain.bindings);
+        // The other arguments are as they were resolved, unless there are errors in them to report again.
+        boolean clean = context.currentErrorCount() == checkpoint;
+        context.rollbackErrorsTo(checkpoint, RollbackSite.LAMBDA_TYPED_AGAIN);
+        MutableList<ValueSpecification> values = Lists.mutable.<ValueSpecification>withAll(expr._parametersValues()).collectWithIndex((value, i) ->
+                clean && !toTypeAgain.indices.contains(i) ? result._parametersValues().get(i) : value);
+        return resolveArguments(((FunctionExpression) expr._copy())._parametersValues(values), entry, toTypeAgain.bindings, null, model, context);
+    }
+
+    /**
+     * The lambdas whose parameters were typed with less than what the call was then found to be of: in
+     * {@code fold([1, 2], {v, acc | add($acc, $v)}, [])} the start makes {@code acc} a Nil, and the result of the lambda
+     * makes it an Integer. They are typed again, once, with the types the call is of.
+     */
+    private static class LambdasToTypeAgain
+    {
+        private final MutableSet<Integer> indices = Sets.mutable.empty();
+        private final MutableList<Pair<TypeParameter, GenericType>> bindings = Lists.mutable.empty();
+    }
+
+    private static void collectLambdasToTypeAgain(
+            LambdasToTypeAgain toTypeAgain,
+            FunctionExpression given,
+            FunctionExpression resolved,
+            FunctionType functionType,
+            FunctionCallParametersBinding bindings,
+            MetadataAccess model)
+    {
+        functionType._parameters().forEachWithIndex((declared, i) ->
+        {
+            FunctionType declaredFT = extractReconciledFunctionType(declared._genericType());
+            if (declaredFT != null
+                    && given._parametersValues().get(i) instanceof AtomicValue givenValue && givenValue._value() instanceof LambdaFunction givenLambda
+                    && resolved._parametersValues().get(i) instanceof AtomicValue resolvedValue && resolvedValue._value() instanceof LambdaFunction resolvedLambda
+                    && declaredFT._parameters().size() == givenLambda._parameters().size())
+            {
+                FunctionType expectedFT = _FunctionType.asSeenBy(extractReconciledFunctionType(_Variance.makeAsConcreteAsPossible(declared._genericType(), bindings, _Variance.Position.TAKES, model)), resolvedLambda, model);
+                MutableList<Pair<TypeParameter, GenericType>> wider = Lists.mutable.empty();
+                declaredFT._parameters().forEachWithIndex((p, j) ->
+                {
+                    // A type which was written is the one to keep
+                    if (!_GenericType.isConcrete(givenLambda._parameters().get(j)._genericType())
+                            && !_GenericType.isCompatible(resolvedLambda._parameters().get(j)._genericType(), expectedFT._parameters().get(j)._genericType(), bindings.inScopeParamKeys(), model))
+                    {
+                        _GenericType.collectReferencedTypeParameters(p._genericType()).forEach(tp ->
+                        {
+                            MutableList<GenericType> bound = bindings.typeBindingsOf(tp);
+                            if (bound != null && bound.size() == 1)
+                            {
+                                wider.add(Tuples.pair(tp, bound.getFirst()));
+                            }
+                        });
+                    }
+                });
+                if (wider.notEmpty())
+                {
+                    toTypeAgain.indices.add(i);
+                    toTypeAgain.bindings.addAll(wider);
+                }
+            }
+        });
+    }
+
+    /** Resolves the arguments, some type parameters being known; {@code toTypeAgain} is null the second time. */
+    private static FunctionExpression resolveArguments(
+            FunctionExpression expr,
+            FunctionIndexEntry entry,
+            MutableList<Pair<TypeParameter, GenericType>> known,
+            LambdasToTypeAgain toTypeAgain,
+            MetadataAccess model,
+            CompilationContext context)
+    {
         // Push binding node for this function resolution (seeds pre-resolved bindings automatically)
         PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
         FunctionCallParametersBinding node = plcc.pushBindingNode(expr, entry);
+        known.forEach(pair -> node.addTypeBinding(pair.getOne(), pair.getTwo()));
 
         // Clear stale resolved params — they've been seeded into the node.
         FunctionExpression cleanExpr = ((FunctionExpression) expr._copy())
                 ._resolvedTypeParameters(null)
                 ._resolvedMultiplicityParameters(null);
 
-        MutableList<VariableExpression> funcParams = entry.functionType()._parameters();
-        MutableSet<String> scopeTypeParams = plcc.inScopeTypeParamKeys();
+        MutableList<VariableExpression> funcParams = node.functionType(model)._parameters();
+        MutableSet<String> scopeTypeParams = plcc.inScopeParamKeys();
         MutableSet<String> scopeMulParams = plcc.inScopeMultiplicityParamKeys();
 
         try
@@ -357,7 +434,7 @@ public class FunctionApplicationResolver
 
             if (unresolvedInfos.isEmpty())
             {
-                return validateAndPopulate(result, entry, node, model, context);
+                return validateAndPopulate(expr, result, entry, node, toTypeAgain, model, context);
             }
             // An argument nothing is wrong with, not resolved for being given where it cannot be, is an error too.
             if (unresolvedInfos.allSatisfy(info -> info.savedErrors == null || info.savedErrors.isEmpty())
@@ -423,9 +500,9 @@ public class FunctionApplicationResolver
         GenericType paramGT = funcParams.get(index)._genericType();
         Multiplicity paramMul = funcParams.get(index)._multiplicity();
 
-        context.debug("parameterValue[%d] class=%s paramGT=%s bindings=%s parentBindings=%s",
+        context.debug("parameterValue[%d] class=%s paramGT=%s bindings=%s",
                 index, parameterValue.getClass().getSimpleName(),
-                lazy(() -> _GenericType.print(paramGT)), node, lazy(node::printParentBindings));
+                lazy(() -> _GenericType.print(paramGT)), node);
 
         int checkpoint = context.currentErrorCount();
         ParametersBinding before = node.copy();
@@ -462,14 +539,16 @@ public class FunctionApplicationResolver
      * and populate resolved parameters on the expression.
      */
     private static FunctionExpression validateAndPopulate(
+            FunctionExpression given,
             FunctionExpression expr,
             FunctionIndexEntry entry,
             FunctionCallParametersBinding functionCallParametersBinding,
+            LambdasToTypeAgain toTypeAgain,
             MetadataAccess model,
             CompilationContext context)
     {
         ListIterable<? extends ValueSpecification> paramValues = expr._parametersValues();
-        FunctionType functionType = entry.functionType();
+        FunctionType functionType = functionCallParametersBinding.functionType(model);
 
         // Compiler-tracked enrichment: for relation column functions, the
         // TypeHolder's RelationType can't be inferred from bindings alone -
@@ -479,6 +558,21 @@ public class FunctionApplicationResolver
         // Cross-match, transitive resolution, and common-type reduction.
         // Owner-aware routing is handled inside FunctionCallNode.unify().
         functionCallParametersBinding.unify(model);
+
+        if (toTypeAgain != null)
+        {
+            collectLambdasToTypeAgain(toTypeAgain, given, expr, functionType, functionCallParametersBinding, model);
+            if (toTypeAgain.bindings.notEmpty())
+            {
+                return expr;
+            }
+        }
+
+        if (functionCallParametersBinding.resolvesToAParameterOfAnArgument())
+        {
+            context.addError(noMatchingFunction(expr));
+            return expr;
+        }
 
         int checkpoint = context.currentErrorCount();
         // Validate arg types and multiplicities against param expectations.
@@ -495,6 +589,11 @@ public class FunctionApplicationResolver
     private static FunctionExpression validateParameterValuesToFunctionType(FunctionExpression expr, FunctionType functionType, ParametersBinding bindings, MetadataAccess model, CompilationContext context)
     {
         boolean[] errorReported = {false};
+        if (_Variance.hasMisplacedUnknown(functionType, bindings))
+        {
+            context.addError(noMatchingFunction(expr));
+            return expr;
+        }
         return expr._parametersValues(functionType._parameters().zip(expr._parametersValues()).collect(pair ->
         {
             VariableExpression declaredParam = pair.getOne();
@@ -505,13 +604,13 @@ public class FunctionApplicationResolver
             {
                 return argVS;
             }
-            GenericType expectedGT = _GenericType.makeAsConcreteAsPossible(declaredParam._genericType(), bindings, model);
-            Multiplicity expectedMul = _Multiplicity.makeAsConcreteAsPossible(declaredParam._multiplicity(), bindings);
+            GenericType expectedGT = _Variance.makeAsConcreteAsPossible(declaredParam._genericType(), bindings, _Variance.Position.TAKES, model);
+            Multiplicity expectedMul = _Variance.makeAsConcreteAsPossible(declaredParam._multiplicity(), bindings, _Variance.Position.TAKES, model);
             context.debug("validateParam: expected=%s actual=%s", lazy(() -> _GenericType.print(expectedGT)), lazy(() -> _GenericType.print(argGT)));
-            GenericType reconciledArgGT = _GenericType.reconcileInferred(expectedGT, argGT, model);
+            GenericType reconciledArgGT = _GenericType.reconcileInferred(expectedGT, argGT, bindings.inScopeParamKeys(), model);
             context.debug("validateParam: reconciled=%s sameAsActual=%s", lazy(() -> _GenericType.print(reconciledArgGT)), reconciledArgGT == argGT);
             ValueSpecification reconciled = rebuildWithReconciledType(argVS, reconciledArgGT, model);
-            if (!errorReported[0] && (!_GenericType.isCompatible(expectedGT, reconciledArgGT, model) || !_Multiplicity.subsumes(expectedMul, argMul)))
+            if (!errorReported[0] && (!_GenericType.isCompatible(expectedGT, reconciledArgGT, bindings.inScopeParamKeys(), model) || !_Multiplicity.subsumes(expectedMul, argMul, bindings.inScopeParamKeys())))
             {
                 context.addError(noMatchingFunction(expr));
                 errorReported[0] = true;
@@ -538,6 +637,11 @@ public class FunctionApplicationResolver
     {
         if (vs instanceof AtomicValue av && av._value() instanceof LambdaFunction lambda)
         {
+            // Its parameters are typed by its own, not by those of its type
+            if (_FunctionType.hasOwnParameters(lambda))
+            {
+                return vs;
+            }
             // Extract the reconciled FunctionType from the GenericType chain:
             // reconciledGT = LambdaFunction<{FunctionType}> → typeArguments[0] → rawType
             FunctionType reconciledFT = extractReconciledFunctionType(reconciledGT);
@@ -733,14 +837,16 @@ public class FunctionApplicationResolver
     {
         // Resolve the function parameter's Function<{FunctionType}> to concrete types using current bindings
         // e.g. Function<{T[1]->Boolean[1]}> with T=String => Function<{String[1]->Boolean[1]}>
-        GenericType concreteGT = _GenericType.makeAsConcreteAsPossible(paramGT, bindings, model);
+        GenericType concreteGT = _Variance.makeAsConcreteAsPossible(paramGT, bindings, _Variance.Position.TAKES, model);
         var typeArgs = _GenericType.typeArguments(concreteGT);
         if (typeArgs == null || typeArgs.isEmpty()) return lambda;
         GenericType innerGT = typeArgs.getFirst();
-        if (innerGT != null && _GenericType.type(innerGT) instanceof FunctionType ft)
+        if (innerGT != null && _GenericType.type(innerGT) instanceof FunctionType expected)
         {
-            lambda =  ((LambdaFunctionImpl) lambda._copy())
-                    ._parameters(ft._parameters().zip(lambda._parameters()).collect(pair ->
+            LambdaFunctionImpl typed = (LambdaFunctionImpl) lambda._copy();
+            _FunctionType.giveParameters(expected, typed, model);
+            FunctionType ft = _FunctionType.asSeenBy(expected, typed, model);
+            lambda = typed._parameters(ft._parameters().zip(lambda._parameters()).collect(pair ->
                     {
                         VariableExpression ftParam = pair.getOne();
                         VariableExpression lambdaParam = pair.getTwo();
@@ -782,6 +888,7 @@ public class FunctionApplicationResolver
         ParametersBinding childBindings = PlainParametersBinding.empty();
         GenericType resolvedParamGT = _GenericType.makeAsConcreteAsPossible(paramGT, bindings, model);
         _GenericType.collectTypeParameterBindings(argGT, resolvedParamGT, childBindings);
+        childBindings.removeUnknown();
         Multiplicity resolvedParamMul = _Multiplicity.makeAsConcreteAsPossible(paramMul, bindings);
         _Multiplicity.collectMultiplicityParameterBindings(childExpr._multiplicity(), resolvedParamMul, childBindings);
         context.debug("reverseMatch: argGT=%s resolvedParamGT=%s childBindings=%s",

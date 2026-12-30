@@ -35,6 +35,7 @@ import platform::pure::compiler::helper::type::*;
 import platform::pure::metamodel::pointer::*;
 import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::*;
+import platform::pure::compiler::helper::variance::*;
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::resolveDotApplication(dot:DotApplication[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
 {
@@ -250,24 +251,20 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                 | findProperty($resolvedOwner, $functionName, $context),
                                 | []->cast(@Property<Nil, Any|*>)
                             );
-                            // Look up QPs once — reused below for foundFunc selection AND
-                            // the "Ambiguous QP" error branch. The previous version called
-                            // findQualifiedProperties twice with identical args (each call
-                            // re-walks the entire class generalisation hierarchy).
+                            // Look up QPs once — reused below for the candidates AND the errors: each call
+                            // re-walks the entire class generalisation hierarchy.
                             let qps = if($simpleProp->isNotEmpty(),
                                 | []->cast(@QualifiedProperty<Any>),
                                 | findQualifiedProperties($resolvedOwner->cast(@Class<Any>), $functionName, $context)
-                                      ->filter(qp | $qp.parameters->size() == $paramCount)
                             );
-                            // Several qualified properties of that name and arity: the ones whose parameters accept
-                            // the arguments, and of those the most specific (mirrors Java DotApplicationResolver).
-                            // None accepting them, all are kept and reported as before.
-                            let candidates = if($qps->size() <= 1,
+                            // Of the qualified properties of that name, the ones whose parameters accept the
+                            // arguments, and of those the most specific (mirrors Java DotApplicationResolver).
+                            let candidates = if($qps->isEmpty(),
                                 | $qps,
                                 | let argumentBindings = buildBindingsFromGenericType($resolvedOwner->cast(@Class<Any>), $receiver.genericType->toOne());
-                                  let accepting = $qps->filter(qp | $qp->acceptsArguments($resolvedParams->cast(@ValueSpecification), $argumentBindings, $context));
+                                  let accepting = $qps->filter(qp | $qp.parameters->size() == $paramCount && $qp->acceptsArguments($resolvedParams->cast(@ValueSpecification), $argumentBindings, $context));
                                   let mostSpecific = $accepting->filter(qp | $accepting->forAll(other | $qp->isAtLeastAsSpecificAs($other, $argumentBindings, $context)));
-                                  if([pair(| $accepting->isEmpty(), | $qps), pair(| $mostSpecific->isEmpty(), | $accepting)], | $mostSpecific);
+                                  if($mostSpecific->isEmpty(), | $accepting, | $mostSpecific);
                             );
                             let foundFunc = if($simpleProp->isNotEmpty(),
                                 | $simpleProp->toOne(),
@@ -284,8 +281,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                                       | // Compare parameter types (skip receiver at index 0)
                                                         let paramsMatch = integerRange(1, $paramCount)->fold({i, match |
                                                             if(!$match, | false,
-                                                                | let msGT = printGenericType(makeAsConcreteAsPossible($mostSpecific.parameters->at($i).genericType->toOne(), $classBindings, $context));
-                                                                  let otGT = printGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $classBindings, $context));
+                                                                | let msGT = printGenericType(makeAsConcreteAsPossible($mostSpecific.parameters->at($i).genericType->toOne(), $classBindings, Position.TAKES, $context));
+                                                                  let otGT = printGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $classBindings, Position.TAKES, $context));
                                                                   $msGT == $otGT;
                                                             )
                                                         }, true);
@@ -294,7 +291,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                                               let msRetGT = makeAsConcreteAsPossible($mostSpecific.genericType->toOne(), $classBindings, $context);
                                                               let otRetGT = makeAsConcreteAsPossible($other.genericType->toOne(), $classBindings, $context);
                                                               let typesCompatible = isCompatibleGenericType($otRetGT, $msRetGT, $context);
-                                                              let mulMatch = multiplicitySubsumes(makeAsConcreteAsPossible($other.multiplicity->toOne(), $classBindings), makeAsConcreteAsPossible($mostSpecific.multiplicity->toOne(), $classBindings));
+                                                              let mulMatch = multiplicitySubsumes(makeAsConcreteAsPossible($other.multiplicity->toOne(), $classBindings), makeAsConcreteAsPossible($mostSpecific.multiplicity->toOne(), $classBindings), $context);
                                                               $typesCompatible && $mulMatch;
                                                         );
                                                   )
@@ -314,8 +311,10 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                   // (`platform::pure::metamodel::function::Function`). The two compilers
                                   // produced identical error counts but slightly different
                                   // class-name output before this change.
-                                  let errorMsg = if($qps->size() > 1,
-                                      | 'Ambiguous qualified property \'' + $functionName + '\' with ' + ($paramCount - 1)->toString() + ' parameter(s) in class \'' + printGenericType($receiver.genericType->toOne()) + '\'' + $siCtx,
+                                  let errorMsg = if([
+                                      pair(| $candidates->size() > 1, | 'Ambiguous qualified property \'' + $functionName + '\' with ' + ($paramCount - 1)->toString() + ' parameter(s) in class \'' + printGenericType($receiver.genericType->toOne()) + '\'' + $siCtx),
+                                      pair(| $qps->isNotEmpty(), | 'No qualified property \'' + $functionName + '\' with ' + ($paramCount - 1)->toString() + ' parameter(s) found matching argument types in class \'' + printGenericType($receiver.genericType->toOne())
+                                                                       + '\'. Available: ' + $qps->map(qp | $functionName + '(' + ($qp.parameters->size() - 1)->toString() + ' params)')->joinStrings(', ') + $siCtx)],
                                       | 'Can\'t find property \'' + $functionName + '\' in class \'' + printGenericType($receiver.genericType->toOne()) + '\'' + $siCtx
                                   );
                                   ^CompilerResult<ValueSpecification>(
@@ -421,8 +420,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         let argument = $arguments->at($i);
         let parameter = $qp.parameters->at($i);
         $argument.genericType->isEmpty() || $argument.multiplicity->isEmpty() || $parameter.genericType->isEmpty()
-            || (isCompatibleGenericType(makeAsConcreteAsPossible($parameter.genericType->toOne(), $bindings, $context), $argument.genericType->toOne(), $context)
-                && multiplicitySubsumes(makeAsConcreteAsPossible($parameter.multiplicity->toOne(), $bindings), $argument.multiplicity->toOne()));
+            || (isCompatibleGenericType(makeAsConcreteAsPossible($parameter.genericType->toOne(), $bindings, Position.TAKES, $context), $argument.genericType->toOne(), $context)
+                && multiplicitySubsumes(makeAsConcreteAsPossible($parameter.multiplicity->toOne(), $bindings, Position.TAKES), $argument.multiplicity->toOne(), $context));
     );
 }
 
@@ -431,8 +430,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::dotApplicationResolver::isAtLeastAsSpecificAs(qp:QualifiedProperty<Any>[1], other:QualifiedProperty<Any>[1], bindings:ParametersBinding[1], context:CompilerContext[1]):Boolean[1]
 {
     integerRange(1, $qp.parameters->size())->forAll(i |
-        isCompatibleGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $bindings, $context), makeAsConcreteAsPossible($qp.parameters->at($i).genericType->toOne(), $bindings, $context), $context)
-            && multiplicitySubsumes(makeAsConcreteAsPossible($other.parameters->at($i).multiplicity->toOne(), $bindings), makeAsConcreteAsPossible($qp.parameters->at($i).multiplicity->toOne(), $bindings));
+        isCompatibleGenericType(makeAsConcreteAsPossible($other.parameters->at($i).genericType->toOne(), $bindings, Position.TAKES, $context), makeAsConcreteAsPossible($qp.parameters->at($i).genericType->toOne(), $bindings, Position.TAKES, $context), $context)
+            && multiplicitySubsumes(makeAsConcreteAsPossible($other.parameters->at($i).multiplicity->toOne(), $bindings, Position.TAKES), makeAsConcreteAsPossible($qp.parameters->at($i).multiplicity->toOne(), $bindings, Position.TAKES), $context);
     );
 }
 
@@ -454,7 +453,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         | let bindings = $ownerClass->toOne()->buildBindingsFromGenericType($ownerGT);
           if($bindings.typeBindings->isEmpty() && $bindings.multiplicityBindings->isEmpty(),
               | pair($rawGT, $rawMul),
-              | pair(asInferredGenericType(makeAsConcreteAsPossible($rawGT, $bindings, $context)), asInferredMultiplicity(makeAsConcreteAsPossible($rawMul, $bindings)))
+              | pair(asInferredGenericType(makeAsConcreteAsPossible($rawGT, $bindings, Position.GIVES, $context)), asInferredMultiplicity(makeAsConcreteAsPossible($rawMul, $bindings, Position.GIVES)))
           );,
         | pair($rawGT, $rawMul)
     );

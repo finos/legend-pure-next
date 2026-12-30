@@ -41,6 +41,8 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.Pro
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.QualifiedPropertyCompiler;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.VariableCompiler;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.VarianceValidator;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._G_PackageableElement;
 
 import java.util.Objects;
@@ -71,8 +73,9 @@ public final class ClassHandler
 
         // Compile and set multiplicity parameters (e.g., m for Class<T|m>)
         MutableList<platform.pure.metamodel.multiplicity.MultiplicityParameter> multiplicityParameters = grammar._multiplicityParameters()
-                .collect(mp -> org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.MultiplicityCompiler.compileMultiplicityParameter(mp, result, model))
-                .select(Objects::nonNull);
+                .select(Objects::nonNull)
+                .collect(mp -> org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.MultiplicityCompiler.compileMultiplicityParameter(mp, result, model)
+                        ._variance(_Variance.compile(mp._variance(), model)));
         if (multiplicityParameters.notEmpty())
         {
             result._multiplicityParameters(multiplicityParameters);
@@ -184,6 +187,8 @@ public final class ClassHandler
             context.compilerContextExtensions(PureLanguageCompilerContext.class).pushScope(Lists.mutable.withAll(cls._typeVariables()));
         }
 
+        VarianceValidator.validate(cls, context);
+
         QualifiedPropertyCompiler.resolveAndValidate(cls._qualifiedProperties(), model, context);
 
         // Validate Qualified Property overrides
@@ -214,12 +219,12 @@ public final class ClassHandler
                                         platform.pure.metamodel.multiplicity.Multiplicity msReturnMul = qp._multiplicity();
                                         platform.pure.metamodel.multiplicity.Multiplicity otherReturnMul = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.makeAsConcreteAsPossible(superProp._multiplicity(), bindings);
 
-                                        if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, model))
+                                        if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                                         {
                                             String clsName = cls._name();
                                             context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return type is not covariant. Overridden property has return type '" + _GenericType.print(otherReturnGT) + "', but overriding property has return type '" + _GenericType.print(msReturnGT) + "'.", qp._sourceInformation()));
                                         }
-                                        if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul))
+                                        if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                                         {
                                             String clsName = cls._name();
                                             context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return multiplicity is not subsumed. Overridden property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(otherReturnMul) + "', but overriding property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(msReturnMul) + "'.", qp._sourceInformation()));
@@ -324,7 +329,7 @@ public final class ClassHandler
                         if (lastExpr._genericType() != null && _GenericType.type(lastExpr._genericType()) != null
                                 && prop._genericType() != null && _GenericType.type(prop._genericType()) != null)
                         {
-                            if (!_GenericType.isCompatible(prop._genericType(), lastExpr._genericType(), model))
+                            if (!_GenericType.isCompatible(prop._genericType(), lastExpr._genericType(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
                             {
                                 context.addError(new CompilationError(
                                         "Default value type mismatch: expected " + _GenericType.print(prop._genericType())
@@ -335,7 +340,7 @@ public final class ClassHandler
                         // Multiplicity check
                         if (lastExpr._multiplicity() != null
                                 && !_Multiplicity.subsumes(
-                                        prop._multiplicity(), lastExpr._multiplicity()))
+                                        prop._multiplicity(), lastExpr._multiplicity(), context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
                         {
                             context.addError(new CompilationError(
                                     "Default value multiplicity mismatch: expected " + _Multiplicity.print(prop._multiplicity())

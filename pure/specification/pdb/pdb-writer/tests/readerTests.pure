@@ -59,7 +59,14 @@ function platform::pure::pdb::reader::tests::testSchema():platform::pure::pdb::s
       '    generalizations: [GeneralizationDef] (id: 3);',
       '    name: string (id: 4);',
       '    owner: PointerRef (id: 5);',
-      '    contravariant: bool (id: 6);',
+      '    variance: string (id: 6);',
+      '}',
+      'table UserDefinedMultiplicityParameterDef {',
+      '    classifier_generic_type: ClassifierGenericTypePropertyUnion (id: 1);',
+      '    source_information: SourceInformationDef (id: 2);',
+      '    owner: PointerRef (id: 4);',
+      '    name: string (id: 5);',
+      '    variance: string (id: 6);',
       '}',
       'table PackageDef {',
       '    classifier_generic_type: ClassifierGenericTypePropertyUnion (id: 1);',
@@ -371,15 +378,24 @@ function <<test.Test>> platform::pure::pdb::reader::tests::testSetDefaultedPrope
       platform::pure::pdb::reader::tests::writeTestProperty(platform::pure::pdb::reader::tests::testProperty(platform::pure::metamodel::function::property::AggregationKind.None)), 'aggregation'));
 }
 
-// A defaulted boolean: absent and false are the same bytes in a FlatBuffer (a scalar at its default is not
-// written), and both read as the default — TypeParameter.contravariant reads false either way.
-function <<test.Test>> platform::pure::pdb::reader::tests::testUnsetDefaultedBooleanReadsItsDefault():Boolean[1]
+function <<test.Test>> platform::pure::pdb::reader::tests::testUnsetVarianceIsWrittenAbsent():Boolean[1]
 {
    let s     = platform::pure::pdb::reader::tests::testSchema();
    let tp    = ^platform::pure::metamodel::type::generics::TypeParameter(name = 'T');
-   assertEquals(false, $tp.contravariant);
+   assertEquals(platform::pure::metamodel::type::generics::Variance.Covariant, $tp.variance);
    let r     = platform::pure::pdb::gen::writeTypeParameter(platform::pure::pdb::fbb::newBuilder(), $tp, []);
    let bytes = $r.builder->platform::pure::pdb::fbb::finish($r.offset)->platform::pure::pdb::fbb::result();
    let node  = platform::pure::pdb::reader::rootNode($bytes, 'TypeParameterDef');
-   assertEquals(false, platform::pure::pdb::reader::readField($s, $node, 'contravariant'));
+   assert(platform::pure::pdb::reader::readField($s, $node, 'variance')->isEmpty());
+}
+
+function <<test.Test>> platform::pure::pdb::reader::tests::testUnsetVarianceOfAMultiplicityIsWrittenAbsent():Boolean[1]
+{
+   let s     = platform::pure::pdb::reader::tests::testSchema();
+   let mp    = ^platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter(name = 'm');
+   assertEquals(platform::pure::metamodel::type::generics::Variance.Covariant, $mp.variance);
+   let r     = platform::pure::pdb::gen::writeUserDefinedMultiplicityParameter(platform::pure::pdb::fbb::newBuilder(), $mp, []);
+   let bytes = $r.builder->platform::pure::pdb::fbb::finish($r.offset)->platform::pure::pdb::fbb::result();
+   let node  = platform::pure::pdb::reader::rootNode($bytes, 'UserDefinedMultiplicityParameterDef');
+   assert(platform::pure::pdb::reader::readField($s, $node, 'variance')->isEmpty());
 }

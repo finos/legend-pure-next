@@ -47,16 +47,6 @@ function platform::pure::compiler::debugSpaceInc(context:CompilerContext[1]):Com
     );
 }
 
-function platform::pure::compiler::debugSpaceDec(context:CompilerContext[1]):CompilerContext[1]
-{
-    if(!$context.debugState.debug,
-        | $context,
-        | let ds = $context.debugState;
-          let newDs = ^$ds(space = $ds.space->substring(1));
-          ^$context(debugState = $newDs);
-    );
-}
-
 Class platform::pure::compiler::CompilerContext
 {
     debugState : DebugState[1];
@@ -84,7 +74,7 @@ Class platform::pure::compiler::CompilerContext
     errors : String[*];
     ownerTypeParams : TypeParameter[*];
     ownerMulParams : MultiplicityParameter[*];
-    enclosingOwnerBinding : EnclosingOwnerParametersBinding[0..1];
+    enclosingOwner : String[0..1]; // The path of the function or class being compiled
     // Cumulative compilation telemetry. inferenceRollbacks is bumped centrally
     // in rollbackErrors plus at two explicit sites in resolveFunctionApplication
     // (pre-resolve always, failed-candidate backtrack). candidateEvaluations
@@ -249,7 +239,7 @@ function platform::pure::compiler::bumpRollbackSite(context:CompilerContext[1], 
 
 // ============================================================================
 // Reverse reference index — mirrors Java CompilationContext.recordReference /
-// recordFunctionReference / withCallerSubElement / setCurrentElement.
+// withCallerSubElement / setCurrentElement.
 // ============================================================================
 
 // Set the caller for subsequent records. Called once per element-compile at
@@ -294,12 +284,12 @@ function platform::pure::compiler::recordReference(context:CompilerContext[1], r
     );
 }
 
-// `tried`, the context a trial starting from `context` led to, once the trial is dropped: its errors, and what it bound
-// the enclosing owner's parameters to, are forgotten. What it learned is kept, as in the Java compiler, which rolls back
+// `tried`, the context a trial starting from `context` led to, once the trial is dropped: its errors are
+// forgotten. What it learned is kept, as in the Java compiler, which rolls back
 // the errors only: the references it recorded, the bodies of the lambdas it resolved, and the counts of what it did.
 function platform::pure::compiler::droppingTrial(context:CompilerContext[1], tried:CompilerContext[1]):CompilerContext[1]
 {
-    ^$tried(errors = $context.errors, enclosingOwnerBinding = $context.enclosingOwnerBinding);
+    ^$tried(errors = $context.errors);
 }
 
 // `context` with what `tried`, a context made from it, learned of the lambdas, and with its counts.
@@ -347,27 +337,6 @@ function platform::pure::compiler::stepBack(walk:ReferenceLogWalk[1]):ReferenceL
     let entry = $walk.at->toOne();
     ^ReferenceLogWalk(at = $entry.previous,
                       found = pair($entry.target, ^List<String>(values = [$entry.caller]))->concatenate($walk.found));
-}
-
-// Record a reference to a function. Dispatches by function flavour to produce
-// the appropriate target path — property-functions use {@code Owner.name},
-// and packageable functions use {@code elementToPath}. Mirrors Java
-// {@link CompilationContext#recordFunctionReference}.
-function platform::pure::compiler::recordFunctionReference(context:CompilerContext[1], fn:Function<Any>[1]):CompilerContext[1]
-{
-    if($fn->instanceOf(platform::pure::metamodel::function::property::AbstractProperty),
-        | let prop = $fn->cast(@platform::pure::metamodel::function::property::AbstractProperty<Any>);
-          let owner = $prop.owner;
-          if($owner->isEmpty(),
-              | $context,
-              | let ownerPath = $owner->toOne()->cast(@PackageableElement)->elementToPath();
-                $context->recordReference($ownerPath + '.' + $prop.name->toOne());
-          );,
-        | if($fn->instanceOf(PackageableElement),
-              | $context->recordReference($fn->cast(@PackageableElement)->elementToPath()),
-              | $context
-          )
-    );
 }
 
 // Push a sub-element name onto the caller path for the duration of an action.

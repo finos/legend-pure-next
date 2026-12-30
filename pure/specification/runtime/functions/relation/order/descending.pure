@@ -29,13 +29,13 @@ function <<PCT.function, functionType.NormalizeRequiredFunction>> platform::pure
   ^SortInfo<T>(column = $column, direction = SortType.DESC, emptyOrder = $emptyOrder);
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::descending::testDescending<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::descending::testDescending(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(['a', 'DESC'], $f->eval(| let info = ~a:Integer->descending();
                                  [$info.column.name, $info.direction->toString()];));
 }
 
-function <<PCT.test>> platform::pure::functions::relation::tests::descending::testDescendingWithEmptyOrder<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::relation::tests::descending::testDescendingWithEmptyOrder(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals('LAST', $f->eval(| ~a:Integer->descending(EmptyOrder.LAST).emptyOrder->toOne()->toString()));
 }

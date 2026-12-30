@@ -1,0 +1,95 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// The marks legacy's classes get, and the types declared with Any where there is one.
+
+import meta::pure::bridge::loader::*;
+import meta::pure::bridge::loader::tests::*;
+
+// context(), knowing the classes of a source.
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::knowingClassesOf(source: String[1]): Context[1]
+{
+   let base = context();
+   let file = platform::pure::functions::meta::parse('test', $source);
+   let classes = $file->declared()->filter(e | $e->instanceOf(platform::pure::protocol::grammar::type::Class))->cast(@platform::pure::protocol::grammar::type::Class);
+   ^$base(variances = $classes->variancesOf([], $classes->legacyClasses($file.sections, []), []));
+}
+
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::marksIn(source: String[1], class: String[1]): String[*]
+{
+   $source->knowingClassesOf().variances->get($class).values
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAParameterOnlyGivenHasNoMark(): Boolean[1]
+{
+   assertEquals(['Covariant', 'Covariant'], 'Class a::Pair<U,V>\n{\n  first: U[1];\n  second: Function<{Function<{V[1]->Any[1]}>[1]->Any[1]}>[1];\n}\n'->marksIn('a::Pair'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAParameterOnlyTakenIsContravariant(): Boolean[1]
+{
+   assertEquals('Contravariant', 'Class a::Column<T>\n{\n  read: Function<{T[1]->Any[*]}>[1];\n}\n'->marksIn('a::Column'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAParameterTakenAndGivenIsInvariant(): Boolean[1]
+{
+   assertEquals(['Contravariant', 'Invariant', 'Covariant'],
+      'Class a::Aggregate<T,V,U>\n{\n  map: Function<{T[1]->V[1]}>[1];\n  aggregate: Function<{V[*]->U[1]}>[1];\n}\n'->marksIn('a::Aggregate'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAParameterOfAQualifiedPropertyIsTaken(): Boolean[1]
+{
+   assertEquals('Invariant', 'Class a::M<U>\n{\n  vals: U[*];\n  put(t: U[1]) { $this }: a::M<U>[1];\n}\n'->marksIn('a::M'));
+}
+
+// The class using it comes first: what the other does with its parameter is not known yet in the first round.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAParameterGivenToAClassTakingItIsTaken(): Boolean[1]
+{
+   assertEquals('Contravariant', 'Class a::Sorts<T>\n{\n  columns: a::Column<T>[*];\n}\nClass a::SubSorts<T> extends a::Sorts<T>\n{\n}\nClass a::Column<T>\n{\n  read: Function<{T[1]->Any[*]}>[1];\n}\n'->marksIn('a::SubSorts'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testATypeDeclaredWithAnyIsOfAnyTypeWhereMarked(): Boolean[1]
+{
+   let classes = 'Class a::Aggregate<T,V,U>\n{\n  map: Function<{T[1]->V[1]}>[1];\n  aggregate: Function<{V[*]->U[1]}>[1];\n}\n';
+   let used = 'function a::names(all: a::Aggregate<Any, Any, Any>[*]): a::Aggregate<Any, Any, Any>[*]\n{\n  $all->cast(@a::Aggregate<Any, Any, Any>)->concatenate(^a::Aggregate<Any, Any, Any>())\n}\n';
+   let printed = placed(platform::pure::functions::meta::parse('test', $used), $classes->knowingClassesOf())->platform::pure::functions::printer::protocol::printProtocolFile();
+   let any = 'a::Aggregate<platform::pure::metamodel::type::Nil, ?, Any>';
+   assert($printed->contains('a::names(all: ' + $any + '[*]): ' + $any + '[*]'), | $printed);
+   assert($printed->contains('$all->cast(@' + $any + ')'), | $printed);
+   assert($printed->contains('^a::Aggregate<Any, Any, Any>()'), | $printed);
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMultiplicityParameterIsMarkedAsATypeOneIs(): Boolean[1]
+{
+   assertEquals(['Covariant', 'Covariant', 'Contravariant', 'Invariant'],
+      'Class a::Step<T|g,t,b>\n{\n  given: T[g];\n  take: Function<{String[t]->Any[*]}>[1];\n  next: Function<{String[b]->String[b]}>[1];\n}\n'->marksIn('a::Step'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMultiplicityParameterOfAQualifiedPropertyIsTaken(): Boolean[1]
+{
+   assertEquals('Invariant', 'Class a::M<|m>\n{\n  vals: String[m];\n  put(t: String[m]) { $this }: a::M<|m>[1];\n}\n'->marksIn('a::M'));
+}
+
+// The class using it comes first, as for types.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAMultiplicityParameterGivenToAClassTakingItIsTaken(): Boolean[1]
+{
+   assertEquals(['Covariant', 'Contravariant'], 'Class a::Holder<T|m>\n{\n  value: T[1];\n  takes: a::Takes<T|m>[1];\n}\nClass a::Takes<T|m>\n{\n  value: T[1];\n  take: Function<{String[m]->Any[*]}>[1];\n}\n'->marksIn('a::Holder'));
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testATypeDeclaredWithManyIsOfAnyMultiplicityWhereMarked(): Boolean[1]
+{
+   let classes = 'Class a::Step<|g,t,b>\n{\n  given: String[g];\n  take: Function<{String[t]->Any[*]}>[1];\n  next: Function<{String[b]->String[b]}>[1];\n}\n';
+   let used = 'function a::names(all: a::Step<|*,*,*>[*], one: a::Step<|1,1,1>[1]): a::Step<|*,*,*>[*]\n{\n  $all\n}\n';
+   let printed = placed(platform::pure::functions::meta::parse('test', $used), $classes->knowingClassesOf())->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('a::names(all: a::Step<|*, !, ?>[*], one: a::Step<|1, 1, 1>[1]): a::Step<|*, !, ?>[*]'), | $printed);
+}

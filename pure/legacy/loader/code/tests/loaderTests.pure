@@ -44,6 +44,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
          'meta::pure::metamodel::type::run', 'meta::pure::metamodel::type::run#1']),
       legacyFunctionIds = set(['meta::pure::metamodel::type::genericType_Any_MANY__GenericType_1_', 'a::g__Integer_1_']),
       legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)),
+      variances = newMap([]->cast(@Pair<String, List<String>>)),
       nextPackages = set(['platform::pure::test::pct', 'platform::pure::profiles', 'platform::pure::metamodel::type', 'platform::pure::metamodel::function', 'platform::pure::metamodel',
          'platform::pure::functions::lang', 'platform::pure::functions::date', 'platform::pure::functions::meta', 'platform::pure::functions::asserts', 'platform::pure::functions::collection', 'platform::pure::functions::relation']),
       legacySignatures = newMap([pair('meta::pure::metamodel::type::genericType#1', ^List<String>(values = '(Any[*])')),
@@ -62,7 +63,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       functionProperties = set(['operation']),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('meta::pure::metamodel::type::Class.name', 'String[0..1]'), pair('a::Sub.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
-         pair('a::Tree.class', 'meta::pure::metamodel::type::Class<{0}>[1]')]),
+         pair('a::Tree.class', 'meta::pure::metamodel::type::Class<{0}>[1]'), pair('a::Result.values', 'T[|0]'), pair('a::Result.first', 'T[1]')]),
       wraps = newMap([pair('meta::pure::metamodel::type::Class', 'platform::pure::metamodel::type::Class'),
          pair('meta::pure::metamodel::function::Function', 'platform::pure::metamodel::function::Function'),
          pair('meta::pure::metamodel::PackageableElement', 'platform::pure::metamodel::PackageableElement'),
@@ -267,6 +268,17 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionTypeNamed
    let f = platform::pure::functions::meta::parse('test', 'function a::eval<T,V|m,n>(func: meta::pure::metamodel::function::Function<{T[n]->V[m]}>[1], param: T[n]): V[m]\n{\n  []->toOne()\n}\n'
       + 'function a::run(f: Function<{->Integer[1]}>[1]): Integer[1]\n{\n  1\n}\n')->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
    assertEquals(['(legacy:Function[1], _[n])', '(Function[1])'], $f->map(x | $x->signature(true, context())));
+}
+
+// Legacy has one class of aggregates; next has another over the rows of a window.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnAggregateIsSignedAsNexts(): Boolean[1]
+{
+   let legacy = platform::pure::functions::meta::parse('test', 'function a::f<T,K,V,R>(agg: AggColSpec<{T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Any[1]\n{\n  1\n}\n'
+      + 'function a::f<T,K,V,R>(agg: AggColSpecArray<{Integer[1], String[1], T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]): Any[1]\n{\n  1\n}\n')->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
+   let next = platform::pure::functions::meta::parse('test', 'function a::f<T,K,V,R>(agg: AggColSpec<T, K, V, R>[1]): Any[1]\n{\n  1\n}\n'
+      + 'function a::f<T,V,R>(agg: WindowAggColSpecArray<T, V, R>[1]): Any[1]\n{\n  1\n}\n')->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction);
+   assertEquals(['(AggColSpec[1])', '(WindowAggColSpecArray[1])'], $legacy->map(x | $x->signature(true, context())));
+   assertEquals($legacy->map(x | $x->signature(true, context())), $next->map(x | $x->signature(false, context())));
 }
 
 function <<test.Test>> meta::pure::bridge::loader::tests::testNoAdapterIsWhatNextAlreadyHas(): Boolean[1]
@@ -666,7 +678,8 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::propertyType
       '###Pure\nimport meta::pure::metamodel::constraint::*;\nClass b::Node\n{\n  rule: Constraint[*];\n}\n'
       + '###Pure\nimport a::*;\nClass a::Constraint\n{\n}\nClass a::Node\n{\n  rule: Constraint[*];\n  run: Function<{String[1]->String[1]}>[1];\n  any: Function<Any>[1];\n}\nClass a::Sub extends Node\n{\n}\n'
       + 'Class a::Typed<T>\n{\n  of: Function<T>[1];\n}\nClass a::SubTyped<K, U> extends Typed<U>\n{\n}\nClass a::OfNode extends Typed<Node>\n{\n}\n'
-      + 'Class a::Both<T, U>\n{\n  first: Function<T>[1];\n  second: Function<U>[1];\n}\nClass a::Swapped<K, V> extends Both<V, K>\n{\n}\n');
+      + 'Class a::Both<T, U>\n{\n  first: Function<T>[1];\n  second: Function<U>[1];\n}\nClass a::Swapped<K, V> extends Both<V, K>\n{\n}\n'
+      + 'Class a::Many<T|m>\n{\n  values: T[m];\n  first: T[0..1];\n}\nClass a::SubMany<T|n, o> extends Many<T|o>\n{\n}\nClass a::One<T> extends Many<T|1>\n{\n}\n');
    ['import meta::pure::metamodel::function', 'wraps meta::pure::metamodel::constraint::Constraint platform::pure::metamodel::constraint::Constraint',
       'wraps meta::pure::metamodel::function::Function platform::pure::metamodel::function::Function']
       ->context(^SourceFile(module = 'm', from = 'f', to = 't', path = 'source', file = $source), [], $bridge).legacyProperties->get($property);
@@ -724,4 +737,28 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testATypeGivenToACallS
    let printed = placed('function a::f(x: Any[1]): a::Person[1]\n{\n  $x->cast(@a::Person)\n}\n');
    assert($printed->contains('$x->cast(@a::Person)'), | $printed);
    assert(!$printed->contains('[]'), | $printed);
+}
+
+function <<test.Test>> meta::pure::bridge::loader::tests::testANativeReturningAsManyValuesAsAParameterIsAStubOfThatMany(): Boolean[1]
+{
+   let printed = placed('native function a::same<V|m>(v: V[m]): V[m];\n');
+   assert($printed->contains('[]->toOne(\'not bridged: a::same\')->platform::pure::functions::lang::cast(@platform::pure::metamodel::type::Nil|m)'), | $printed);
+}
+
+// So is a multiplicity parameter ('[|0]').
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertysTypeKeepsTheMultiplicityParametersOfItsClass(): Boolean[1]
+{
+   assertEquals('T[|0]', propertyType('a::Many.values'));
+   assertEquals('T[0..1]', propertyType('a::Many.first'));
+   assertEquals('T[|1]', propertyType('a::SubMany.values'));
+   assertEquals('T[1]', propertyType('a::One.values'));
+}
+
+// Legacy gives any number of values to a property of as many as a parameter says: next checks how many there are.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAValueOfAsManyAsAParameterIsCastToIt(): Boolean[1]
+{
+   let printed = placed('function a::f<T|m>(v: T[*], l: Function<{->T[m]}>[1]): a::Result<T|m>[1]\n{\n  ^a::Result<T|m>(values = $v, first = $v->toOne())\n}\n');
+   assert($printed->contains('values=$v->platform::pure::functions::lang::cast(@|m), first=$v->toOne()'), | $printed);
+   let concrete = placed('function a::f<T>(v: T[*]): a::Result<T|*>[1]\n{\n  ^a::Result<T|*>(values = $v)\n}\n');
+   assert($concrete->contains('values=$v)'), | $concrete);
 }

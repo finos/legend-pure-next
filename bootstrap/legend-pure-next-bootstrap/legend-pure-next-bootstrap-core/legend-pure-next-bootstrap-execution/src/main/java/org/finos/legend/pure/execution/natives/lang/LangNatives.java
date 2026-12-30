@@ -220,14 +220,14 @@ public class LangNatives
         // match — type- and multiplicity-based dispatch
         natives.put("platform::pure::functions::lang::match_Any_MANY__Function_$1_MANY$__T_m_", (args, eval, genericType, multiplicity) ->
         {
-            platform.pure.metamodel.type.Type valueType = _E_ValueSpecification.getValueOriginalType(args.get(0), resolver);
+            org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.type.Type> valueTypes = valueTypes(args.get(0), resolver);
             int valueCount = getValueCount(_E_ValueSpecification.unwrap(args.get(0)));
             platform.pure.metamodel.valuespecification.Collection matchFuncCol = _E_ValueSpecification.toCollection(args.get(1), resolver);
 
             for (ValueSpecification mfVS : matchFuncCol._values())
             {
                 Object mf = _E_ValueSpecification.unwrap(mfVS);
-                if (!matchesBranch(mf, valueType, valueCount, resolver))
+                if (!matchesBranch(mf, valueTypes, valueCount, resolver))
                 {
                     continue;
                 }
@@ -239,14 +239,14 @@ public class LangNatives
         // match with extra parameter — match(Any[*], Function[1..*], P[o]) : T[m]
         natives.put("platform::pure::functions::lang::match_Any_MANY__Function_$1_MANY$__P_o__T_m_", (args, eval, genericType, multiplicity) ->
         {
-            platform.pure.metamodel.type.Type valueType = _E_ValueSpecification.getValueOriginalType(args.get(0), resolver);
+            org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.type.Type> valueTypes = valueTypes(args.get(0), resolver);
             int valueCount = getValueCount(_E_ValueSpecification.unwrap(args.get(0)));
             platform.pure.metamodel.valuespecification.Collection matchFuncCol = _E_ValueSpecification.toCollection(args.get(1), resolver);
 
             for (ValueSpecification mfVS : matchFuncCol._values())
             {
                 Object mf = _E_ValueSpecification.unwrap(mfVS);
-                if (!matchesBranch(mf, valueType, valueCount, resolver))
+                if (!matchesBranch(mf, valueTypes, valueCount, resolver))
                 {
                     continue;
                 }
@@ -276,6 +276,14 @@ public class LangNatives
         return type instanceof platform.pure.metamodel.PackageableElement element ? element._name() : "Any";
     }
 
+    /** The types of the values, each once: values are of a type when each of them is, whatever type is found above them all. */
+    private static org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.type.Type> valueTypes(ValueSpecification value, MetadataAccess resolver)
+    {
+        return getValueCount(_E_ValueSpecification.unwrap(value)) == 1
+                ? org.eclipse.collections.api.factory.Lists.mutable.with(_E_ValueSpecification.getValueOriginalType(value, resolver))
+                : _E_ValueSpecification.toCollection(value, resolver)._values().collect(v -> _E_ValueSpecification.getValueOriginalType(v, resolver)).distinct();
+    }
+
     /**
      * Returns the count of values for multiplicity matching.
      */
@@ -295,11 +303,11 @@ public class LangNatives
     /**
      * Check if a match branch (function) accepts the given value type and count.
      * A branch matches if:
-     * 1. The value's type is a subtype of the parameter's declared type
+     * 1. The type of each value is a subtype of the parameter's declared type
      * 2. The value count is within the parameter's declared multiplicity bounds
      */
     private static boolean matchesBranch(Object mf,
-                                         platform.pure.metamodel.type.Type valueType,
+                                         org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.type.Type> valueTypes,
                                          int valueCount,
                                          MetadataAccess resolver)
     {
@@ -315,7 +323,7 @@ public class LangNatives
         if (param._genericType() != null)
         {
             platform.pure.metamodel.type.Type paramType = _GenericType.type(param._genericType());
-            if (paramType != null && !_Type.subtypeOf(valueType, paramType, resolver))
+            if (paramType != null && valueTypes.anySatisfy(valueType -> !_Type.subtypeOf(valueType, paramType, resolver)))
             {
                 return false;
             }

@@ -133,14 +133,6 @@ function platform::pure::compiler::helper::relationType::printRelationType(rt:Re
 }
 
 
-// RelationType concreteness
-
-function platform::pure::compiler::helper::relationType::isConcreteRelationType(rt:RelationType<Any>[1]):Boolean[1]
-{
-    $rt.columns->cast(@Column<Any,Any|*>)->filter(col | if($col.genericType->isEmpty(), | false, | !$col.genericType->toOne()->isConcreteGenericType()))->isEmpty()
-}
-
-
 // RelationType referenced parameter names
 
 function platform::pure::compiler::helper::relationType::collectRelationTypeReferencedTypeParameterNames(rt:RelationType<Any>[1]):String[*]
@@ -149,28 +141,6 @@ function platform::pure::compiler::helper::relationType::collectRelationTypeRefe
         ->filter(col | $col.genericType->isNotEmpty())
         ->map(col | $col.genericType->toOne()->collectReferencedTypeParameterNames())
         ->removeDuplicates()
-}
-
-function platform::pure::compiler::helper::relationType::collectRelationTypeReferencedMultiplicityParameterNames(rt:RelationType<Any>[1]):String[*]
-{
-    $rt.columns->cast(@Column<Any,Any|*>)->map(col |
-        let gtNames = if($col.genericType->isEmpty(),
-            | [],
-            | $col.genericType->toOne()->collectReferencedMultiplicityParameterNames()
-        );
-        let mulNames = $col.multiplicity->match(
-            [
-                mp : MultiplicityParameter[1] | $mp.name,
-                a  : Any[1]                   | []->cast(@String)
-            ]
-        );
-        $gtNames->concatenate($mulNames);
-    )->removeDuplicates()
-}
-
-function platform::pure::compiler::helper::relationType::findCommonRelationType(relationTypes:RelationType<Any>[*], context:platform::pure::compiler::CompilerContext[1]):Type[0..1]
-{
-    findCommonRelationType($relationTypes, false, $context);
 }
 
 function platform::pure::compiler::helper::relationType::findCommonRelationType(relationTypes:RelationType<Any>[*], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Type[0..1]
@@ -238,7 +208,7 @@ function platform::pure::compiler::helper::relationType::isCompatibleRelationTyp
                         | true
                     );
                     let mulOk = if($dc.multiplicity->isNotEmpty() && $ac.multiplicity->isNotEmpty(),
-                        | multiplicitySubsumes($dc.multiplicity, $ac.multiplicity),
+                        | isCompatibleMultiplicity($dc.multiplicity, $ac.multiplicity, $contravariant, $context),
                         | true
                     );
                     $typeOk && $mulOk;
@@ -290,7 +260,7 @@ function platform::pure::compiler::helper::relationType::evaluateRelationTypeOpe
 
 // Collect type and multiplicity parameter bindings from matching two RelationTypes.
 // Matches wildcard columns (?:K[m]) in the parameter side against concrete columns in the argument side.
-function platform::pure::compiler::helper::relationType::collectRelationTypeParameterBindings(paramRT:RelationType<Any>[1], argRT:RelationType<Any>[1], bindings:ParametersBinding[1]):ParametersBinding[1]
+function platform::pure::compiler::helper::relationType::collectRelationTypeParameterBindings(paramRT:RelationType<Any>[1], argRT:RelationType<Any>[1], bindings:ParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):ParametersBinding[1]
 {
     let paramCols = $paramRT.columns->cast(@Column<Any,Any|*>);
     let argCols = $argRT.columns->cast(@Column<Any,Any|*>);
@@ -299,7 +269,7 @@ function platform::pure::compiler::helper::relationType::collectRelationTypePara
             | // Wildcard column (?:K[m]): bind K and m from the first arg column
               let argCol = $argCols->at(0);
               let b1 = if($paramCol.genericType->isNotEmpty() && $argCol.genericType->isNotEmpty(),
-                    | collectTypeParameterBindings($paramCol.genericType->toOne(), $argCol.genericType->toOne(), $b),
+                    | collectTypeParameterBindings($paramCol.genericType->toOne(), $argCol.genericType->toOne(), $b, $context),
                     | $b
                 );
               collectMultiplicityParameterBindings($paramCol.multiplicity->toOne(), $argCol.multiplicity->toOne(), $b1);,
@@ -381,15 +351,6 @@ function <<test.Test>> platform::pure::compiler::helper::relationType::tests::te
     assert('(?:T[1])' == $wildcardRt->printRelationType(false), |'');
 }
 
-function <<test.Test>> platform::pure::compiler::helper::relationType::tests::testIsConcreteRelationType():Boolean[1]
-{
-    let simpleRt = platform::pure::compiler::helper::relationType::tests::getPropRT('simpleRt');
-    assert(isConcreteRelationType($simpleRt), |'');
-
-    let wildcardRt = platform::pure::compiler::helper::relationType::tests::getPropRT('wildcardRt');
-    assert(!isConcreteRelationType($wildcardRt), |'');
-}
-
 function <<test.Test>> platform::pure::compiler::helper::relationType::tests::testCollectReferencedTypeParameterNames():Boolean[1]
 {
     let simpleRt = platform::pure::compiler::helper::relationType::tests::getPropRT('simpleRt');
@@ -420,13 +381,13 @@ function <<test.Test>> platform::pure::compiler::helper::relationType::tests::te
     let simpleRt = platform::pure::compiler::helper::relationType::tests::getPropRT('simpleRt');
     let otherRt = platform::pure::compiler::helper::relationType::tests::getPropRT('otherRt');
 
-    let commonType = findCommonRelationType([$simpleRt, $otherRt], $ctx);
+    let commonType = findCommonRelationType([$simpleRt, $otherRt], false, $ctx);
     assert($commonType->isNotEmpty(), |'');
     assert($commonType->toOne()->instanceOf(RelationType), |'');
     assert('(col2:Integer[1])' == $commonType->toOne()->cast(@RelationType<Any>)->printRelationType(false), |'');
 
     let otherRt2 = platform::pure::compiler::helper::relationType::tests::getPropRT('otherRt2');
-    let noCommon = findCommonRelationType([$simpleRt, $otherRt2], $ctx);
+    let noCommon = findCommonRelationType([$simpleRt, $otherRt2], false, $ctx);
     assert($noCommon->isNotEmpty(), |'');
     assert('Any' == $noCommon->toOne()->cast(@PackageableElement).name->toOne(), |'');
 }

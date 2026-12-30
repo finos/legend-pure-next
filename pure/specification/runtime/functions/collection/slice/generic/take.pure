@@ -17,57 +17,57 @@ import platform::pure::test::pct::*;
 
 native function <<PCT.function, inPlaceUpdate.NewCollectionResult>> {inPlaceUpdate.resultMayHoldElementsOf='set'} platform::pure::functions::collection::take<T>(set:T[*], count:Integer[1]):T[*];
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeNegativeOnEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeNegativeOnEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[]->take(-1)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeNegativeOnNonEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeNegativeOnNonEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[1, 2, 3]->take(-1)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeZeroOnEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeZeroOnEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[]->take(0)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeZeroOnNonEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeZeroOnNonEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[1, 2, 3]->take(0)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeOneOnEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeOneOnEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[]->take(1)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeOneOnNonEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeOneOnNonEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1], $f->eval(|[1, 2, 3]->take(1)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeManyOnEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeManyOnEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[]->take(2)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeManyOnNonEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeManyOnNonEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 2], $f->eval(|[1, 2, 3]->take(2)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeExceedsSizeOnEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeExceedsSizeOnEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEmpty($f->eval(|[]->take(5)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeExceedsSizeOnNonEmptyList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeExceedsSizeOnNonEmptyList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals([1, 2, 3], $f->eval(|[1, 2, 3]->take(5)));
 }
 
-function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeInList<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::collection::tests::take::testTakeInList(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
   assertEquals(list([1, 2]), $f->eval(|list([1, 2, 3]->take(2))));
 }

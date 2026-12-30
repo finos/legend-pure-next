@@ -29,7 +29,7 @@ native function
     platform::pure::functions::boolean::equal(left:Any[*], right:Any[*]):Boolean[1];
 
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualInteger<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualInteger(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|6 == 6));
     assert($f->eval(|equal(6, 6)));
@@ -39,7 +39,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assert($f->eval(|!equal(6, 7)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualFloat<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualFloat(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|6.3 == 6.3));
     assert($f->eval(|equal(6.3, 6.3)));
@@ -49,7 +49,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assert($f->eval(|!equal(6.3, 7.8)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualString<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualString(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|'ab' == 'ab'));
     assert($f->eval(|equal('ab', 'ab')));
@@ -59,7 +59,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assert($f->eval(|!equal('ab', 'cd')));
 }
 
-function <<PCT.test>>  platform::pure::functions::boolean::tests::equality::equal::testEqualDate<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::boolean::tests::equality::equal::testEqualDate(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|%2014-02-27T05:01:35.231+0000 == %2014-02-27T05:01:35.231+0000));
     assert($f->eval(|equal(%2014-02-27T05:01:35.231+0000, %2014-02-27T05:01:35.231+0000)));
@@ -69,7 +69,7 @@ function <<PCT.test>>  platform::pure::functions::boolean::tests::equality::equa
     assert($f->eval(|!equal(%2014-02-27T05:01:35.231+0000, %2014-02-27T05:01:35.231-0500)));
 }
 
-function <<PCT.test>>  platform::pure::functions::boolean::tests::equality::equal::testEqualDateStrictYear<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>>  platform::pure::functions::boolean::tests::equality::equal::testEqualDateStrictYear(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|%2014 == %2014));
     assert($f->eval(|equal(%2014, %2014)));
@@ -79,7 +79,7 @@ function <<PCT.test>>  platform::pure::functions::boolean::tests::equality::equa
     assert($f->eval(|!equal(%2014, %2013)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualBoolean<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualBoolean(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|true == true));
     assert($f->eval(|equal(true, true)));
@@ -91,7 +91,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assert($f->eval(|!equal(false, true)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualEnum<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualEnum(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|equal(TestEnum1.FIRST, TestEnum1.FIRST)));
     assert($f->eval(|TestEnum1.FIRST == TestEnum1.FIRST));
@@ -121,7 +121,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
 }
 
 // A string naming an enum value is a String, not that value: they are not equal.
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualStringNamingAnEnumValue<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualStringNamingAnEnumValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|equal('platform::pure::functions::boolean::tests::equalitymodel::TestEnum1.FIRST', TestEnum1.FIRST)));
     assertFalse($f->eval(|'platform::pure::functions::boolean::tests::equalitymodel::TestEnum1.FIRST' == TestEnum1.FIRST));
@@ -129,7 +129,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assertFalse($f->eval(|TestEnum1.FIRST == 'platform::pure::functions::boolean::tests::equalitymodel::TestEnum1.FIRST'));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualVarIdentity<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualVarIdentity(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let x = 6;
     assert($f->eval(|$x == $x));
@@ -144,7 +144,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assert($f->eval(|equal($instance, $instance)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualNonPrimitive<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualNonPrimitive(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side1 = ^SideClass(stringId='firstSide', intId=1);
     let side2 = ^SideClass(stringId='firstSide', intId=1);
@@ -227,7 +227,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assert($f->eval(|!equal($otherBot12, $otherBot21)));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualPrimitiveCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualPrimitiveCollections(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|['a', 'b'] == ['a', 'b']));
     assert($f->eval(|equal(['a', 'b'], ['a', 'b'])));
@@ -245,7 +245,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assertFalse($f->eval(|equal(['a', 'b'], ['b', 'a'])));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualRecursivePrimitiveCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualRecursivePrimitiveCollections(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side1 = ^SideClass(stringId='firstSide', intId=1);
     let side2 = ^SideClass(stringId='firstSide', intId=1);
@@ -271,7 +271,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assertFalse($f->eval(|equal([$bot11, $bot21], [$bot11, $bot12])));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualMixedCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualMixedCollections(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let side1 = ^SideClass(stringId='firstSide', intId=1);
     let side2 = ^SideClass(stringId='firstSide', intId=1);
@@ -297,7 +297,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     assertFalse($f->eval(|equal([$bot11, $bot21], [$bot11, 'a'])));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualEmptyCollections<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualEmptyCollections(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|[] == []));
     assert($f->eval(|equal([], [])));
@@ -317,7 +317,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
 
 // Instances of a class without <<equality.Key>> properties are never equal
 // (only identity makes them equal). The old fallback incorrectly returned true.
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualNoKeyClassInstancesNotEqual<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualNoKeyClassInstancesNotEqual(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|
         let a = ^NoKeyClass(name='x', value=1);
@@ -326,7 +326,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualNoKeyClassSameInstanceEqual<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualNoKeyClassSameInstanceEqual(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|
         let a = ^NoKeyClass(name='x', value=1);
@@ -335,7 +335,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
 }
 
 // A metamodel class declares no <<equality.Key>> either: two generic types of one content are two generic types.
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualMetamodelInstancesNotEqual<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualMetamodelInstancesNotEqual(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|
         let a = ^platform::pure::metamodel::type::generics::InferredGenericType(type = String);
@@ -353,7 +353,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal
     ));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualPrimitiveExtension<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualPrimitiveExtension(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|equal(1, 1->cast(@ExtendedInteger))));
     assert($f->eval(|equal(1->cast(@ExtendedInteger), 1)));
@@ -379,7 +379,7 @@ Class <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::
 }
 
 // A function is the one its path names, wherever it is held.
-function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqualFunctions<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqualFunctions(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assert($f->eval(|^platform::pure::functions::boolean::tests::equal::Step(apply=platform::pure::functions::boolean::tests::equal::increment_Integer_1__Integer_1_).apply == platform::pure::functions::boolean::tests::equal::increment_Integer_1__Integer_1_));
     assertFalse($f->eval(|platform::pure::functions::boolean::tests::equal::increment_Integer_1__Integer_1_ == platform::pure::functions::boolean::tests::equal::decrement_Integer_1__Integer_1_));
@@ -398,7 +398,7 @@ Enum <<test.TestDependency>> platform::pure::functions::boolean::tests::equal::l
 }
 
 // An enumeration is the one its path names: two of one name have nothing in common.
-function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqualEnumsOfTheSameName<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqualEnumsOfTheSameName(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertFalse($f->eval(|platform::pure::functions::boolean::tests::equal::paint::Shade.DARK == platform::pure::functions::boolean::tests::equal::light::Shade.DARK));
     assert($f->eval(|platform::pure::functions::boolean::tests::equal::paint::Shade.DARK == platform::pure::functions::boolean::tests::equal::paint::Shade.DARK));
@@ -406,7 +406,7 @@ function <<PCT.test>> platform::pure::functions::boolean::tests::equal::testEqua
     assertIs(platform::pure::functions::boolean::tests::equal::light::Shade, $f->eval(|platform::pure::functions::boolean::tests::equal::light::Shade.BRIGHT->type()));
 }
 
-function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualTimes<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::boolean::tests::equality::equal::testEqualTimes(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     assertEquals(true, $f->eval(|%9:05 == %09:05));
     assertEquals(false, $f->eval(|%09:05 == %09:06));

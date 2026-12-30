@@ -82,8 +82,8 @@ function <<test.Test>> platform::pure::pdb::fbsgen::tests::testIdsAreStable():Bo
 function <<test.Test>> platform::pure::pdb::fbsgen::tests::testRemovedFieldIsDeprecated():Boolean[1]
 {
    let r = generateFbs(['platform::pure::pdb::fbsgen::tests::model'],
-                       platform::pure::pdb::fbsgen::tests::m3(), 'SpotDef.x=1\nSpotDef.y=2\nSpotDef.z=3\n');
-   assert($r.fbs->contains('    z: bool (deprecated, id: 3);\n'));
+                       platform::pure::pdb::fbsgen::tests::m3(), 'SpotDef.x=0\nSpotDef.y=1\nSpotDef.z=2\n');
+   assert($r.fbs->contains('    z: bool (deprecated, id: 2);\n'));
 }
 
 function <<test.Test>> platform::pure::pdb::fbsgen::tests::testClashWithBaseFails():Boolean[1]

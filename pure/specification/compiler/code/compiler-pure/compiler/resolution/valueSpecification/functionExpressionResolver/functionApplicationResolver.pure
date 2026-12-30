@@ -33,6 +33,7 @@ import platform::pure::compiler::helper::function::*;
 import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::*;
+import platform::pure::compiler::helper::variance::*;
 
 Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::EnrichResult
 {
@@ -61,6 +62,21 @@ Class platform::pure::compiler::resolution::valueSpecification::functionExpressi
     infos : ParameterInfo[*];
     bindings : ParametersBinding[1];
     context : CompilerContext[1];
+}
+
+// The lambdas whose parameters were typed with less than what the call was then found to be of: in
+// fold([1, 2], {v, acc | add($acc, $v)}, []) the start makes acc a Nil, and the result of the lambda makes it an Integer.
+// They are typed again, once, with the types the call is of — mirrors Java.
+Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::LambdasToTypeAgain
+{
+    indices : Integer[*];
+    bindings : Pair<TypeParameter, GenericType>[*];
+}
+
+Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::ArgumentsResult
+{
+    result : CompilerResult<ValueSpecification>[1];
+    toTypeAgain : LambdasToTypeAgain[1];
 }
 
 Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::CandidateTryAccumulator
@@ -392,10 +408,74 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::resolveFunctionApplicationUsingTemplateFunction(fi:FunctionApplication[1], entry:PackageableFunction<Any>[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
 {
+    let checkpoint = $context->errorCheckpoint();
+    let first = resolveArguments($fi, $entry, []->cast(@Pair<TypeParameter, GenericType>), false, $scope, $context);
+    let toTypeAgain = $first.toTypeAgain;
+    if($toTypeAgain.bindings->isEmpty(),
+        | $first.result,
+        | debug($context, | 'typing again the lambdas ' + $toTypeAgain.indices->map(i | $i->toString())->joinStrings(', '));
+          // The other arguments are as they were resolved, unless there are errors in them to report again.
+          let clean = $first.result.context->errorCheckpoint() == $checkpoint;
+          let resolved = $first.result.value->toOne()->cast(@FunctionApplication).parametersValues;
+          let values = integerRange($fi.parametersValues->size())->map(i |
+              if($clean && !$toTypeAgain.indices->contains($i), | $resolved->at($i), | $fi.parametersValues->at($i)));
+          resolveArguments(^$fi(parametersValues = $values), $entry, $toTypeAgain.bindings, true, $scope, $first.result.context->rollbackErrors($checkpoint, 'LAMBDA_TYPED_AGAIN')).result;
+    );
+}
+
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::lambdasToTypeAgain(given:FunctionApplication[1], resolved:ValueSpecification[*], functionType:FunctionType[1], bindings:ParametersBinding[1], context:CompilerContext[1]):LambdasToTypeAgain[1]
+{
+    integerRange($functionType.parameters->size())->fold({i, acc |
+        let wider = widerParametersOfLambda($given.parametersValues->at($i), $resolved->at($i), $functionType.parameters->at($i).genericType->toOne(), $bindings, $context);
+        if($wider->isEmpty(), | $acc, | ^$acc(indices += $i, bindings += $wider));
+    }, ^LambdasToTypeAgain());
+}
+
+// The type parameters, and what the call resolved them to, of the parameters of a lambda which are wider than the type given
+// to them: one whose type was written keeps it.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::widerParametersOfLambda(given:ValueSpecification[1], resolved:ValueSpecification[1], declared:GenericType[1], bindings:ParametersBinding[1], context:CompilerContext[1]):Pair<TypeParameter, GenericType>[*]
+{
+    let givenLambda = $given->lambdaOf();
+    let resolvedLambda = $resolved->lambdaOf();
+    let declaredFT = $declared->functionTypeArgument();
+    if($givenLambda->isEmpty() || $resolvedLambda->isEmpty() || $declaredFT->isEmpty() || $declaredFT.parameters->size() != $givenLambda.parameters->size(),
+        | [],
+        | let expectedFT = $declared->makeAsConcreteAsPossible($bindings, Position.TAKES, $context)->functionTypeArgument()->toOne()->asSeenBy($resolvedLambda->toOne(), $context);
+          integerRange($declaredFT.parameters->size())->filter(j |
+              !$givenLambda.parameters->at($j)->cast(@VariableExpression).genericType->toOne()->isConcreteGenericType()
+                  && !isCompatibleGenericType($resolvedLambda.parameters->at($j)->cast(@VariableExpression).genericType->toOne(), $expectedFT.parameters->at($j).genericType->toOne(), $context))
+              ->map(j | $declaredFT.parameters->at($j).genericType->toOne()->collectReferencedTypeParameters())
+              ->map(tp | let bound = $bindings->typeBindingsOf($tp).values;
+                         if($bound->size() == 1, | pair($tp, $bound->at(0)), | []););
+    );
+}
+
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::lambdaOf(value:ValueSpecification[1]):LambdaFunction<Any>[0..1]
+{
+    $value->match([
+        av : AtomicValue[1] | if($av.value->size() == 1 && $av.value->at(0)->instanceOf(LambdaFunction), | $av.value->at(0)->cast(@LambdaFunction<Any>), | []),
+        v : ValueSpecification[1] | []
+    ])
+}
+
+// The function type a type is of functions of: the {T[1]->V[1]} of Function<{T[1]->V[1]}>.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::functionTypeArgument(type:GenericType[1]):FunctionType[0..1]
+{
+    $type->genericTypeTypeArguments()->head()->match([
+        value : GenericTypeValue[1] | $value.type->match([ft : FunctionType[1] | $ft, t : Any[*] | []->cast(@FunctionType)]),
+        other : Any[*] | []->cast(@FunctionType)
+    ])
+}
+
+// Resolves the arguments, some type parameters being known.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::resolveArguments(fi:FunctionApplication[1], entry:PackageableFunction<Any>[1], known:Pair<TypeParameter, GenericType>[*], typedAgain:Boolean[1], scope:VariableExpression[*], context:CompilerContext[1]):ArgumentsResult[1]
+{
     // Path-keyed lookup is authoritative — no fallback to $entry.
     let entryPath = $entry->elementToPath();
     let resolvedEntry = $context->resolveElement($entryPath)->toOne()->cast(@Function<Any>);
-    let ft = $resolvedEntry->getFunctionType($context);
+    let declaredFT = $resolvedEntry->getFunctionType($context);
+    // A function calling itself: the parameters the call resolves are not those of the function being compiled, which are given
+    let ft = if($context.enclosingOwner == $entryPath, | $declaredFT->withParametersOfNoOwner($context), | $declaredFT);
     let funcParams = $ft.parameters->cast(@VariableExpression);
 
     debug($context, | 'resolveFunctionApplicationUsingTemplateFunction: ' + $entryPath + ' (' + $fi.parametersValues->size()->toString() + ' args)');
@@ -412,12 +492,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // Initialize: all params start unresolved
     let initInfos = $cleanFI.parametersValues->map(pv | ^ParameterInfo(resolved = false, newParam = $pv, savedErrors = []));
 
-    // Create FunctionCallParametersBinding with enclosingOwner (mirrors Java pushBindingNode line 149)
+    // Mirrors Java pushBindingNode
     let seedBindings = $fi.resolvedTypeParameters->fold({rtp, b |
         collectTypeParameterBindings(
             buildUserDefinedGenericType(buildTypeParameter($rtp.name)),
             $rtp.value,
-            $b
+            $b,
+            $context
         );
     }, newPlainParametersBinding()->cast(@ParametersBinding));
     let seedBindings2 = $fi.resolvedMultiplicityParameters->fold({rmp, b |
@@ -432,15 +513,18 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let node = ^FunctionCallParametersBinding(
         expr = $fi,
         function = $entry,
-        ownTypeParams = newMap($ownTypeParamNames->map(n | pair($n, buildTypeParameter($n, false)))),
+        ownTypeParams = newMap($ownTypeParamNames->map(n | pair($n, buildTypeParameter($n)))),
         ownMulParams = newMap($ownMulParamNames->map(n | pair($n, buildUserDefinedMultiplicityParameter($n)->cast(@MultiplicityParameter)))),
-        enclosingOwner = $deepCtx.enclosingOwnerBinding,
+        enclosingOwner = $deepCtx.enclosingOwner,
         typeBindings = $seedBindings2.typeBindings,
-        multiplicityBindings = $seedBindings2.multiplicityBindings
+        multiplicityBindings = $seedBindings2.multiplicityBindings,
+        invariantTypeBindings = $seedBindings2.invariantTypeBindings,
+        invariantMultiplicityBindings = $seedBindings2.invariantMultiplicityBindings
     );
+    let start = $known->fold({k, b | $b->addTypeBinding($k.first, $k.second)}, $node->cast(@ParametersBinding));
 
     // Fixpoint: resolve params iteratively until no more progress
-    let fixpointResult = fixpointResolveParams($initInfos, $cleanFI, $funcParams, $node->cast(@ParametersBinding), $scope, $deepCtx, 1);
+    let fixpointResult = fixpointResolveParams($initInfos, $cleanFI, $funcParams, $start, $scope, $deepCtx, 1);
     let resolvedInfos = $fixpointResult.infos;
     // Unify: cross-match, transitive resolution, pre-reduction, common-type reduction (like Java unify())
     let bindings = $fixpointResult.bindings->match([
@@ -448,16 +532,6 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         other:ParametersBinding[1] | $other
     ]);
     let ctx1 = $fixpointResult.context;
-
-    // Propagate enclosing owner bindings back to context (mirrors Java mutable enclosingOwnerParametersBinding)
-    let ctx1WithOwner = $bindings->match([
-        fcpb:FunctionCallParametersBinding[1] |
-            if($fcpb.enclosingOwner->isNotEmpty(),
-                | ^$ctx1(enclosingOwnerBinding = $fcpb.enclosingOwner->toOne()),
-                | $ctx1
-            ),
-        other:ParametersBinding[1] | $ctx1
-    ]);
 
     // Push back saved errors from all unresolved args
     let unresolvedErrors = $resolvedInfos->filter(info | !$info.resolved)->map(info | $info.savedErrors);
@@ -468,7 +542,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         | noMatchingFunction($fi.functionName->toOne(), $resolvedInfos->map(info | $info.newParam)) + formatMetamodelSourceInfo($fi.sourceInformation, $context),
         | []
     );
-    let ctx2 = ^$ctx1WithOwner(errors += $unresolvedErrors->concatenate($misplacedErrors));
+    let ctx2 = ^$ctx1(errors += $unresolvedErrors->concatenate($misplacedErrors));
 
     // Assemble result
     let resolvedParams = $resolvedInfos->map(info | $info.newParam);
@@ -483,10 +557,11 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let enrichedCtx = $enrichResult.context;
 
     let entryPointer = $entry->toPackageableFunctionPointer();
+    let toTypeAgain = if($hasUnresolved || $typedAgain, | ^LambdasToTypeAgain(), | $fi->lambdasToTypeAgain($resolvedParams, $ft, $bindings, $context));
 
-    if($hasUnresolved,
+    let result = if($hasUnresolved || $toTypeAgain.bindings->isNotEmpty(),
         | ^CompilerResult<ValueSpecification>(
-              value = ^$cleanFI(func = $entryPointer, parametersValues = $enrichedParams),
+              value = ^$cleanFI(func = $entryPointer, parametersValues = if($hasUnresolved, | $enrichedParams, | $resolvedParams)),
               context = $enrichedCtx),
         | // All resolved — validate arg types against param types. Mirrors Java
           // FunctionApplicationResolver.resolveFunctionApplicationUsingTemplateFunctionForInference
@@ -501,7 +576,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           // Boolean[1]". Removing the guard recovers ~4 errors that match Java's
           // "No matching function" output for filter/map/j_code/plus.
           let fiSrcInfo = $fi.sourceInformation;
-          let validationResult = validateParameterTypes($fi.functionName->toOne(), $enrichedParams, $funcParams, $enrichedBindings, $fiSrcInfo, $enrichedCtx);
+          let validationResult = validateParameterTypes($fi.functionName->toOne(), $enrichedParams, $ft, $enrichedBindings, $fiSrcInfo, $enrichedCtx);
           let validationCtx = $validationResult.context;
           let validatedParams = $validationResult.reconciledParams;
           let validatedBindings = $validationResult.bindings;
@@ -553,6 +628,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           );
           ); // end validation check
     );
+    ^ArgumentsResult(result = $result, toTypeAgain = $toTypeAgain);
 }
 
 // Mirrors Java validateParameterValuesToFunctionType
@@ -580,6 +656,22 @@ Class platform::pure::compiler::resolution::valueSpecification::functionExpressi
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::validateParameterTypes(
     functionName:String[1],
     resolvedParams:ValueSpecification[*],
+    functionType:FunctionType[1],
+    bindings:ParametersBinding[1],
+    sourceInfo:SourceInformation[0..1],
+    context:CompilerContext[1]
+):ValidationResult[1]
+{
+    if($bindings->resolvesToAParameterOfAnArgument() || $functionType->hasMisplacedUnknown($bindings, $context),
+        | ^ValidationResult(reconciledParams = $resolvedParams, bindings = $bindings,
+              context = ^$context(errors += noMatchingFunction($functionName, $resolvedParams) + formatMetamodelSourceInfo($sourceInfo, $context))),
+        | validateEachParameterType($functionName, $resolvedParams, $functionType.parameters->cast(@VariableExpression), $bindings, $sourceInfo, $context)
+    );
+}
+
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::validateEachParameterType(
+    functionName:String[1],
+    resolvedParams:ValueSpecification[*],
     funcParams:VariableExpression[*],
     bindings:ParametersBinding[1],
     sourceInfo:SourceInformation[0..1],
@@ -598,8 +690,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               let argMul = $argVS.multiplicity->toOne();
               if($argGT->instanceOf(UndefinedGenericType) || $argGT->instanceOf(CompilerNotSetGenericType),
                   | ^$acc(reconciledParams += $argVS),
-                  | let expectedGT = makeAsConcreteAsPossible($funcParams->at($i).genericType->toOne(), $acc.bindings, $context);
-                    let expectedMul = makeAsConcreteAsPossible($funcParams->at($i).multiplicity->toOne(), $acc.bindings);
+                  | let expectedGT = makeAsConcreteAsPossible($funcParams->at($i).genericType->toOne(), $acc.bindings, Position.TAKES, $context);
+                    let expectedMul = makeAsConcreteAsPossible($funcParams->at($i).multiplicity->toOne(), $acc.bindings, Position.TAKES);
                     // Reconcile expected with actual (mirrors Java reconcileInferred)
                     debug($context, | 'validateParam[' + $i->toString() + ']: expected=' + printGenericType($expectedGT) + ' actual=' + printGenericType($argGT));
                     let reconciledArgGT = reconcileInferred($expectedGT, $argGT, $context);
@@ -633,7 +725,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                           a:Any[1] | []
                                         ])
                                   );
-                                  if($reconciledFT->isNotEmpty() && $reconciledFT->toOne().parameters->isNotEmpty(),
+                                  // The parameters of a lambda with its own are typed by them, not by those of its type
+                                  if([pair(| $lambda->hasOwnParameters(), | $argVS),
+                                      pair(| $reconciledFT->isNotEmpty() && $reconciledFT->toOne().parameters->isNotEmpty(),
                                       | // Mirror Java rebuildWithReconciledType: also overwrite the lambda's
                                       // classifierGenericType with the reconciled GT so the inner FT.parameters
                                       // (with no SI) replace the original SI-bearing ones in both views.
@@ -641,7 +735,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                           parameters = $reconciledFT->toOne().parameters,
                                           classifierGenericType = $reconciledArgGT->cast(@platform::pure::metamodel::type::generics::GenericTypeValue)
                                       );
-                                        ^$av(value = $newLambda, genericType = $reconciledArgGT);,
+                                        ^$av(value = $newLambda, genericType = $reconciledArgGT);)],
                                       | ^$argVS(genericType = $reconciledArgGT)
                                   );,
                                 | ^$argVS(genericType = $reconciledArgGT)
@@ -651,7 +745,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                     ]);
                     let updatedBindings = $acc.bindings;
                     let typeOk = isCompatibleGenericType($expectedGT, $reconciledArgGT, $context);
-                    let mulOk = multiplicitySubsumes($expectedMul, $argMul);
+                    let mulOk = multiplicitySubsumes($expectedMul, $argMul, $context);
                     if(!$typeOk || !$mulOk,
                         | ^$acc(reconciledParams += $reconciledVS, bindings = $updatedBindings, failed = true);,
                         | ^$acc(reconciledParams += $reconciledVS, bindings = $updatedBindings)
@@ -802,7 +896,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                 if($resolved->isEmpty(), | $rawArgGT, | $resolved->toOne());,
               | $rawArgGT
           );
-          let b1 = collectTypeParameterBindings($paramGT, $argGT, $bindings);
+          let b1 = collectTypeParameterBindings($paramGT, $argGT, $bindings, $context);
           let b2 = collectMultiplicityParameterBindings($paramMul, $argMul, $b1);
           ^ResolveOneParamResult(resolved = true, newParam = $processed, bindings = $b2, context = $ctx1, savedErrors = []);,
         | // Dispatch by type: LAMBDA / REVERSE_MATCH / COLLECTION / NO_MATCH
@@ -873,14 +967,16 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 {
     // Resolve the function parameter's Function<{FunctionType}> to concrete types using current bindings
     // e.g. Function<{T[1]->Boolean[1]}> with T=String => Function<{String[1]->Boolean[1]}>
-    let concreteGT = makeAsConcreteAsPossible($paramGT, $bindings, $context);
+    let concreteGT = makeAsConcreteAsPossible($paramGT, $bindings, Position.TAKES, $context);
     $concreteGT->match([
         concreteGTV : GenericTypeValue[1] |
             if($concreteGTV.typeArguments->isNotEmpty(),
                 | $concreteGTV.typeArguments->at(0)->match([
                       innerGTV : GenericTypeValue[1] |
                           if($innerGTV.type->isNotEmpty() && $innerGTV.type->toOne()->instanceOf(FunctionType),
-                              | let ft = $innerGTV.type->toOne()->cast(@FunctionType);
+                              | let expected = $innerGTV.type->toOne()->cast(@FunctionType);
+                                let typed = $lambda->givenParametersOf($expected);
+                                let ft = $expected->asSeenBy($typed, $context);
                                 let lambdaParams = $lambda.parameters->cast(@VariableExpression);
                                 let newParams = $ft.parameters->cast(@VariableExpression)->zip($lambdaParams)->map({pair |
                                     let ftParam = $pair.first;
@@ -894,7 +990,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                     let newMul = if(!$lambdaMul->isConcreteMultiplicity(), | asInferredMultiplicity($resolvedMul), | $lambdaMul);
                                     ^$lambdaParam(genericType = $newGT, multiplicity = $newMul);
                                 });
-                                ^$lambda(parameters = $newParams);,
+                                ^$typed(parameters = $newParams);,
                               | $lambda
                           );,
                       other : Any[1] | $lambda
@@ -933,7 +1029,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // Collect bindings from the re-resolved type
     debug($context, | 'finishProcessing: paramGT=' + printGenericType($paramGT) + ' resolvedGT=' + if($resolved.genericType->isEmpty(), |'?', |printGenericType($resolved.genericType->toOne())));
     let b1 = if($resolved.genericType->isNotEmpty(),
-        | collectTypeParameterBindings($paramGT, $resolved.genericType->toOne(), $bindings),
+        | collectTypeParameterBindings($paramGT, $resolved.genericType->toOne(), $bindings, $context),
         | $bindings
     );
     let b2 = if($resolved.multiplicity->isNotEmpty(),
@@ -978,7 +1074,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         | $childExpr.genericType->toOne());
     let childBindings = newPlainParametersBinding()->cast(@ParametersBinding);
     let resolvedParamGT = makeAsConcreteAsPossible($paramGT, $bindings, $context);
-    let b1 = collectTypeParameterBindings($argGT, $resolvedParamGT, $childBindings);
+    let b1 = collectTypeParameterBindings($argGT, $resolvedParamGT, $childBindings, $context)->removeUnknown();
     let resolvedParamMul = makeAsConcreteAsPossible($paramMul, $bindings);
     let b2 = collectMultiplicityParameterBindings($childExpr.multiplicity->toOne(), $resolvedParamMul, $b1);
 
@@ -992,7 +1088,8 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
             collectTypeParameterBindings(
                 buildUserDefinedGenericType(buildTypeParameter($k)),
                 $cv,
-                $a
+                $a,
+                $context
             );
         }, $acc);
     }, newPlainParametersBinding()->cast(@ParametersBinding));

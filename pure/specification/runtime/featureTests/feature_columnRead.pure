@@ -18,7 +18,7 @@ import platform::pure::metamodel::valuespecification::*;
 
 // A column read ($row.col) reads its receiver's column: the column of that name in the receiver's relation
 // type, the very object, wherever the function was read from (a PDB included).
-function <<PCT.test>> platform::pure::functions::featureTests::columnRead::testAColumnReadIsItsReceiversColumn<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+function <<PCT.test>> platform::pure::functions::featureTests::columnRead::testAColumnReadIsItsReceiversColumn(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
 {
     let read = {r: (a:Integer, b:String)[1] | $r.b};
     let expression = $read.expressionSequence->at(0)->cast(@FunctionExpression);

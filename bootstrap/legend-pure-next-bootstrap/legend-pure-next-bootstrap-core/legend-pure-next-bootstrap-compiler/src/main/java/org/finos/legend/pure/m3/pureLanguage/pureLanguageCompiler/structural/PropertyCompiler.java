@@ -65,7 +65,7 @@ public final class PropertyCompiler
                 ._name(grammarProperty._name())
                 ._aggregation(resolveAggregationKind(grammarProperty, model))
                 ._genericType(genericType)
-                ._multiplicity(MultiplicityCompiler.compile(grammarProperty._multiplicity(), model))
+                ._multiplicity(MultiplicityCompiler.compile(grammarProperty._multiplicity(), model, context))
                 ._stereotypes(grammarProperty._stereotypes()
                         .collect(s -> AnnotationCompiler.resolveStereotype(s, imports, model, context))
                         .select(java.util.Objects::nonNull))

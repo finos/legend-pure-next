@@ -29,6 +29,7 @@ import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::helper::class::*;
 import platform::pure::compiler::helper::parametersBinding::*;
 import platform::pure::compiler::*;
+import platform::pure::compiler::helper::variance::*;
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::validateNewFromFI(fi:FunctionApplication[1], context:CompilerContext[1]):CompilerContext[1]
 {
@@ -267,17 +268,18 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                                         if($prop->isEmpty(),
                                             | $ctx, // unknown — already reported above
                                             | let p = $prop->toOne();
-                                              // Multiplicity check
-                                              let ctx2 = if($p.multiplicity->isNotEmpty() && $keyValueVS.multiplicity->isNotEmpty() && !multiplicitySubsumes($p.multiplicity->toOne(), $keyValueVS.multiplicity->toOne()),
+                                              // Multiplicity check, resolved through class bindings (e.g., m → 1)
+                                              let expectedMultiplicity = makeAsConcreteAsPossible($p.multiplicity->toOne(), $classBindings, Position.TAKES);
+                                              let ctx2 = if($keyValueVS.multiplicity->isNotEmpty() && !multiplicitySubsumes($expectedMultiplicity, $keyValueVS.multiplicity->toOne(), $context),
                                                   | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx);
-                                                    ^$ctx(errors += 'Multiplicity mismatch for property \'' + $propName + '\': expected ' + printMultiplicity($p.multiplicity->toOne()) + ', got ' + printMultiplicity($keyValueVS.multiplicity->toOne()) + $siCtx);,
+                                                    ^$ctx(errors += 'Multiplicity mismatch for property \'' + $propName + '\': expected ' + printMultiplicity($expectedMultiplicity) + ', got ' + printMultiplicity($keyValueVS.multiplicity->toOne()) + $siCtx);,
                                                   | $ctx
                                               );
                                               // Type check — resolve property type through class bindings (e.g., Z → String)
                                               if($p.genericType->isNotEmpty() && $keyValueVS.genericType->isNotEmpty(),
-                                                  | let resolvedPropGT = makeAsConcreteAsPossible($p.genericType->toOne(), $classBindings, $context);
+                                                  | let resolvedPropGT = makeAsConcreteAsPossible($p.genericType->toOne(), $classBindings, Position.TAKES, $context);
                                                     let valueGT = $keyValueVS.genericType->toOne();
-                                                    if(!fits($resolvedPropGT, $valueGT, $ctx2),
+                                                    if(!isCompatibleGenericType($resolvedPropGT, $valueGT, $ctx2),
                                                         | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx2);
                                                           ^$ctx2(errors += 'Type mismatch for property \'' + $propName + '\': expected ' + $resolvedPropGT->printGenericType() + ', got ' + $valueGT->printGenericType() + $siCtx);,
                                                         | $ctx2
@@ -338,16 +340,5 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                       );)],
              | $context
           );
-    );
-}
-
-// Whether a value of a type can be held by a property of another. A type parameter of the enclosing function may be any
-// type: a value of it fits a property of that parameter, or of Any.
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::fits(property:GenericType[1], value:GenericType[1], context:CompilerContext[1]):Boolean[1]
-{
-    let propertyType = $property->rawType()->derefTypeIfPointer($context);
-    if($value->rawType()->exists(t | $t->instanceOf(TypeParameter)) && $propertyType->exists(t | !$t->instanceOf(TypeParameter)),
-        | $propertyType->toOne()->isTopType(),
-        | isCompatibleGenericType($property, $value, $context)
     );
 }

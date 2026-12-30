@@ -328,6 +328,11 @@ public class RdfFbsSchemaGenerator
         sb.append("}\n\n");
         sb.append("root_type ElementEntry;\n");
 
+        if (registry != null)
+        {
+            registry.checkNoNumberIsMissing();
+        }
+
         Path schemaPath = outputDir.resolve("m3.fbs");
         Files.write(schemaPath, sb.toString().getBytes(StandardCharsets.UTF_8));
         System.out.println("  Generated: m3.fbs (" + m3Model.classInfoMap().size() + " tables)");
@@ -415,7 +420,15 @@ public class RdfFbsSchemaGenerator
         // Render previously-seen-but-now-removed fields as deprecated so the
         // vtable retains its slots. Without this, FlatBuffer's "contiguous IDs"
         // requirement would force a renumber on removal.
-        for (String dep : registry.deprecatedFieldsFor(table, currentFields.keySet()))
+        java.util.Set<String> numbered = new java.util.HashSet<>(currentFields.keySet());
+        currentFields.forEach((field, type) ->
+        {
+            if (isUnionType(type))
+            {
+                numbered.add(FbsFieldIdRegistry.typeOfUnion(field));
+            }
+        });
+        for (String dep : registry.deprecatedFieldsFor(table, numbered))
         {
             int id = registry.idFor(table, dep, false);
             // Deprecated fields keep their original type; we don't track the
@@ -425,16 +438,6 @@ public class RdfFbsSchemaGenerator
             entries.add(new Entry(dep, "bool", id, true));
         }
         entries.sort(java.util.Comparator.comparingInt(Entry::id));
-        // A union at id N also takes N - 1 for its type. A field that became a union keeps the id it had, and
-        // N - 1 may be another field's: say so, rather than let flatc report ids that are not contiguous.
-        org.eclipse.collections.impl.factory.Lists.adapt(entries)
-                .select(e -> !e.deprecated() && isUnionType(e.type()))
-                .forEach(u -> entries.stream().filter(o -> o != u && o.id() == u.id() - 1).findFirst().ifPresent(o ->
-                {
-                    throw new IllegalStateException("FBS field ids: " + table + "." + u.field() + " is a union at id " + u.id()
-                            + ", whose type takes id " + (u.id() - 1) + ", already " + table + "." + o.field()
-                            + "'s: renumber " + table + " in m3-fbs-field-ids.txt (a union takes two consecutive ids)");
-                }));
         for (Entry e : entries)
         {
             sb.append("    ").append(e.field()).append(": ").append(e.type());
