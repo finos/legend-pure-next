@@ -224,7 +224,8 @@ function platform::pure::functions::printer::protocol::printMultiplicity(m: plat
         p:   platform::pure::protocol::grammar::multiplicity::Multiplicity_Pointer[1] | mulPointerToBracket($p.value),
         c:   platform::pure::protocol::grammar::multiplicity::ConcreteMultiplicity[1] | concreteMulToBracket($c),
         mp:  platform::pure::protocol::grammar::multiplicity::MultiplicityParameter[1] | '[' + $mp.name + ']',
-        u:   platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] | ''
+        u:   platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] | '',
+        n:   platform::pure::protocol::grammar::multiplicity::NilMultiplicity[1] | '[!]'
     ]);
 }
 

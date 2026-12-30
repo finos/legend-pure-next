@@ -96,10 +96,16 @@ valueSpecification/collection/collection inferenceRollbacks: 0, candidateEvaluat
 valueSpecification/collection/collectionFunctionsConcatenatedParameterMultiplicity inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/collection/collectionFunctionsMatchArmsNoSharedMultiplicity inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/collection/collectionFunctionsNoCommonParameterType inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/collection/collectionFunctionsNoCommonResultType inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/collection/collectionFunctionsNoneSharedConcatenated inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/collection/collectionFunctionsParameterMultiplicityAllAccept inferenceRollbacks: 0, candidateEvaluations: 0
 valueSpecification/collection/collectionFunctionsParameterMultiplicityNoneShared inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/collection/collectionFunctionsParameterTypeParameterAndConcrete inferenceRollbacks: 0, candidateEvaluations: 0
 valueSpecification/collection/collectionInCollection inferenceRollbacks: 0, candidateEvaluations: 0
 valueSpecification/collection/collectionLambda inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/collection/collectionTypeParameterAndConcrete inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/collection/collectionTypeParameters inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/collection/functionOfAnyParameter inferenceRollbacks: 0, candidateEvaluations: 6
 valueSpecification/functionExpression/arithmeticPrecedence inferenceRollbacks: 0, candidateEvaluations: 8
 valueSpecification/functionExpression/dot/automap inferenceRollbacks: 2, candidateEvaluations: 10, CANDIDATE_FAILED = 2
 valueSpecification/functionExpression/dot/automapAfterEval inferenceRollbacks: 0, candidateEvaluations: 7
@@ -172,6 +178,7 @@ valueSpecification/functionExpression/functionApplication/generics/relation/rena
 valueSpecification/functionExpression/functionApplication/generics/relation/select inferenceRollbacks: 1, candidateEvaluations: 3, REVERSE_MATCH_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/generics/relation/select_escapedColumnName inferenceRollbacks: 1, candidateEvaluations: 3, REVERSE_MATCH_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/generics/relation/sort_colSpecArgument inferenceRollbacks: 4, candidateEvaluations: 7, REVERSE_MATCH_DISPATCH = 3, PARAM_UNRESOLVED = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/sort_listOfColSpecArguments inferenceRollbacks: 17, candidateEvaluations: 27, REVERSE_MATCH_DISPATCH = 10, PARAM_UNRESOLVED = 6, COLLECTION_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/generics/tiebreakMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameter inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameterInheritance inferenceRollbacks: 0, candidateEvaluations: 3

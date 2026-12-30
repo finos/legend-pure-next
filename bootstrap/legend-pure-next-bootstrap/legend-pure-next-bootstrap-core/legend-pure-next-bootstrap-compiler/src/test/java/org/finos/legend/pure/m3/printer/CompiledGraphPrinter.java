@@ -1051,6 +1051,10 @@ public final class CompiledGraphPrinter
             }
             return "[" + lower + ".." + upper + "]";
         }
+        if (multiplicity instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return "[!]";
+        }
         return "[?]";
     }
 

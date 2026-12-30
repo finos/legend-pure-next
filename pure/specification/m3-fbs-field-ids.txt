@@ -163,6 +163,7 @@ ElementEntry.user_defined_multiplicity_parameter_val=53
 ElementEntry.user_defined_packageable_generic_type_val=54
 ElementEntry.user_defined_packageable_multiplicity_val=55
 ElementEntry.variable_expression_val=56
+ElementEntry.nil_multiplicity_val=57
 
 EnumDef.classifier_generic_type=1
 EnumDef.source_information=2
@@ -296,6 +297,9 @@ NativeFunctionDef.result_may_hold_elements_of=24
 
 NilDef.classifier_generic_type=1
 NilDef.source_information=2
+
+NilMultiplicityDef.classifier_generic_type=1
+NilMultiplicityDef.source_information=2
 
 PackageDef.classifier_generic_type=1
 PackageDef.source_information=2

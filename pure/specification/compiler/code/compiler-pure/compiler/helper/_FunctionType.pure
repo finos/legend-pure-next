@@ -166,7 +166,7 @@ function platform::pure::compiler::helper::functionType::makeAsConcreteAsPossibl
     );
 }
 
-function platform::pure::compiler::helper::functionType::findCommonFunctionType(functionTypes:FunctionType[*], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
+function platform::pure::compiler::helper::functionType::findCommonFunctionType(functionTypes:FunctionType[*], inScope:String[*], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
 {
     if([pair(| $functionTypes->isEmpty(), | []),
         pair(| $functionTypes->size() == 1, | $functionTypes->at(0))],
@@ -174,12 +174,12 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType(
          let allSame = $functionTypes->forAll(ft | $ft.parameters->size() == $paramCount);
          if(!$allSame,
              | [],
-             | findCommonFunctionType_build($functionTypes, $paramCount, $context)
+             | findCommonFunctionType_build($functionTypes, $paramCount, $inScope, $context)
          );
     );
 }
 
-function platform::pure::compiler::helper::functionType::findCommonFunctionType_build(functionTypes:FunctionType[*], paramCount:Integer[1], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
+function platform::pure::compiler::helper::functionType::findCommonFunctionType_build(functionTypes:FunctionType[*], paramCount:Integer[1], inScope:String[*], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
 {
     let commonParams = if($paramCount > 0,
         | integerRange($paramCount)->map({i |
@@ -187,14 +187,14 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
                   ->filter(ft | $ft.parameters->at($i).genericType->isNotEmpty())
                   ->map(ft | $ft.parameters->at($i).genericType->toOne());
               let commonParamType = if($paramTypesAtPos->isNotEmpty(),
-                  | findCommonGenericType($paramTypesAtPos, true, $context),
+                  | findCommonGenericType($paramTypesAtPos, true, $inScope, $context),
                   | []
               );
               let paramMulsAtPos = $functionTypes
                   ->filter(ft | $ft.parameters->at($i).multiplicity->isNotEmpty())
                   ->map(ft | $ft.parameters->at($i).multiplicity);
               // What all of them accept: a function standing for each of them is called with nothing else. When
-              // they accept nothing in common ([0] and [1], the arms of a match): undefined, as their type is.
+              // they accept nothing in common ([0] and [1], the arms of a match): [!]. Undefined when one of them is.
               let sharedParamMul = findSharedMultiplicity($paramMulsAtPos);
               let pName = $functionTypes->at(0).parameters->at($i).name;
               ^VariableExpression(
@@ -213,7 +213,7 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
 
     let returnTypes = $functionTypes->filter(ft | $ft.returnType->isNotEmpty())->map(ft | $ft.returnType->toOne());
     let commonReturnType = if($returnTypes->isNotEmpty(),
-        | findCommonGenericType($returnTypes, false, $context),
+        | findCommonGenericType($returnTypes, false, $inScope, $context),
         | []
     );
     let returnMuls = $functionTypes->filter(ft | $ft.returnMultiplicity->isNotEmpty())->map(ft | $ft.returnMultiplicity->toOne());

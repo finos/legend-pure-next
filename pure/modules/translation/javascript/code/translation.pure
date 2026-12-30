@@ -2240,12 +2240,13 @@ function platform::extensions::language::javascript::translation::typeArgumentAs
       | $g->genericTypeToCgtObject());
 }
 
-// A multiplicity argument as it is written: a parameter is itself, `?` too.
+// A multiplicity argument as it is written: a parameter is itself, `?` and `!` too.
 function platform::extensions::language::javascript::translation::multiplicityAsWritten(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Expression[1]
 {
    $m->match([
       v: platform::pure::metamodel::multiplicity::MultiplicityParameter[1] | metamodelValue('platform::pure::metamodel::multiplicity::UserDefinedMultiplicityParameter', jsEntry('name', jsStrLit($v.name->toOne()))),
       u: platform::pure::metamodel::multiplicity::UndefinedMultiplicity[1] | metamodelValue('platform::pure::metamodel::multiplicity::UndefinedMultiplicity', []),
+      n: platform::pure::metamodel::multiplicity::NilMultiplicity[1]       | metamodelValue('platform::pure::metamodel::multiplicity::NilMultiplicity', []),
       o: platform::pure::metamodel::multiplicity::Multiplicity[1]          | $o->multiplicityExpr([])->toOne()
    ]);
 }

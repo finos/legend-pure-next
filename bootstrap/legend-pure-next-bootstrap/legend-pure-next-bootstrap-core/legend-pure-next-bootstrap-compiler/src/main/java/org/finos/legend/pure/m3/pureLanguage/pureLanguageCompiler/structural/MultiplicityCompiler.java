@@ -73,6 +73,10 @@ public final class MultiplicityCompiler
         {
             return new platform.pure.metamodel.multiplicity.UndefinedMultiplicityImpl(model);
         }
+        if (grammarMultiplicity instanceof platform.pure.protocol.grammar.multiplicity.NilMultiplicity)
+        {
+            return new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
+        }
         if (grammarMultiplicity instanceof platform.pure.protocol.grammar.multiplicity.Multiplicity m)
         {
             return compile(m, model, context);

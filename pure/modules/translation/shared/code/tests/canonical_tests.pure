@@ -1407,3 +1407,19 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
       )
    );
 }
+
+// [!] (no number of values is acceptable) stays itself: it is not a multiplicity that was not given.
+function <<test.Test>> platform::extensions::pure::translation::canonical::tests::testDecompile_nilMultiplicity(): Boolean[1]
+{
+   let lambda = {f: Function<{Nil[!]->Any[*]}>[1] | 1};
+
+   assertEquals(
+      '''
+      function canonicalTest::fixture(f: Function<{Nil[!]->Any[*]}>[1]): Integer[1]
+      {
+        1
+      }
+      ''',
+      decompileAndPrint($lambda)
+   );
+}

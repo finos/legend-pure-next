@@ -243,3 +243,15 @@ function <<PCT.test>> platform::pure::functions::lang::tests::eval::testMapAndFi
     assertEquals([1, 1], $f->eval(|['a', 'b']->map({s:String[*] | $s->size()})));
     assertEquals(['a', 'b'], $f->eval(|['a', 'b']->filter({s:String[*] | $s->size() == 1})));
 }
+
+function <<test.TestDependency>> platform::pure::functions::lang::tests::eval::applyWhateverItTakes<T>(func:Function<{Nil[!]->Any[*]}>[1], value:T[1]):Any[*]
+{
+    $func->cast(@Function<{T[1]->Any[*]}>)->eval($value)
+}
+
+// A function given as one of whatever parameter (Nil[!]) is handed what it takes, once it is known.
+function <<PCT.test>> platform::pure::functions::lang::tests::eval::testEvalOfAFunctionGivenAsOneOfAnyParameter<Z|y>(f:Function<{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('abcd', $f->eval(|{s:String[1] | $s + 'd'}->platform::pure::functions::lang::tests::eval::applyWhateverItTakes('abc')));
+    assertEquals(4, $f->eval(|let held = {i:Integer[1] | $i + 1}; $held->platform::pure::functions::lang::tests::eval::applyWhateverItTakes(3);));
+}

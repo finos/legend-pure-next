@@ -74,6 +74,12 @@ public final class _Multiplicity
             return generalUndefined == specificUndefined;
         }
 
+        // No number of values is acceptable to `[!]`: it fits inside every multiplicity, and only itself fits inside it.
+        if (general instanceof platform.pure.metamodel.multiplicity.NilMultiplicity || specific instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return specific instanceof platform.pure.metamodel.multiplicity.NilMultiplicity;
+        }
+
         // If either has a multiplicity parameter, skip concrete checking
         if (general instanceof MultiplicityParameter || specific instanceof MultiplicityParameter)
         {
@@ -184,6 +190,10 @@ public final class _Multiplicity
         {
             return "[?]";
         }
+        if (m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return "[!]";
+        }
         long lower = lowerBound(m);
         Long upper = upperBound(m);
         if (upper == null)
@@ -213,6 +223,10 @@ public final class _Multiplicity
         if (m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity)
         {
             return "?";
+        }
+        if (m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
+        {
+            return "!";
         }
         long lower = lowerBound(m);
         Long upper = upperBound(m);
@@ -344,7 +358,8 @@ public final class _Multiplicity
     public static Multiplicity asInferred(Multiplicity multiplicity, MetadataAccess model)
     {
         if (multiplicity == null || multiplicity instanceof platform.pure.metamodel.Inferred
-                || multiplicity instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity)
+                || multiplicity instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity
+                || multiplicity instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
         {
             return multiplicity;
         }
@@ -403,7 +418,7 @@ public final class _Multiplicity
     /**
      * Find the common (widest) multiplicity for a list of multiplicities.
      * Takes the minimum lower bound and maximum upper bound across all inputs. The same multiplicity parameter
-     * given several times is what they have in common.
+     * given several times is what they have in common. {@code [!]} adds nothing to the others.
      *
      * @param multiplicities the multiplicities to unify
      * @return the common multiplicity
@@ -417,6 +432,11 @@ public final class _Multiplicity
         if (multiplicities.size() == 1)
         {
             return multiplicities.getFirst();
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity))
+        {
+            MutableList<Multiplicity> others = multiplicities.reject(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity);
+            return others.isEmpty() ? multiplicities.getFirst() : findCommonMultiplicity(others, model);
         }
         if (multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter)
                 && multiplicities.collect(m -> _GenericType.scopeKey(((MultiplicityParameter) m)._owner(), ((MultiplicityParameter) m)._name())).distinct().size() == 1)
@@ -458,8 +478,9 @@ public final class _Multiplicity
 
     /**
      * The multiplicity every one of them allows (the narrowest): what the parameters of several functions all
-     * accept, a function taking [*] taking [1] too. Null when they share none ([0] and [1]). One not known yet
-     * leaves the answer not known; a parameter ([m]) has no bounds to compare: it is shared with itself only.
+     * accept, a function taking [*] taking [1] too. {@code [!]} when they share none ([0] and [1]). One not known yet
+     * leaves the answer not known, and an undefined one (`?`) gives null; a parameter ([m]) has no bounds to compare:
+     * it is shared with itself only.
      */
     public static Multiplicity findSharedMultiplicity(MutableList<Multiplicity> multiplicities, MetadataAccess model)
     {
@@ -476,21 +497,25 @@ public final class _Multiplicity
         {
             return notSet;
         }
-        if (multiplicities.anySatisfy(m -> m instanceof MultiplicityParameter))
-        {
-            String name = multiplicities.getFirst() instanceof MultiplicityParameter first ? first._name() : null;
-            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && parameter._name().equals(name)) ? multiplicities.getFirst() : null;
-        }
         if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity))
         {
             return null;
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity))
+        {
+            return new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
+        }
+        if (multiplicities.anySatisfy(m -> m instanceof MultiplicityParameter))
+        {
+            String name = multiplicities.getFirst() instanceof MultiplicityParameter first ? first._name() : null;
+            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && parameter._name().equals(name)) ? multiplicities.getFirst() : new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
         }
         long maxLower = multiplicities.collectLong(_Multiplicity::lowerBound).max();
         MutableList<Long> uppers = multiplicities.collect(_Multiplicity::upperBound).select(java.util.Objects::nonNull);
         Long minUpper = uppers.isEmpty() ? null : uppers.min();
         if (minUpper != null && maxLower > minUpper)
         {
-            return null;
+            return new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
         }
         InferredAdHocMultiplicityImpl result = new InferredAdHocMultiplicityImpl(model);
         result._lowerBound(new MultiplicityValueImpl(model)._value(maxLower));

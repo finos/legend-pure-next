@@ -71,6 +71,8 @@ const allProperties = (c) =>
 
 // The Any of the protocol: the class its objects extend, not Pure's, so a literal is not one.
 const PROTOCOL_ANY = 'platform::pure::protocol::grammar::type::Any';
+// A property of Pure's Any (AtomicValue.value) holds a literal or a protocol object.
+const ANYS = new Set([PROTOCOL_ANY, 'platform::pure::metamodel::type::Any']);
 
 // A property's rewritten value: a protocol object is rewritten, a literal (the value of an Any) kept; a call's name
 // goes through r.functionName; the rest (an element's own package among them) is left as it is.
@@ -78,7 +80,7 @@ function rewritten(c, p, x)
 {
    const value = `$${x}.${p.name}`;
    if (p.name === 'functionName' && CALLS.has(c.path)) return `$r.functionName->eval($${x})`;
-   const rewritable = p.type.startsWith(PROTOCOL) || p.type === PROTOCOL_ANY;
+   const rewritable = p.type.startsWith(PROTOCOL) || ANYS.has(p.type);
    // an element's own package is where it is, not a reference
    if (!rewritable || p.name === 'p_sourceInformation' || (p.name === 'package' && isA(c, ELEMENT))) return undefined;
    const cast = `->cast(@${p.type})`;
@@ -88,7 +90,7 @@ function rewritten(c, p, x)
       const keep = p.name === 'stereotypes' ? 'stereotype' : 'taggedValue';
       return `${value}->filter(v | $r.${keep}->eval($v))->map(v | rewrite($v, $r))${cast}`;
    }
-   if (p.type === PROTOCOL_ANY && p.multiplicity === '1') return `if(${value}->instanceOf(${PROTOCOL_ANY}), | rewrite(${value}, $r)${cast}, | ${value})`;
+   if (ANYS.has(p.type) && p.multiplicity === '1') return `if(${value}->instanceOf(${PROTOCOL_ANY}), | rewrite(${value}, $r)->cast(@${PROTOCOL_ANY}), | ${value})`;
    if (p.multiplicity === '1') return `rewrite(${value}, $r)${cast}`;
    if (p.multiplicity === '0..1') return `if(${value}->isEmpty(), | [], | rewrite(${value}->toOne(), $r)${cast})`;
    return `${value}->map(v | rewrite($v, $r))${cast}`;

@@ -56,7 +56,7 @@ function a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any
     Collection :#Nil#[0]  ~@Collection@  @24:10-24:11
   Collection :#T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_##[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]#  ~@Collection@  @25:3-25:7
     Variable of :#T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_##[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]#  ~@VariableExpression@  @25:4-25:6
-  Collection :#Integer##[1..*]#  ~@Collection@  @26:3-26:13
+  Collection :#Any##[1..*]#  ~@Collection@  @26:3-26:13
     Variable one :#Integer##[1]#  ~@VariableExpression@  @26:4-26:7
     Variable of :#T~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_##[m~a::f_Integer_1__Integer_$0_1$__Integer_$1_MANY$__Integer_MANY__T_m__Any_MANY_]#  ~@VariableExpression@  @26:10-26:12
 

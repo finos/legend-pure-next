@@ -154,6 +154,7 @@ function platform::extensions::pure::translation::decompile::toProtocolFunctionT
 //     or `y` that the canonical recompile must re-bind.
 //   - ConcreteMultiplicity ad-hoc (e.g. `[2..5]`) -> UserDefinedAdHocMultiplicity
 //     with the literal lowerBound/upperBound.
+//   - NilMultiplicity (`[!]`) -> itself.
 function platform::extensions::pure::translation::decompile::toProtocolMultiplicity(
    m: platform::pure::metamodel::multiplicity::Multiplicity[1]
 ): platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol[1]
@@ -181,10 +182,13 @@ function platform::extensions::pure::translation::decompile::toProtocolMultiplic
                  )]
            )
         )->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol);,
+   |if ($m->instanceOf(platform::pure::metamodel::multiplicity::NilMultiplicity),
+      | ^platform::pure::protocol::grammar::multiplicity::NilMultiplicity()
+           ->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol),
       | // Undefined / not-yet-resolved — leave undefined for the recompile to infer.
         ^platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity()
            ->cast(@platform::pure::protocol::grammar::multiplicity::Multiplicity_Protocol);
-   ));
+   )));
 }
 
 // ----------------------------------------------------------------------------

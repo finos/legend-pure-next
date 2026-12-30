@@ -403,7 +403,7 @@
 
 :GenericType a :Class ;
     :stereotypes :platform_pure_profiles_typemodifiers_abstract ;
-    :taggedValues [ a :TaggedValue ; :classifierGenericType :GenericType_platform_pure_metamodel_extension_TaggedValue ; :tag :ProtocolInfo_nonPointerSubtypes ; :taggedValue_value [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "InferredGenericType,UserDefinedGenericType,UndefinedGenericType,GenericTypeOperation" ] ] ;
+    :taggedValues [ a :TaggedValue ; :classifierGenericType :GenericType_platform_pure_metamodel_extension_TaggedValue ; :tag :ProtocolInfo_nonPointerSubtypes ; :taggedValue_value [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "InferredGenericType,UndefinedGenericType,UserDefinedGenericType,GenericTypeOperation" ] ] ;
     :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "GenericType" ] ;
     :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Class ; :typeArguments :GenericType_platform_pure_metamodel_type_generics_GenericType ] ;
     :package :platform_pure_metamodel_type_generics ;
@@ -828,6 +828,12 @@
     :type :UndefinedMultiplicity ;
     :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedPackageableGenericType .
 
+:GenericType_platform_pure_metamodel_multiplicity_NilMultiplicity a :UserDefinedPackageableGenericType ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "GenericType_platform_pure_metamodel_multiplicity_NilMultiplicity" ] ;
+    :package :platform_pure_metamodel_type_generics_optimization ;
+    :type :NilMultiplicity ;
+    :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedPackageableGenericType .
+
 :GenericType_platform_pure_metamodel_type_generics_CompilerNotSetGenericType a :UserDefinedPackageableGenericType ;
     :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "GenericType_platform_pure_metamodel_type_generics_CompilerNotSetGenericType" ] ;
     :package :platform_pure_metamodel_type_generics_optimization ;
@@ -1113,6 +1119,16 @@
     :package :platform_pure_metamodel_multiplicity ;
     :generalizations ( [ a :Generalization ; :classifierGenericType :GenericType_platform_pure_metamodel_relationship_Generalization ; :specific :UndefinedMultiplicity ; :general :GenericType_platform_pure_metamodel_multiplicity_Multiplicity ] ) .
 
+# --- NilMultiplicity ---
+# `[!]`: no number of values is acceptable. To the multiplicities what Nil is to the types: it fits inside every one, and
+# only itself fits inside it. Not to be confused with UndefinedMultiplicity (`?`), a multiplicity that was not given.
+
+:NilMultiplicity a :Class ;
+    :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "NilMultiplicity" ] ;
+    :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Class ; :typeArguments :GenericType_platform_pure_metamodel_multiplicity_NilMultiplicity ] ;
+    :package :platform_pure_metamodel_multiplicity ;
+    :generalizations ( [ a :Generalization ; :classifierGenericType :GenericType_platform_pure_metamodel_relationship_Generalization ; :specific :NilMultiplicity ; :general :GenericType_platform_pure_metamodel_multiplicity_Multiplicity ] ) .
+
 # --- ResolvedTypeParameter ---
 
 :ResolvedTypeParameter a :Class ;
@@ -1357,7 +1373,7 @@
 # --- Function ---
 
 :Function a :Class ;
-    :taggedValues [ a :TaggedValue ; :classifierGenericType :GenericType_platform_pure_metamodel_extension_TaggedValue ; :tag :ProtocolInfo_nonPointerSubtypes ; :taggedValue_value [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "Column,LambdaFunction" ] ] ;
+    :taggedValues [ a :TaggedValue ; :classifierGenericType :GenericType_platform_pure_metamodel_extension_TaggedValue ; :tag :ProtocolInfo_nonPointerSubtypes ; :taggedValue_value [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "LambdaFunction,Column" ] ] ;
     :stereotypes :platform_pure_profiles_typemodifiers_abstract ;
     :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "Function" ] ;
     :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Class ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Function ; :typeArguments [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type [ a :TypeParameter ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_TypeParameter ; :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "T" ] ] ] ] ] ;
@@ -1673,7 +1689,7 @@
 
 :Multiplicity a :Class ;
     :stereotypes :platform_pure_profiles_typemodifiers_abstract ;
-    :taggedValues [ a :TaggedValue ; :classifierGenericType :GenericType_platform_pure_metamodel_extension_TaggedValue ; :tag :ProtocolInfo_nonPointerSubtypes ; :taggedValue_value [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "UserDefinedAdHocMultiplicity,InferredAdHocMultiplicity,UserDefinedMultiplicityParameter,InferredMultiplicityParameter,UndefinedMultiplicity" ] ] ;
+    :taggedValues [ a :TaggedValue ; :classifierGenericType :GenericType_platform_pure_metamodel_extension_TaggedValue ; :tag :ProtocolInfo_nonPointerSubtypes ; :taggedValue_value [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "UndefinedMultiplicity,UserDefinedMultiplicityParameter,InferredAdHocMultiplicity,InferredMultiplicityParameter,UserDefinedAdHocMultiplicity,NilMultiplicity" ] ] ;
     :name [ :classifierGenericType :GenericType_platform_pure_metamodel_type_primitives_String ; :data "Multiplicity" ] ;
     :classifierGenericType [ a :UserDefinedGenericType ; :classifierGenericType :GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType ; :type :Class ; :typeArguments :GenericType_platform_pure_metamodel_multiplicity_Multiplicity ] ;
     :package :platform_pure_metamodel_multiplicity ;

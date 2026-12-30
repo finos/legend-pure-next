@@ -1,4 +1,5 @@
 // Copyright 2024 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -183,7 +184,7 @@ public final class ModelUtils
         {
             return Lists.mutable.empty();
         }
-        return Lists.mutable.withAll(inlineEligibleSubtypes(m3Model, prop));
+        return inlineEligibleSubtypes(m3Model, prop);
     }
 
     /**
@@ -402,33 +403,20 @@ public final class ModelUtils
      * Empty means no inline value could ever flow through this slot — even if
      * an ancestor type declares an inline list, none of those leaves are
      * reachable from this property's narrower declared type.
+     * <p>In the order the nonPointerSubtypes list declares them: a union numbers its members by their position, and
+     * the archives hold those numbers. A new subtype goes at the end of its list.
      */
-    public static MutableSet<String> inlineEligibleSubtypes(M3Model m3Model, PropertyInfo prop)
+    public static MutableList<String> inlineEligibleSubtypes(M3Model m3Model, PropertyInfo prop)
     {
         if (prop == null || prop.typeName == null)
         {
-            return Sets.mutable.empty();
+            return Lists.mutable.empty();
         }
         MutableSet<String> reachable = reachableConcreteSubtypes(m3Model, prop.typeName);
-        MutableList<String> nps = getNonPointerSubtypesForType(m3Model, prop.typeName);
-        if (nps.isEmpty())
-        {
-            return Sets.mutable.empty();
-        }
-        MutableSet<String> inlineLeaves = Sets.mutable.empty();
-        for (String npsName : nps)
-        {
-            inlineLeaves.addAll(reachableConcreteSubtypes(m3Model, npsName));
-        }
-        MutableSet<String> result = Sets.mutable.empty();
-        for (String name : reachable)
-        {
-            if (inlineLeaves.contains(name))
-            {
-                result.add(name);
-            }
-        }
-        return result;
+        return getNonPointerSubtypesForType(m3Model, prop.typeName)
+                .flatCollect(name -> reachableConcreteSubtypes(m3Model, name).toSortedList())
+                .select(reachable::contains)
+                .distinct();
     }
 
     /**

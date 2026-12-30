@@ -190,11 +190,12 @@ function platform::pure::functions::printer::compiled::printCompiledMultiplicity
 // Render a Multiplicity to its bracket form. Canonical PE multiplicities
 // (PureOne, ZeroOne, ZeroMany, OneMany, PureZero) render to short forms;
 // ConcreteMultiplicity uses lower..upper bounds; MultiplicityParameter
-// renders as `[name]`; UndefinedMultiplicity renders empty.
+// renders as `[name]`, NilMultiplicity as `[!]`; UndefinedMultiplicity renders empty.
 function platform::pure::functions::printer::compiled::printMultiplicity(m: Multiplicity[1]): String[1]
 {
     $m->match([
         u:  UndefinedMultiplicity[1]   | '',
+        n:  NilMultiplicity[1]         | '[!]',
         mp: MultiplicityParameter[1]   | '[' + $mp.name + ']',
         c:  ConcreteMultiplicity[1]    | if ($c->instanceOf(PackageableElement),
                                             | let path = $c->cast(@PackageableElement)->elementToPath();

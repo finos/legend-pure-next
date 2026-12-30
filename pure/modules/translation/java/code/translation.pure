@@ -7232,7 +7232,7 @@ function <<access.private>> platform::extensions::language::java::translation::i
 
 function <<access.private>> platform::extensions::language::java::translation::isParameterised(m: platform::pure::metamodel::multiplicity::Multiplicity[1]): Boolean[1]
 {
-   !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
+   !$m->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity) && !$m->instanceOf(platform::pure::metamodel::multiplicity::NilMultiplicity);
 }
 
 // The parameters (by index) of `slot` that are of a parameterised multiplicity where `own`'s are not.

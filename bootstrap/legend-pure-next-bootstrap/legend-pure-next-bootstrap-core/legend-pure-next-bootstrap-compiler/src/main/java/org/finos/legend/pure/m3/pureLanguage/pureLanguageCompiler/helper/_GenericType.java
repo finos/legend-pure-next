@@ -179,6 +179,25 @@ public class _GenericType
         return findCommonGenericType(genericTypes, false, model);
     }
 
+    private static boolean isTypeParameterIn(GenericTypeValue genericType, MutableSet<String> inScope)
+    {
+        return genericType._type() instanceof TypeParameter tp && inScope.contains(scopeKey(tp._owner(), tp._name()));
+    }
+
+    /**
+     * What types have in common when some are type parameters: Nil adds nothing to the values of the others, nor Any to
+     * what functions take. The others are the same one, or they share only Any (Nil for what functions take).
+     */
+    private static GenericType commonWithTypeParameters(MutableList<GenericTypeValue> genericTypes, boolean contravariant, MetadataAccess model)
+    {
+        Type any = (Type) model.getElement("platform::pure::metamodel::type::Any");
+        Type nil = (Type) model.getElement("platform::pure::metamodel::type::Nil");
+        MutableList<GenericTypeValue> others = genericTypes.reject(gt -> gt._type() == (contravariant ? any : nil));
+        return others.allSatisfy(gt -> isSame(others.getFirst(), gt))
+                ? others.getFirst()
+                : buildInferredGenericType(contravariant ? nil : any, model);
+    }
+
     /**
      * Find the closest common GenericType for a list of GenericTypes.
      *
@@ -188,6 +207,22 @@ public class _GenericType
      * @return the closest common GenericType, or {@code Any} if the list is empty
      */
     public static GenericType findCommonGenericType(MutableList<GenericType> genericTypes, boolean contravariant, MetadataAccess model)
+    {
+        return findCommonGenericType(genericTypes, contravariant, Sets.mutable.empty(), model);
+    }
+
+    /**
+     * What the values written in a list ({@code [$a, $b]}) have in common. A type parameter of the function they are
+     * written in may stand for anything; one of a function they call is not worked out yet, and says nothing.
+     *
+     * @param inScope the scope keys ({@link #scopeKey}) of the type parameters of the function or class being compiled
+     */
+    public static GenericType findCommonGenericTypeOfList(MutableList<GenericType> genericTypes, MutableSet<String> inScope, MetadataAccess model)
+    {
+        return findCommonGenericType(genericTypes, false, inScope, model);
+    }
+
+    static GenericType findCommonGenericType(MutableList<GenericType> genericTypes, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         if (genericTypes == null || genericTypes.isEmpty())
         {
@@ -203,6 +238,14 @@ public class _GenericType
                 && nonNull.allSatisfy(gt -> isSame(nonNull.getFirst(), gt)))
         {
             return nonNull.getFirst();
+        }
+
+        // A type parameter in scope has only itself in common with another type, whatever it stands for.
+        if (nonNullValues.anySatisfy(gt -> isTypeParameterIn(gt, inScope)))
+        {
+            return commonWithTypeParameters(
+                    nonNullValues.select(gt -> gt._type() != null && !(gt._type() instanceof TypeParameter) || isTypeParameterIn(gt, inScope)),
+                    contravariant, model);
         }
 
         // Collect raw types, skipping nulls and TypeParameter references
@@ -221,7 +264,7 @@ public class _GenericType
         if (rawRelationTypes.size() == rawTypes.size() && rawRelationTypes.notEmpty())
         {
             return buildInferredGenericType(
-                    _RelationType.findCommonRelationType(rawRelationTypes, contravariant, model), model);
+                    _RelationType.findCommonRelationType(rawRelationTypes, contravariant, inScope, model), model);
         }
 
         // If all raw types are FunctionType instances, use structural unification
@@ -229,7 +272,7 @@ public class _GenericType
                 .selectInstancesOf(FunctionType.class);
         if (rawFunctionTypes.size() == rawTypes.size() && rawFunctionTypes.notEmpty())
         {
-            FunctionType common = _FunctionType.findCommonFunctionType(rawFunctionTypes, model);
+            FunctionType common = _FunctionType.findCommonFunctionType(rawFunctionTypes, inScope, model);
             return common != null ? _GenericType.buildInferredGenericType(common, model) : null;
         }
 
@@ -283,7 +326,7 @@ public class _GenericType
                     boolean argContravariant = idx < typeParams.size()
                             && Boolean.TRUE.equals(typeParams.get(idx)._contravariant());
 
-                    GenericType commonArg = findCommonGenericType(argsAtPosition, argContravariant, model);
+                    GenericType commonArg = findCommonGenericType(argsAtPosition, argContravariant, inScope, model);
                     // One not known yet stays so: without it, the type would pass for a complete one.
                     commonArgs.add(commonArg != null ? commonArg : new platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl());
                 }

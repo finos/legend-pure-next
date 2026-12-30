@@ -749,6 +749,10 @@ public class PureLanguageSerializer
         {
             return "?";
         }
+        if (mult instanceof platform.pure.protocol.grammar.multiplicity.NilMultiplicity)
+        {
+            return "!";
+        }
         if (mult instanceof MultiplicityParameter mp)
         {
             return mp._name();
@@ -2268,50 +2272,7 @@ private void serializeQualifiedProperty(
 
     private String serializeMultiplicity(final Multiplicity mult)
     {
-        if (mult == null)
-        {
-            return "[1]";
-        }
-
-        // Check for multiplicity parameter reference
-        if (mult instanceof MultiplicityParameter mp)
-        {
-            return "[" + mp._name() + "]";
-        }
-
-        int lower = 0;
-        Integer upper = null;
-
-        if (mult instanceof ConcreteMultiplicity cm)
-        {
-            if (cm._lowerBound() != null && cm._lowerBound()._value() != null)
-            {
-                lower = ((Number) cm._lowerBound()._value()).intValue();
-            }
-
-            if (cm._upperBound() != null
-                    && cm._upperBound()._value() != null)
-            {
-                upper = ((Number) cm._upperBound()._value()).intValue();
-            }
-        }
-
-        if (upper == null)
-        {
-            if (lower == 0)
-            {
-                return "[*]";
-            }
-            return "[" + lower + "..*]";
-        }
-        else if (lower == upper)
-        {
-            return "[" + lower + "]";
-        }
-        else
-        {
-            return "[" + lower + ".." + upper + "]";
-        }
+        return mult == null ? "[1]" : "[" + serializeMultiplicityParts(mult) + "]";
     }
 
     /**

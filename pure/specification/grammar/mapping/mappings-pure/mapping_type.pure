@@ -229,6 +229,8 @@ function platform::pure::parser::mappings::parseMultiplicityArgument(argCtx: Ant
 
    if($argCtx->hasToken('QUESTION'),
       | ^platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity(),
+      | if($argCtx->hasToken('NOT'),
+      | ^platform::pure::protocol::grammar::multiplicity::NilMultiplicity(),
       | if($argCtx->hasChild('identifier'),
            | ^platform::pure::protocol::grammar::multiplicity::UserDefinedMultiplicityParameter(name = $argCtx->getChild('identifier')->toOne()->getText()),
            | ^platform::pure::protocol::grammar::multiplicity::UserDefinedAdHocMultiplicity(
@@ -238,5 +240,5 @@ function platform::pure::parser::mappings::parseMultiplicityArgument(argCtx: Ant
                               | if($toStar, | 0, | integerOf($toInt->toOne(), $toMul->toOne(), $lineOffset)))
                 ),
                 upperBound = if($toStar, | [], | ^platform::pure::protocol::grammar::multiplicity::MultiplicityValue(value = integerOf($toInt->toOne(), $toMul->toOne(), $lineOffset)))
-             )));
+             ))));
 }

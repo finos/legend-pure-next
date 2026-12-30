@@ -52,6 +52,7 @@ function platform::pure::compiler::helper::multiplicity::printMultiplicity(m:Mul
         [
             mp : MultiplicityParameter[1] | '[' + $mp.name + ']',
             um : UndefinedMultiplicity[1]  | '[?]',
+            nm : NilMultiplicity[1]  | '[!]',
             a  : Any[1] |
                 let lower = $m->multiplicityLowerBound();
                 let upper = $m->multiplicityUpperBound();
@@ -69,6 +70,7 @@ function platform::pure::compiler::helper::multiplicity::printMultiplicityBare(m
         [
             mp : MultiplicityParameter[1] | $mp.name,
             um : UndefinedMultiplicity[1]  | '?',
+            nm : NilMultiplicity[1]  | '!',
             a  : Any[1] |
                 let lower = $m->multiplicityLowerBound();
                 let upper = $m->multiplicityUpperBound();
@@ -118,6 +120,10 @@ function platform::pure::compiler::helper::multiplicity::multiplicitySubsumes(ge
         if($generalUndefined || $specificUndefined,
             | $generalUndefined == $specificUndefined,
             |
+        // No number of values is acceptable to `[!]`: it fits inside every multiplicity, and only itself fits inside it.
+        if($general->instanceOf(NilMultiplicity) || $specific->instanceOf(NilMultiplicity),
+            | $specific->instanceOf(NilMultiplicity),
+            |
         if($general->instanceOf(MultiplicityParameter) || $specific->instanceOf(MultiplicityParameter),
             | true,
             |
@@ -130,6 +136,7 @@ function platform::pure::compiler::helper::multiplicity::multiplicitySubsumes(ge
                 pair(| $sUpper == -1, | false)],
                | $gUpper >= $sUpper
             );
+        );
         );
         );
     )
@@ -153,6 +160,10 @@ function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(
 {
     if([pair(| $multiplicities->isEmpty(), | []),
         pair(| $multiplicities->size() == 1, | $multiplicities->at(0)),
+        // `[!]` adds nothing to the others
+        pair(| $multiplicities->exists(m | $m->instanceOf(NilMultiplicity)),
+             | let others = $multiplicities->filter(m | !$m->instanceOf(NilMultiplicity));
+               if($others->isEmpty(), | $multiplicities->at(0), | $others->findCommonMultiplicity());),
         pair(| $multiplicities->forAll(m | $m->instanceOf(MultiplicityParameter))
                    && $multiplicities->cast(@MultiplicityParameter)->map(p | scopeKey($p.owner, $p.name))->removeDuplicates()->size() == 1,
              | $multiplicities->at(0))],
@@ -195,15 +206,16 @@ function platform::pure::compiler::helper::multiplicity::findSharedMultiplicity(
     if([pair(| $multiplicities->isEmpty(), | []),
         pair(| $multiplicities->size() == 1, | $multiplicities->at(0)),
         pair(| $multiplicities->exists(m | $m->instanceOf(CompilerNotSetMultiplicity)), | $multiplicities->filter(m | $m->instanceOf(CompilerNotSetMultiplicity))->at(0)),
+        pair(| $multiplicities->exists(m | $m->instanceOf(UndefinedMultiplicity)), | []),
+        pair(| $multiplicities->exists(m | $m->instanceOf(NilMultiplicity)), | ^NilMultiplicity()),
         pair(| $multiplicities->exists(m | $m->instanceOf(MultiplicityParameter)),
              | let names = $multiplicities->filter(m | $m->instanceOf(MultiplicityParameter))->cast(@MultiplicityParameter)->map(p | $p.name);
-               if($names->size() == $multiplicities->size() && $names->removeDuplicates()->size() == 1, | $multiplicities->at(0), | []);),
-        pair(| $multiplicities->exists(m | $m->instanceOf(UndefinedMultiplicity)), | [])],
+               if($names->size() == $multiplicities->size() && $names->removeDuplicates()->size() == 1, | $multiplicities->at(0), | ^NilMultiplicity());)],
        | let maxLower = $multiplicities->map(m | $m->multiplicityLowerBound())->sort()->reverse()->at(0);
          let uppers = $multiplicities->map(m | $m->multiplicityUpperBound())->filter(u | $u != -1);
          let minUpper = if($uppers->isEmpty(), | -1, | $uppers->sort()->at(0));
          if([pair(| $minUpper == -1, | buildInferredAdHocMultiplicity($maxLower)),
-             pair(| $maxLower > $minUpper, | [])],
+             pair(| $maxLower > $minUpper, | ^NilMultiplicity())],
             | buildInferredAdHocMultiplicity($maxLower, $minUpper));
     )
 }
@@ -228,14 +240,16 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
     assertEquals(1, $m3->toOne()->multiplicityLowerBound());
     assertEquals(-1, $m3->toOne()->multiplicityUpperBound());
 
-    // PureZero + PureOne share none
-    assert([PureZero, PureOne]->findSharedMultiplicity()->isEmpty());
+    // PureZero + PureOne share none: no number of values is one both accept
+    assertEquals('[!]', [PureZero, PureOne]->findSharedMultiplicity()->toOne()->printMultiplicity());
     assert([]->cast(@Multiplicity)->findSharedMultiplicity()->isEmpty());
-    // a parameter is shared with itself only, what is undefined with nothing
+    // a parameter is shared with itself only; what is undefined leaves the answer unknown
     let m = ^UserDefinedMultiplicityParameter(name = 'm');
     assertEquals('[m]', [$m, $m]->findSharedMultiplicity()->toOne()->printMultiplicity());
-    assert([$m, ^UserDefinedMultiplicityParameter(name = 'n')]->findSharedMultiplicity()->isEmpty());
-    assert([$m, PureOne]->findSharedMultiplicity()->isEmpty());
+    assertEquals('[!]', [$m, ^UserDefinedMultiplicityParameter(name = 'n')]->findSharedMultiplicity()->toOne()->printMultiplicity());
+    assertEquals('[!]', [$m, PureOne]->findSharedMultiplicity()->toOne()->printMultiplicity());
+    // what accepts nothing shares nothing with any other
+    assertEquals('[!]', [^NilMultiplicity(), PureOne]->findSharedMultiplicity()->toOne()->printMultiplicity());
     assert([^UndefinedMultiplicity(), PureOne]->findSharedMultiplicity()->isEmpty());
 }
 
@@ -304,6 +318,13 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
     assert(PureOne->multiplicitySubsumes(PureOne));
     assertFalse(PureOne->multiplicitySubsumes(ZeroOne));
     assertFalse(PureOne->multiplicitySubsumes(ZeroMany));
+    // [!] fits in every one, and only itself fits in it
+    let nil = ^NilMultiplicity();
+    assert(PureOne->multiplicitySubsumes($nil));
+    assert(PureZero->multiplicitySubsumes($nil));
+    assert($nil->multiplicitySubsumes($nil));
+    assertFalse($nil->multiplicitySubsumes(PureOne));
+    assertFalse($nil->multiplicitySubsumes(ZeroMany));
 }
 
 function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::testIsCompatibleMultiplicity():Boolean[1]
@@ -341,6 +362,10 @@ function <<test.Test>> platform::pure::compiler::helper::multiplicity::tests::te
     // Empty returns empty
     let empty = []->cast(@Multiplicity)->findCommonMultiplicity();
     assert($empty->isEmpty());
+
+    // [!] adds nothing to the others
+    assertEquals('[1]', [^NilMultiplicity(), PureOne]->findCommonMultiplicity()->toOne()->printMultiplicity());
+    assertEquals('[!]', [^NilMultiplicity(), ^NilMultiplicity()]->findCommonMultiplicity()->toOne()->printMultiplicity());
 }
 
 function platform::pure::compiler::helper::multiplicity::collectMultiplicityParameterBindings(paramMul:Multiplicity[1], argMul:Multiplicity[1], bindings:ParametersBinding[1]):ParametersBinding[1]

@@ -56,6 +56,7 @@ import platform.pure.protocol.grammar.function.property.PropertyImpl;
 import platform.pure.protocol.grammar.function.property.QualifiedPropertyImpl;
 import platform.pure.protocol.grammar.multiplicity.MultiplicityValueImpl;
 import platform.pure.protocol.grammar.multiplicity.Multiplicity_Protocol;
+import platform.pure.protocol.grammar.multiplicity.NilMultiplicityImpl;
 import platform.pure.protocol.grammar.multiplicity.UndefinedMultiplicityImpl;
 import platform.pure.protocol.grammar.multiplicity.UserDefinedAdHocMultiplicityImpl;
 import platform.pure.protocol.grammar.multiplicity.UserDefinedMultiplicityParameterImpl;
@@ -319,6 +320,10 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         if (ctx.QUESTION() != null)
         {
             return new UndefinedMultiplicityImpl();
+        }
+        if (ctx.NOT() != null)
+        {
+            return new NilMultiplicityImpl();
         }
         if (ctx.identifier() != null)
         {
@@ -872,6 +877,10 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         if (ctx.multiplicityArgument() != null && ctx.multiplicityArgument().QUESTION() != null)
         {
             return "UNDEFINED";
+        }
+        if (ctx.multiplicityArgument() != null && ctx.multiplicityArgument().NOT() != null)
+        {
+            return "NIL";
         }
         if (ctx.multiplicityArgument() != null && ctx.multiplicityArgument().identifier() != null)
         {

@@ -26,6 +26,8 @@ function platform::pure::compiler::structural::multiplicityCompiler::compileMult
             compileConcreteMultiplicity($cm),
         um:platform::pure::protocol::grammar::multiplicity::UndefinedMultiplicity[1] |
             buildUndefinedMultiplicity(),
+        nm:platform::pure::protocol::grammar::multiplicity::NilMultiplicity[1] |
+            ^NilMultiplicity(),
         u:Any[1] |
             PureOne
     ]);

@@ -108,7 +108,7 @@ public final class _FunctionType
      * @param functionTypes the function types to unify
      * @return the common FunctionType, or {@code null} if they cannot be unified
      */
-    public static FunctionType findCommonFunctionType(MutableList<FunctionType> functionTypes, MetadataAccess model)
+    public static FunctionType findCommonFunctionType(MutableList<FunctionType> functionTypes, MutableSet<String> inScope, MetadataAccess model)
     {
         if (functionTypes == null || functionTypes.isEmpty())
         {
@@ -144,11 +144,11 @@ public final class _FunctionType
 
                 // Use contravariant (GLB) for parameter types
                 GenericType commonParamType = paramTypesAtPosition.notEmpty()
-                        ? _GenericType.findCommonGenericType(paramTypesAtPosition, true, model)
+                        ? _GenericType.findCommonGenericType(paramTypesAtPosition, true, inScope, model)
                         : null;
 
                 // What all of them accept (the narrowest): a function standing for each of them is called with nothing
-                // else. When they accept nothing in common ([0] and [1], the arms of a match): undefined, as their type is.
+                // else. When they accept nothing in common ([0] and [1], the arms of a match): [!]. Undefined when one of them is.
                 MutableList<Multiplicity> paramMulsAtPosition = functionTypes
                         .select(ft -> ft._parameters().get(idx) != null && ft._parameters().get(idx)._multiplicity() != null)
                         .collect(ft -> ft._parameters().get(idx)._multiplicity());
@@ -174,7 +174,7 @@ public final class _FunctionType
                 .collect(FunctionType::_returnType);
         if (returnTypes.notEmpty())
         {
-            GenericType commonReturnType = _GenericType.findCommonGenericType(returnTypes, model);
+            GenericType commonReturnType = _GenericType.findCommonGenericType(returnTypes, false, inScope, model);
             if (commonReturnType != null)
             {
                 result._returnType(commonReturnType);

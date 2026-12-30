@@ -681,6 +681,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::printM
             );,
         mp:MultiplicityParameter[1] |
             '[' + $mp.name + if($mp.owner->isEmpty(), | '', | '~' + $mp.owner->toOne()->match([ pe:PackageableElement[1] | $pe->shortPath(), a:Any[1] | '?' ])) + ']',
+        nm:NilMultiplicity[1] | '[!]',
         a:Any[1] | '[?]'
     ]);
     if($isInferred, | '#' + $coreMul + '#', | $coreMul);

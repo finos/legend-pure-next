@@ -141,7 +141,7 @@ public class _RelationType
      */
     public static platform.pure.metamodel.type.Type findCommonRelationType(MutableList<RelationType> relationTypes, MetadataAccess model)
     {
-        return findCommonRelationType(relationTypes, false, model);
+        return findCommonRelationType(relationTypes, false, Sets.mutable.empty(), model);
     }
 
     /**
@@ -154,7 +154,7 @@ public class _RelationType
      * @param contravariant if true, uses GLB (toward Nil) instead of LCA (toward Any)
      * @return RelationType if common columns exist, Any/Nil otherwise, null if input is empty
      */
-    public static Type findCommonRelationType(MutableList<RelationType> relationTypes, boolean contravariant, MetadataAccess model)
+    public static Type findCommonRelationType(MutableList<RelationType> relationTypes, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         if (relationTypes == null || relationTypes.isEmpty())
         {
@@ -205,7 +205,7 @@ public class _RelationType
                     }
                 }
             }
-            GenericType commonType = colTypes.notEmpty() ? _GenericType.findCommonGenericType(colTypes, model) : null;
+            GenericType commonType = colTypes.notEmpty() ? _GenericType.findCommonGenericType(colTypes, false, inScope, model) : null;
             Multiplicity commonMul = colMuls.notEmpty() ? _Multiplicity.findCommonMultiplicity(colMuls, model) : null;
             commonColumns.add(_Column.build(colName, ownerGT, commonType, commonMul, false, model));
         }

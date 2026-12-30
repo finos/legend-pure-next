@@ -845,12 +845,14 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
     findCommonGenericType($genericTypes, false, $context);
 }
 
-function platform::pure::compiler::helper::genericType::findCommonGenericType(genericTypes:GenericType[*], resolve:Function<{Type[1]->Type[1]}>[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
+// What the values written in a list ([$a, $b]) have in common. A type parameter of the function they are written in may
+// stand for anything; one of a function they call is not worked out yet, and says nothing.
+function platform::pure::compiler::helper::genericType::findCommonGenericTypeOfList(genericTypes:GenericType[*], resolve:Function<{Type[1]->Type[1]}>[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
 {
-    findCommonGenericType($genericTypes, false, $resolve, $context);
+    findCommonGenericType($genericTypes, false, typeParameterKeysInScope($context), $resolve, $context);
 }
 
-function platform::pure::compiler::helper::genericType::findCommonGenericType_Args(resultType:GenericType[1], projectedValues:GenericTypeValue[*], withArgs:GenericTypeValue[*], common:Type[1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
+function platform::pure::compiler::helper::genericType::findCommonGenericType_Args(resultType:GenericType[1], projectedValues:GenericTypeValue[*], withArgs:GenericTypeValue[*], common:Type[1], contravariant:Boolean[1], inScope:String[*], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
 {
     if($withArgs->size() == $projectedValues->size() && $withArgs->isNotEmpty(),
         | let argCount = $withArgs->at(0).typeArguments->size();
@@ -862,7 +864,7 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType_Ar
                     let argsAtPos = $withArgs->map(gt | $gt.typeArguments->at($i));
                     let argContravariant = if($i < $typeParams->size() && $typeParams->at($i).contravariant == true, | !$contravariant, | $contravariant);
                     // One not known yet stays so: without it, the type would pass for a complete one.
-                    let commonArg = findCommonGenericType($argsAtPos, $argContravariant, $context);
+                    let commonArg = findCommonGenericType($argsAtPos, $argContravariant, $inScope, $context);
                     if($commonArg->isEmpty(), | ^CompilerNotSetGenericType(), | $commonArg->toOne());
                 });
                 $resultType->match([
@@ -878,10 +880,15 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType_Ar
 
 function platform::pure::compiler::helper::genericType::findCommonGenericType(genericTypes:GenericType[*], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
 {
-    findCommonGenericType($genericTypes, $contravariant, {x:Type[1] | $x}, $context);
+    findCommonGenericType($genericTypes, $contravariant, [], $context);
 }
 
-function platform::pure::compiler::helper::genericType::findCommonGenericType(genericTypes:GenericType[*], contravariant:Boolean[1], resolve:Function<{Type[1]->Type[1]}>[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
+function platform::pure::compiler::helper::genericType::findCommonGenericType(genericTypes:GenericType[*], contravariant:Boolean[1], inScope:String[*], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
+{
+    findCommonGenericType($genericTypes, $contravariant, $inScope, {x:Type[1] | $x}, $context);
+}
+
+function platform::pure::compiler::helper::genericType::findCommonGenericType(genericTypes:GenericType[*], contravariant:Boolean[1], inScope:String[*], resolve:Function<{Type[1]->Type[1]}>[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
 {
     if($genericTypes->isEmpty(),
         | buildInferredGenericType(Nil),
@@ -890,20 +897,23 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
           // Types not known yet (T, T+V), or any (?), are in common when they are the same — mirrors Java
           let first = $genericTypes->at(0);
           let unknown = $first->match([o:GenericTypeOperation[1] | true, u:UndefinedGenericType[1] | true, v:GenericTypeValue[1] | $v.type->exists(t | $t->instanceOf(TypeParameter)), g:GenericType[1] | false]);
-          if($unknown && $genericTypes->forAll(gt | $first->isSameGenericType($gt)),
-              | $first,
+          if([pair(| $unknown && $genericTypes->forAll(gt | $first->isSameGenericType($gt)),
+                   | $first),
+              // A type parameter in scope has only itself in common with another type, whatever it stands for
+              pair(| $nonNullValues->exists(gt | $gt->isTypeParameterIn($inScope)),
+                   | $nonNullValues->filter(gt | $gt.type->exists(t | !$t->instanceOf(TypeParameter)) || $gt->isTypeParameterIn($inScope))->commonWithTypeParameters($contravariant))],
               | let rawTypes = $nonNullValues->filter(gt | $gt.type->isNotEmpty() && !$gt.type->toOne()->instanceOf(TypeParameter))->map(gt | $gt.type->toOne());
                 if($rawTypes->isEmpty(),
                     | [],
                     | // If all raw types are RelationType instances, use structural unification (like Java lines 177-182)
                       let rawRelationTypes = $rawTypes->filter(t | $t->instanceOf(RelationType))->cast(@RelationType<Any>);
                       if($rawRelationTypes->size() == $rawTypes->size() && $rawRelationTypes->isNotEmpty(),
-                          | let common = platform::pure::compiler::helper::relationType::findCommonRelationType($rawRelationTypes, $contravariant, $context);
+                          | let common = platform::pure::compiler::helper::relationType::findCommonRelationType($rawRelationTypes, $contravariant, $inScope, $context);
                             if($common->isNotEmpty(), | buildInferredGenericType($common->toOne()), | []);,
                           | // If all raw types are FunctionType instances, use structural unification (like Java lines 184-190)
                       let rawFunctionTypes = $rawTypes->filter(t | $t->instanceOf(FunctionType))->cast(@FunctionType);
                       if($rawFunctionTypes->size() == $rawTypes->size() && $rawFunctionTypes->isNotEmpty(),
-                          | let common = findCommonFunctionType($rawFunctionTypes, $context);
+                          | let common = findCommonFunctionType($rawFunctionTypes, $inScope, $context);
                             if($common->isNotEmpty(), | buildInferredGenericType($common->toOne()), | []);,
                           |
                       let commonType = findCommonType($rawTypes, $contravariant, $resolve, $context);
@@ -920,13 +930,35 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
                             let projectedValues = $projected->filter(gt | $gt->instanceOf(GenericTypeValue))->cast(@GenericTypeValue);
                             let withArgs = $projectedValues->filter(gt | $gt.typeArguments->isNotEmpty());
 
-                            findCommonGenericType_Args($resultType, $projectedValues, $withArgs, $common, $contravariant, $context);
+                            findCommonGenericType_Args($resultType, $projectedValues, $withArgs, $common, $contravariant, $inScope, $context);
                       );
                       ); // end FunctionType check
                       ); // end RelationType check
                 );
           );
     );
+}
+
+function platform::pure::compiler::helper::genericType::isTypeParameterIn(g:GenericTypeValue[1], inScope:String[*]):Boolean[1]
+{
+    $g.type->exists(t | $t->match([p:TypeParameter[1] | $inScope->contains(scopeKey($p.owner, $p.name)), o:Any[1] | false]));
+}
+
+// The scope keys (scopeKey) of the type parameters of the function or class being compiled
+function platform::pure::compiler::helper::genericType::typeParameterKeysInScope(context:platform::pure::compiler::CompilerContext[1]):String[*]
+{
+    $context.ownerTypeParams->map(tp | [$tp.name, scopeKey($tp.owner, $tp.name)]);
+}
+
+// What types have in common when some are type parameters: Nil adds nothing to the values of the others, nor Any to what
+// functions take. The others are the same one, or they share only Any (Nil for what functions take).
+function platform::pure::compiler::helper::genericType::commonWithTypeParameters(genericTypes:GenericTypeValue[*], contravariant:Boolean[1]):GenericType[1]
+{
+    let others = $genericTypes->filter(gt | !$gt.type->exists(t | if($contravariant, | $t->isTopType(), | $t->isBottomType())));
+    let first  = $others->at(0);
+    if($others->forAll(gt | $first->isSameGenericType($gt)),
+        | $first,
+        | buildInferredGenericType(if($contravariant, | Nil, | Any)));
 }
 
 function platform::pure::compiler::helper::genericType::makeAsConcreteAsPossible(genericType:GenericType[1], bindings:ParametersBinding[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
@@ -1186,7 +1218,7 @@ function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:G
                 let referencedTypeParams = collectReferencedTypeParameters($gt->toOne())->map(tp | scopeKey($tp.owner, $tp.name));
                 let referencedMulParams = $mul->toOne()->match([mp:MultiplicityParameter[1] | [scopeKey($mp.owner, $mp.name)], a:Any[1] | []]);
                 // Use ownerTypeParams: the enclosing function/class being compiled
-                let ownerTypeParamKeys = $context.ownerTypeParams->map(tp | [$tp.name, scopeKey($tp.owner, $tp.name)])->concatenate($expected);
+                let ownerTypeParamKeys = typeParameterKeysInScope($context)->concatenate($expected);
                 let ownerMulParamKeys = $context.ownerMulParams->map(mp | [$mp.name, scopeKey($mp.owner, $mp.name)]);
                 let allTypeParamsInScope = $referencedTypeParams->forAll(n | $ownerTypeParamKeys->contains($n));
                 let allMulParamsInScope = $referencedMulParams->forAll(n | $ownerMulParamKeys->contains($n));
