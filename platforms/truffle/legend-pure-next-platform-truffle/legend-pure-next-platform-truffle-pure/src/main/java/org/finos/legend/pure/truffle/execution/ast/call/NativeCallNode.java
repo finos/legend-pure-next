@@ -14,6 +14,7 @@
 
 package org.finos.legend.pure.truffle.execution.ast.call;
 
+import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.TruffleStackTrace;
 import com.oracle.truffle.api.TruffleStackTraceElement;
@@ -49,12 +50,10 @@ public final class NativeCallNode extends PureNode
         {
             return call.executeGeneric(frame);
         }
-        catch (AbstractTruffleException | ControlFlowException e)
-        {
-            throw e;
-        }
         catch (RuntimeException e)
         {
+            // Not compiled: an exception ends the run or a test, and each call would carry the code for it.
+            CompilerDirectives.transferToInterpreter();
             throw placed(e);
         }
     }
@@ -66,12 +65,10 @@ public final class NativeCallNode extends PureNode
         {
             return call.executeBoolean(frame);
         }
-        catch (AbstractTruffleException | ControlFlowException e)
-        {
-            throw e;
-        }
         catch (RuntimeException e)
         {
+            // Not compiled: an exception ends the run or a test, and each call would carry the code for it.
+            CompilerDirectives.transferToInterpreter();
             throw placed(e);
         }
     }
@@ -83,12 +80,10 @@ public final class NativeCallNode extends PureNode
         {
             return call.executeLong(frame);
         }
-        catch (AbstractTruffleException | ControlFlowException e)
-        {
-            throw e;
-        }
         catch (RuntimeException e)
         {
+            // Not compiled: an exception ends the run or a test, and each call would carry the code for it.
+            CompilerDirectives.transferToInterpreter();
             throw placed(e);
         }
     }
@@ -100,12 +95,10 @@ public final class NativeCallNode extends PureNode
         {
             return call.executeDouble(frame);
         }
-        catch (AbstractTruffleException | ControlFlowException e)
-        {
-            throw e;
-        }
         catch (RuntimeException e)
         {
+            // Not compiled: an exception ends the run or a test, and each call would carry the code for it.
+            CompilerDirectives.transferToInterpreter();
             throw placed(e);
         }
     }
@@ -117,6 +110,10 @@ public final class NativeCallNode extends PureNode
     @TruffleBoundary
     private RuntimeException placed(RuntimeException e)
     {
+        if (e instanceof AbstractTruffleException || e instanceof ControlFlowException)
+        {
+            return e;
+        }
         List<TruffleStackTraceElement> frames = TruffleStackTrace.getStackTrace(e);
         boolean raisedHere = frames == null || frames.isEmpty() || frames.get(0).getTarget() == getRootNode().getCallTarget();
         return raisedHere ? new PureException(e.getMessage() == null ? e.toString() : e.getMessage(), e, this) : e;

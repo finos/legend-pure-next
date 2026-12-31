@@ -257,13 +257,19 @@ public final class PureContext
     // Construction stack (for new/copy parent references)
     // ---------------------------------------------------------------
 
+    // Boundaries, here and for the scopes: inlined, these stacks were a fifth of all the code compiled, a copy at every
+    // new and copy.
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public void pushConstruction(Object instance) { constructionStack.push(instance); }
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public void popConstruction() { constructionStack.pop(); }
 
     /** Push a fresh-instance scope at the start of a new/copy expression. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public void pushFreshScope() { freshScopeStack.push(new FreshScope()); }
 
     /** Pop the fresh-scope and register {@code result} in the parent scope (if any). */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public void popFreshScopeAndRegister(Object result)
     {
         freshScopeStack.pop().active = false;
@@ -1255,8 +1261,8 @@ public final class PureContext
     // Default values
     // ---------------------------------------------------------------
 
-    // A class's default value per property (inherited ones included), Optional.empty() for none.
-    private final MutableMap<String, java.util.Optional<Object>> defaultValues = ConcurrentHashMap.newMap();
+    // By class then property, its default value (inherited ones included), Optional.empty() for none.
+    private final MutableMap<String, MutableMap<String, java.util.Optional<Object>>> defaultValues = ConcurrentHashMap.newMap();
     // The defaults being computed, per object: one met again is a default that needs its own value.
     private final MutableMap<Object, MutableSet<String>> computingDefaults = HashingStrategyMaps.mutable.of(HashingStrategies.identityStrategy());
 
@@ -1264,7 +1270,7 @@ public final class PureContext
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public Object defaultValueOf(String classPath, String property)
     {
-        return defaultValues.getIfAbsentPut(classPath + "." + property, () ->
+        return defaultValues.getIfAbsentPut(classPath, () -> ConcurrentHashMap.newMap()).getIfAbsentPut(property, () ->
                 java.util.Optional.ofNullable(findDefaultValue(resolver.getElement(classPath), property))).orElse(null);
     }
 

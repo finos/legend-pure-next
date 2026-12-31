@@ -307,14 +307,14 @@ public final class PointerGraphImmutableResolver
     {
         PureDynamicObject copy = new PureDynamicObject(src.classInfo, null, null, null);
         ctx.copies.put(src, copy);
-        String[] names = src.classInfo.nameBySlot();
-        for (int i = 0; i < names.length; i++)
+        for (int i = 0; i < src.classInfo.slotCount(); i++)
         {
-            if (names[i] == null) continue;
-            Object slotVal = src.readSlot(i);
+            String name = src.classInfo.nameAt(i);
+            if (name == null) continue;
+            Object slotVal = src.readAt(i);
             if (slotVal == null) continue;
             Object processed = process(slotVal, ctx);
-            copy.writeSlot(src.classInfo.slotIndex(names[i]), processed);
+            copy.writeSlot(src.classInfo.slotIndex(name), processed);
         }
         return copy;
     }

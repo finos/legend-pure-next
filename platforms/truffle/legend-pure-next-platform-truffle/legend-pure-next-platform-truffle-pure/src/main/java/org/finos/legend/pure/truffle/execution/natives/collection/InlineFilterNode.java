@@ -63,9 +63,9 @@ public final class InlineFilterNode extends PureNode implements org.finos.legend
             {
                 result = body[b].executeGeneric(sub);
             }
-            if (result instanceof Boolean bl && bl) out.add(item);
+            if (result instanceof Boolean bl && bl) InlineMapNode.add(out, item);
         }
-        return new ObjectSequence(out.toArray());
+        return InlineMapNode.sequence(out);
     }
 
     @ExplodeLoop

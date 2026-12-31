@@ -135,16 +135,15 @@ public final class PureRuntime
                     // once the generated helpers were deleted and PE inlined
                     // a phantom read cycle 331 levels deep.
                     .option("compiler.MaximumGraalGraphSize", "300000")
-                    // The self-hosted PDB writer (pdb::gen / pdb::fbb / pdb::
-                    // archive / pdb::writerHelper) is cold one-shot code: it runs
-                    // once at the end of a compile to serialize the graph.
-                    // Under CompileImmediately its huge generated write
-                    // functions produce pathological Graal units (multi-minute
-                    // compiles, code-size bailouts, and compiler-thread OOM on
-                    // writeDotApplication_body), so exclude the namespace from
-                    // compilation — it stays interpreted, correctness is
-                    // covered by byte-parity tests against the Java reference.
-                    .option("engine.CompileOnly", "~platform::pure::pdb::");
+                    // The write functions generated from the schema (pdb::gen)
+                    // are huge, and under CompileImmediately produce
+                    // pathological Graal units (multi-minute compiles,
+                    // code-size bailouts, and compiler-thread OOM on
+                    // writeDotApplication_body): they stay interpreted. The
+                    // rest of the writer (pdb::fbb, pdb::writerHelper,
+                    // pdb::archive), which they call for every field, is
+                    // small, and compiled.
+                    .option("engine.CompileOnly", "~platform::pure::pdb::gen::");
             // Instrument options (cpusampler.*, pureprofiler.*) and explicit
             // engine.* overrides must go on the Engine, not the Context — when
             // a Context shares an Engine, instrument-scope options can only
