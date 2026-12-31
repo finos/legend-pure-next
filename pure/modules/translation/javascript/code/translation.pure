@@ -5004,7 +5004,7 @@ function platform::extensions::language::javascript::translation::buildSourceFil
    // prepend them so the `execute` function can call them by name.
    let udfs = $f.expressionSequence->collectReferencedUdfs(
       []->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>));
-   let udfDecls = $udfs->map(u | $u->translateUdf($conv));
+   let udfDecls = $udfs->map(u | memoize(platform::extensions::language::javascript::translation::translateHelper_UserDefinedFunction_1__FunctionDeclaration_1_, $u));
 
    // Generate a `const <pkg$Name> = { VALUE: {...}, ... }` declaration for
    // each Enumeration whose values are referenced. Enum-value references
@@ -5044,46 +5044,50 @@ function platform::extensions::language::javascript::translation::collectReferen
    seen: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 ): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 {
-   $exprs->fold({e, acc | $e->collectReferencedUdfsOne($acc)}, $seen);
+   $exprs->calledUdfs()->withTheUdfsTheyCall($seen);
 }
 
-function platform::extensions::language::javascript::translation::collectReferencedUdfsOne(
-   vs: ValueSpecification[1],
+function platform::extensions::language::javascript::translation::withTheUdfsTheyCall(
+   udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*],
    seen: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 ): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 {
+   $udfs->fold({udf, acc |
+      if ($acc->contains($udf),
+          | $acc,
+          | memoize(platform::extensions::language::javascript::translation::udfsCalledBy_UserDefinedFunction_1__UserDefinedFunction_MANY_, $udf)->withTheUdfsTheyCall($acc->concatenate($udf)))
+   }, $seen);
+}
+
+// The tests of a run call the same helpers: what each calls, and its translation, are worked out once (memoize).
+function platform::extensions::language::javascript::translation::udfsCalledBy(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $udf.expressionSequence->calledUdfs();
+}
+
+// A function the translated one calls. Its lambdas have no address (wrapLambdaWithAst: the root's alone do), so it is
+// written the same whatever calls it.
+function platform::extensions::language::javascript::translation::translateHelper(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): FunctionDeclaration[1]
+{
+   $udf->translateUdf(defaultConvention());
+}
+
+// The functions these expressions call, in the order they are met, each as often as it is called.
+function platform::extensions::language::javascript::translation::calledUdfs(exprs: ValueSpecification[*]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $exprs->map(e | $e->calledUdfsOne());
+}
+
+function platform::extensions::language::javascript::translation::calledUdfsOne(vs: ValueSpecification[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
    $vs->match([
-      {fe: FunctionExpression[1] |
-         // Recurse into the args first, then check if this FE calls a UDF.
-         let acc1 = $fe.parametersValues->collectReferencedUdfs($seen);
-         let udfOpt = $fe->resolveUdf();
-         if ($udfOpt->isEmpty(),
-             | $acc1,
-             | let udf = $udfOpt->toOne();
-               if ($acc1->contains($udf),
-                   | $acc1,
-                   | $udf.expressionSequence->collectReferencedUdfs($acc1->concatenate($udf)));
-         );
-      },
-      {av: AtomicValue[1] |
-         // AtomicValues sometimes wrap LambdaFunctions whose body we need to
-         // walk (e.g. match arms). Other values have no UDF refs of interest.
-         if ($av.value->isNotEmpty()
-             && $av.value->toOne()->instanceOf(platform::pure::metamodel::function::LambdaFunction),
-             | $av.value->toOne()
-                ->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
-                .expressionSequence
-                ->collectReferencedUdfs($seen),
-             | $seen
-         );
-      },
-      {lf: platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1] |
-         $lf.expressionSequence->collectReferencedUdfs($seen);
-      },
-      {col: platform::pure::metamodel::valuespecification::Collection[1] |
-         $col.values->collectReferencedUdfs($seen);
-      },
-      other: ValueSpecification[1] | $seen
+      fe:  FunctionExpression[1] | $fe.parametersValues->calledUdfs()->concatenate($fe->resolveUdf()),
+      // An AtomicValue may hold a lambda (a match arm). No other value calls a function.
+      av:  AtomicValue[1]        | $av.value->filter(v | $v->instanceOf(platform::pure::metamodel::function::LambdaFunction))
+                                       ->map(v | $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>).expressionSequence->calledUdfs()),
+      lf:  platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1] | $lf.expressionSequence->calledUdfs(),
+      col: platform::pure::metamodel::valuespecification::Collection[1] | $col.values->calledUdfs(),
+      other: ValueSpecification[1] | []->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)
    ]);
 }
 

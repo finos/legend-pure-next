@@ -275,6 +275,7 @@ function platform::pure::compiler::newCompilerContext(debugMode:Boolean[1]):Comp
         elementMap = newMap([]->cast(@Pair<String, PackageableElement>)),
         localFunctionIndex = newMap([]->cast(@Pair<String, List<PackageableFunction<Any>>>)),
         linearizationCache = newMap([]->cast(@Pair<String, List<String>>)),
+        loadedLinearizations = newMap([]->cast(@Pair<String, List<String>>)),
         lambdaResolutionCache = newMap([]->cast(@Pair<String, CachedLambdaOutcome>)),
         lambdaFailureCache = newMap([]->cast(@Pair<String, Boolean>)),
         unresolvedCalls = newMap([]->cast(@Pair<String, List<UnresolvedCall>>)),

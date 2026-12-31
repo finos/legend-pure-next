@@ -108,15 +108,14 @@ function platform::pure::compiler::helper::type::derefTypeIfPointer(t:Type[0..1]
 // identity equality on non-PE types should short-circuit via {@link typeEquals}
 // before consulting linearize.
 //
-// PE-typed inputs hit the {@code linearizationCache} on {@code context} — a map
-// from path to the precomputed linearization. The types of the module being
+// PE-typed inputs hit the linearizations {@code context} knows (knownLinearization), by path. The types of the module being
 // compiled are in it once their super types are known (after pass 2); before
 // that, and for a class made during pass 3, the super types are walked.
 function platform::pure::compiler::helper::type::linearize(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
     if(!$t->instanceOf(PackageableElement),
         | [],
-        | let cached = $context.linearizationCache->get($t->cast(@PackageableElement)->elementToPath());
+        | let cached = $context->platform::pure::compiler::knownLinearization($t->cast(@PackageableElement)->elementToPath());
           if($cached->isNotEmpty(),
               | $cached->toOne().values,
               | $t->derefTypeIfPointer($context)->map(type | $type->linearizeWalk($context)));
@@ -126,7 +125,7 @@ function platform::pure::compiler::helper::type::linearize(t:Type[1], context:pl
 // The linearization of the type at `path`.
 function platform::pure::compiler::helper::type::linearizePath(path:String[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
-    let cached = $context.linearizationCache->get($path);
+    let cached = $context->platform::pure::compiler::knownLinearization($path);
     if($cached->isNotEmpty(),
         | $cached->toOne().values,
         | $context->platform::pure::compiler::pathToElementInContext($path)->filter(e | $e->instanceOf(Type))->map(e | $e->cast(@Type)->linearizeWalk($context)));
