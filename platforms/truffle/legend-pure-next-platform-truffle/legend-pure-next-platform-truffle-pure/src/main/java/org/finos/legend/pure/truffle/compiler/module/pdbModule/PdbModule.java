@@ -95,19 +95,6 @@ public final class PdbModule implements Module
     }
 
     /**
-     * Pre-load all elements from the PDB into the cache.
-     * Call after setResolver() to ensure FBWs get the composite resolver.
-     * Eliminates lazy deserialization during execution.
-     */
-    public void preloadAll()
-    {
-        for (String path : archive.elementPaths())
-        {
-            getElement(path);
-        }
-    }
-
-    /**
      * Set the resolver used by FlatBuffer wrappers for cross-module resolution.
      * Must be called before any getElement() to ensure FBWs get the composite resolver.
      */

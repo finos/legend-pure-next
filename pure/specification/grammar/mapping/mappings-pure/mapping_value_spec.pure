@@ -341,16 +341,38 @@ function platform::pure::parser::mappings::buildMultiplicativeStep(ctx: AntlrCon
    );
 }
 
-// -----------------------------------------------------------------------
-// expression: chain_fold over propertyOrFunctionExpression. Initial scope:
-// only the non-arrow path (passes through buildNonArrowOrEqualExpression
-// without applying any arrow/property chain). The chain_fold itself is
-// deferred until lambda/arrow fixtures land.
-// -----------------------------------------------------------------------
-
+// What has no end of its own (`x|…`, `!…`, `-…`), or a value and the calls that follow it.
 function platform::pure::parser::mappings::buildExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
-   chainPropertyOrFunctionExpression($ctx, $lineOffset)
+   if($ctx->hasChild('openExpression'),
+      | buildOpenExpression($ctx->getChild('openExpression')->toOne(), $lineOffset),
+      | let chain = $ctx->getChild('chain')->toOne();
+        buildCalls(buildNonArrowOrEqualExpression($chain->getChild('nonArrowOrEqualExpression')->toOne(), $lineOffset), $chain, $lineOffset););
+}
+
+function platform::pure::parser::mappings::buildOpenExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   if([
+      pair(|$ctx->hasChild('openLambda'), |buildOpenLambda($ctx->getChild('openLambda')->toOne(), $lineOffset)),
+      pair(|$ctx->hasChild('notExpression'), |buildNotExpression($ctx->getChild('notExpression')->toOne(), $lineOffset))
+   ], |buildSignedExpression($ctx->getChild('signedExpression')->toOne(), $lineOffset));
+}
+
+// The calls after the `;` of its last line are calls of the lambda, and not part of it.
+function platform::pure::parser::mappings::buildOpenLambda(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let all  = buildSourceInfo($ctx, $lineOffset);
+   let more = $ctx->getChild('moreLines');
+   let at   = $more->map(m | let end = buildSourceInfo($m, $lineOffset); ^$all(endLine = $end.endLine, endColumn = $end.endColumn);)->concatenate($all)->at(0);
+   buildCalls(
+      ^platform::pure::protocol::grammar::valuespecification::AtomicValue(
+         p_sourceInformation = $at,
+         value               = ^platform::pure::protocol::grammar::function::LambdaFunction(
+            p_sourceInformation = $at,
+            parameters          = $ctx->getChildren('lambdaParam')->map(p | buildLambdaParam($p, $lineOffset)),
+            expressionSequence  = buildCodeBlock($ctx, $lineOffset)->concatenate($more->map(m | buildCodeBlock($m, $lineOffset)))
+         )),
+      $ctx, $lineOffset);
 }
 
 function platform::pure::parser::mappings::buildNonArrowOrEqualExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
@@ -359,15 +381,11 @@ function platform::pure::parser::mappings::buildNonArrowOrEqualExpression(ctx: A
       | buildAtomicExpression($ctx->getChild('atomicExpression')->toOne(), $lineOffset),
    | if($ctx->hasChild('expressionsArray'),
       | buildExpressionsArray($ctx->getChild('expressionsArray')->toOne(), $lineOffset),
-   | if($ctx->hasChild('signedExpression'),
-      | buildSignedExpression($ctx->getChild('signedExpression')->toOne(), $lineOffset),
-   | if($ctx->hasChild('notExpression'),
-      | buildNotExpression($ctx->getChild('notExpression')->toOne(), $lineOffset),
    | if($ctx->hasChild('sliceExpression'),
       | buildSliceExpression($ctx->getChild('sliceExpression')->toOne(), $lineOffset),
    | if($ctx->hasChild('combinedExpression'),
       | buildCombinedExpression($ctx->getChild('combinedExpression')->toOne(), $lineOffset),
-   | atomic($ctx, '<unsupported nonArrowOrEqualExpression>', 'String', $lineOffset)))))));
+   | atomic($ctx, '<unsupported nonArrowOrEqualExpression>', 'String', $lineOffset)))));
 }
 
 // `[:stop]` / `[start:stop]` / `[start:stop:step]` → `integerRange(...)`. The grammar
@@ -387,7 +405,7 @@ function platform::pure::parser::mappings::buildSliceExpression(ctx: AntlrContex
 // `-expr` → `minus(expr)`; `+expr` → passthrough.
 function platform::pure::parser::mappings::buildSignedExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
-   let inner = buildSimpleExpression($ctx->getChild('simpleExpression')->toOne(), $lineOffset);
+   let inner = buildExpression($ctx->getChild('expression')->toOne(), $lineOffset);
    if($ctx->hasToken('MINUS'),
       | ^platform::pure::protocol::grammar::valuespecification::FunctionInvocation(
            p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
@@ -402,31 +420,19 @@ function platform::pure::parser::mappings::buildNotExpression(ctx: AntlrContext[
    ^platform::pure::protocol::grammar::valuespecification::FunctionInvocation(
       p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
       functionName        = 'not',
-      parametersValues    = [buildSimpleExpression($ctx->getChild('simpleExpression')->toOne(), $lineOffset)]
+      parametersValues    = [buildExpression($ctx->getChild('expression')->toOne(), $lineOffset)]
    )
 }
 
-// Minimal: passthrough nonArrowOrEqualExpression without the chain_fold over
-// property/function arrow steps. Property + arrow chains deferred until those
-// fixtures are added.
-function platform::pure::parser::mappings::buildSimpleExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
-{
-   chainPropertyOrFunctionExpression($ctx, $lineOffset)
-}
-
-// Shared body for expression + simpleExpression — walks propertyOrFunctionExpression
-// chain steps off the leading nonArrowOrEqualExpression, wrapping each in
-// DotApplication (.prop) or ArrowInvocation (->fn).
-function platform::pure::parser::mappings::chainPropertyOrFunctionExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+// The calls of `ctx`, each on what comes before it: DotApplication (.prop) or ArrowInvocation (->fn).
+function platform::pure::parser::mappings::buildCalls(receiver: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
    $ctx->getChildren('propertyOrFunctionExpression')->fold(
       {step, acc |
          if($step->hasChild('propertyExpression'),
             | buildPropertyExpression($acc, $step->getChild('propertyExpression')->toOne(), $lineOffset),
-         | if($step->hasChild('functionExpression'),
-            | buildFunctionExpression($acc, $step->getChild('functionExpression')->toOne(), $lineOffset),
-            | $acc))},
-      buildNonArrowOrEqualExpression($ctx->getChild('nonArrowOrEqualExpression')->toOne(), $lineOffset));
+            | buildFunctionExpression($acc, $step->getChild('functionExpression')->toOne(), $lineOffset))},
+      $receiver);
 }
 
 // `receiver.propName` or `receiver.propName(args)` → DotApplication.
@@ -443,20 +449,15 @@ function platform::pure::parser::mappings::buildPropertyExpression(receiver: pla
    );
 }
 
-// `receiver->fn(args)` (one or more arrow steps) → ArrowInvocation chain: each is where its own arrow is.
+// `receiver->fn(args)` → ArrowInvocation, where its arrow is.
 function platform::pure::parser::mappings::buildFunctionExpression(receiver: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
-   $ctx->getChildren('arrowStep')->fold(
-      {step, acc | ^platform::pure::protocol::grammar::valuespecification::ArrowInvocation(
-         p_sourceInformation = buildSourceInfo($step, $lineOffset),
-         functionName        = $step->getChild('qualifiedName')->toOne()->getText(),
-         parametersValues    = $acc->concatenate(
-            $step->getChild('functionExpressionParameters')
-                 ->map(p | $p->getChildren('combinedExpression')->map(e | buildCombinedExpression($e, $lineOffset)))
-                 ->concatenate([])
-         )
-      )},
-      $receiver);
+   ^platform::pure::protocol::grammar::valuespecification::ArrowInvocation(
+      p_sourceInformation = buildSourceInfo($ctx, $lineOffset),
+      functionName        = $ctx->getChild('qualifiedName')->toOne()->getText(),
+      parametersValues    = $receiver->concatenate(
+         $ctx->getChild('functionExpressionParameters')->map(p | $p->getChildren('combinedExpression')->map(e | buildCombinedExpression($e, $lineOffset))))
+   );
 }
 
 function platform::pure::parser::mappings::buildAtomicExpression(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
@@ -465,8 +466,8 @@ function platform::pure::parser::mappings::buildAtomicExpression(ctx: AntlrConte
       | buildVariable($ctx->getChild('variable')->toOne(), $lineOffset),
    | if($ctx->hasChild('instanceLiteralToken'),
       | buildInstanceLiteralToken($ctx->getChild('instanceLiteralToken')->toOne(), $lineOffset),
-   | if($ctx->hasChild('anyLambda'),
-      | buildAnyLambda($ctx->getChild('anyLambda')->toOne(), $lineOffset),
+   | if($ctx->hasChild('lambdaFunction'),
+      | buildAnyLambda($ctx, $lineOffset),
    | if($ctx->hasChild('instanceReference'),
       | buildInstanceReference($ctx->getChild('instanceReference')->toOne(), $lineOffset),
    | if($ctx->hasChild('expressionInstance'),
@@ -637,7 +638,7 @@ function platform::pure::parser::mappings::buildExpressionInstanceParserProperty
    // the append semantics.
    let base = [
       atomic($ctx, $ctx->getChild('propertyName')->toOne()->getText(), 'String', $lineOffset),
-      buildExpressionInstanceRightSide($ctx->getChild('expressionInstanceRightSide')->toOne(), $lineOffset)
+      buildCombinedExpression($ctx->getChild('expressionInstanceRightSide')->toOne()->getChild('combinedExpression')->toOne(), $lineOffset)
    ];
    let parameters = if($ctx->hasToken('PLUS'),
                        | $base->concatenate([atomicBoolean($ctx, true, $lineOffset)]),
@@ -658,19 +659,6 @@ function platform::pure::parser::mappings::atomicBoolean(ctx: AntlrContext[1], v
       genericType         = primitiveType('Boolean'),
       value               = $value
    )
-}
-
-function platform::pure::parser::mappings::buildExpressionInstanceRightSide(ctx: AntlrContext[1], lineOffset: Integer[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
-{
-   let inner = $ctx->getChild('expressionInstanceAtomicRightSide')->toOne();
-   if($inner->hasChild('combinedExpression'),
-      | buildCombinedExpression($inner->getChild('combinedExpression')->toOne(), $lineOffset),
-   | if($inner->hasChild('expressionInstance'),
-      | buildExpressionInstance($inner->getChild('expressionInstance')->toOne(), $lineOffset),
-   | // qualifiedName fallback — `^Foo(name=Some::Path)`
-     ^platform::pure::protocol::grammar::valuespecification::VariableExpression(
-        p_sourceInformation = buildSourceInfo($inner, $lineOffset),
-        name                = $inner->getText())));
 }
 
 // -----------------------------------------------------------------------

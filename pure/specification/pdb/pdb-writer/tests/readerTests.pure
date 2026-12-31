@@ -287,10 +287,9 @@ function <<test.Test>> platform::pure::pdb::reader::tests::testReadArchiveRoundT
 function <<test.Test>> platform::pure::pdb::reader::tests::testOptionalFloatPresence():Boolean[1]
 {
    let fbb    = platform::pure::pdb::fbb::newBuilder();
-   let absent = $fbb->platform::pure::pdb::fbb::startObject(1)->platform::pure::pdb::fbb::endObject();
+   let absent = $fbb->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields());
    let absentBytes = $absent.builder->platform::pure::pdb::fbb::finish($absent.offset)->platform::pure::pdb::fbb::result();
-   let zero   = platform::pure::pdb::fbb::newBuilder()->platform::pure::pdb::fbb::startObject(1)
-                   ->platform::pure::pdb::fbb::addFieldFloatPresent(0, 0.0)->platform::pure::pdb::fbb::endObject();
+   let zero   = platform::pure::pdb::fbb::newBuilder()->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()->platform::pure::pdb::fbb::addFieldFloatPresent(0, 0.0));
    let zeroBytes = $zero.builder->platform::pure::pdb::fbb::finish($zero.offset)->platform::pure::pdb::fbb::result();
    assert(platform::pure::pdb::reader::readOptionalFloatField(platform::pure::pdb::reader::rootNode($absentBytes, 'T'), 0)->isEmpty());
    assertEquals(0.0, platform::pure::pdb::reader::readOptionalFloatField(platform::pure::pdb::reader::rootNode($zeroBytes, 'T'), 0));

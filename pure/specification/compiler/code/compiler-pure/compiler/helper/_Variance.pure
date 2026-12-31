@@ -219,7 +219,13 @@ function platform::pure::compiler::helper::variance::isOfASingleValue(functionTy
 // The parameters of the function which are the argument of an invariant one in the types of its own parameters.
 function platform::pure::compiler::helper::variance::invariantArguments(functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):TypeParameter[*]
 {
-    $functionType->invariantArgumentsOfParameters($context).types->map(t | $t->match([
+    $functionType->invariantArgumentsOfParameters($context)->typeParametersIn();
+}
+
+// The arguments which are type parameters.
+function platform::pure::compiler::helper::variance::typeParametersIn(arguments:InvariantArguments[1]):TypeParameter[*]
+{
+    $arguments.types->map(t | $t->match([
         value : GenericTypeValue[1] | $value.type->match([tp : TypeParameter[1] | $tp, other : Type[0..1] | []]),
         other : GenericType[1]      | []
     ]))
@@ -234,14 +240,22 @@ function platform::pure::compiler::helper::variance::invariantMultiplicityArgume
 // The bindings of a call already resolved, those of the arguments of invariant parameters known as such.
 function platform::pure::compiler::helper::variance::withInvariantArguments(bindings:ParametersBinding[1], functionType:FunctionType[1], context:platform::pure::compiler::CompilerContext[1]):ParametersBinding[1]
 {
-    let types = $functionType->invariantArguments($context)->fold({tp, b |
+    if($bindings.typeBindings->keys()->isEmpty() && $bindings.multiplicityBindings->keys()->isEmpty(),
+        | $bindings,
+        | $bindings->withInvariantArguments($functionType->invariantArgumentsOfParameters($context))
+    );
+}
+
+function platform::pure::compiler::helper::variance::withInvariantArguments(bindings:ParametersBinding[1], arguments:InvariantArguments[1]):ParametersBinding[1]
+{
+    let types = $arguments->typeParametersIn()->fold({tp, b |
         let bound = $b.typeBindings->get($tp.name).values;
         if($bound->isEmpty() || $b.invariantTypeBindings->get($tp.name)->isNotEmpty(),
             | $b,
             | ^$b(typeBindings = $b.typeBindings->withoutKeys($tp.name))->addInvariantTypeBinding($tp, $bound->at(0))
         );
     }, $bindings);
-    $functionType->invariantMultiplicityArguments($context)->fold({mp, b |
+    $arguments.multiplicities->map(m | $m->asMultiplicityParameter())->fold({mp, b |
         let bound = $b.multiplicityBindings->get($mp.name).values;
         if($bound->isEmpty() || $b.invariantMultiplicityBindings->get($mp.name)->isNotEmpty(),
             | $b,
@@ -276,7 +290,7 @@ function platform::pure::compiler::helper::variance::invariantArgumentsIn(type:G
         value : GenericTypeValue[1] |
             $value.type->match([
                 ft : FunctionType[1] | [$ft->invariantArgumentsOfParameters($context), $ft.returnType->invariantArgumentsIn($context)]->together(),
-                other : Type[0..1]   | $value->invariantArgumentsOf($context)->concatenate($value.typeArguments->map(a | $a->invariantArgumentsIn($context)))->together()
+                other : Type[0..1]   | if($value.typeArguments->isEmpty() && $value.multiplicityArguments->isEmpty(), | ^InvariantArguments(), | $value->invariantArgumentsOf($context)->concatenate($value.typeArguments->map(a | $a->invariantArgumentsIn($context)))->together())
             ]),
         other : GenericType[0..1] | ^InvariantArguments()
     ])

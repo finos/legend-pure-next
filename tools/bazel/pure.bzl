@@ -114,7 +114,7 @@ _CORE = "//pure/specification"
 
 _M3_FBS = "//bootstrap/legend-pure-next-bootstrap/legend-pure-next-bootstrap-core/legend-pure-next-bootstrap-generators:generated-specification/m3.fbs"
 
-def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = None, tool = "truffle", **kwargs):
+def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = None, begin = None, tool = "truffle", **kwargs):
     """'out': what a Pure generator function prints, run with 'tool' over 'pdbs'.
 
     Args:
@@ -125,12 +125,15 @@ def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = Non
       args: its arguments (--args); '$(execpath …)' of a label in 'srcs' names an input.
       srcs: the inputs 'args' names.
       markers: (begin, end): only the lines between the two marker lines; None for the whole output.
+      begin: how the first line of the file starts, when a progress bar is printed before it.
       tool: 'truffle' or 'interpreted'.
       **kwargs: passed to the genrule.
     """
     cli = _TOOLS[tool]
     # The JIT tripwire summary is the tool own output, never the generator.
-    keep = ("awk '/^%s$$/{f=1;next} /^%s$$/{f=0} f' $$T/stdout" % markers) if markers else "grep -v '^\\[graal-tripwire\\]' $$T/stdout"
+    keep = ("awk '/^%s$$/{f=1;next} /^%s$$/{f=0} f' $$T/stdout" % markers) if markers else (
+        ("awk 'index($$0, \"%s\")==1{f=1} f && !/^\\[graal-tripwire\\]/' $$T/stdout" % begin) if begin else "grep -v '^\\[graal-tripwire\\]' $$T/stdout"
+    )
     target_genrule(
         name = name,
         srcs = pdbs + srcs,
@@ -139,7 +142,7 @@ def pure_generate(name, out, pdbs, function, args = [], srcs = [], markers = Non
             set -e
             T=$$(mktemp -d)
             $(execpath {cli}) execute {pdbs} --function "{function}" {args} > $$T/stdout 2> $$T/stderr \\
-                || {{ cat $$T/stderr >&2; exit 1; }}
+                || {{ cat $$T/stdout $$T/stderr >&2; exit 1; }}
             {keep} > $@
             test -s $@ || {{ echo "'{function}' printed nothing" >&2; cat $$T/stdout $$T/stderr >&2; exit 1; }}
         """.format(

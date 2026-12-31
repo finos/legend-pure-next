@@ -109,20 +109,27 @@ function platform::pure::pdb::writerHelper::nearest(around:Any[*], name:String[1
 // order, then the offset vector, then the table adding kind THEN path.
 function platform::pure::pdb::writerHelper::encodePointerRef(b:platform::pure::pdb::fbb::Builder[1], segs:String[*], kind:Integer[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
+   // Looked up by what it names first: most of what a writer writes is pointers it has written already.
+   let key = ['P', $kind->toString()]->concatenate($segs)->joinStrings('\n');
+   let hit = $b.pool->get($key);
+   if($hit->isNotEmpty(),
+      | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = $b, offset = $hit->toOne()),
+      | let r = $b->platform::pure::pdb::writerHelper::newPointerRef($segs, $kind);
+        ^platform::pure::pdb::fbb::BuilderAndOffset(builder = ^$r.builder(pool = $r.builder.pool->put($key, $r.offset)), offset = $r.offset););
+}
+
+function platform::pure::pdb::writerHelper::newPointerRef(b:platform::pure::pdb::fbb::Builder[1], segs:String[*], kind:Integer[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
+{
    let strs = $segs->fold(
       {seg, acc |
          let r = $acc.builder->platform::pure::pdb::fbb::createSharedString($seg);
          ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = $r.builder, offsets = $acc.offsets->concatenate($r.offset));
       },
       ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = $b, offsets = []));
-   let b1 = $strs.builder->platform::pure::pdb::fbb::startVector(4, $segs->size(), 4);
-   // offsets prepended in reverse so element 0 ends up front-most.
-   let b2 = $strs.offsets->reverse()->fold({off, acc | $acc->platform::pure::pdb::fbb::addOffset($off)}, $b1);
-   let vec = $b2->platform::pure::pdb::fbb::endVector($segs->size());
-   let t0 = $vec.builder->platform::pure::pdb::fbb::startObject(2);
-   let t1 = $t0->platform::pure::pdb::fbb::addFieldScalar(0, $kind, 0, 1);   // kind first (reference order)
-   let t2 = $t1->platform::pure::pdb::fbb::addFieldOffset(1, $vec.offset);   // then path
-   $t2->platform::pure::pdb::fbb::endObject();
+   let vec = $strs.builder->platform::pure::pdb::fbb::offsetVector($strs.offsets);
+   $vec.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()
+      ->platform::pure::pdb::fbb::addFieldScalar(0, $kind, 0, 1)      // kind first (reference order)
+      ->platform::pure::pdb::fbb::addFieldOffset(1, $vec.offset));    // then path
 }
 
 // Kind + path segments for a pointer target — the reference writePointerRef
@@ -163,16 +170,17 @@ function platform::pure::pdb::writerHelper::pointerKindAndSegs(v:Any[1]):platfor
 // PointerRef for any pointer-able value (the emitted writer's `writePointerRef`).
 function platform::pure::pdb::writerHelper::writePointerRefFor(b:platform::pure::pdb::fbb::Builder[1], v:Any[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   let ks = platform::pure::pdb::writerHelper::pointerKindAndSegs($v);
-   platform::pure::pdb::writerHelper::encodePointerRef($b, $ks.segs, $ks.kind);
+   let known = $b->platform::pure::pdb::fbb::pointerTo($v);
+   if($known->isNotEmpty(),
+      | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = $b, offset = $known->toOne()),
+      | let ks = platform::pure::pdb::writerHelper::pointerKindAndSegs($v);
+        platform::pure::pdb::writerHelper::encodePointerRef($b, $ks.segs, $ks.kind)->platform::pure::pdb::fbb::pointedTo($v););
 }
 
 // AncestorRef { depth: int (id 0, default 0) }.
 function platform::pure::pdb::writerHelper::encodeAncestorRef(b:platform::pure::pdb::fbb::Builder[1], depth:Integer[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   let t0 = $b->platform::pure::pdb::fbb::startObject(1);
-   let t1 = $t0->platform::pure::pdb::fbb::addFieldScalar(0, $depth, 0, 4);
-   $t1->platform::pure::pdb::fbb::endObject();
+   $b->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()->platform::pure::pdb::fbb::addFieldScalar(0, $depth, 0, 4))->platform::pure::pdb::fbb::openedUp($depth + 1);
 }
 
 // --- helpers for the EMITTED writer (generated into the pdb_writer module) --------
@@ -185,37 +193,20 @@ Class platform::pure::pdb::writerHelper::UnionListAcc
    types   : Integer[*];
 }
 
-// Offset vector, as flatc's createXVector: startVector(4, n, 4), addOffset per
-// element in REVERSE (prepend leaves element 0 front-most), length prefix.
-function platform::pure::pdb::writerHelper::createOffsetVector(b:platform::pure::pdb::fbb::Builder[1], offsets:Integer[*]):platform::pure::pdb::fbb::BuilderAndOffset[1]
-{
-   let b1 = $b->platform::pure::pdb::fbb::startVector(4, $offsets->size(), 4);
-   let b2 = $offsets->reverse()->fold({off, acc | $acc->platform::pure::pdb::fbb::addOffset($off)}, $b1);
-   $b2->platform::pure::pdb::fbb::endVector($offsets->size());
-}
-
-// Byte vector (union type vectors): startVector(1, n, 1), then the whole run.
-//
-// ONE prepend, not one addScalar per byte. Every prepend copies the buffer
-// accumulated so far, so folding per byte made a byte vector quadratic in its
-// own length. The elements are 1-aligned, so addScalar's prep(1, 0) could
-// never insert padding between them and a single prepend of the run in
-// front-to-back order produces byte-identical output.
+// Byte vector (union type vectors), shared as every other vector is.
 function platform::pure::pdb::writerHelper::createByteVector(b:platform::pure::pdb::fbb::Builder[1], bytes:Integer[*]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   let b1 = $b->platform::pure::pdb::fbb::startVector(1, $bytes->size(), 1);
-   let run = $bytes->map(v | platform::pure::functions::binary::intToLeBytes($v, 1))->platform::pure::functions::binary::binaryConcat();
-   let b2 = $b1->platform::pure::pdb::fbb::prepend($run);
-   $b2->platform::pure::pdb::fbb::endVector($bytes->size());
+   let key = 'B' + $bytes->map(v | $v->toString())->joinStrings(',');
+   let hit = $b.pool->get($key);
+   if($hit->isNotEmpty(),
+      | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = $b, offset = $hit->toOne()),
+      | $b->platform::pure::pdb::fbb::byteVector($bytes->map(v | intToLeBytes($v, 1))->binaryConcat(), 0, $key));
 }
 
-// A `[ubyte]` field holding `bytes` as they are (one front-most-first prepend, as createString does).
+// A `[ubyte]` field holding `bytes` as they are.
 function platform::pure::pdb::writerHelper::createBinaryVector(b:platform::pure::pdb::fbb::Builder[1], bytes:Binary[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   let len = $bytes->platform::pure::functions::binary::binarySize();
-   $b->platform::pure::pdb::fbb::startVector(1, $len, 1)
-     ->platform::pure::pdb::fbb::prepend($bytes)
-     ->platform::pure::pdb::fbb::endVector($len);
+   $b->platform::pure::pdb::fbb::byteVector($bytes, 0, []);
 }
 
 // An ExtensionValueDef: a language extension's value, `blob` a finished FlatBuffer rooted at its table `kind`.
@@ -223,10 +214,9 @@ function platform::pure::pdb::writerHelper::writeExtensionValueDef(b:platform::p
 {
    let k = $b->platform::pure::pdb::fbb::createString($kind);
    let v = $k.builder->platform::pure::pdb::writerHelper::createBinaryVector($blob);
-   $v.builder->platform::pure::pdb::fbb::startObject(2)
-     ->platform::pure::pdb::fbb::addFieldOffset(0, $k.offset)
-     ->platform::pure::pdb::fbb::addFieldOffset(1, $v.offset)
-     ->platform::pure::pdb::fbb::endObject();
+   $v.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()
+      ->platform::pure::pdb::fbb::addFieldOffset(0, $k.offset)
+      ->platform::pure::pdb::fbb::addFieldOffset(1, $v.offset));
 }
 
 // A language extension's value specification, which no m3 union arm holds: the `<Class>_pdbValueBlob` its
@@ -263,34 +253,26 @@ function platform::pure::pdb::writerHelper::failUnion(b:platform::pure::pdb::fbb
 // IntegerValueDef { val: long (id 0) }
 function platform::pure::pdb::writerHelper::encodeIntegerValueDef(b:platform::pure::pdb::fbb::Builder[1], v:Integer[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   $b->platform::pure::pdb::fbb::startObject(1)
-     ->platform::pure::pdb::fbb::addFieldScalar(0, $v, 0, 8)
-     ->platform::pure::pdb::fbb::endObject();
+   $b->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()->platform::pure::pdb::fbb::addFieldScalar(0, $v, 0, 8));
 }
 
 // BooleanValueDef { val: bool (id 0) }
 function platform::pure::pdb::writerHelper::encodeBooleanValueDef(b:platform::pure::pdb::fbb::Builder[1], v:Boolean[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   $b->platform::pure::pdb::fbb::startObject(1)
-     ->platform::pure::pdb::fbb::addFieldScalar(0, if($v, |1, |0), 0, 1)
-     ->platform::pure::pdb::fbb::endObject();
+   $b->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()->platform::pure::pdb::fbb::addFieldScalar(0, if($v, |1, |0), 0, 1));
 }
 
 // FloatValueDef { val: double (id 0) }
 function platform::pure::pdb::writerHelper::encodeFloatValueDef(b:platform::pure::pdb::fbb::Builder[1], v:Float[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
-   $b->platform::pure::pdb::fbb::startObject(1)
-     ->platform::pure::pdb::fbb::addFieldFloat(0, $v)
-     ->platform::pure::pdb::fbb::endObject();
+   $b->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()->platform::pure::pdb::fbb::addFieldFloat(0, $v));
 }
 
 // StringValueDef and DecimalValueDef share the shape { val: string (id 0) }.
 function platform::pure::pdb::writerHelper::encodeStringishValueDef(b:platform::pure::pdb::fbb::Builder[1], s:String[1]):platform::pure::pdb::fbb::BuilderAndOffset[1]
 {
    let r = $b->platform::pure::pdb::fbb::createSharedString($s);
-   $r.builder->platform::pure::pdb::fbb::startObject(1)
-             ->platform::pure::pdb::fbb::addFieldOffset(0, $r.offset)
-             ->platform::pure::pdb::fbb::endObject();
+   $r.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()->platform::pure::pdb::fbb::addFieldOffset(0, $r.offset));
 }
 
 // AtomicValue enum content: '<enumerationPath>.<valueName>' when the genericType

@@ -730,3 +730,18 @@ function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyRead
     assertEquals(5, $copy.value);
     assert($copy.next.next->toOne()->is($copy));
 }
+
+// What is added to a copy is seen by no other: neither the object copied, nor another copy of it, however long the list.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testTwoAddsToTheSameObject(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let names = integerRange(0, 40)->map(i | $i->toString());
+    let persons = $f->eval(|
+        let person = $names->fold({name, p | ^$p(otherNames += $name)}, ^LA_Person(firstName='Daniel', lastName='Benedict'));
+        let left = ^$person(otherNames += 'left');
+        let right = ^$person(otherNames += ['right', 'last']);
+        [$person, $left, $right];
+    );
+    assertEquals($names, $persons->at(0).otherNames);
+    assertEquals($names->concatenate('left'), $persons->at(1).otherNames);
+    assertEquals($names->concatenate(['right', 'last']), $persons->at(2).otherNames);
+}

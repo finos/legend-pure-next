@@ -800,18 +800,7 @@ function platform::pure::compiler::helper::genericType::resolveForTarget_Generic
           let sourceType = $src.type->toOne()->platform::pure::compiler::helper::type::derefTypeIfPointer($context)->toOne();
           if(typeEquals($sourceType, $targetType),
               | $src,
-              | let initialBindings = newPlainParametersBinding();
-                let bindings = $sourceType->match([
-                    cls : Class<Any>[1] |
-                        let typeB = $cls.typeParameters->zip($src.typeArguments)->fold({pair, bb | $bb->addTypeBinding($pair.first, $pair.second)}, $initialBindings->cast(@ParametersBinding));
-                        if($src.multiplicityArguments->isNotEmpty(),
-                            | $cls.multiplicityParameters->zip($src.multiplicityArguments)->fold({pair, bb | $bb->addMultiplicityBinding($pair.first, $pair.second)}, $typeB->cast(@ParametersBinding)),
-                            | $typeB
-                        );,
-                    other : Type[1] | $initialBindings
-                ]);
-
-                let validGens = $sourceType.generalizations->filter(g |
+              | let validGens = $sourceType.generalizations->filter(g |
                     $g.general->match([
                         gtv : GenericTypeValue[1] | $gtv.type->isNotEmpty() && $gtv.type->toOne()->subtypeOf($targetType, $context),
                         other : GenericType[1] | false
@@ -819,6 +808,16 @@ function platform::pure::compiler::helper::genericType::resolveForTarget_Generic
                 );
                 if($validGens->isNotEmpty(),
                     | // Upward: walk generalizations toward target (supertype)
+                      let initialBindings = newPlainParametersBinding();
+                      let bindings = $sourceType->match([
+                          cls : Class<Any>[1] |
+                              let typeB = $cls.typeParameters->zip($src.typeArguments)->fold({pair, bb | $bb->addTypeBinding($pair.first, $pair.second)}, $initialBindings->cast(@ParametersBinding));
+                              if($src.multiplicityArguments->isNotEmpty(),
+                                  | $cls.multiplicityParameters->zip($src.multiplicityArguments)->fold({pair, bb | $bb->addMultiplicityBinding($pair.first, $pair.second)}, $typeB->cast(@ParametersBinding)),
+                                  | $typeB
+                              );,
+                          other : Type[1] | $initialBindings
+                      ]);
                       let resolvedGT = makeAsConcreteAsPossible($validGens->at(0).general, $bindings, $context);
                       resolveForTarget($resolvedGT, $targetType, $context);,
                     | // Downward: target is a subtype of source (mirrors Java lines 908-946)
@@ -1034,13 +1033,16 @@ function platform::pure::compiler::helper::genericType::makeAsConcreteAsPossible
                           let rtResolved = makeRelationTypeAsConcreteAsPossible($rt, $bindings, $context);
                           if($rtResolved->isNotEmpty(), | $rtResolved->toOne(), | $genericType);,
                       other : Type[1] |
-                          let typeArgsResolved = $gtv.typeArguments->map(a | makeAsConcreteAsPossible($a, $bindings, $context));
-                          let mulArgsResolved = $gtv.multiplicityArguments->map(m | makeAsConcreteAsPossible($m, $bindings));
-                          // Wrap as InferredGenericType when type args changed (mirrors Java line 761: new InferredGenericTypeImpl)
-                          let resolvedBase = buildInferredGenericType($other);
-                          if($typeArgsResolved == $gtv.typeArguments && $mulArgsResolved == $gtv.multiplicityArguments,
+                          if($gtv.typeArguments->isEmpty() && $gtv.multiplicityArguments->isEmpty(),
                               | $genericType,
-                              | ^$resolvedBase(typeArguments = $typeArgsResolved, multiplicityArguments = $mulArgsResolved)
+                              | let typeArgsResolved = $gtv.typeArguments->map(a | makeAsConcreteAsPossible($a, $bindings, $context));
+                                let mulArgsResolved = $gtv.multiplicityArguments->map(m | makeAsConcreteAsPossible($m, $bindings));
+                                if($typeArgsResolved == $gtv.typeArguments && $mulArgsResolved == $gtv.multiplicityArguments,
+                                    | $genericType,
+                                    | // Wrap as InferredGenericType when type args changed (mirrors Java line 761: new InferredGenericTypeImpl)
+                                      let resolvedBase = buildInferredGenericType($other);
+                                      ^$resolvedBase(typeArguments = $typeArgsResolved, multiplicityArguments = $mulArgsResolved);
+                                );
                           );
                   ])
             );,

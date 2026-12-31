@@ -17,8 +17,6 @@ package org.finos.legend.pure.truffle.compiler.module.pdbModule.hooks;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.factory.Lists;
 
-import java.util.regex.Pattern;
-
 /**
  * The text functions the generated PDB reader calls: copies of the Java platform's PureStrings, which Truffle does not
  * depend on. Keep them in step.
@@ -49,7 +47,7 @@ public final class PureStrings
     {
         if (!token.isEmpty())
         {
-            return Lists.mutable.with(s.split(Pattern.quote(token), -1));
+            return splitAround(s, token);
         }
         MutableList<String> characters = Lists.mutable.withInitialCapacity(s.length());
         for (int i = 0; i < s.length(); i++)
@@ -57,5 +55,19 @@ public final class PureStrings
             characters.add(s.substring(i, i + 1));
         }
         return characters;
+    }
+
+    /** The parts of {@code s} around each {@code token}, a literal text of one character or more: no regular expression is built. */
+    private static MutableList<String> splitAround(String s, String token)
+    {
+        MutableList<String> parts = Lists.mutable.empty();
+        int start = 0;
+        for (int end = s.indexOf(token); end >= 0; end = s.indexOf(token, start))
+        {
+            parts.add(s.substring(start, end));
+            start = end + token.length();
+        }
+        parts.add(s.substring(start));
+        return parts;
     }
 }

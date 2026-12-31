@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.m3.module.sourceModule;
 
+import org.finos.legend.pure.m3.module.ProgressBar;
 import org.finos.legend.pure.m3.module.ModuleRegistry;
 import platform.pure.metamodel.Package;
 import platform.pure.metamodel.PackageableElement;
@@ -77,6 +78,7 @@ public class SourceModule implements Module
     private List<LanguageExtension> extensions;
     private TopLevelCompiler state;
     private CompilationContext compilationContext;
+    private ProgressBar progress = ProgressBar.silent();
     private MutableList<MetadataAccessExtension> metadataAccessExtensions;
 
     /**
@@ -274,6 +276,13 @@ public class SourceModule implements Module
         return false;
     }
 
+    /** Shows the progress of its compile on {@code bar}. Without it, a compile prints nothing. */
+    public SourceModule withProgress(ProgressBar bar)
+    {
+        this.progress = bar;
+        return this;
+    }
+
     /**
      * Parse source files and run the full compilation pipeline.
      *
@@ -294,16 +303,22 @@ public class SourceModule implements Module
 
         // Parse
         long parseStart = System.nanoTime();
+        progress.start("  Parsing (" + rawSources.size() + " files)", rawSources.size());
         PureParser parser = PureParser.builder().withExtensions(extensions).build();
         MutableList<PureFile> files = ListAdapter.adapt(rawSources)
-                .collect(source -> parser.parse(source.sourceId(), source.content()));
+                .collect(source ->
+                {
+                    progress.tick(source.sourceId());
+                    return parser.parse(source.sourceId(), source.content());
+                });
+        progress.finish();
         long parsingDurationNanos = System.nanoTime() - parseStart;
 
         // Compile
         this.compilationContext = new CompilationContext(
                 ListAdapter.adapt(this.extensions).collect(CompilerExtension::buildCompilerContextExtension).select(Objects::nonNull),
                 ListAdapter.adapt(this.extensions).flatCollect(CompilerExtension::islandHandlers));
-        this.state = new TopLevelCompiler(compiler.root(), extensions);
+        this.state = new TopLevelCompiler(compiler.root(), extensions, progress);
         this.state.compile(this, files, packagePattern, new ScopedMetadataAccess(this, registry), compilationContext);
         validateNonDuplicateElements(this.state);
 

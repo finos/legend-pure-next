@@ -69,17 +69,22 @@ def _tool_of(host, variant, owner):
     host's."""
     return host["tool_of"](owner) if "tool_of" in host else variant.get("tool", host["tool"])
 
-def _java_cli_of(owner):
-    """The Java CLI holding what the suites of 'owner' run, generated ahead, and little else: a suite does not wait for
-    the generation of modules it does not run."""
+def _generated_of(host, owner):
+    """The options giving a host what is generated ahead for the suites of 'owner', and the files they name."""
+    jars = host["generated_of"](owner) if "generated_of" in host else None
+    return (["--generated", "$(rootpaths %s)" % jars], [jars]) if jars else ([], [])
+
+def _java_jars_of(owner):
+    """The Java of what the suites of 'owner' run, generated ahead, and little else: a suite does not wait for the
+    generation of modules it does not run."""
     directory = MODULES[owner]["dir"]
     if directory.startswith("pure/specification") or directory.startswith("pure/extensions"):
-        return _JAVA_CLI + "-language"
+        return "//platforms/java:jars_language"
     if owner in ["legacy", "legacy_platform"]:
-        return "//platforms/java:pure-java-legacy"
+        return "//platforms/java:jars_legacy"
 
     # The tests of the Java language model and of its translator are one package tree, translated together.
-    return "//platforms/java:pure-java-" + ("java" if owner == "java-translation" else owner)
+    return "//platforms/java:jars_" + ("java" if owner == "java-translation" else owner)
 
 def _javascript_cli_of(owner):
     """The JavaScript CLI holding what the suites of 'owner' run: 'pure-js', with the module when it is not one of the
@@ -302,7 +307,7 @@ HOSTS = {
     # modules (PlatformModules), below --root: it is given the others.
     "java": {
         "tool": _JAVA_CLI,
-        "tool_of": _java_cli_of,
+        "generated_of": _java_jars_of,
         "default": "platform",
         "variants": {
             "platform": {
@@ -442,6 +447,7 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
     else:
         pdbs = _variant_loads(owner, variant)
         loads = [a for pdb in pdbs for a in ["--pdb", "$(rootpath %s)" % pdb]]
+    generated, generated_files = _generated_of(host, owner)
     report = "%s/%s/%s.json" % (manifest["reportDir"], test["suite"], variant["report"])
     reason = PENDING.get((host_name, variant_name, owner, test["suite"]))
     # In the environment: Bazel splits args as a shell would, and a reason has spaces and quotes.
@@ -453,10 +459,10 @@ def _suite_test(host_name, host, variant_name, variant, owner, test):
     sh_test(
         name = _test_name(test, variant),
         srcs = ["//tools/bazel:run-suite.sh"],
-        args = [report, "$(rootpath %s)" % tool] + command + loads +
+        args = [report, "$(rootpath %s)" % tool] + command + generated + loads +
                ["--function", function, "--args"] + args,
         # //:shared: the schemas, read as a directory.
-        data = [tool, "//:shared", _M3_FBS] + pdbs + schemas.values() + known_data + manifest["data"] + variant.get("data", []),
+        data = [tool, "//:shared", _M3_FBS] + generated_files + pdbs + schemas.values() + known_data + manifest["data"] + variant.get("data", []),
         env = env,
         size = "large",
         shard_count = shards,
@@ -637,6 +643,7 @@ def _read_backs(chain, owner):
     tool = _tool_of(description, variant, owner)
     manifest = MODULES[owner]
     pdbs = _variant_loads(owner, variant)
+    generated, generated_files = _generated_of(description, owner)
     reason = PENDING.get((host, variant_name, owner, "read-back"))
     sh_test(
         name = "test_read_back_from_pdb",
@@ -645,9 +652,9 @@ def _read_backs(chain, owner):
                 "$(rootpath //tools/bazel:read-back-from-pdb.sh)", "{report}", function,
                 "%s/%s" % (manifest["dir"], _goldens(_FIXTURE_DIR)), "%s/%s" % (manifest["dir"], _FIXTURE_DIR)] +
                ["%s=%s" % (fixture, element) for fixture, element in sorted(fixtures.items())] +
-               ["--", "$(rootpath %s)" % tool] + [c for c in variant["command"] if c != "--strict-jit"] +
+               ["--", "$(rootpath %s)" % tool] + [c for c in variant["command"] if c != "--strict-jit"] + generated +
                [a for pdb in pdbs for a in ["--pdb", "$(rootpath %s)" % pdb]],
-        data = ["//tools/bazel:read-back-from-pdb.sh", tool, "//:shared"] + pdbs + manifest["data"] + variant.get("data", []),
+        data = ["//tools/bazel:read-back-from-pdb.sh", tool, "//:shared"] + generated_files + pdbs + manifest["data"] + variant.get("data", []),
         env = {"PURE_PENDING": reason} if reason else {},
         size = "large",
         tags = ["host:" + host, "kind:read_back_from_pdb"] + (["pending"] if reason else []) +

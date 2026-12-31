@@ -3395,6 +3395,21 @@ function __is(left, right) {
   }
   return false;
 }
+// identityHash(v): a number equal for the values that __is holds to be the same. An element and an enum value have
+// several JS shapes, so they are numbered by their path; any other object is numbered itself.
+const __numberedObjects = new WeakMap(), __numberedPaths = new Map();
+let __numbered = 0n;
+function __numberIn(numbers, key) {
+  if (!numbers.has(key)) numbers.set(key, ++__numbered);
+  return numbers.get(key);
+}
+function __identityHash(value) {
+  const v = __identityOf(value);
+  if (typeof v !== "object" && typeof v !== "function") return BigInt(Array.from(String(v)).reduce((h, c) => (h * 31 + c.codePointAt(0)) | 0, 0));
+  if (typeof v.__purePath === "string" && !v.__isCopy) return __numberIn(__numberedPaths, v.__purePath);
+  const E = globalThis["platform$pure$metamodel$type$Enum"];
+  return typeof E === "function" && v instanceof E ? __numberIn(__numberedPaths, __pureTypeOf(v) + "." + __toString(v.name)) : __numberIn(__numberedObjects, v);
+}
 function __regexpLike(str, pat, flags) {
   let f = "";
   const arr = Array.isArray(flags) ? flags : [flags];

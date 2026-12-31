@@ -17,6 +17,8 @@
 
 import platform::pure::compiler::*;
 import platform::pure::metamodel::*;
+import platform::pure::functions::date::*;
+import platform::pure::ui::progress::*;
 
 
 // The extensions with ###Pure's first, unless they already include it (by name): ###Pure is never optional, so a
@@ -42,6 +44,12 @@ function platform::pure::compiler::archive::writeArchive(elements:Any[*], extens
 function platform::pure::compiler::archive::writeArchive(elements:Any[*], extensions:platform::pure::compiler::extension::CompilerExtension[*], moduleName:String[1], packagePattern:String[1], dependencies:String[*], referencedBy:Map<String, List<String>>[1]):Binary[1]
 {
    platform::pure::pdb::archive::writeArchive($elements, platform::pure::compiler::archive::serializations($extensions), $moduleName, $packagePattern, $dependencies, $referencedBy)
+}
+
+// The same, with a progress bar labelled `progressLabel` while the elements are written.
+function platform::pure::compiler::archive::writeArchive(elements:Any[*], extensions:platform::pure::compiler::extension::CompilerExtension[*], moduleName:String[1], packagePattern:String[1], dependencies:String[*], referencedBy:Map<String, List<String>>[1], progressLabel:String[1]):Binary[1]
+{
+   platform::pure::pdb::archive::writeArchive($elements, platform::pure::compiler::archive::serializations($extensions), $moduleName, $packagePattern, $dependencies, $referencedBy, $progressLabel)
 }
 
 // A Package holding only the children in `paths`: a lean Package must not point at the test elements below it.
@@ -88,7 +96,8 @@ function platform::pure::compiler::archive::leanArchive(result:CompilationResult
    platform::pure::compiler::archive::writeArchive(
       $lean->map(e | platform::pure::compiler::archive::withChildrenIn($e, $paths)),
       $extensions, $moduleName, $packagePattern, $dependencies,
-      platform::pure::compiler::archive::referencedByIn($result.context->toOne().referencedBy, $paths));
+      platform::pure::compiler::archive::referencedByIn($result.context->toOne().referencedBy, $paths),
+      '  Writing ' + $moduleName + '.pdb');
 }
 
 // The test half: '<module>-tests.pdb', which depends on the lean half and on the test dependencies.
@@ -101,7 +110,8 @@ function platform::pure::compiler::archive::testsArchive(result:CompilationResul
       $tests->concatenate(platform::pure::compiler::archive::shadowPackages($tests, $lean, $paths)),
       $extensions, $moduleName + '-tests', $packagePattern,
       $dependencies->concatenate($testDependencies)->concatenate($moduleName)->removeDuplicates(),
-      platform::pure::compiler::archive::referencedByIn($result.context->toOne().referencedBy, $paths));
+      platform::pure::compiler::archive::referencedByIn($result.context->toOne().referencedBy, $paths),
+      '  Writing ' + $moduleName + '-tests.pdb');
 }
 
 // Both halves in one: '<module>-with-tests.pdb'. Its test elements are present, so their dependencies are its own.
@@ -110,7 +120,8 @@ function platform::pure::compiler::archive::withTestsArchive(result:CompilationR
    platform::pure::compiler::archive::writeArchive(
       $result.elements, $extensions, $moduleName, $packagePattern,
       $dependencies->concatenate($testDependencies)->removeDuplicates(),
-      $result.context->toOne().referencedBy);
+      $result.context->toOne().referencedBy,
+      '  Writing ' + $moduleName + '-with-tests.pdb');
 }
 
 // The module.json of a module: at or above its first source directory.
@@ -123,7 +134,30 @@ function platform::pure::compiler::archive::moduleManifestPath(dir:String[1]):St
         platform::pure::compiler::archive::moduleManifestPath($dir->substring(0, $dir->lastIndexOf('/'))););
 }
 
-// Compiles the .pure files below `sources` and writes the PDBs of the module to `outputDir`, returning their paths.
+// The .pure files below `sources`, parsed, with a progress bar. Each is named by its path relative to its source directory.
+function platform::pure::compiler::archive::parseSources(sources:String[*]):platform::pure::protocol::PureFile[*]
+{
+   let files = $sources->map(dir | platform::pure::functions::io::directoryTree($dir)->filter(f | $f->endsWith('.pure'))->map(f | pair($f->substring($dir->length() + 1), $f)));
+   let total = $files->size();
+   startProgress('  Parsing (' + $total->toString() + ' files)');
+   let parsed = integerRange(0, $total)->map(i |
+      let file = $files->at($i);
+      tickProgress($i + 1, $total, $file.first);
+      platform::pure::functions::meta::parse($file.first, platform::pure::functions::io::readFile($file.second));
+   );
+   finishProgress();
+   $parsed;
+}
+
+// How long each part of the compile of a module took: 'Compiled mapping in 9.1 s: parse 1.2 s, compile 6.4 s, write 1.5 s'.
+function platform::pure::compiler::archive::phaseTimes(module:String[1], parseMillis:Integer[1], compileMillis:Integer[1], writeMillis:Integer[1]):String[1]
+{
+   let seconds = {millis:Integer[1] | let tenths = floor(($millis + 50) / 100); floor($tenths / 10)->toString() + '.' + $tenths->mod(10)->toString() + ' s';};
+   '  Compiled ' + $module + ' in ' + $seconds->eval($parseMillis + $compileMillis + $writeMillis) + ': parse ' + $seconds->eval($parseMillis)
+      + ', compile ' + $seconds->eval($compileMillis) + ', write ' + $seconds->eval($writeMillis);
+}
+
+// Compiles the .pure files below `sources`, showing its progress, and writes the PDBs of the module to `outputDir`, returning their paths.
 // `tests`: 'none' (the lean half), 'split' (both halves, each in its own PDB), or 'with' (both in '<module>-with-tests.pdb').
 function platform::pure::compiler::archive::compileModule(sources:String[*], outputDir:String[1], tests:String[1], extensions:platform::pure::compiler::extension::CompilerExtension[*]):String[*]
 {
@@ -133,11 +167,15 @@ function platform::pure::compiler::archive::compileModule(sources:String[*], out
    let dependencies = $manifest.dependencies;
    let testDependencies = $manifest.testDependencies;
 
-   let result = platform::pure::compiler::compile(platform::pure::compiler::parseDirs($sources), $extensions, $manifest, false, true);
+   let start = currentTimeMillis();
+   let files = platform::pure::compiler::archive::parseSources($sources);
+   let parsed = currentTimeMillis();
+   let result = platform::pure::compiler::compile($files, $extensions, $manifest, false, false);
+   let compiled = currentTimeMillis();
    assert($result.errors->isEmpty(), | 'Pure compilation failed with ' + $result.errors->size()->toString() + ' error(s): ' + $result.errors->joinStrings('; '));
 
    let write = {file:String[1], content:Binary[1] | platform::pure::functions::io::writeFileBytes($outputDir + '/' + $file, $content)};
-   if($tests == 'with',
+   let written = if($tests == 'with',
       | $write->eval($name + '-with-tests.pdb', platform::pure::compiler::archive::withTestsArchive($result, $extensions, $name, $packagePattern, $dependencies, $testDependencies)),
       | assert($tests == 'none' || $tests == 'split', | 'unknown tests mode: ' + $tests);
         $write->eval($name + '.pdb', platform::pure::compiler::archive::leanArchive($result, $extensions, $name, $packagePattern, $dependencies))
@@ -145,4 +183,6 @@ function platform::pure::compiler::archive::compileModule(sources:String[*], out
               | $write->eval($name + '-tests.pdb', platform::pure::compiler::archive::testsArchive($result, $extensions, $name, $packagePattern, $dependencies, $testDependencies)),
               | []->cast(@String)));
      );
+   println(platform::pure::compiler::archive::phaseTimes($name, $parsed - $start, $compiled - $parsed, currentTimeMillis() - $compiled));
+   $written;
 }

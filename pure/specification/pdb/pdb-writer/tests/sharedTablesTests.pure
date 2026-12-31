@@ -1,0 +1,114 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// What a buffer already holds is pointed to, not written again: a type is repeated by every expression that has it.
+
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::pointer::*;
+import platform::pure::pdb::fbb::*;
+import platform::pure::pdb::gen::*;
+import platform::pure::pdb::writerHelper::*;
+
+function <<test.Test>> platform::pure::pdb::fbb::tests::testAnIdenticalTableIsWrittenOnce():Boolean[1]
+{
+   let first  = newBuilder()->writeSourceInformation(platform::pure::pdb::fbb::tests::position(7), []);
+   let second = $first.builder->writeSourceInformation(platform::pure::pdb::fbb::tests::position(7), []);
+   assertEquals($first.offset, $second.offset);
+   assertEquals($first.builder.written, $second.builder.written);
+}
+
+function <<test.Test>> platform::pure::pdb::fbb::tests::testATableThatDiffersIsWritten():Boolean[1]
+{
+   let first  = newBuilder()->writeSourceInformation(platform::pure::pdb::fbb::tests::position(7), []);
+   let second = $first.builder->writeSourceInformation(platform::pure::pdb::fbb::tests::position(8), []);
+   assert($second.offset > $first.offset, | 'the second position is another table');
+}
+
+function <<test.Test>> platform::pure::pdb::fbb::tests::testAnIdenticalPointerIsWrittenOnce():Boolean[1]
+{
+   let first  = newBuilder()->encodePointerRef(['a::b', 'c'], pointerKind('Property'));
+   let second = $first.builder->encodePointerRef(['a::b', 'c'], pointerKind('Property'));
+   let other  = $second.builder->encodePointerRef(['a::b', 'c'], pointerKind('Stereotype'));
+   assertEquals($first.offset, $second.offset);
+   assertEquals($first.builder.written, $second.builder.written);
+   assert($other.offset > $first.offset, | 'a pointer of another kind is another table');
+}
+
+function <<test.Test>> platform::pure::pdb::fbb::tests::testAnIdenticalVectorIsWrittenOnce():Boolean[1]
+{
+   let a      = newBuilder()->createSharedString('a');
+   let b      = $a.builder->createSharedString('b');
+   let first  = $b.builder->offsetVector([$a.offset, $b.offset]);
+   let second = $first.builder->offsetVector([$a.offset, $b.offset]);
+   let other  = $second.builder->offsetVector([$b.offset, $a.offset]);
+   assertEquals($first.offset, $second.offset);
+   assertEquals($first.builder.written, $second.builder.written);
+   assert($other.offset > $first.offset, | 'the order of a vector counts');
+}
+
+function <<test.TestDependency>> platform::pure::pdb::fbb::tests::position(line:Integer[1]):SourceInformation[1]
+{
+   ^SourceInformation(sourceId = 'a.pure', startLine = $line, startColumn = 1, endLine = $line, endColumn = 9);
+}
+
+// An object is found by what it is, not by what it holds: an equal one is written, and only then seen to be the same table.
+function <<test.Test>> platform::pure::pdb::fbb::tests::testAWrittenObjectIsRemembered():Boolean[1]
+{
+   let position = platform::pure::pdb::fbb::tests::position(7);
+   let written  = newBuilder()->writeSourceInformation($position, []);
+   assertEquals($written.offset, $written.builder->offsetOf($position));
+   assert($written.builder->offsetOf(platform::pure::pdb::fbb::tests::position(7))->isEmpty());
+}
+
+// Objects of one identity hash are told apart.
+function <<test.Test>> platform::pure::pdb::fbb::tests::testObjectsOfOneHashAreToldApart():Boolean[1]
+{
+   let a = platform::pure::pdb::fbb::tests::position(7);
+   let b = platform::pure::pdb::fbb::tests::position(7);
+   let chain = ^WrittenObject(object = $a, offset = 4, next = ^WrittenObject(object = $b, offset = 8));
+   assertEquals(4, $chain->offsetAmong($a));
+   assertEquals(8, $chain->offsetAmong($b));
+   assert($chain->offsetAmong(platform::pure::pdb::fbb::tests::position(7))->isEmpty());
+}
+
+// A table that points to one around it does not hold the same everywhere, so its object is written again elsewhere; one
+// that points no further than itself is remembered.
+function <<test.Test>> platform::pure::pdb::fbb::tests::testAnObjectThatPointsAroundItIsNotRemembered():Boolean[1]
+{
+   let object   = platform::pure::pdb::fbb::tests::position(7);
+   let toItself = newBuilder()->encodeAncestorRef(0);
+   let closed   = $toItself.builder->writeTable(noFields()->addFieldOffset(0, $toItself.offset))->remembered($object);
+   assertEquals($closed.offset, $closed.builder->offsetOf($object));
+   let around   = newBuilder()->encodeAncestorRef(1);
+   let open     = $around.builder->writeTable(noFields()->addFieldOffset(0, $around.offset))->remembered($object);
+   assert($open.builder->offsetOf($object)->isEmpty());
+   let holder   = $open.builder->writeTable(noFields()->addFieldOffset(0, $open.offset))->remembered($object);
+   assertEquals($holder.offset, $holder.builder->offsetOf($object));
+}
+
+// So is one that is pointed to: a second pointer to it is the first one, and an equal object finds the same table by its path.
+function <<test.Test>> platform::pure::pdb::fbb::tests::testAPointedObjectIsRemembered():Boolean[1]
+{
+   let pointer = ^StereotypePointer(path = 'a::P', element = 'doc');
+   let equal   = ^StereotypePointer(path = 'a::P', element = 'doc');
+   let first   = newBuilder()->writePointerRefFor($pointer);
+   assertEquals($first.offset, $first.builder->pointerTo($pointer));
+   assert($first.builder->pointerTo($equal)->isEmpty());
+   // The table of the object itself is another one.
+   assert($first.builder->offsetOf($pointer)->isEmpty());
+   let again   = $first.builder->writePointerRefFor($pointer);
+   let other   = $again.builder->writePointerRefFor($equal);
+   assertEquals([$first.offset, $first.offset], [$again.offset, $other.offset]);
+   assertEquals($first.builder.written, $other.builder.written);
+}

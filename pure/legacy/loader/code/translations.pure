@@ -98,7 +98,9 @@ function meta::pure::bridge::loader::inlines(): Pair<String, String>[*]
       // the expression of its argument, which it does not evaluate
       pair('meta::pure::functions::meta::deactivate#1', 'meta::pure::bridge::functions::expressionOf({|$__value})'),
       // the multiplicity its second argument is written with ([0..1] of first()), which its value does not say
-      pair('meta::pure::functions::lang::toMultiplicity#2', 'meta::pure::bridge::functions::toMultiplicityOf($__value, {|$__other})')
+      pair('meta::pure::functions::lang::toMultiplicity#2', 'meta::pure::bridge::functions::toMultiplicityOf($__value, {|$__other})'),
+      // to the type of a value: next casts to a type (one given a type stays next's)
+      pair('meta::pure::functions::lang::cast#2', 'meta::pure::bridge::functions::castToTypeOf($__value, $__other)')
    ];
 }
 
@@ -129,5 +131,15 @@ function meta::pure::bridge::loader::notCompiling(): String[*]
       // units (RomanLength): next has none
       'meta::pure::functions::meta::tests::pathToElement::testPathToElement',
       'meta::pure::functions::meta::tests::pathToElement::testPathElementRoundTrip'
+   ];
+}
+
+// Properties legacy gives objects of a subtype of the type argument they declare, though the class takes what is of it: a class's path
+// and the property. They are of any argument.
+function meta::pure::bridge::loader::ofAnyArguments(): String[*]
+{
+   [
+      'meta::external::format::shared::ExternalFormatContract.externalFormatToPureDescriptor',
+      'meta::external::format::shared::ExternalFormatContract.externalFormatFromPureDescriptor'
    ];
 }

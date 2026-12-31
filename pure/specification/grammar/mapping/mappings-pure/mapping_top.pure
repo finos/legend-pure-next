@@ -90,11 +90,7 @@ function platform::pure::parser::mappings::interpreter::buildSectionBody(
 function platform::pure::parser::mappings::interpreter::sectionText(ctx: AntlrContext[1]): String[1]
 {
    let sectionContent = $ctx->getChild('sectionContent');
-   if($sectionContent->isNotEmpty(),
-      | $sectionContent->toOne()->getChildren('contentToken')
-                                ->map(t | $t->getText())
-                                ->joinStrings('')->trim(),
-      | '');
+   if($sectionContent->isNotEmpty(), | $sectionContent->toOne()->getText()->trim(), | '');
 }
 
 // Pure-side section dispatch: look up `name` in the registry, evaluate the

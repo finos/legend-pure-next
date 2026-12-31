@@ -1,1 +1,1 @@
-Parse error in testFile at line 24:6 - mismatched input '->'
+Parse error in testFile at line 25:10 - mismatched input 'x'

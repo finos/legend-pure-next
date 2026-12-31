@@ -47,8 +47,7 @@ import java.nio.file.Path;
  * passed as Strings and the result is printed. {@code --schema m3.fbs} overrides the schema the platform
  * ships; it is not needed.</p>
  *
- * <p>JAVA IS GENERATED BEFORE THE PROGRAM STARTS, never as it runs. The modules of the build have theirs with the
- * platform. {@code execute} generates that of a {@code --pdb} without any first, into a cache it is read from the next
+ * <p>JAVA IS GENERATED BEFORE THE PROGRAM STARTS, never as it runs. {@code execute} generates that of a {@code --pdb} without any first, into a cache it is read from the next
  * time ({@link #CACHE}); {@code --no-generate} leaves that out (the build's own runs: a module it forgot has to fail).
  * {@code generate} writes the Java of the {@code --pdb} modules into a jar, which {@code --generated} gives to
  * {@code execute}: no Java compiler is needed then.</p>
@@ -135,7 +134,10 @@ public final class PureJava
                     outputDir = args[++i];
                     break;
                 case "--generated":
-                    generated.add(Path.of(args[++i]));
+                    while (i + 1 < args.length && !args[i + 1].startsWith("--"))
+                    {
+                        generated.add(Path.of(args[++i]));
+                    }
                     break;
                 case "--no-generate":
                     generateMissing = false;

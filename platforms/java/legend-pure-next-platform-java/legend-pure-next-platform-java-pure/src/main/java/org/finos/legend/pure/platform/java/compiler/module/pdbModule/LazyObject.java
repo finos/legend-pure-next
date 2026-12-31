@@ -35,6 +35,8 @@ public abstract class LazyObject extends BuiltObject
     /** The element path this object was read from, when it is a top-level element. */
     String elementPath;
     LazyObject parent;
+    /** The object read from the PDB that this one is, or is a copy of: the two hold the same objects. */
+    LazyObject original = this;
 
     @Override
     final List<Object> __decoded(String property)
@@ -56,5 +58,6 @@ public abstract class LazyObject extends BuiltObject
         lazy.runtime = runtime;
         lazy.node = node;
         lazy.parent = parent;
+        lazy.original = original;
     }
 }

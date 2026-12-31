@@ -54,3 +54,9 @@ function <<test.TestDependency>> platform::pure::compiler::test::archive::testEl
                     classifierGenericType = $anchorSt));
    [$pkg, $prof];
 }
+
+function <<test.Test>> platform::pure::compiler::test::archive::testPhaseTimes():Boolean[1]
+{
+   assertEquals('  Compiled mapping in 9.1 s: parse 1.2 s, compile 6.4 s, write 1.5 s', platform::pure::compiler::archive::phaseTimes('mapping', 1234, 6390, 1500));
+   assertEquals('  Compiled empty in 0.0 s: parse 0.0 s, compile 0.0 s, write 0.0 s', platform::pure::compiler::archive::phaseTimes('empty', 0, 0, 3));
+}

@@ -352,9 +352,9 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         {
             return buildInstanceLiteralToken(ctx.instanceLiteralToken());
         }
-        if (ctx.anyLambda() != null)
+        if (ctx.lambdaFunction() != null)
         {
-            return buildAnyLambda(ctx.anyLambda());
+            return new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx.lambdaFunction()))._value(buildLambdaFunction(ctx.lambdaFunction()));
         }
         if (ctx.instanceReference() != null)
         {
@@ -571,33 +571,13 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected FunctionInvocationImpl buildExpressionInstanceParserPropertyAssignment(final M3Parser.ExpressionInstanceParserPropertyAssignmentContext ctx)
     {
-        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("keyExpression")._parametersValues((ctx.PLUS() != null ? Lists.mutable.with(new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "String")))._value(ctx.propertyName().getText()), buildExpressionInstanceRightSide(ctx.expressionInstanceRightSide()), new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "Boolean")))._value(true)) : Lists.mutable.with(new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "String")))._value(ctx.propertyName().getText()), buildExpressionInstanceRightSide(ctx.expressionInstanceRightSide()))));
+        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("keyExpression")._parametersValues((ctx.PLUS() != null ? Lists.mutable.with(new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "String")))._value(ctx.propertyName().getText()), buildCombinedExpression(ctx.expressionInstanceRightSide().combinedExpression()), new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "Boolean")))._value(true)) : Lists.mutable.with(new AtomicValueImpl()._p_sourceInformation(buildSourceInfo(ctx))._genericType(new UserDefinedGenericTypeImpl()._type(new Type_PointerImpl()._value(PRIMITIVES + "String")))._value(ctx.propertyName().getText()), buildCombinedExpression(ctx.expressionInstanceRightSide().combinedExpression()))));
     }
 
-    protected ValueSpecification buildExpressionInstanceRightSide(final M3Parser.ExpressionInstanceRightSideContext ctx)
-    {
-        if (ctx.expressionInstanceAtomicRightSide() != null && ctx.expressionInstanceAtomicRightSide().combinedExpression() != null)
-        {
-            return buildCombinedExpression(ctx.expressionInstanceAtomicRightSide().combinedExpression());
-        }
-        if (ctx.expressionInstanceAtomicRightSide() != null && ctx.expressionInstanceAtomicRightSide().expressionInstance() != null)
-        {
-            return buildExpressionInstance(ctx.expressionInstanceAtomicRightSide().expressionInstance());
-        }
-        if (ctx.expressionInstanceAtomicRightSide() != null && ctx.expressionInstanceAtomicRightSide().qualifiedName() != null)
-        {
-            return new VariableExpressionImpl()._p_sourceInformation(buildSourceInfo(ctx.expressionInstanceAtomicRightSide()))._name(ctx.expressionInstanceAtomicRightSide().qualifiedName().getText());
-        }
-        throw new RuntimeException("Unsupported expressionInstanceRightSide" + ": " + ctx.getText());
-    }
 
     protected ValueSpecification buildFunctionExpression(final ValueSpecification receiver, final M3Parser.FunctionExpressionContext ctx)
     {
-        return ListAdapter.adapt(ctx.arrowStep())
-                .injectInto(receiver, (ValueSpecification acc, M3Parser.ArrowStepContext it) ->
-                {
-                    return new ArrowInvocationImpl()._p_sourceInformation(buildSourceInfo(it))._functionName(it.qualifiedName().getText())._parametersValues(Lists.mutable.<ValueSpecification>with(acc).withAll(ListAdapter.adapt(it.functionExpressionParameters().combinedExpression()).collect(this::buildCombinedExpression)));
-                });
+        return new ArrowInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName(ctx.qualifiedName().getText())._parametersValues(Lists.mutable.<ValueSpecification>with(receiver).withAll(ListAdapter.adapt(ctx.functionExpressionParameters().combinedExpression()).collect(this::buildCombinedExpression)));
     }
 
     protected ValueSpecification buildPropertyExpression(final ValueSpecification receiver, final M3Parser.PropertyExpressionContext ctx)
@@ -638,7 +618,7 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected ValueSpecification buildNotExpression(final M3Parser.NotExpressionContext ctx)
     {
-        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("not")._parametersValues(Lists.mutable.with(buildSimpleExpression(ctx.simpleExpression())));
+        return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("not")._parametersValues(Lists.mutable.with(buildExpression(ctx.expression())));
     }
 
     protected ValueSpecification buildNonArrowOrEqualExpression(final M3Parser.NonArrowOrEqualExpressionContext ctx)
@@ -650,14 +630,6 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         if (ctx.expressionsArray() != null)
         {
             return buildExpressionsArray(ctx.expressionsArray());
-        }
-        if (ctx.notExpression() != null)
-        {
-            return buildNotExpression(ctx.notExpression());
-        }
-        if (ctx.signedExpression() != null)
-        {
-            return buildSignedExpression(ctx.signedExpression());
         }
         if (ctx.sliceExpression() != null)
         {
@@ -674,9 +646,9 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
     {
         if (ctx.MINUS() != null)
         {
-            return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("minus")._parametersValues(Lists.mutable.with(buildSimpleExpression(ctx.simpleExpression())));
+            return new FunctionInvocationImpl()._p_sourceInformation(buildSourceInfo(ctx))._functionName("minus")._parametersValues(Lists.mutable.with(buildExpression(ctx.expression())));
         }
-        return buildSimpleExpression(ctx.simpleExpression());
+        return buildExpression(ctx.expression());
     }
 
     // The grammar RULE is named sliceExpression (after the Python-slice-looking
@@ -991,22 +963,6 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
         return new TaggedValueImpl()._tag(new Tag_PointerImpl()._p_sourceInformation(buildSourceInfo(ctx.qualifiedName()))._value(ctx.qualifiedName().getText())._extraPointerValues(Lists.mutable.with(new PointerValueImpl()._p_sourceInformation(buildSourceInfo(ctx.identifier()))._value(ctx.identifier().getText()))))._value(ListAdapter.adapt(ctx.STRING()).collect(__n -> { String __raw = __n.getText(); return __raw.substring(1, __raw.length() - 1); }).makeString(""));
     }
 
-    protected ValueSpecification buildSimpleExpression(final M3Parser.SimpleExpressionContext ctx)
-    {
-        return ListAdapter.adapt(ctx.propertyOrFunctionExpression())
-                .injectInto(buildNonArrowOrEqualExpression(ctx.nonArrowOrEqualExpression()), (ValueSpecification acc, M3Parser.PropertyOrFunctionExpressionContext it) ->
-                {
-                    if (it.propertyExpression() != null)
-                    {
-                        return buildPropertyExpression(acc, it.propertyExpression());
-                    }
-                    if (it.functionExpression() != null)
-                    {
-                        return buildFunctionExpression(acc, it.functionExpression());
-                    }
-                    return acc;
-                });
-    }
 
     protected UserDefinedGenericTypeImpl buildGenericType(final M3Parser.TypeContext ctx)
     {
@@ -1144,7 +1100,12 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected MutableList<ValueSpecification> buildCodeBlock(final M3Parser.CodeBlockContext ctx)
     {
-        return ListAdapter.adapt(ctx.programLine())
+        return buildProgramLines(ctx.programLine());
+    }
+
+    private MutableList<ValueSpecification> buildProgramLines(final java.util.List<M3Parser.ProgramLineContext> lines)
+    {
+        return ListAdapter.adapt(lines)
                 .collectIf(
                         (M3Parser.ProgramLineContext it) -> it.combinedExpression() != null || it.letExpression() != null,
                         (M3Parser.ProgramLineContext it) ->
@@ -1163,19 +1124,53 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected ValueSpecification buildExpression(final M3Parser.ExpressionContext ctx)
     {
-        return ListAdapter.adapt(ctx.propertyOrFunctionExpression())
-                .injectInto(buildNonArrowOrEqualExpression(ctx.nonArrowOrEqualExpression()), (ValueSpecification acc, M3Parser.PropertyOrFunctionExpressionContext it) ->
-                {
-                    if (it.propertyExpression() != null)
-                    {
-                        return buildPropertyExpression(acc, it.propertyExpression());
-                    }
-                    if (it.functionExpression() != null)
-                    {
-                        return buildFunctionExpression(acc, it.functionExpression());
-                    }
-                    return acc;
-                });
+        if (ctx.openExpression() != null)
+        {
+            return buildOpenExpression(ctx.openExpression());
+        }
+        return buildCalls(buildNonArrowOrEqualExpression(ctx.chain().nonArrowOrEqualExpression()), ctx.chain().propertyOrFunctionExpression());
+    }
+
+    private ValueSpecification buildOpenExpression(final M3Parser.OpenExpressionContext ctx)
+    {
+        if (ctx.openLambda() != null)
+        {
+            return buildOpenLambda(ctx.openLambda());
+        }
+        if (ctx.notExpression() != null)
+        {
+            return buildNotExpression(ctx.notExpression());
+        }
+        return buildSignedExpression(ctx.signedExpression());
+    }
+
+    // The calls after the `;` of its last line are calls of the lambda, and not part of it.
+    private ValueSpecification buildOpenLambda(final M3Parser.OpenLambdaContext ctx)
+    {
+        MutableList<M3Parser.ProgramLineContext> lines = Lists.mutable.empty();
+        if (ctx.programLine() != null)
+        {
+            lines.add(ctx.programLine());
+        }
+        if (ctx.moreLines() != null)
+        {
+            lines.addAll(ctx.moreLines().programLine());
+        }
+        Token last = ctx.moreLines() != null ? ctx.moreLines().getStop() : ctx.getStop();
+        return buildCalls(
+                new AtomicValueImpl()
+                        ._p_sourceInformation(buildSourceInfo(ctx.getStart(), last))
+                        ._value(new LambdaFunctionImpl()
+                                ._p_sourceInformation(buildSourceInfo(ctx.getStart(), last))
+                                ._parameters(ctx.lambdaParam() == null ? Lists.mutable.empty() : Lists.mutable.with(buildLambdaParam(ctx.lambdaParam())))
+                                ._expressionSequence(buildProgramLines(lines))),
+                ctx.propertyOrFunctionExpression());
+    }
+
+    private ValueSpecification buildCalls(final ValueSpecification receiver, final java.util.List<M3Parser.PropertyOrFunctionExpressionContext> calls)
+    {
+        return ListAdapter.adapt(calls).injectInto(receiver, (ValueSpecification acc, M3Parser.PropertyOrFunctionExpressionContext it) ->
+                it.propertyExpression() != null ? buildPropertyExpression(acc, it.propertyExpression()) : buildFunctionExpression(acc, it.functionExpression()));
     }
 
     protected AtomicValueImpl buildInstanceLiteral(final M3Parser.InstanceLiteralContext ctx)
@@ -1201,7 +1196,12 @@ public class PureLanguageProtocolBuilder extends M3ParserBaseVisitor<Object>
 
     protected SourceInformationImpl buildSourceInfo(final ParserRuleContext ctx)
     {
-        return new SourceInformationImpl()._startLine((long) (ctx.getStart().getLine()) + lineOffset)._startColumn((long) (ctx.getStart().getCharPositionInLine()) + 1)._endLine((long) (ctx.getStop().getLine()) + lineOffset)._endColumn((long) (ctx.getStop().getCharPositionInLine() + ctx.getStop().getText().length()));
+        return buildSourceInfo(ctx.getStart(), ctx.getStop());
+    }
+
+    private SourceInformationImpl buildSourceInfo(final Token start, final Token stop)
+    {
+        return new SourceInformationImpl()._startLine((long) (start.getLine()) + lineOffset)._startColumn((long) (start.getCharPositionInLine()) + 1)._endLine((long) (stop.getLine()) + lineOffset)._endColumn((long) (stop.getCharPositionInLine() + stop.getText().length()));
     }
 
     // An island may span lines, and its token is ONE token: ANTLR gives it the line it starts on, so the end

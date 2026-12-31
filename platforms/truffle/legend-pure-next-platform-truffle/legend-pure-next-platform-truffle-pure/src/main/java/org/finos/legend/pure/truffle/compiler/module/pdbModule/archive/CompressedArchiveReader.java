@@ -20,6 +20,7 @@ package org.finos.legend.pure.truffle.compiler.module.pdbModule.archive;
 import org.finos.legend.pure.truffle.compiler.module.ModuleManifest;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
@@ -45,13 +46,13 @@ import java.util.zip.ZipFile;
  * stored as named sections accessible via {@link #readSection(String)}.</p>
  *
  * <p>Elements are deserialized lazily — only when explicitly requested.
- * The archive file is opened briefly for each read and closed immediately
- * afterwards, so no file handles are held open between reads.</p>
+ * The archive stays open, its entries being read as they are asked for: opening
+ * it reads its whole table of contents. It is closed when the reader is collected.</p>
  */
 public class CompressedArchiveReader
 {
     // Every PDB read opens one of these before any FlatBuffer table is built
-    private final Path archivePath;
+    private final ZipFile zipFile;
     // path -> entry name in the zip (for elements)
     private final Map<String, String> entryIndex;
     // path -> typeName
@@ -61,37 +62,34 @@ public class CompressedArchiveReader
 
     public CompressedArchiveReader(Path archivePath) throws IOException
     {
-        this.archivePath = archivePath;
+        this.zipFile = new ZipFile(archivePath.toFile());
         this.entryIndex = new LinkedHashMap<>();
         this.typeIndex = new LinkedHashMap<>();
         this.sections = new LinkedHashMap<>();
 
-        try (ZipFile zipFile = new ZipFile(archivePath.toFile()))
+        Enumeration<? extends ZipEntry> entries = zipFile.entries();
+        while (entries.hasMoreElements())
         {
-            Enumeration<? extends ZipEntry> entries = zipFile.entries();
-            while (entries.hasMoreElements())
-            {
-                ZipEntry entry = entries.nextElement();
-                String entryName = entry.getName();
+            ZipEntry entry = entries.nextElement();
+            String entryName = entry.getName();
 
-                if (entryName.startsWith("elements/"))
+            if (entryName.startsWith("elements/"))
+            {
+                String effectiveName = entryName.substring("elements/".length());
+                int dotIdx = effectiveName.lastIndexOf('.');
+                if (dotIdx > 0)
                 {
-                    String effectiveName = entryName.substring("elements/".length());
-                    int dotIdx = effectiveName.lastIndexOf('.');
-                    if (dotIdx > 0)
-                    {
-                        String pathPart = effectiveName.substring(0, dotIdx);
-                        String typeName = effectiveName.substring(dotIdx + 1);
-                        String path = pathPart.replace("/", "::");
-                        entryIndex.put(path, entryName);
-                        typeIndex.put(path, typeName);
-                    }
+                    String pathPart = effectiveName.substring(0, dotIdx);
+                    String typeName = effectiveName.substring(dotIdx + 1);
+                    String path = pathPart.replace("/", "::");
+                    entryIndex.put(path, entryName);
+                    typeIndex.put(path, typeName);
                 }
-                else
-                {
-                    // Non-element entries are named sections
-                    sections.put(entryName, entryName);
-                }
+            }
+            else
+            {
+                // Non-element entries are named sections
+                sections.put(entryName, entryName);
             }
         }
     }
@@ -171,14 +169,14 @@ public class CompressedArchiveReader
         {
             return null;
         }
-        try (ZipFile zipFile = new ZipFile(archivePath.toFile()))
+        ZipEntry entry = this.zipFile.getEntry(entryName);
+        if (entry == null)
         {
-            ZipEntry entry = zipFile.getEntry(entryName);
-            if (entry == null)
-            {
-                return null;
-            }
-            return zipFile.getInputStream(entry).readAllBytes();
+            return null;
+        }
+        try (InputStream bytes = this.zipFile.getInputStream(entry))
+        {
+            return bytes.readAllBytes();
         }
         catch (IOException e)
         {

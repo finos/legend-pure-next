@@ -101,16 +101,14 @@ function platform::pure::pdb::archive::elementIndexBytes(infos:platform::pure::p
    let acc = $infos->fold({info, acc |
       let po = $acc.builder->platform::pure::pdb::fbb::createString($info.path);
       let to = $po.builder->platform::pure::pdb::fbb::createString($info.typeName);
-      let t  = $to.builder->platform::pure::pdb::fbb::startObject(2)
+      let t  = $to.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()
                           ->platform::pure::pdb::fbb::addFieldOffset(1, $to.offset)
-                          ->platform::pure::pdb::fbb::addFieldOffset(0, $po.offset)
-                          ->platform::pure::pdb::fbb::endObject();
+                          ->platform::pure::pdb::fbb::addFieldOffset(0, $po.offset));
       ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = $t.builder, offsets = $acc.offsets->concatenate($t.offset));
    }, ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = platform::pure::pdb::fbb::newBuilder(), offsets = []));
-   let vec = platform::pure::pdb::writerHelper::createOffsetVector($acc.builder, $acc.offsets);
-   let idx = $vec.builder->platform::pure::pdb::fbb::startObject(1)
-                         ->platform::pure::pdb::fbb::addFieldOffset(0, $vec.offset)
-                         ->platform::pure::pdb::fbb::endObject();
+   let vec = platform::pure::pdb::fbb::offsetVector($acc.builder, $acc.offsets);
+   let idx = $vec.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()
+                         ->platform::pure::pdb::fbb::addFieldOffset(0, $vec.offset));
    $idx.builder->platform::pure::pdb::fbb::finish($idx.offset)->platform::pure::pdb::fbb::result();
 }
 
@@ -129,10 +127,9 @@ function platform::pure::pdb::archive::functionIndexBytes(fnInfos:platform::pure
    let acc = $fnInfos->fold(
       {info, acc | platform::pure::pdb::archive::functionIndexEntryStep($info, $acc)},
       ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = platform::pure::pdb::fbb::newBuilder(), offsets = []));
-   let vec = platform::pure::pdb::writerHelper::createOffsetVector($acc.builder, $acc.offsets);
-   let idx = $vec.builder->platform::pure::pdb::fbb::startObject(1)
-                         ->platform::pure::pdb::fbb::addFieldOffset(0, $vec.offset)
-                         ->platform::pure::pdb::fbb::endObject();
+   let vec = platform::pure::pdb::fbb::offsetVector($acc.builder, $acc.offsets);
+   let idx = $vec.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()
+                         ->platform::pure::pdb::fbb::addFieldOffset(0, $vec.offset));
    $idx.builder->platform::pure::pdb::fbb::finish($idx.offset)->platform::pure::pdb::fbb::result();
 }
 
@@ -149,12 +146,11 @@ function platform::pure::pdb::archive::functionIndexEntryStep(info:platform::pur
                ->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).type
                ->cast(@platform::pure::metamodel::type::FunctionType);
    let fo = platform::pure::pdb::gen::writeFunctionType($no.builder, $ft, []);
-   let t  = $fo.builder->platform::pure::pdb::fbb::startObject(4)
+   let t  = $fo.builder->platform::pure::pdb::fbb::writeTable(platform::pure::pdb::fbb::noFields()
                ->platform::pure::pdb::fbb::addFieldOffset(2, $fo.offset)
                ->platform::pure::pdb::fbb::addFieldOffset(1, $no.offset)
                ->platform::pure::pdb::fbb::addFieldOffset(0, $po.offset)
-               ->platform::pure::pdb::fbb::addFieldScalar(3, if($info.typeName == 'NativeFunction', | 1, | 0), 0, 1)
-               ->platform::pure::pdb::fbb::endObject();
+               ->platform::pure::pdb::fbb::addFieldScalar(3, if($info.typeName == 'NativeFunction', | 1, | 0), 0, 1));
    ^platform::pure::pdb::writerHelper::StringsAndBuilder(builder = $t.builder, offsets = $acc.offsets->concatenate($t.offset));
 }
 

@@ -211,6 +211,14 @@ public final class NewWithKeysNode extends PureNode
     }
 
     /**
+     * What the last type holder says to make. A `^X(...)` that depends on no type parameter always has the same holder,
+     * and one whose holder differs from the last is worked out again.
+     */
+    private record Made(Object typeHolder, String classPath, Object classifierGenericType) {}
+
+    private volatile Made lastMade;
+
+    /**
      * Resolve classPath from the type holder, create the instance, and set
      * its classifierGenericType. Returns {@code {instance, classPath}}.
      *
@@ -222,6 +230,13 @@ public final class NewWithKeysNode extends PureNode
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private Object[] createAndInitInstance(Object typeHolder, org.finos.legend.pure.truffle.execution.PureContext eval)
     {
+        Made known = lastMade;
+        if (known != null && known.typeHolder == typeHolder)
+        {
+            Object instance = org.finos.legend.pure.truffle.execution.TruffleInstanceFactory.createInstance(known.classPath, getResolver());
+            org.finos.legend.pure.truffle.compiler.helper._Any.write(instance, "classifierGenericType", known.classifierGenericType);
+            return new Object[]{instance, known.classPath};
+        }
         String classPath = "Unknown";
         Object hoistedGt = null;
         PureSequence hoistedTypeArgs = null;
@@ -271,6 +286,7 @@ public final class NewWithKeysNode extends PureNode
                 {
                     Object resolved = preferCanonicalAnchor(firstArg, eval.resolver());
                     org.finos.legend.pure.truffle.compiler.helper._Any.write(instance, "classifierGenericType", resolved);
+                    lastMade = new Made(typeHolder, classPath, resolved);
                 }
             }
             else if (!"Unknown".equals(classPath))
@@ -311,8 +327,11 @@ public final class NewWithKeysNode extends PureNode
     {
         // Immutability check before bidir: every assoc-prop value must have
         // been instantiated within this new/copy expression.
-        verifyAssocPropsAreFresh(classPath, keyValues, eval);
-        setReverseAssociationPointers(instance, classPath, keyValues, eval, appendReader, appendWriter);
+        if (!(instance instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject made) || made.classInfo.associationEnds().length > 0)
+        {
+            verifyAssocPropsAreFresh(classPath, keyValues, eval);
+            setReverseAssociationPointers(instance, classPath, keyValues, eval, appendReader, appendWriter);
+        }
         if (instance != null)
         {
             Object cgt = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(instance, SLOT_CLASSIFIER_GENERIC_TYPE);

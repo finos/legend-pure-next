@@ -130,7 +130,7 @@ public final class PropertyAssignNode extends Node
         if (isAdd)
         {
             Object existing = reader.execute(target, propertyName);
-            value = mergeIntoSequence(existing, value);
+            value = org.finos.legend.pure.truffle.execution.types.AppendSequence.append(existing, value);
         }
         if (boundSlot < 0)
         {
@@ -171,48 +171,5 @@ public final class PropertyAssignNode extends Node
         }
         writer.execute(target, propertyName, value);
         return value;
-    }
-
-    /** Concatenate {@code existing} and {@code value} into a fresh
-     *  {@link org.finos.legend.pure.truffle.execution.types.ObjectSequence}. Sizes both
-     *  sides up front so the backing {@code Object[]} is allocated once at
-     *  the final length — no {@code ArrayList.grow}, no intermediate
-     *  {@code toArray()} copy. JFR identified this pair as ~5% of warm CPU
-     *  on the metamodel_factories compile (isAdd writes from {@code ^X(+>p=...)}). */
-    private static Object mergeIntoSequence(Object existing, Object value)
-    {
-        int existingSize = sizeOf(existing);
-        int valueSize = sizeOf(value);
-        int total = existingSize + valueSize;
-        if (total == 0) return org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY;
-        Object[] merged = new Object[total];
-        int idx = 0;
-        idx = appendInto(merged, idx, existing, existingSize);
-        appendInto(merged, idx, value, valueSize);
-        return new org.finos.legend.pure.truffle.execution.types.ObjectSequence(merged);
-    }
-
-    private static int sizeOf(Object value)
-    {
-        if (value == null) return 0;
-        if (value instanceof org.finos.legend.pure.truffle.execution.types.PureSequence ps) return ps.size();
-        return 1;
-    }
-
-    private static int appendInto(Object[] out, int offset, Object value, int valueSize)
-    {
-        if (valueSize == 0) return offset;
-        if (value instanceof org.finos.legend.pure.truffle.execution.types.PureSequence ps)
-        {
-            for (int i = 0; i < valueSize; i++)
-            {
-                out[offset++] = ps.getBoxed(i);
-            }
-        }
-        else
-        {
-            out[offset++] = value;
-        }
-        return offset;
     }
 }

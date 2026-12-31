@@ -34,6 +34,12 @@ alias(
     actual = "//tools/test-dashboard:dashboard",
 )
 
+# How long each step of the build takes alone: bazel run //:bench -- --quick (tools/bench/README.md).
+alias(
+    name = "bench",
+    actual = "//tools/bench:bench",
+)
+
 # Write the PDB goldens back to the source tree (tools/bazel: update_pdb_goldens__*).
 [alias(
     name = "update_pdb_goldens__" + owner,

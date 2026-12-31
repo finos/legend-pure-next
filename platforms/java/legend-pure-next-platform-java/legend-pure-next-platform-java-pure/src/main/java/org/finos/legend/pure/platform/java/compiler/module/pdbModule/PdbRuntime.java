@@ -72,7 +72,7 @@ public final class PdbRuntime
     private final Map<String, Object> elements = new HashMap<>();
     /** The paths of {@link #defineElement}. */
     private final java.util.Set<String> defined = Sets.mutable.empty();
-    private final Map<Object, Map<Long, LazyObject>> nodes = new IdentityHashMap<>();
+    private final Map<Object, Map<NodeOf, LazyObject>> nodes = new IdentityHashMap<>();
     /** Extension values by the ExtensionValueDef that holds them: buffer, then position (see extensionValue). */
     private final Map<Object, Map<Long, LazyObject>> extensionValues = new IdentityHashMap<>();
     private final Map<String, Boolean> typeStoredAs = new HashMap<>();
@@ -307,9 +307,31 @@ public final class PdbRuntime
     /** True while an element is being decoded (decoding builds objects itself). */
     static final ThreadLocal<Boolean> DECODING = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
+    private final Map<String, Object> canonicalGenericTypes = new HashMap<>();
+
+    /** The GenericType element of the class at {@code path}, what every instance of it has as its classifier; null when it has none. */
+    Object canonicalGenericType(String path)
+    {
+        Object known = canonicalGenericTypes.get(path);
+        if (known == null)
+        {
+            known = element(Metadata.CANONICAL_GENERIC_TYPES + "GenericType_" + path.replace("::", "_"));
+            if (known != null)
+            {
+                canonicalGenericTypes.put(path, known);
+            }
+        }
+        return known;
+    }
+
     /** The element at {@code path} (or a nested element {@code Owner.member}), or null. */
     public Object element(String path)
     {
+        Object read = elements.get(path);
+        if (read != null || elements.containsKey(path))
+        {
+            return read;
+        }
         boolean outermost = !DECODING.get();
         DECODING.set(Boolean.TRUE);
         try
@@ -575,10 +597,15 @@ public final class PdbRuntime
         return object;
     }
 
+    /**
+     * The object of a node in the object that holds it. An archive holds identical nodes once, so a node can be in
+     * several objects: it is another object in each, since what it refers to around it (an AncestorRef) differs.
+     */
     private LazyObject wrap(FbsNode node, LazyObject parent)
     {
-        Map<Long, LazyObject> byPosition = nodes.computeIfAbsent(node.bytes(), k -> new HashMap<>());
-        LazyObject object = byPosition.get((Long) node.pos());
+        Map<NodeOf, LazyObject> inParent = nodes.computeIfAbsent(node.bytes(), k -> new HashMap<>());
+        NodeOf key = new NodeOf(parent == null ? null : parent.original, (Long) node.pos());
+        LazyObject object = inParent.get(key);
         if (object == null)
         {
             object = types.apply((String) node.type());
@@ -589,7 +616,7 @@ public final class PdbRuntime
             object.runtime = this;
             object.node = node;
             object.parent = parent;
-            byPosition.put((Long) node.pos(), object);
+            inParent.put(key, object);
         }
         return object;
     }
@@ -674,6 +701,22 @@ public final class PdbRuntime
             }
         }
         return null;
+    }
+
+    /** A node, by its position, in the object that holds it: that very object, not one equal to it. */
+    private record NodeOf(LazyObject parent, long position)
+    {
+        @Override
+        public boolean equals(Object other)
+        {
+            return other instanceof NodeOf that && parent == that.parent && position == that.position;
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return 31 * System.identityHashCode(parent) + Long.hashCode(position);
+        }
     }
 
     private static final class Archive

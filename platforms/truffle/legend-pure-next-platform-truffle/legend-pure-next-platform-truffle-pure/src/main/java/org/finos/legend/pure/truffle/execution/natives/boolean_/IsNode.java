@@ -137,7 +137,7 @@ public final class IsNode extends PureNode
      * What {@code is} compares a value by: nothing (null) for an empty collection — every empty collection is the same —
      * the element of a collection of one, the collection itself otherwise.
      */
-    private static Object normalize(Object v)
+    static Object normalize(Object v)
     {
         if (v instanceof PureSequence ps)
         {

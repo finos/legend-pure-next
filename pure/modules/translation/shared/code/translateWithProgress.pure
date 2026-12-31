@@ -1,0 +1,42 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::ui::progress::*;
+
+// The translation of each item, a progress bar counting them when it is given a label: what a translation run from the
+// CLI shows. Without one nothing is printed, for the translations made while a program or a test runs. The bar is printed
+// where the CLI then prints the translation, which starts on a line of its own.
+function platform::extensions::pure::translation::progress::translateWithProgress<T>(items: T[*], label: String[0..1], nameOf: Function<{T[1]->String[1]}>[1], translate: Function<{T[1]->String[*]}>[1]): String[*]
+{
+   if ($label->isEmpty() || $items->isEmpty(),
+      | $items->map(i | $translate->eval($i)),
+      | let total = $items->size();
+        startProgress($label->toOne() + ' (' + $total->toString() + ')');
+        let translated = integerRange(0, $total)->map(n |
+           let item = $items->at($n);
+           tickProgress($n + 1, $total, $nameOf->eval($item));
+           $translate->eval($item););
+        finishProgress();
+        print('\n');
+        $translated;);
+}
+
+function <<test.Test>> platform::extensions::pure::translation::progress::tests::testTheBarDoesNotChangeWhatIsTranslated(): Boolean[1]
+{
+   let twice  = {s: String[1] | [$s, $s + $s]};
+   let silent = ['a', '', 'b']->platform::extensions::pure::translation::progress::translateWithProgress([], s | $s, $twice);
+   assertEquals(['a', 'aa', '', '', 'b', 'bb'], $silent);
+   assertEquals($silent, withSilencedPrint(| ['a', '', 'b']->platform::extensions::pure::translation::progress::translateWithProgress('Translate', s | $s, $twice)));
+   assertEquals([], []->cast(@String)->platform::extensions::pure::translation::progress::translateWithProgress('Translate', s | $s, $twice));
+}

@@ -108,7 +108,7 @@ public class TopLevelProtocolBuilder
 
     protected String sectionText(TopParser.SectionContentContext sectionContent)
     {
-        return sectionContent != null ? ListAdapter.adapt(sectionContent.contentToken()).collect(__n -> __n.getText()).makeString("").trim() : "";
+        return sectionContent != null ? sectionContent.getText().trim() : "";
     }
 
     protected String buildImport(final TopParser.ImportStatementContext ctx)

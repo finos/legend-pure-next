@@ -39,8 +39,9 @@ import java.util.TreeSet;
 /**
  * Structural diff for two PDB archives.
  *
- * <p>Loads both PDBs into {@link PdbModule}s (which lazily deserializes
- * each element on access), walks every shared element via reflection on
+ * <p>Two passes: an element of the same bytes in both is the same. One of
+ * other bytes is deserialized from both PDBs ({@link PdbModule}) and walked
+ * via reflection on
  * the generated {@code _xxxx()} accessors, and reports per-property
  * differences. Unlike {@link PdbDiffer}'s byte-level mode, this ignores
  * encoding drift (FlatBuffer field-write order, FBW vs Impl, PointerRef
@@ -150,9 +151,24 @@ public final class PdbDeepDiffer
 
         List<PathDiff> diffs = new ArrayList<>();
         int identical = 0;
+        int decoded = 0;
 
         for (String path : shared)
         {
+            // First pass: the bytes. Only an element they differ for is decoded and compared property by property.
+            String typeA = modA.archive().getElementType(path);
+            String typeB = modB.archive().getElementType(path);
+            if (!typeA.equals(typeB))
+            {
+                diffs.add(new PathDiff(path, typeA, typeB));
+                continue;
+            }
+            if (java.util.Arrays.equals(modA.archive().readEntryBytes(path), modB.archive().readEntryBytes(path)))
+            {
+                identical++;
+                continue;
+            }
+            decoded++;
             PackageableElement elA = (PackageableElement) modA.getElement(path);
             PackageableElement elB = (PackageableElement) modB.getElement(path);
             DiffWalker walker = new DiffWalker();
@@ -213,7 +229,7 @@ public final class PdbDeepDiffer
         diffs.sort(Comparator.comparing((PathDiff d) -> d.path));
 
         Result result = new Result(pathsA.size(), pathsB.size(), shared.size(),
-                identical, onlyInA, onlyInB, diffs,
+                identical, decoded, onlyInA, onlyInB, diffs,
                 sectionsOnlyInA, sectionsOnlyInB, sectionDiffs);
         writeReport(out, pathA, pathB, result);
         return result;
@@ -228,6 +244,7 @@ public final class PdbDeepDiffer
         out.println("Summary:");
         out.println("  shared paths           : " + r.shared);
         out.println("  structurally identical : " + r.identical);
+        out.println("  of other bytes         : " + r.decoded + " (compared property by property)");
         out.println("  property diffs         : " + r.diffs.size());
         out.println("  only in A              : " + r.onlyInA.size());
         out.println("  only in B              : " + r.onlyInB.size());
@@ -565,6 +582,8 @@ public final class PdbDeepDiffer
         public final int bTotal;
         public final int shared;
         public final int identical;
+        /** The elements whose bytes differ: those compared property by property. */
+        public final int decoded;
         public final List<String> onlyInA;
         public final List<String> onlyInB;
         public final List<PathDiff> diffs;
@@ -572,7 +591,7 @@ public final class PdbDeepDiffer
         public final List<String> sectionsOnlyInB;
         public final List<SectionDiff> sectionDiffs;
 
-        Result(int aTotal, int bTotal, int shared, int identical,
+        Result(int aTotal, int bTotal, int shared, int identical, int decoded,
                List<String> onlyInA, List<String> onlyInB, List<PathDiff> diffs,
                List<String> sectionsOnlyInA, List<String> sectionsOnlyInB,
                List<SectionDiff> sectionDiffs)
@@ -581,6 +600,7 @@ public final class PdbDeepDiffer
             this.bTotal = bTotal;
             this.shared = shared;
             this.identical = identical;
+            this.decoded = decoded;
             this.onlyInA = onlyInA;
             this.onlyInB = onlyInB;
             this.diffs = diffs;
