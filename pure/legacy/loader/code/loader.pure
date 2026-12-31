@@ -985,7 +985,37 @@ function meta::pure::bridge::loader::placed(section: platform::pure::protocol::S
                a: platform::pure::protocol::grammar::PackageableElement[1] | $a
             ]))
          ->map(e | $e->placed($stubs, $rewrite, $context))
+         ->withoutRepeatedFunctions()
    );
+}
+
+// Two legacy types can be one in next (routes()): legacy functions told apart by these only are then one function, kept once.
+// Those that would have the same signature and do something else are all kept: next's compiler refuses them.
+function meta::pure::bridge::loader::withoutRepeatedFunctions(elements: platform::pure::protocol::grammar::PackageableElement[*]): platform::pure::protocol::grammar::PackageableElement[*]
+{
+   let byKey = $elements->groupBy(e | $e->key());
+   $elements->removeDuplicatesBy(e | $e->match([
+      f: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | if($byKey->get($f->key())->toOne().values->size() == 1, | $f->key(), | $f->withoutNames()),
+      a: platform::pure::protocol::grammar::PackageableElement[1] | $a->key()
+   ]));
+}
+
+// A function printed without its documentation, each parameter named by its position.
+function meta::pure::bridge::loader::withoutNames(f: platform::pure::protocol::grammar::function::UserDefinedFunction[1]): String[1]
+{
+   let names = $f.parameters.name;
+   let positions = newMap($names->map(n | pair($n, '__' + $names->indexOf($n)->toString())));
+   rewrite(^$f(taggedValues = []), ^Rewrite(
+      pointer = p: platform::pure::protocol::grammar::PointerValue[1] | $p,
+      functionName = c: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $c.functionName->toOne(),
+      stereotype = s: platform::pure::protocol::grammar::extension::Stereotype_Pointer[1] | true,
+      taggedValue = t: platform::pure::protocol::grammar::extension::TaggedValue[1] | true,
+      pre = x: Any[1] | $x,
+      post = x: Any[1] | $x->match([
+         v: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | ^$v(name = $positions->get($v.name)->orElse($v.name)),
+         a: Any[1] | $a
+      ])
+   ))->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction)->printProtocolUserDefinedFunction();
 }
 
 function meta::pure::bridge::loader::placed(e: platform::pure::protocol::grammar::PackageableElement[1], stubs: String[*], rewrite: Rewrite[1], context: Context[1]): platform::pure::protocol::grammar::PackageableElement[1]
@@ -1879,7 +1909,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
       legacy = set([]),
       legacyFunctions = set([]),
       legacyFunctionIds = set([]),
-      legacySignatures = newMap([]->cast(@Pair<String, List<String>>)), legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)), nextPackages = set([]),
+      legacySignatures = newMap([]->cast(@Pair<String, List<String>>)), legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)),
       nextDefaultSignatures = set($nextFunctions->map(f | $f.functionName->toOne() + $f->signature(false, $signing))),
       nextSignatures = set($next->filter(e | $e->instanceOf(platform::pure::protocol::grammar::function::PackageableFunction))
          ->cast(@platform::pure::protocol::grammar::function::PackageableFunction)->map(f | $f->path() + $f->signature(false, $signing))),

@@ -24,6 +24,7 @@ import org.finos.legend.pure.m3.extensions.compilerstats.CompilerStatsLanguageEx
 import org.finos.legend.pure.m3.extensions.error.ErrorLanguageExtension;
 import org.finos.legend.pure.m3.extensions.reverseindex.ReverseIndexLanguageExtension;
 import org.finos.legend.pure.m3.extensions.testfile.TestFileLanguageExtension;
+import org.finos.legend.pure.m3.module.ModuleManifest;
 import org.finos.legend.pure.m3.module.bootstrapModule.BootstrapModule;
 import org.finos.legend.pure.m3.module.sourceModule.SourceModule;
 import org.finos.legend.pure.m3.module.sourceModule.PureContent;
@@ -82,10 +83,11 @@ public final class SpecTestRuntime
         List<PureContent> sources = primaryFile._sections().anySatisfy(s -> "File".equals(s._parserName()))
                 ? TestFileLanguageExtension.splitTestFiles(content, testName, primaryFile)
                 : List.of(new PureContent(content, testName));
+        ModuleManifest manifest = TestFileLanguageExtension.testManifest(primaryFile);
         JavaCompiler model = JavaCompiler.withModules(
                         Lists.mutable.with(
-                                new SourceModule("test", "*",
-                                        Lists.mutable.with(coreModule.name()),
+                                new SourceModule(
+                                        manifest == null ? new ModuleManifest("test", "*", List.of(coreModule.name())) : manifest,
                                         Lists.mutable.withAll(sources)),
                                 coreModule))
                 .withExtensions(Lists.mutable.withAll(extensions))

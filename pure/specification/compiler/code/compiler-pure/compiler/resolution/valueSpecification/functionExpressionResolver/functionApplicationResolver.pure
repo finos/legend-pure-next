@@ -688,7 +688,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                   |
               let argGT = $argVS.genericType->toOne();
               let argMul = $argVS.multiplicity->toOne();
-              if($argGT->instanceOf(UndefinedGenericType) || $argGT->instanceOf(CompilerNotSetGenericType),
+              if($argGT->instanceOf(CompilerNotSetGenericType),
                   | ^$acc(reconciledParams += $argVS),
                   | let expectedGT = makeAsConcreteAsPossible($funcParams->at($i).genericType->toOne(), $acc.bindings, Position.TAKES, $context);
                     let expectedMul = makeAsConcreteAsPossible($funcParams->at($i).multiplicity->toOne(), $acc.bindings, Position.TAKES);
@@ -1144,7 +1144,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let inScope = $allSameArity->filter(f | $context->isElementVisible($f->elementToPath()));
     let outOfScope = $allSameArity->filter(f | !$context->isElementVisible($f->elementToPath()));
 
-    let diffArity = findAllFunctionsByNameUnfiltered($context, $functionName)->filter(f | $f.parameters->size() != $paramCount && $context->isElementVisible($f->elementToPath()));
+    let diffArity = findAllFunctionsByNameUnfiltered($context, $functionName)->filter(f | $f.parameters->size() != $paramCount);
 
     let parts = []
         ->concatenate(if($inScope->isNotEmpty(), | '. Possible matches with ' + $paramCount->toString() + ' parameter(s) in scope:\n    ' + $inScope->map(f | functionSignature($f, $context))->joinStrings('\n    '), | []))

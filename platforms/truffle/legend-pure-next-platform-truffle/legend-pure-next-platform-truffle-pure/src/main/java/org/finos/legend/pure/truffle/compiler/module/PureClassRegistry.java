@@ -199,8 +199,7 @@ public final class PureClassRegistry
         Object classElem = resolver.getElement(info.purePath);
         if (classElem == null) return;
 
-        ArrayList<Object> hierarchy = new ArrayList<>();
-        collectHierarchy(classElem, hierarchy, new java.util.IdentityHashMap<>(), resolver);
+        ArrayList<Object> hierarchy = new ArrayList<>(org.finos.legend.pure.truffle.compiler.helper.SuperTypes.linearize(classElem, type -> directSuperTypes(type, resolver)));
 
         // Collect property names walking least-specific first.
         LinkedHashMap<String, Integer> nameToGlobalSlot = new LinkedHashMap<>();
@@ -348,19 +347,14 @@ public final class PureClassRegistry
         return false;
     }
 
-    private static void collectHierarchy(Object classElem, ArrayList<Object> sink,
-            java.util.IdentityHashMap<Object, Boolean> seen, MetadataAccess resolver)
+    private static org.eclipse.collections.api.list.MutableList<Object> directSuperTypes(Object classElem, MetadataAccess resolver)
     {
-        if (classElem == null || seen.containsKey(classElem)) return;
-        seen.put(classElem, Boolean.TRUE);
-        sink.add(classElem);
-        Object generalizations = readField(classElem, "generalizations");
-        if (!(generalizations instanceof PureSequence gens)) return;
+        org.eclipse.collections.api.list.MutableList<Object> superTypes = org.eclipse.collections.api.factory.Lists.mutable.empty();
+        if (!(readField(classElem, "generalizations") instanceof PureSequence gens)) return superTypes;
         for (int i = 0; i < gens.size(); i++)
         {
             Object g = gens.getBoxed(i);
-            if (g == null) continue;
-            Object general = readField(g, "general");
+            Object general = g != null ? readField(g, "general") : null;
             Object parent = general != null ? readField(general, "type") : null;
             // Class-info population can fire DURING compile-pure execution
             // (lazy on first PDO construction). The new resolveAndReturnGraph
@@ -374,8 +368,9 @@ public final class PureClassRegistry
             // compile-time runtime infrastructure handling mid-compile state,
             // not a post-compile workaround.
             parent = derefIfPointer(parent, resolver);
-            if (parent != null) collectHierarchy(parent, sink, seen, resolver);
+            if (parent != null) superTypes.add(parent);
         }
+        return superTypes;
     }
 
     private static Object derefIfPointer(Object obj, MetadataAccess resolver)

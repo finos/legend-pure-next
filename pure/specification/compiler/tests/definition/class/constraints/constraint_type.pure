@@ -1,0 +1,81 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::B
+{
+}
+
+Class pack::A
+[
+  c: $this.b->instanceOf(B),
+  d
+  (
+    ~function: $this.b->cast(@B)->isNotEmpty()
+    ~message: $this.b->cast(@B)->platform::pure::functions::collection::size()->platform::pure::functions::string::toString()
+  )
+]
+{
+  b: Any[1];
+}
+
+###CompiledGraph
+class pack::B extends Any  ~Class<pack::B>  @17:1-19:1
+
+class pack::A extends Any  ~Class<pack::A>  @21:1-32:1
+  property b :@Any@[1]  ~Property<pack::A, @Any@|1>
+  constraint c
+    Lambda(this:pack::A[1])  ~#LambdaFunction<#{pack::A[1]->#Boolean##[1]#}#>#
+      ArrowInvocation instanceOf_Any_1__Type_1__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @23:13-23:27
+        DotApplication pack::A.b :#Any##[1]#  ~@DotApplication@  @23:11-23:12
+          Variable this :#pack::A##[1]#  ~@VariableExpression@  @23:6-23:10
+        AtomicValue  pack::B :#Class<pack::B>#[1]  ~@AtomicValue@  @23:26-23:26
+  constraint d
+    Lambda(this:pack::A[1])  ~#LambdaFunction<#{pack::A[1]->#Boolean##[1]#}#>#
+      ArrowInvocation isNotEmpty_Any_$0_1$__Boolean_1_ :#Boolean##[1]#  ~@ArrowInvocation@  @26:33-26:46
+        ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#pack::B##[1]#  ~@ArrowInvocation@  @26:23-26:32
+          typeParam T -> pack::B
+          mulParam m -> #[1]#
+          DotApplication pack::A.b :#Any##[1]#  ~@DotApplication@  @26:21-26:22
+            Variable this :#pack::A##[1]#  ~@VariableExpression@  @26:16-26:20
+          TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::B|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::B|?>  @26:30-26:31
+    messageFunction
+      Lambda(this:pack::A[1])  ~#LambdaFunction<#{pack::A[1]->#String##[1]#}#>#
+        ArrowInvocation toString_Any_1__String_1_ :#String##[1]#  ~@ArrowInvocation@  @27:79-27:125
+          ArrowInvocation size_Any_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @27:32-27:78
+            ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#pack::B##[1]#  ~@ArrowInvocation@  @27:22-27:31
+              typeParam T -> pack::B
+              mulParam m -> #[1]#
+              DotApplication pack::A.b :#Any##[1]#  ~@DotApplication@  @27:20-27:21
+                Variable this :#pack::A##[1]#  ~@VariableExpression@  @27:15-27:19
+              TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::B|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::B|?>  @27:29-27:30
+
+###ReverseIndex
+pack::A.b:
+  pack::A.c
+  pack::A.d
+pack::B:
+  pack::A
+  pack::A.c
+platform::pure::functions::collection::isNotEmpty_Any_$0_1$__Boolean_1_:
+  pack::A.d
+platform::pure::functions::collection::size_Any_MANY__Integer_1_:
+  pack::A.d
+platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
+  pack::A.d
+platform::pure::functions::meta::instanceOf_Any_1__Type_1__Boolean_1_:
+  pack::A.c
+platform::pure::functions::string::toString_Any_1__String_1_:
+  pack::A.d

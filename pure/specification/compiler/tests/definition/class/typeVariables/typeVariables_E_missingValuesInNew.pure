@@ -1,0 +1,43 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+The type 'pack::Grid' expects 2 type variable values (size, unit), got 0 (at class/typeVariables/typeVariables_E_missingValuesInNew:28c3-28c9)
+The type 'pack::Grid' expects 2 type variable values (size, unit), got 1 (at class/typeVariables/typeVariables_E_missingValuesInNew:33c4-33c7)
+The type 'pack::Grid' expects 2 type variable values (size, unit), got 3 (at class/typeVariables/typeVariables_E_missingValuesInNew:38c4-38c7)
+
+###Pure
+import pack::*;
+
+Class pack::Grid(size: Integer[1], unit: String[1])
+{
+}
+
+function pack::missing(): Grid[1]
+{
+  ^Grid()
+}
+
+function pack::tooFew(): Grid[1]
+{
+  ^Grid(1)()
+}
+
+function pack::tooMany(): Grid[1]
+{
+  ^Grid(1, 'm', 2)()
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 3

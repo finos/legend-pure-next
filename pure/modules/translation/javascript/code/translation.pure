@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::extensions::pure::translation::superTypes::*;
 import platform::extensions::pure::translation::columnRead::*;
 import platform::extensions::pure::translation::relationCast::*;
 import platform::extensions::language::javascript::factories::*;
@@ -2180,7 +2181,7 @@ function platform::extensions::language::javascript::translation::genericTypeToC
                        | [jsEntry('multiplicityArguments', jsArrayLit($multiplicities))]);
    let tvvEntry  = if ($tvValues->isEmpty(),
                        | []->cast(@platform::extensions::language::javascript::metamodel::PropertyAssignment),
-                       | [jsEntry('typeVariableValues', jsArrayLit($tvValues->map(v | translateExpression($v, defaultConvention()))))]);
+                       | [jsEntry('typeVariableValues', jsArrayLit($tvValues->map(v | $v->typeVariableValueAsWritten())))]);
    // Stamp `__equalityKeys` so the runtime `__eq` compares instances by Pure's
    // <<equality.Key>> contract (an EMPTY list means "no keys → identity"). Only
    // for NON-metamodel user/platform classes (Pair, List, model classes, …);
@@ -2238,6 +2239,18 @@ function platform::extensions::language::javascript::translation::typeArgumentAs
        pair(| $g->instanceOf(platform::pure::metamodel::type::generics::UndefinedGenericType),
             | metamodelValue('platform::pure::metamodel::type::generics::UndefinedGenericType', []))],
       | $g->genericTypeToCgtObject());
+}
+
+// The value of a type variable as it is written: `^Grid(3)()` holds the value specification of the 3.
+function platform::extensions::language::javascript::translation::typeVariableValueAsWritten(v: platform::pure::metamodel::valuespecification::ValueSpecification[1]): Expression[1]
+{
+   $v->match([
+      a: platform::pure::metamodel::valuespecification::AtomicValue[1]        | metamodelValue('platform::pure::metamodel::valuespecification::AtomicValue',
+                                                        [jsEntry('value', $a->translateExpression(defaultConvention())),
+                                                         jsEntry('genericType', $a.genericType->toOne()->typeArgumentAsWritten()),
+                                                         jsEntry('multiplicity', $a.multiplicity->toOne()->multiplicityAsWritten())]),
+      o: platform::pure::metamodel::valuespecification::ValueSpecification[1] | $o->translateExpression(defaultConvention())
+   ]);
 }
 
 // A multiplicity argument as it is written: a parameter is itself, `?` and `!` too.
@@ -2318,10 +2331,7 @@ function platform::extensions::language::javascript::translation::equalityKeyNam
 // Every property of a class of the metamodel, inherited ones included (allUserProperties stops at them).
 function platform::extensions::language::javascript::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
 {
-   let supers = $cls.generalizations->map(g | $g.general->rawType())
-                    ->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))
-                    ->cast(@platform::pure::metamodel::type::Class<Any>);
-   $cls.properties->concatenate($supers->map(s | $s->allMetamodelProperties()))->removeDuplicatesBy(p | $p.name->toOne());
+   $cls->linearization()->allProperties();
 }
 
 // Collect a class's properties INCLUDING those inherited from user
@@ -2334,14 +2344,7 @@ function platform::extensions::language::javascript::translation::allUserPropert
    cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]
 ): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*]
 {
-   let supers = $cls.generalizations
-                    ->map(g | $g.general->rawType())
-                    ->filter(t | $t->isNotEmpty()
-                                 && $t->toOne()->instanceOf(platform::pure::metamodel::type::Class)
-                                 && !$t->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->startsWith('platform::pure::metamodel::'))
-                    ->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
-   let inherited = $supers->map(s | $s->allUserProperties());
-   $cls.properties->concatenate($inherited)->removeDuplicatesBy(p | $p.name->toOne());
+   $cls->linearization()->filter(c | $c == $cls || !$c->elementToPath()->startsWith('platform::pure::metamodel::'))->allProperties();
 }
 
 // Extract the user-facing target class from a holder VS. The holder's
@@ -5456,18 +5459,12 @@ function platform::extensions::language::javascript::translation::isZeroOrOneMul
    ]);
 }
 
-// The properties of `cls` that have a default value, inherited ones included — the most specific
-// declaration of each name.
+// The properties of `cls` that have a default value, inherited ones included: the nearest declaration
+// of a name has the say, that it has none included.
 function platform::extensions::language::javascript::translation::defaultedProperties(
    cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::property::Property<Nil,Any|*>[*]
 {
-   let direct = $cls.properties->filter(p | $p.defaultValue->isNotEmpty());
-   let supers = $cls.generalizations
-      ->map(g | $g.general->platform::pure::metamodel::type::rawType())
-      ->filter(ty | $ty->isNotEmpty() && $ty->toOne()->instanceOf(platform::pure::metamodel::type::Class))
-      ->map(ty | $ty->toOne()->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>));
-   let inherited = $supers->map(s | $s->defaultedProperties())->filter(p | !$direct.name->contains($p.name->toOne()));
-   $direct->concatenate($inherited);
+   $cls->linearization()->allProperties()->filter(p | $p.defaultValue->isNotEmpty());
 }
 
 // A property with a default value: an object that never set it reads the default, computed then
@@ -5482,13 +5479,25 @@ function platform::extensions::language::javascript::translation::defaultAccesso
    let name = $p.name->toOne();
    // an inherited default reads the type parameters of the class that declares it
    let declaring = $p.owner->filter(o | $o->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
+   let typeVariables = $declaring->map(o | $o->typeVariablesOf(jsThis()));
    let compute = $p.defaultValue->toOne()->translatePureValueToTs($conv->withClassTypeParamWitness(if ($declaring->isEmpty(), | $cls, | $declaring->toOne()), safeJsName('this')));
    [
-      jsGetter($name, jsBlock([jsReturn(jsCall(jsId('__default'), [jsThis(), jsStrLit($cls->elementToPath()), jsStrLit($name), $compute]))]))
+      jsGetter($name, jsBlock($typeVariables->concatenate(jsReturn(jsCall(jsId('__default'), [jsThis(), jsStrLit($cls->elementToPath()), jsStrLit($name), $compute])))))
          ->cast(@platform::extensions::language::javascript::metamodel::ClassMember),
       jsSetter($name, jsParam('value'), jsBlock([jsExprStmt(jsCall(jsId('__defineOwn'), [jsThis(), jsStrLit($name), jsId('value')]))]))
          ->cast(@platform::extensions::language::javascript::metamodel::ClassMember)
    ];
+}
+
+// `let x = …` for each type variable of `cls`: what it is for `object`, an instance of `cls` or of a class which extends it.
+function platform::extensions::language::javascript::translation::typeVariablesOf(
+   cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1],
+   object: Expression[1]): platform::extensions::language::javascript::metamodel::Statement[*]
+{
+   integerRange(0, $cls.typeVariables->size())->map(i |
+      jsLet(safeJsName($cls.typeVariables->at($i).name->toOne()),
+            jsCall(jsId('__readTypeVar'), [$object, jsStrLit($cls->elementToPath()), jsNumLit($i->toString())]))
+         ->cast(@platform::extensions::language::javascript::metamodel::Statement));
 }
 
 // The constraints of a class and of every class it extends, checked on an instance, said by the class: what a `new` of a
@@ -5498,9 +5507,7 @@ function platform::extensions::language::javascript::translation::constraintChec
    conv: Convention[1]): platform::extensions::language::javascript::metamodel::ClassMember[*]
 {
    let checks = emitConstraintsForType($cls, [], $conv);
-   let typeVariables = integerRange(0, $cls.typeVariables->size())->map(i |
-      jsLet(safeJsName($cls.typeVariables->at($i).name->toOne()), jsCall(jsId('__readTypeVar'), [jsId('__this'), jsNumLit($i->toString())]))
-         ->cast(@platform::extensions::language::javascript::metamodel::Statement));
+   let typeVariables = $cls->typeVariablesOf(jsId('__this'));
    if ($checks->isEmpty(),
       | []->cast(@platform::extensions::language::javascript::metamodel::ClassMember),
       | ^platform::extensions::language::javascript::metamodel::PropertyDeclaration(
@@ -5596,7 +5603,7 @@ function platform::extensions::language::javascript::translation::translateClass
    // supply — `eval` is a translated body — and they used to sit in a path-keyed side registry
    // (`__registerClass`) that also carried a `properties` list nothing ever read. A static keeps them
    // where the class is, and `__qp` dispatches on the receiver's runtime class to find them.
-   let qpEntries = $cls.qualifiedProperties->map(q | translateQpEntry($cls.typeVariables, $q, $conv));
+   let qpEntries = $cls.qualifiedProperties->map(q | translateQpEntry($q, $conv));
    let statics = if ($qpEntries->isEmpty(),
       | []->cast(@platform::extensions::language::javascript::metamodel::ClassMember),
       | ^platform::extensions::language::javascript::metamodel::PropertyDeclaration(
@@ -5652,12 +5659,10 @@ function platform::extensions::language::javascript::translation::translateClass
 //
 // `typeVars` are the owning Class's typeVariables (e.g. `x: Integer[1]`).
 // When non-empty, the QP body may reference them as `$x` — pre-bind each
-// from `__this.classifierGenericType.typeVariableValues[i]` at runtime via
-// `__readTypeVar`. Bindings emit as `let` statements so the QP arrow turns
+// from the generic type of the receiver at runtime via `__readTypeVar`. Bindings emit as `let` statements so the QP arrow turns
 // into a block; the body's translated expression becomes the trailing
 // `return`.
 function platform::extensions::language::javascript::translation::translateQpEntry(
-   typeVars: platform::pure::metamodel::valuespecification::VariableExpression[*],
    q: platform::pure::metamodel::function::property::QualifiedProperty<platform::pure::metamodel::type::Any>[1],
    conv: Convention[1]
 ): Expression[1]
@@ -5672,11 +5677,7 @@ function platform::extensions::language::javascript::translation::translateQpEnt
    let updatableInPlace    = $qpFn->updatableInPlaceSignature(if ($owner->isEmpty(), | $conv, | $conv->withClassTypeParamWitness($owner->toOne(), $receiverName)));
    let qpParams = $updatableInPlace.parameters;
    let bodyConv = $updatableInPlace.conv;
-   let tvBindings = integerRange(0, $typeVars->size())->map(i |
-      jsLet(safeJsName($typeVars->at($i).name->toOne()),
-            jsCall(jsId('__readTypeVar'), [jsId($receiverName), jsNumLit($i->toString())]))
-         ->cast(@platform::extensions::language::javascript::metamodel::Statement)
-   );
+   let tvBindings = $owner->map(o | $o->typeVariablesOf(jsId($receiverName)));
    let qpArrow  = if ($tvBindings->isEmpty() && $updatableInPlace.prologue->isEmpty() && $qpBody->size() == 1,
                        | jsArrowExpr($qpParams, translateExpression($qpBody->toOne(), $bodyConv)),
                        | jsArrowBlock($qpParams,

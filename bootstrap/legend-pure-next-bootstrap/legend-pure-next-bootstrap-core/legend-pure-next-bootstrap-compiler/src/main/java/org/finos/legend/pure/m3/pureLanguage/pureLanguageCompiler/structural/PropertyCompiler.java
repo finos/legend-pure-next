@@ -51,13 +51,9 @@ public final class PropertyCompiler
     {
         int errorsBefore = context.currentErrorCount();
         GenericType genericType = GenericTypeCompiler.compile(grammarProperty._genericType(), imports, model, context);
-        if (genericType == null)
-        {
-            context.enrichCurrentErrorsFrom(errorsBefore, "property '" + grammarProperty._name() + "'");
-            return null;
-        }
         if (context.currentErrorCount() != errorsBefore)
         {
+            context.enrichCurrentErrorsFrom(errorsBefore, "property '" + grammarProperty._name() + "'");
             return null;
         }
         int annotErrorsBefore = context.currentErrorCount();

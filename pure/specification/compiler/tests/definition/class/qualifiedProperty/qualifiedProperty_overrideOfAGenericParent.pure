@@ -1,0 +1,60 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Holder<T|m>
+{
+  read() {[]->cast(@T|m)}: T[m];
+}
+
+Class pack::Same<T> extends Holder<T|0..1>
+{
+  read() {[]->cast(@T)}: T[0..1];
+}
+
+Class pack::Numbers<T> extends Holder<Number|*>
+{
+  read() {1}: Integer[1];
+}
+
+###CompiledGraph
+class pack::Holder extends Any  ~Class<pack::Holder<T~pack::Holder|m~pack::Holder>>  @17:1-20:1
+  qualifiedProperty read() :T~pack::Holder[m~pack::Holder]
+    ArrowInvocation cast_Any_MANY__GenericTypeAndMultiplicityHolder_1__T_m_ :#T~pack::Holder##[m]#  ~@ArrowInvocation@  @19:13-19:24
+      typeParam T -> T~pack::Holder
+      mulParam m -> [m]
+      Collection :#Nil#[0]  ~@Collection@  @19:11-19:12
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<T~pack::Holder|m>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<T~pack::Holder|m>  @19:20-19:23
+
+class pack::Same extends pack::Holder<T~pack::Same|0..1>  ~Class<pack::Same<T~pack::Same>>  @22:1-25:1
+  qualifiedProperty read() :T~pack::Same[0..1]
+    ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#T~pack::Same##[0]#  ~@ArrowInvocation@  @24:13-24:22
+      typeParam T -> T~pack::Same
+      mulParam m -> [0]
+      Collection :#Nil#[0]  ~@Collection@  @24:11-24:12
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<T~pack::Same|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<T~pack::Same|?>  @24:20-24:21
+
+class pack::Numbers extends pack::Holder<@Number@|*>  ~Class<pack::Numbers<T~pack::Numbers>>  @27:1-30:1
+  qualifiedProperty read() :@Integer@[1]
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @29:11-29:11
+
+###ReverseIndex
+pack::Holder:
+  pack::Numbers
+  pack::Same
+platform::pure::functions::lang::cast_Any_MANY__GenericTypeAndMultiplicityHolder_1__T_m_:
+  pack::Holder.read_
+platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
+  pack::Same.read_

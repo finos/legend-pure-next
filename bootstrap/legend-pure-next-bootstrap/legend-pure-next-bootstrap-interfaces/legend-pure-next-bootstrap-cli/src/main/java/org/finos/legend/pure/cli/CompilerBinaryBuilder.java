@@ -109,8 +109,7 @@ public class CompilerBinaryBuilder
         // declared dependencies gate which of the loaded base PDBs' elements it can see, and
         // the test half genuinely references its testDependencies. Only the LEAN archive's
         // written manifest is narrowed (see writeFiltered).
-        SourceModule localModule = new SourceModule(
-                manifest.name(), manifest.packagePattern(), sourceDirs, manifest.allDependencies());
+        SourceModule localModule = new SourceModule(manifest, sourceDirs);
 
         // Compile through the runtime with the Java compiler, against the base PDBs.
         MutableList<LanguageExtension> extensions = Lists.mutable.with(new PureLanguageExtension());
@@ -133,11 +132,6 @@ public class CompilerBinaryBuilder
         // The source module's elements that no base PDB already defines.
         List<PackageableElement> elements = result.elements();
         System.out.println("  Compiled " + elements.size() + " elements");
-
-        // `testDependencies` are left out of the LEAN archive, so a consumer may load it
-        // alone. Enforce that nothing in the non-test half reaches into them, or that
-        // consumer gets a dangling reference far from the edit that caused it.
-        verifyTestDependencyBoundary(manifest, elements, baseModules, result.referencedBy());
 
         Files.createDirectories(outputFile.getParent());
         writeFiltered(elements, extensions, localModule, manifest, outputFile, mode, result.referencedBy());
@@ -207,57 +201,6 @@ public class CompilerBinaryBuilder
                         TestElementFilter.testsOnlyPath(outputFile),
                         org.finos.legend.pure.m3.module.pdbModule.archive.ReverseIndexSection.filter(referencedBy, testPaths::contains));
             }
-        }
-    }
-
-    /**
-     * Fail the build when a non-test element references a module the manifest declares as a
-     * test-only dependency. The packaging counterpart of {@code LeanReferencesValidator},
-     * which enforces the same boundary within a module; kept here in the CLI rather than in
-     * the compiler because {@code testDependencies} is a property of the module's manifest,
-     * not of the language — the Pure compiler has no notion of it, so putting it in the
-     * compile would break self-host parity.
-     */
-    private static void verifyTestDependencyBoundary(
-            ModuleManifest manifest,
-            List<PackageableElement> elements,
-            List<PdbModule> baseModules,
-            java.util.Map<String, java.util.Set<String>> referencedBy)
-    {
-        if (manifest.testDependencies().isEmpty())
-        {
-            return;
-        }
-        java.util.Map<String, PackageableElement> byPath = new java.util.HashMap<>();
-        for (PackageableElement e : elements)
-        {
-            String p = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement.path(e);
-            if (p != null) byPath.put(p, e);
-        }
-        java.util.function.Function<String, String> moduleOfTarget = path ->
-        {
-            for (PdbModule mod : baseModules)
-            {
-                if (mod.hasElement(path)) return mod.name();
-            }
-            return null;
-        };
-        java.util.function.Function<String, org.finos.legend.pure.m3.module.TestDependencyValidator.Caller> callerOf = path ->
-        {
-            PackageableElement e = byPath.get(path);
-            return e == null ? null : new org.finos.legend.pure.m3.module.TestDependencyValidator.Caller(
-                    org.finos.legend.pure.m3.module.TestElementFilter.isTestElement(e), e._sourceInformation());
-        };
-        List<org.finos.legend.pure.m3.module.CompilationError> violations =
-                org.finos.legend.pure.m3.module.TestDependencyValidator.validate(
-                        referencedBy, manifest.testDependencies(), moduleOfTarget, callerOf);
-        if (!violations.isEmpty())
-        {
-            System.err.println("testDependencies boundary violations:");
-            violations.forEach(v -> System.err.println("  " + v.message()
-                    + (v.sourceInformation() == null ? "" : " (at " + v.sourceInformation() + ")")));
-            throw new RuntimeException("Non-test code references a test-only dependency in "
-                    + violations.size() + " place(s)");
         }
     }
 

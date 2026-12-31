@@ -26,6 +26,7 @@ import platform.pure.metamodel.type.generics.CompilerNotSetGenericType;
 import platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl;
 import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity;
 import platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicityImpl;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Function;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._VariableExpression;
 
 /**
@@ -58,6 +59,7 @@ public final class LambdaCompiler
         MutableList<? extends platform.pure.protocol.grammar.valuespecification.VariableExpression> grammarParams = grammarLambda._parameters();
         if (grammarParams != null && grammarParams.notEmpty())
         {
+            _Function.validateDistinctNames(grammarParams.collect(gp -> gp._name() != null ? gp._name() : ""), context, result._sourceInformation());
             result._parameters(grammarParams.collect(gp -> compileParameter(gp, imports, model, context)));
         }
 

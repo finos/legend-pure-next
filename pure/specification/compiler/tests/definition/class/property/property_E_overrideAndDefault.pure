@@ -1,0 +1,37 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Default value type mismatch: expected String but got Integer (at class/property/property_E_overrideAndDefault:31c3-31c19)
+Default value type mismatch: expected String but got Integer (at class/property/property_E_overrideAndDefault:32c3-32c19)
+Property override variance mismatch for 'x'. Overridden property has type 'Integer[1]', but overriding property has type 'String[1]'. Simple property overrides must be strictly invariant in type and multiplicity. (at class/property/property_E_overrideAndDefault:31c3-31c19)
+Property override variance mismatch for 'y'. Overridden property has type 'Integer[1]', but overriding property has type 'String[1]'. Simple property overrides must be strictly invariant in type and multiplicity. (at class/property/property_E_overrideAndDefault:32c3-32c19)
+
+###Pure
+import pack::*;
+
+Class pack::Parent
+{
+  x: Integer[1];
+  y: Integer[1];
+}
+
+Class pack::Child extends Parent
+{
+  x: String[1] = 1;
+  y: String[1] = 2;
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

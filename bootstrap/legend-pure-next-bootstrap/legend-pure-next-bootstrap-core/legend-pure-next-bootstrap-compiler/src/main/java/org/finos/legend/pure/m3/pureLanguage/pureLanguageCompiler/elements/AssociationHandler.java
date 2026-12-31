@@ -18,6 +18,7 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.elements;
 import platform.pure.metamodel.function.property.Property;
 import platform.pure.metamodel.function.property.PropertyImpl;
 import platform.pure.metamodel.function.property.QualifiedProperty;
+import platform.pure.metamodel.PackageableElement;
 import platform.pure.metamodel.relationship.Association;
 import platform.pure.metamodel.relationship.AssociationImpl;
 import platform.pure.metamodel.type.Class;
@@ -65,12 +66,19 @@ public final class AssociationHandler
         // Compile both properties without classifierGenericType first.
         // Push sub-element caller path so references in each property's
         // type attribute to {@code Assoc.propName} in the reverse index.
-        MutableList<Property> compiled = grammar._properties()
+        MutableList<Property> ends = grammar._properties()
                 .collect(p -> context.withCallerSubElement(p._name(),
                         () -> PropertyCompiler.compile(p, null, imports, model, context)))
                 .select(Objects::nonNull);
-        compiled.forEach(p -> ((PropertyImpl) p)._owner(result));
-        result._properties(compiled);
+        ends.forEach(p -> ((PropertyImpl) p)._owner(result));
+        result._properties(ends);
+
+        MutableList<Property> notClasses = ends.reject(p -> _GenericType.type(p._genericType()) instanceof Class);
+        if (notClasses.notEmpty())
+        {
+            notClasses.forEach(p -> context.addError(new CompilationError("The end '" + p._name() + "' must be a class, found '" + printType(p._genericType(), context) + "'", p._sourceInformation())));
+        }
+        MutableList<Property> compiled = ends.reject(notClasses::contains);
 
         // Each property's owner is the other property's type
         if (compiled.size() == 2)
@@ -84,6 +92,7 @@ public final class AssociationHandler
         // which is the second property's type (the class that "owns" the first property)
         GenericType qpOwner = compiled.size() == 2 ? compiled.get(1)._genericType() : null;
         MutableList<QualifiedProperty> compiledQPs = grammar._qualifiedProperties()
+                .select(qp -> qpOwner != null)
                 .collect(qp -> context.withCallerSubElement(qp._id(),
                         () -> QualifiedPropertyCompiler.compile(qp, qpOwner, imports, model, context)))
                 .select(Objects::nonNull);
@@ -115,6 +124,14 @@ public final class AssociationHandler
         return result;
     }
 
+    // An element of the same compilation gets its package once all are compiled: until then, only the context knows its path.
+    private static String printType(GenericType genericType, CompilationContext context)
+    {
+        return _GenericType.type(genericType) instanceof PackageableElement element && element._package() == null && context.getResolvedPath(element) != null
+                ? context.getResolvedPath(element)
+                : _GenericType.print(genericType);
+    }
+
     private static void setPropertyClassifierGenericType(PropertyImpl property, GenericType owner, Type propertyType, MetadataAccess model)
     {
         property._classifierGenericType(
@@ -129,6 +146,7 @@ public final class AssociationHandler
      */
     public static Association thirdPass(Association assoc, MetadataAccess model, CompilationContext context)
     {
+        InheritedPropertyValidator.validateAssociation(assoc, model, context);
         QualifiedPropertyCompiler.resolveAndValidate(assoc._qualifiedProperties(), model, context);
         return assoc;
     }

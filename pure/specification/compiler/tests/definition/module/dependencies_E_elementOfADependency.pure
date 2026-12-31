@@ -1,0 +1,42 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Element 'platform::pure::functions::collection::List' is already defined in a dependency module (at module/dependencies_E_elementOfADependency:20c1-22c1)
+Element 'platform::pure::metamodel::type' is already defined in a dependency module (at module/dependencies_E_elementOfADependency:24c1-26c1)
+The package 'platform::pure::functions::lang::KeyExpression' has the path of an element of a dependency module (at module/dependencies_E_elementOfADependency:28c1-30c1)
+
+###Pure
+Class platform::pure::functions::collection::List
+{
+}
+
+Class platform::pure::metamodel::type
+{
+}
+
+Class platform::pure::functions::lang::KeyExpression::Inner
+{
+}
+
+###File
+module.json
+{
+  "name": "test",
+  "packagePattern": "*",
+  "dependencies": ["core"]
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

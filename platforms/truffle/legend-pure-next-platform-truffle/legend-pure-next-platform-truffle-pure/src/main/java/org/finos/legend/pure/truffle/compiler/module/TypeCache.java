@@ -20,7 +20,8 @@ import org.finos.legend.pure.truffle.compiler.helper._PackageableElement;
 import org.finos.legend.pure.truffle.compiler.helper._Any;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
 
-import java.util.ArrayList;
+import org.eclipse.collections.api.factory.Lists;
+import org.eclipse.collections.api.list.MutableList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -67,7 +68,6 @@ public final class TypeCache implements TruffleTypeCache
 
     private static final String EQUALITY_PROFILE_PATH = "platform::pure::profiles::equality";
     private static final String EQUALITY_KEY_VALUE = "Key";
-    private static final int MAX_GENERALIZATION_DEPTH = 64;
 
     private static final Entry EMPTY = new Entry(Collections.emptyList(), Collections.emptySet(), Collections.emptySet());
 
@@ -159,8 +159,7 @@ public final class TypeCache implements TruffleTypeCache
         var resolver = resolverOrNull != null
                 ? resolverOrNull
                 : org.finos.legend.pure.truffle.execution.PureLanguage.get(null).resolver();
-        List<Object> lin = new ArrayList<>();
-        linearizeInto(type, lin, resolver);
+        List<Object> lin = org.finos.legend.pure.truffle.compiler.helper.SuperTypes.linearize(type, TypeCache::directSuperTypes);
         Set<String> keys = new LinkedHashSet<>();
         // Type IS-A SimplePropertyOwner in Pure (Class, Association, etc.) —
         // _Any.read returns null for the absent slot when this isn't true,
@@ -175,7 +174,7 @@ public final class TypeCache implements TruffleTypeCache
         boolean isPointer = org.finos.legend.pure.truffle.compiler.helper._PackageableElement.pointerPath(type) != null;
         if (!isPointer)
         {
-            collectEqualityKeysInto(type, keys, new LinkedHashSet<>(), 0, resolver);
+            collectEqualityKeysInto(lin, keys, resolver);
         }
         // Identity-keyed set of ancestors for O(1) subtypeOf check. We can't
         // use HashSet (Type's structural equals/hashCode recurse through
@@ -192,88 +191,40 @@ public final class TypeCache implements TruffleTypeCache
 
     // --- linearization ------------------------------------------------------
 
-    private static void linearizeInto(Object type, List<Object> out,
-            MetadataAccess resolver)
+    private static MutableList<Object> directSuperTypes(Object type)
     {
-        if (type == null)
+        MutableList<Object> superTypes = Lists.mutable.empty();
+        if (_Any.readBySlot(type, SLOT_GENERALIZATIONS) instanceof PureSequence generalizations)
         {
-            return;
-        }
-        // Identity check — generated Type.equals walks the structure and
-        // can recurse through cyclic generalisations (see entries field).
-        for (Object seen : out)
-        {
-            if (seen == type)
+            for (Object generalization : generalizations.toBoxedArray())
             {
-                return;
-            }
-        }
-        out.add(type);
-        Object gens = _Any.readBySlot(type, SLOT_GENERALIZATIONS);
-        if (gens instanceof PureSequence seq)
-        {
-            for (Object gen : seq.toBoxedArray())
-            {
-                if (gen != null)
+                Object general = generalization == null ? null : _Any.readBySlot(generalization, SLOT_GENERAL);
+                Object superType = general == null ? null : _GenericType.type(general);
+                if (superType != null)
                 {
-                    Object superType = _GenericType.type(_Any.readBySlot(gen, SLOT_GENERAL));
-                    linearizeInto(superType, out, resolver);
+                    superTypes.add(superType);
                 }
             }
         }
+        return superTypes;
     }
 
     // --- equality keys ------------------------------------------------------
 
-    private static void collectEqualityKeysInto(Object owner, Set<String> keys,
-            Set<String> seenPropNames, int depth,
-            MetadataAccess resolver)
+    /** The nearest declaration of a property says whether it is a key. */
+    private static void collectEqualityKeysInto(List<Object> linearization, Set<String> keys, MetadataAccess resolver)
     {
-        // Cycle/runaway guard — generalization chains are usually shallow but
-        // FlatBuffer wrappers can produce duplicate-but-non-identical property
-        // owners along the way; the depth limit keeps us bounded.
-        if (depth > MAX_GENERALIZATION_DEPTH)
+        Set<String> seen = new LinkedHashSet<>();
+        for (Object owner : linearization)
         {
-            return;
-        }
-        Object propsObj = _Any.readBySlot(owner, SLOT_PROPERTIES);
-        if (propsObj instanceof PureSequence properties)
-        {
-            for (Object prop : properties.toBoxedArray())
+            if (_Any.readBySlot(owner, SLOT_PROPERTIES) instanceof PureSequence properties)
             {
-                if (prop == null)
+                for (Object prop : properties.toBoxedArray())
                 {
-                    continue;
-                }
-                Object nameObj = _Any.readBySlot(prop, SLOT_NAME);
-                if (!(nameObj instanceof String propName) || !seenPropNames.add(propName))
-                {
-                    continue;
-                }
-                if (hasEqualityKeyStereotype(prop, resolver))
-                {
-                    keys.add(propName);
-                }
-            }
-        }
-        Object gensObj = _Any.readBySlot(owner, SLOT_GENERALIZATIONS);
-        if (gensObj instanceof PureSequence gens)
-        {
-            for (Object gen : gens.toBoxedArray())
-            {
-                if (gen == null)
-                {
-                    continue;
-                }
-                Object general = _Any.readBySlot(gen, SLOT_GENERAL);
-                if (general == null)
-                {
-                    continue;
-                }
-                Object superType = _GenericType.type(general);
-                if (superType != null)
-                {
-                    collectEqualityKeysInto(superType, keys, seenPropNames, depth + 1, resolver);
+                    if (prop != null && _Any.readBySlot(prop, SLOT_NAME) instanceof String name && seen.add(name) && hasEqualityKeyStereotype(prop, resolver))
+                    {
+                        keys.add(name);
+                    }
                 }
             }
         }

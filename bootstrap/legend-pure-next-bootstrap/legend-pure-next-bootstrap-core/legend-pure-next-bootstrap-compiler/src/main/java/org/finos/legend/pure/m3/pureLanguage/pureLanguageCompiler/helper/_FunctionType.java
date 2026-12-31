@@ -368,7 +368,7 @@ public final class _FunctionType
      */
     private static FunctionType instantiate(FunctionType generic, FunctionType other, MutableSet<String> inScope, MetadataAccess model)
     {
-        ParametersBinding bindings = PlainParametersBinding.empty();
+        ParametersBinding bindings = PlainParametersBinding.inScope(inScope);
         FunctionType open = withoutOwnParameters(generic, model);
         collectTypeParameterBindings(open, other, bindings);
         collectReferencedTypeParameters(generic)

@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::compiler::structural::variableCompiler::*;
 import platform::pure::compiler::structural::generalizationCompiler::*;
 import platform::pure::compiler::structural::constraintCompiler::*;
 import platform::pure::compiler::structural::annotationCompiler::*;
@@ -26,26 +27,15 @@ import platform::pure::metamodel::extension::*;
 
 function platform::pure::compiler::elements::compilePrimitive(protocolPrimitive:platform::pure::protocol::grammar::type::PrimitiveType[1], context:CompilerContext[1]):CompilerResult<PrimitiveType>[1]
 {
-    let packagePath = if($protocolPrimitive.package->isEmpty(), | '', | $protocolPrimitive.package->toOne().value);
-    let primitiveName = if($packagePath == '', | $protocolPrimitive.name, | $packagePath + '::' + $protocolPrimitive.name);
+    let primitiveName = elementPathFromGrammar($protocolPrimitive);
     let skeleton = $context->resolveElement($primitiveName)->toOne()->cast(@PrimitiveType);
     let ownerCtx = 'primitive type \'' + $primitiveName + '\'';
 
-    let genAccum = compileGeneralizations($protocolPrimitive.generalizations, $skeleton, $context, $packagePath, $ownerCtx);
+    let genAccum = compileGeneralizations($protocolPrimitive.generalizations, $skeleton, $context, $ownerCtx);
     let ctx1 = $genAccum.context;
 
-    let typeVariables = if($protocolPrimitive.typeVariables->isEmpty(), | [],
-        | $protocolPrimitive.typeVariables->map(tv |
-            let genType = $tv.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue).type->toOne()->cast(@platform::pure::protocol::grammar::type::Type_Pointer).value;
-            let mMult = $tv.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity();
-            ^VariableExpression(
-                name = $tv.name,
-                // Cross-element ref into a type being compiled — wrap as pointer.
-                genericType = buildCanonicalOrUserDefinedGenericType($ctx1->resolveElement($genType)->toOne()->cast(@Type)->toTypePointer(), $ctx1),
-                multiplicity = $mMult
-            );
-        )
-    );
+    let typeVariablesAccum = compileParameters($protocolPrimitive.typeVariables, $ctx1, [], $ownerCtx);
+    let typeVariables = $typeVariablesAccum.values;
 
     // Build the compiled type with generalizations first, so constraints see the full type
     let compiledPrim = ^$skeleton(
@@ -54,7 +44,7 @@ function platform::pure::compiler::elements::compilePrimitive(protocolPrimitive:
     );
     // The owner GT references the primitive being compiled — wrap as pointer.
     let ownerGenericType = buildUserDefinedGenericType($compiledPrim->toTypePointer());
-    let constraintAccum = compileConstraints($protocolPrimitive.constraints, $ownerGenericType, $typeVariables, $ctx1);
+    let constraintAccum = compileConstraints($protocolPrimitive.constraints, $ownerGenericType, $typeVariables, $typeVariablesAccum.context);
     let ctx2 = $constraintAccum.context;
 
     // Compile stereotypes and tagged values

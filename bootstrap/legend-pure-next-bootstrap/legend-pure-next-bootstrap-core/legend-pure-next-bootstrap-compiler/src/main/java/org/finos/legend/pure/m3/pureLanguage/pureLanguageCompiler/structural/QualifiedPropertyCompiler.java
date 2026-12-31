@@ -64,12 +64,8 @@ public final class QualifiedPropertyCompiler
             CompilationContext context)
     {
         int errorsBefore = context.currentErrorCount();
-        GenericType genericType = GenericTypeCompiler.compile(grammarQP._genericType(), imports, model, context);
-        if (genericType == null)
-        {
-            context.enrichCurrentErrorsFrom(errorsBefore, "qualified property '" + grammarQP._name() + "'");
-            return null;
-        }
+        GenericType genericType = GenericTypeCompiler.compileOrAny(grammarQP._genericType(), imports, model, context);
+        context.enrichCurrentErrorsFrom(errorsBefore, "qualified property '" + grammarQP._name() + "'");
 
         Multiplicity multiplicity = MultiplicityCompiler.compile(grammarQP._multiplicity(), model, context);
 
@@ -95,6 +91,7 @@ public final class QualifiedPropertyCompiler
         // Compile expression sequence
         MutableList<ValueSpecification> expressionSequence = ValueSpecificationCompiler.compileSequence(grammarQP._expressionSequence(), imports, model, context);
 
+        int annotErrorsBefore = context.currentErrorCount();
         QualifiedPropertyImpl result = new QualifiedPropertyImpl()
                 ._name(grammarQP._name())
                 ._id(grammarQP._id())
@@ -108,7 +105,8 @@ public final class QualifiedPropertyCompiler
                 ._taggedValues(grammarQP._taggedValues()
                         .collect(tv -> AnnotationCompiler.resolveTaggedValue(tv, imports, model, context))
                         .select(Objects::nonNull))
-                ._sourceInformation(SourceInformationCompiler.compile(grammarQP._p_sourceInformation(), context.getSourceId(), model));;
+                ._sourceInformation(SourceInformationCompiler.compile(grammarQP._p_sourceInformation(), context.getSourceId(), model));
+        context.enrichCurrentErrorsFrom(annotErrorsBefore, "qualified property '" + grammarQP._name() + "'");
 
         if (owner != null)
         {

@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::compiler::structural::variableCompiler::*;
 import platform::pure::compiler::structural::propertyCompiler::*;
 import platform::pure::compiler::structural::qualifiedPropertyCompiler::*;
 import platform::pure::compiler::structural::annotationCompiler::*;
@@ -26,8 +27,7 @@ import platform::pure::metamodel::extension::*;
 
 function platform::pure::compiler::elements::compileClass(protocolClass:platform::pure::protocol::grammar::type::Class[1], context:CompilerContext[1]):CompilerResult<Class<Any>>[1]
 {
-    let packagePath = if($protocolClass.package->isEmpty(), | '', | $protocolClass.package->toOne().value);
-    let className = if($packagePath == '', | $protocolClass.name, | $packagePath + '::' + $protocolClass.name);
+    let className = elementPathFromGrammar($protocolClass);
     let skeleton = $context->resolveElement($className)->toOne()->cast(@Class<Any>);
 
     // Push sub-element caller path so references in each property's type
@@ -35,7 +35,7 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
     // ClassHandler.secondPass withCallerSubElement wrapping.
     // The multiplicity parameters of the class are in scope in all of it.
     let propertyAccum = $protocolClass.properties->fold({p, acc |
-        let result = $acc.context->withCallerSubElement($p.name, {ctx | $p->compileProperty($ctx, $packagePath, $skeleton)});
+        let result = $acc.context->withCallerSubElement($p.name, {ctx | $p->compileProperty($ctx, $skeleton)});
         ^$acc(values += $result.value, context = $result.context);
     }, ^CompilerListResult<Property<Nil, Any|*>>(context = ^$context(ownerMulParams = $skeleton.multiplicityParameters)));
     let compiledProperties = $propertyAccum.values;
@@ -43,7 +43,7 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
 
     let ownerCtx = 'class \'' + $className + '\'';
 
-    let genAccum = compileGeneralizations($protocolClass.generalizations, $skeleton, $ctx1, $packagePath, $ownerCtx);
+    let genAccum = compileGeneralizations($protocolClass.generalizations, $skeleton, $ctx1, $ownerCtx);
     let compiledGeneralizations = $genAccum.values;
     let ctx2 = $genAccum.context;
 
@@ -59,30 +59,21 @@ function platform::pure::compiler::elements::compileClass(protocolClass:platform
     let compiledTaggedValues = $tvAccum.values;
     let ctx4 = $tvAccum.context;
 
-    let typeVariables = if($protocolClass.typeVariables->isEmpty(), | [],
-        | $protocolClass.typeVariables->map(tv |
-            let genType = $tv.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue).type->toOne()->cast(@platform::pure::protocol::grammar::type::Type_Pointer).value;
-            let mMult = $tv.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity();
-            ^platform::pure::metamodel::valuespecification::VariableExpression(
-                name = $tv.name,
-                // Cross-element ref into a type being compiled — wrap as pointer.
-                genericType = platform::pure::compiler::helper::genericType::buildCanonicalOrUserDefinedGenericType($ctx4->resolveElement($genType)->toOne()->cast(@platform::pure::metamodel::type::Type)->platform::pure::compiler::helper::pointer::toTypePointer(), $ctx4),
-                multiplicity = $mMult
-            );
-        )
-    );
+    let typeVariablesAccum = compileParameters($protocolClass.typeVariables, $ctx4, $skeleton.typeParameters->cast(@TypeParameter), $ownerCtx);
+    let typeVariables = $typeVariablesAccum.values;
+    let ctx4b = $typeVariablesAccum.context;
 
     let ownerGenericType = $skeleton.classifierGenericType->toOne()->genericTypeTypeArguments()->at(0);
     // The class's type parameters are in scope in its constraints, and only there (class/constraints/typeParameterCast).
-    let constraintAccum = compileConstraints($protocolClass.constraints, $ownerGenericType, $typeVariables, ^$ctx4(ownerTypeParams = $skeleton.typeParameters->cast(@TypeParameter)));
+    let constraintAccum = compileConstraints($protocolClass.constraints, $ownerGenericType, $typeVariables, ^$ctx4b(ownerTypeParams = $skeleton.typeParameters->cast(@TypeParameter)));
     let compiledConstraints = $constraintAccum.values;
     let constraintCtx = $constraintAccum.context;
-    let ctx5 = ^$constraintCtx(ownerTypeParams = $ctx4.ownerTypeParams);
+    let ctx5 = ^$constraintCtx(ownerTypeParams = $ctx4b.ownerTypeParams);
 
     // Compile qualified properties — sub-element caller scope so refs inside
     // each QP's type attribute to {@code Class.qpName}.
     let qpAccum = $protocolClass.qualifiedProperties->fold({qp, acc |
-        let result = $acc.context->withCallerSubElement($qp.id->toOne(), {ctx | $qp->compileQualifiedProperty($ctx, $packagePath, $skeleton)});
+        let result = $acc.context->withCallerSubElement($qp.id->toOne(), {ctx | $qp->compileQualifiedProperty($ctx, $skeleton, $ownerCtx)});
         ^$acc(values += $result.value, context = $result.context);
     }, ^CompilerListResult<QualifiedProperty<Any>>(context = $ctx5));
     let compiledQPs = $qpAccum.values;

@@ -1155,10 +1155,7 @@ public class _GenericType
                             ? targetCls._typeParameters().collect(tp -> buildUserDefinedGenericType(tp, model))
                             : null;
                     MutableList<Multiplicity> templateMulArgs = targetCls._multiplicityParameters() != null
-                            ? targetCls._multiplicityParameters().collect(mp ->
-                            {
-                                return (Multiplicity) _Multiplicity.newParameter(mp._name(), model);
-                            })
+                            ? targetCls._multiplicityParameters().collect(mp -> (Multiplicity) mp)
                             : null;
 
                     platform.pure.metamodel.type.generics.UserDefinedGenericTypeImpl templateGT =
@@ -1273,7 +1270,8 @@ public class _GenericType
         }
         if (actual instanceof GenericTypeOperation actualOp)
         {
-            return _GenericTypeOperation.isCompatible(actualOp, declared, !contravariant, inScope, model);
+            // `?` matches only `?`, as below
+            return !(declared instanceof UndefinedGenericType) && _GenericTypeOperation.isCompatible(actualOp, declared, !contravariant, inScope, model);
         }
 
         // CompilerNotSetGenericType — not set yet, skip compatibility check
@@ -1357,31 +1355,34 @@ public class _GenericType
             return false;
         }
 
-        GenericType resolvedActual = declaredType != actualType ? resolveForTarget(actual, declaredType, model) : actual;
+        // The narrower type is seen as the wider one: Q<String> is a P<String, String>, when Q<X> extends P<X, X>
+        Type common = contravariant ? actualType : declaredType;
+        GenericType seenDeclared = contravariant && declaredType != actualType ? resolveForTarget(declared, common, model) : declared;
+        GenericType resolvedActual = !contravariant && declaredType != actualType ? resolveForTarget(actual, common, model) : actual;
 
-        if (resolvedActual == null)
+        if (resolvedActual == null || !(seenDeclared instanceof GenericTypeValue resolvedDeclaredV))
         {
             return true;
         }
 
         if (resolvedActual instanceof GenericTypeValue resolvedActualV
-                && declaredV._typeArguments().notEmpty() && resolvedActualV._typeArguments().notEmpty())
+                && resolvedDeclaredV._typeArguments().notEmpty() && resolvedActualV._typeArguments().notEmpty())
         {
-            if (declaredV._typeArguments().size() != resolvedActualV._typeArguments().size())
+            if (resolvedDeclaredV._typeArguments().size() != resolvedActualV._typeArguments().size())
             {
                 return false;
             }
 
-            MutableList<TypeParameter> typeParams = (declaredType instanceof Class cls && cls._typeParameters() != null)
+            MutableList<TypeParameter> typeParams = (common instanceof Class cls && cls._typeParameters() != null)
                     ? cls._typeParameters()
                     : null;
 
-            for (int i = 0; i < declaredV._typeArguments().size(); i++)
+            for (int i = 0; i < resolvedDeclaredV._typeArguments().size(); i++)
             {
                 boolean argContravariant = contravariant;
                 if (typeParams != null && i < typeParams.size() && _Variance.isInvariant(typeParams.get(i)))
                 {
-                    GenericType declaredArg = declaredV._typeArguments().get(i);
+                    GenericType declaredArg = resolvedDeclaredV._typeArguments().get(i);
                     GenericType actualArg = resolvedActualV._typeArguments().get(i);
                     if (!isCompatibleInvariant(contravariant ? actualArg : declaredArg, contravariant ? declaredArg : actualArg, inScope, model))
                     {
@@ -1397,7 +1398,7 @@ public class _GenericType
                     }
                 }
 
-                if (!isCompatible(declaredV._typeArguments().get(i), resolvedActualV._typeArguments().get(i), argContravariant, inScope, model))
+                if (!isCompatible(resolvedDeclaredV._typeArguments().get(i), resolvedActualV._typeArguments().get(i), argContravariant, inScope, model))
                 {
                     return false;
                 }
@@ -1405,19 +1406,19 @@ public class _GenericType
         }
 
         // Check multiplicity arguments
-        if (declaredV._multiplicityArguments() != null && declaredV._multiplicityArguments().notEmpty())
+        if (resolvedDeclaredV._multiplicityArguments() != null && resolvedDeclaredV._multiplicityArguments().notEmpty())
         {
             MutableList<Multiplicity> actualMulArgs = resolvedActual instanceof GenericTypeValue resolvedActualV2
                     ? resolvedActualV2._multiplicityArguments()
                     : null;
             if (actualMulArgs != null && actualMulArgs.notEmpty())
             {
-                if (declaredV._multiplicityArguments().size() != actualMulArgs.size())
+                if (resolvedDeclaredV._multiplicityArguments().size() != actualMulArgs.size())
                 {
                     return false;
                 }
-                MutableList<MultiplicityParameter> multiplicityParams = _Variance.multiplicityParametersOf(declaredType);
-                return declaredV._multiplicityArguments().zip(actualMulArgs).zipWithIndex().allSatisfy(indexed ->
+                MutableList<MultiplicityParameter> multiplicityParams = _Variance.multiplicityParametersOf(common);
+                return resolvedDeclaredV._multiplicityArguments().zip(actualMulArgs).zipWithIndex().allSatisfy(indexed ->
                         _Multiplicity.isCompatibleArgument(indexed.getTwo() < multiplicityParams.size() ? multiplicityParams.get(indexed.getTwo()) : null,
                                 indexed.getOne().getOne(), indexed.getOne().getTwo(), contravariant, inScope));
             }

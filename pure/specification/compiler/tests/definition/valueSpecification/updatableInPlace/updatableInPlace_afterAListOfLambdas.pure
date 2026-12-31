@@ -1,0 +1,49 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+native function {inPlaceUpdate.doesNotKeep = 'read', inPlaceUpdate.callsLambdaAtMostOnce = 'last'} pack::runAll(functions: Function<{->Integer[1]}>[*], read: Integer[*], last: Function<{->Integer[1]}>[1]): Integer[*];
+
+// The list of lambdas is one argument: 'read' is still the second and does not come out, 'last' the third and is run once.
+function pack::given(read: Integer[*], last: Function<{->Integer[1]}>[1]): Integer[*]
+{
+  runAll([|1, |2], $read, $last);
+}
+
+###CompiledGraph
+native function pack::runAll_Function_MANY__Integer_MANY__Function_1__Integer_MANY_(functions:Function<{->@Integer@[1]}>[*], read:@Integer@[*], last:Function<{->@Integer@[1]}>[1]):@Integer@[*]  ~NativeFunction<{Function<{->@Integer@[1]}>[*], @Integer@[*], Function<{->@Integer@[1]}>[1]->@Integer@[*]}>
+  {platform::pure::profiles::inPlaceUpdate.doesNotKeep = 'read', platform::pure::profiles::inPlaceUpdate.callsLambdaAtMostOnce = 'last'}
+
+function pack::given_Integer_MANY__Function_1__Integer_MANY_(read:@Integer@[*], last:Function<{->@Integer@[1]}>[1]):@Integer@[*]  ~UserDefinedFunction<{@Integer@[*], Function<{->@Integer@[1]}>[1]->@Integer@[*]}>
+  doesNotKeep read
+  callsLambdaAtMostOnce last
+  FunctionInvocation pack::runAll_Function_MANY__Integer_MANY__Function_1__Integer_MANY_ :#Integer##[*]#  ~@FunctionInvocation@  @22:3-22:32
+    Collection :#LambdaFunction<#{->#Integer##[1]#}#>#[2]  ~@Collection@  @22:10-22:17
+      Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @22:11-22:12
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @22:12-22:12
+      Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @22:15-22:16
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @22:16-22:16
+    Variable read :#Integer##[*]#  ~@VariableExpression@  @22:20-22:24  updatableInPlaceIf read
+    Variable last :#Function<{->@Integer@[1]}>##[1]#  ~@VariableExpression@  @22:27-22:31
+
+###ReverseIndex
+pack::runAll_Function_MANY__Integer_MANY__Function_1__Integer_MANY_:
+  pack::given_Integer_MANY__Function_1__Integer_MANY_
+platform::pure::profiles::inPlaceUpdate:
+  pack::runAll_Function_MANY__Integer_MANY__Function_1__Integer_MANY_
+platform::pure::profiles::inPlaceUpdate.callsLambdaAtMostOnce:
+  pack::runAll_Function_MANY__Integer_MANY__Function_1__Integer_MANY_
+platform::pure::profiles::inPlaceUpdate.doesNotKeep:
+  pack::runAll_Function_MANY__Integer_MANY__Function_1__Integer_MANY_

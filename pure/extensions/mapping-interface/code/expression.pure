@@ -48,7 +48,7 @@ function platform::extensions::pure::mappingInterface::parseInFunction(block: Ma
 // Pass 2: the type of a local property. None, and an error, when it does not exist.
 function platform::extensions::pure::mappingInterface::compileLocalType(type: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], ctx: CompilerContext[1]): CompilerResult<GenericType>[1]
 {
-   compileGenericType($type->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue), $ctx, '', []);
+   compileGenericType($type->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue), $ctx, []);
 }
 
 // Pass 2: the lambda `{src: source[1] | expression}`, or `{| expression}` with no source.

@@ -24,13 +24,13 @@ import platform::pure::compiler::*;
 
 // Mirrors Java RelationTypeCompiler.compile()
 // Compiles a protocol RelationType into a metamodel RelationType.
-function platform::pure::compiler::structural::relationTypeCompiler::compileRelationType(rt:platform::pure::protocol::grammar::relation::RelationType[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*], ownerContext:String[1]):CompilerResult<GenericType>[1]
+function platform::pure::compiler::structural::relationTypeCompiler::compileRelationType(rt:platform::pure::protocol::grammar::relation::RelationType[1], context:CompilerContext[1], typeParameters:TypeParameter[*], elementContext:String[1], ownerContext:String[1]):CompilerResult<GenericType>[1]
 {
     let ownerGT = buildUserDefinedGenericType(RelationType);
     let colAccum = $rt.columns->cast(@platform::pure::protocol::grammar::relation::Column)->fold({col, acc |
         let colGenType = $col.genericType;
         let colGTResult = if($colGenType->isNotEmpty() && $colGenType->toOne()->instanceOf(platform::pure::protocol::grammar::type::generics::GenericTypeValue),
-            | $colGenType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($acc.context, $packagePath, $typeParameters, '', $ownerContext),
+            | $colGenType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($acc.context, $typeParameters, $elementContext, $ownerContext),
             | // a wildcard column of any type (?:?) is of an undefined type, which nothing infers (a column
               // spec's untyped column, ~[name], is left for inference) — mirrors Java RelationTypeCompiler
               ^CompilerResult<GenericType>(
@@ -40,7 +40,7 @@ function platform::pure::compiler::structural::relationTypeCompiler::compileRela
         );
         let colMul = if($col.multiplicity->isEmpty(),
             | PureOne,
-            | $col.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity()
+            | $col.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($context)
         );
         let colNameWC = if($col.nameWildCard->isEmpty(), | false, | $col.nameWildCard);
         ^$acc(

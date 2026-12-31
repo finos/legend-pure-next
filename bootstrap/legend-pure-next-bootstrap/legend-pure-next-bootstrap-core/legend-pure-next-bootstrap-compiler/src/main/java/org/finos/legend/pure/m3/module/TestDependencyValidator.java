@@ -145,7 +145,7 @@ public final class TestDependencyValidator
         {
             return path;
         }
-        int dot = path.lastIndexOf('.');
+        int dot = path.indexOf('.');
         return dot >= 0 ? path.substring(0, dot) : path;
     }
 }

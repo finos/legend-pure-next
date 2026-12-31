@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler;
 
+import org.eclipse.collections.api.set.MutableSet;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.type.generics.TypeParameter;
 
@@ -25,14 +26,29 @@ import platform.pure.metamodel.type.generics.TypeParameter;
  */
 public class PlainParametersBinding extends ParametersBinding
 {
-    private PlainParametersBinding()
+    private final MutableSet<String> inScopeParamKeys;
+
+    private PlainParametersBinding(MutableSet<String> inScopeParamKeys)
     {
+        this.inScopeParamKeys = inScopeParamKeys;
     }
 
     /** Create an empty plain binding store. */
     public static PlainParametersBinding empty()
     {
-        return new PlainParametersBinding();
+        return new PlainParametersBinding(org.eclipse.collections.impl.factory.Sets.mutable.empty());
+    }
+
+    /** Create an empty plain binding store, for code which these type and multiplicity parameters are in scope of. */
+    public static PlainParametersBinding inScope(MutableSet<String> inScopeParamKeys)
+    {
+        return new PlainParametersBinding(inScopeParamKeys);
+    }
+
+    @Override
+    public MutableSet<String> inScopeParamKeys()
+    {
+        return inScopeParamKeys;
     }
 
     @Override

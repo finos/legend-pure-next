@@ -31,6 +31,7 @@ import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
 
 public class NewResolver
@@ -51,7 +52,7 @@ public class NewResolver
             return;
         }
 
-        org.eclipse.collections.api.set.MutableSet<String> providedNames = org.eclipse.collections.impl.factory.Sets.mutable.empty();
+        org.eclipse.collections.api.list.MutableList<String> providedNames = org.eclipse.collections.impl.factory.Lists.mutable.empty();
         org.eclipse.collections.api.list.ListIterable<? extends ValueSpecification> params = fe._parametersValues();
         if (params.size() >= 2)
         {
@@ -123,8 +124,16 @@ public class NewResolver
             return;
         }
 
+        // An object is made with a value for each type variable of its class (those given are checked where they are written)
+        if (!params.isEmpty() && heldGenericType(params.getFirst()) instanceof GenericTypeValue made
+                && (made._typeVariableValues() == null || made._typeVariableValues().isEmpty())
+                && org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.TypeVariableValuesValidator.typeVariables(cls).notEmpty())
+        {
+            context.addError(new CompilationError(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.TypeVariableValuesValidator.numberMismatch(cls, 0), fe._sourceInformation()));
+        }
+
         // Collect all provided property names from key expressions
-        org.eclipse.collections.api.set.MutableSet<String> providedNames = org.eclipse.collections.impl.factory.Sets.mutable.empty();
+        org.eclipse.collections.api.list.MutableList<String> providedNames = org.eclipse.collections.impl.factory.Lists.mutable.empty();
         if (params.size() >= 2)
         {
             ValueSpecification keyParam = params.get(1);
@@ -145,7 +154,7 @@ public class NewResolver
         }
 
         // Check all properties including inherited ones
-        checkMissingProperties(cls, providedNames, fe, context);
+        checkMissingProperties(cls, providedNames, fe, model, context);
 
         // Check unknown properties, multiplicity and type compatibility for each provided key expression
         checkKeyExpressions(cls, providedNames, fe, model, context);
@@ -159,6 +168,12 @@ public class NewResolver
      * form — caller skips validation).
      */
     private static platform.pure.metamodel.type.Class extractClassFromGTMH(ValueSpecification vs)
+    {
+        return extractClassFromGenericType(heldGenericType(vs));
+    }
+
+    /** The type a holder holds: what is made. */
+    private static GenericType heldGenericType(ValueSpecification vs)
     {
         if (!(vs instanceof GenericTypeAndMultiplicityHolder gtmh))
         {
@@ -176,7 +191,7 @@ public class NewResolver
         {
             return null;
         }
-        return extractClassFromGenericType(typeArgs.getFirst());
+        return typeArgs.getFirst();
     }
 
     /**
@@ -200,7 +215,7 @@ public class NewResolver
      */
     private static void checkKeyExpressions(
             platform.pure.metamodel.type.Class cls,
-            org.eclipse.collections.api.set.MutableSet<String> providedNames,
+            org.eclipse.collections.api.list.MutableList<String> providedNames,
             FunctionExpression fe,
             MetadataAccess model,
             CompilationContext context)
@@ -212,15 +227,19 @@ public class NewResolver
                         ? org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class.buildBindingsFromGenericType(cls, fe._genericType())
                         : org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PlainParametersBinding.empty();
 
+        providedNames.distinct().select(name -> providedNames.count(name::equals) > 1).forEach(name -> context.addError(new CompilationError(
+                "Property '" + name + "' is given more than once",
+                fe._sourceInformation())));
+
         // Check unknown properties (including deep property paths)
-        providedNames.forEach(name ->
+        providedNames.distinct().forEach(name ->
         {
             if (name.contains("."))
             {
                 // Deep property path: traverse each segment
                 validateDeepPropertyPath(cls, name, fe, model, context);
             }
-            else if (_Class.findProperty(cls, name) == null)
+            else if (_Class.findProperty(cls, name, model) == null)
             {
                 context.addError(new CompilationError(
                         "Unknown property '" + name + "' in class '" +
@@ -248,7 +267,7 @@ public class NewResolver
                 ValueSpecification keyValueVS = keyExpr._parametersValues().get(1);
                 if (keyNameVS instanceof platform.pure.metamodel.valuespecification.AtomicValue av && av._value() instanceof String propName)
                 {
-                    platform.pure.metamodel.function.property.Property prop = _Class.findProperty(cls, propName);
+                    platform.pure.metamodel.function.property.Property prop = _Class.findProperty(cls, propName, model);
                     if (prop == null)
                     {
                         return; // unknown property — already reported above
@@ -305,7 +324,7 @@ public class NewResolver
             // and surface the deep-path error below.
             platform.pure.metamodel.function.property.Property prop =
                     currentType instanceof platform.pure.metamodel.SimplePropertyOwner owner
-                            ? _Class.findProperty(owner, segment)
+                            ? _Class.findProperty(owner, segment, model)
                             : null;
             if (prop == null)
             {
@@ -333,43 +352,26 @@ public class NewResolver
 
     private static void checkMissingProperties(
             platform.pure.metamodel.type.Type type,
-            org.eclipse.collections.api.set.MutableSet<String> providedNames,
+            org.eclipse.collections.api.list.MutableList<String> providedNames,
             FunctionExpression fe,
+            MetadataAccess model,
             CompilationContext context)
     {
-        if (type instanceof platform.pure.metamodel.SimplePropertyOwner po && po._properties() != null)
-        {
-            po._properties().forEach(prop ->
-            {
+        // Those of its super types too: one overridden is as the lowest declares it
+        _Type.linearize(type, model)
+                .selectInstancesOf(platform.pure.metamodel.SimplePropertyOwner.class)
+                .flatCollect(platform.pure.metamodel.SimplePropertyOwner::_properties)
+                .distinctBy(platform.pure.metamodel.function.property.Property::_name)
                 // Skip inferred/excluded system properties (e.g., classifierGenericType)
-                if (prop._stereotypes() != null && prop._stereotypes().anySatisfy(s ->
+                .reject(prop -> prop._stereotypes() != null && prop._stereotypes().anySatisfy(s ->
                         "inferred".equals(s._value()) || "excluded".equals(s._value()) || "pointer".equals(s._value())))
-                {
-                    return;
-                }
-                if (prop._multiplicity() != null
+                .select(prop -> prop._multiplicity() != null
                         && _Multiplicity.lowerBound(prop._multiplicity()) >= 1
                         && prop._defaultValue() == null
                         && !providedNames.contains(prop._name()))
-                {
-                    SourceInformation srcInfo = fe._sourceInformation();
-                    context.addError(new CompilationError(
-                            "Missing required property '" + prop._name() + "' of type " + _GenericType.print(prop._genericType()) + " in new expression",
-                            srcInfo));
-                }
-            });
-        }
-        // Check inherited properties
-        if (type._generalizations() != null)
-        {
-            type._generalizations().forEach(gen ->
-            {
-                if (gen._general() != null && _GenericType.type(gen._general()) != null)
-                {
-                    checkMissingProperties(_GenericType.type(gen._general()), providedNames, fe, context);
-                }
-            });
-        }
+                .forEach(prop -> context.addError(new CompilationError(
+                        "Missing required property '" + prop._name() + "' of type " + _GenericType.print(prop._genericType()) + " in new expression",
+                        fe._sourceInformation())));
     }
 
     /**

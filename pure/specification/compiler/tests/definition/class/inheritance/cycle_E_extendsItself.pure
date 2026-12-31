@@ -1,0 +1,38 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+The type 'pack::A' extends itself (at class/inheritance/cycle_E_extendsItself:20c1-22c1)
+The type 'pack::B' extends itself (at class/inheritance/cycle_E_extendsItself:24c1-26c1)
+The type 'pack::C' extends itself (at class/inheritance/cycle_E_extendsItself:28c1-30c1)
+
+###Pure
+Class pack::A extends pack::B
+{
+}
+
+Class pack::B extends pack::A
+{
+}
+
+Class pack::C extends pack::C
+{
+}
+
+Class pack::D extends pack::A
+{
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

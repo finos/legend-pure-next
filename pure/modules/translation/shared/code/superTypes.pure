@@ -1,0 +1,44 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::compiler::helper::type::*;
+import platform::pure::functions::collection::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::*;
+import platform::extensions::pure::translation::superTypes::*;
+
+// A class and the classes it extends, the nearest first, in the order the compiler has them (C3): what a property, a default
+// value or a qualified property is taken from is the first which has it.
+function platform::extensions::pure::translation::superTypes::linearization(cls: Class<Any>[1]): Class<Any>[*]
+{
+   let orders = $cls->superClasses()->map(s | $s->linearization()->list());
+   $cls->concatenate(if ($orders->size() < 2,
+      | $orders.values,
+      | let byPath = newMap($orders.values->map(c | pair($c->elementToPath(), $c)));
+        $orders->map(o | $o.values->map(c | $c->elementToPath())->list())
+           ->concatenate($cls->superClasses()->map(c | $c->elementToPath())->list())
+           ->c3merge()
+           ->map(path | $byPath->get($path)->toOne());));
+}
+
+function platform::extensions::pure::translation::superTypes::superClasses(cls: Class<Any>[1]): Class<Any>[*]
+{
+   $cls.generalizations.general->map(g | $g->rawType())->filter(t | $t->instanceOf(Class))->cast(@Class<Any>);
+}
+
+// The properties of a class, inherited ones included: of those of a name, the nearest.
+function platform::extensions::pure::translation::superTypes::allProperties(classes: Class<Any>[*]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
+{
+   $classes.properties->removeDuplicatesBy(p | $p.name->toOne());
+}

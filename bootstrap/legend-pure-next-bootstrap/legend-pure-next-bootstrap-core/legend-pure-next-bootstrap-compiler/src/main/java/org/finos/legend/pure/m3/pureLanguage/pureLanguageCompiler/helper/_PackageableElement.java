@@ -19,8 +19,8 @@ import platform.pure.metamodel.Package;
 import platform.pure.metamodel.PackageableElement;
 import platform.pure.metamodel.SourceInformation;
 import platform.pure.metamodel.pointer.TempCompilerPointer;
+import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.list.ListIterable;
-import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
@@ -37,50 +37,8 @@ public class _PackageableElement
     }
 
     /**
-     * Find an element by name, trying the fully-qualified path first,
-     * then prepending each import package prefix.
-     * <p>
-     * If the name resolves to multiple distinct elements via different imports,
-     * returns {@code null} (ambiguity).
-     * <p>
-     * This is an internal helper; external callers should use
-     * {@link #findElementOrReportError} for proper ambiguity error reporting.
-     */
-    private static @Nullable PackageableElement findElement(String name, ListIterable<String> imports, MetadataAccess model)
-    {
-        // Try fully-qualified path first
-        PackageableElement element = model.getElement(name);
-        if (element != null)
-        {
-            return element;
-        }
-        // Try each import prefix, collecting all matches for ambiguity detection
-        PackageableElement found = null;
-        for (String importPkg : imports)
-        {
-            element = model.getElement(importPkg + "::" + name);
-            if (element != null)
-            {
-                if (found == null)
-                {
-                    found = element;
-                }
-                else if (found != element)
-                {
-                    // Ambiguous: multiple distinct elements match
-                    return null;
-                }
-            }
-        }
-        return found;
-    }
-
-    /**
-     * Find an element by name using imports, reporting a descriptive error
-     * if the name is ambiguous (matched by multiple imports).
-     * <p>
-     * Delegates to {@link #findElement} for the actual lookup; only performs
-     * ambiguity analysis when that returns {@code null}.
+     * The element a name written in the source stands for: the one of that path, else the one the imports lead to.
+     * None, with an error, when they lead to several.
      *
      * @return the resolved element, or {@code null} if not found or ambiguous
      */
@@ -88,26 +46,28 @@ public class _PackageableElement
             String name, ListIterable<String> imports, MetadataAccess model,
             CompilationContext context, SourceInformation sourceInformation)
     {
-        PackageableElement result = findElement(name, imports, model);
-        if (result != null)
-        {
-            return result;
-        }
-        // findElement returned null — check whether this is ambiguity
-        MutableList<String> matchingPaths = imports
-                .select(imp -> model.getElement(imp + "::" + name) != null)
-                .collect(imp -> imp + "::" + name)
-                .toList();
-        if (matchingPaths.size() > 1)
+        PackageableElement direct = model.peekElement(name);
+        ListIterable<String> imported = direct != null && !(direct instanceof Package) ? Lists.immutable.empty() : importedPaths(name, direct, imports, model);
+        if (imported.size() > 1)
         {
             context.addError(new CompilationError(
-                    "The element '" + name + "' is ambiguous, found in multiple imports: " +
-                    matchingPaths.makeString("'", "', '", "'"),
+                    "The element '" + name + "' is ambiguous, found in multiple imports: " + imported.makeString("'", "', '", "'"),
                     sourceInformation));
+            return null;
         }
-        return null;
+        return model.getElement(imported.isEmpty() ? name : imported.getFirst());
     }
 
+    /**
+     * The paths the imports lead {@code name} to. A package gives way to any other element, be it the one of that very name
+     * (class/namedAsARootPackage) or one an import leads to (class/annotation/stereotype_aPackageOfTheSameName).
+     */
+    private static ListIterable<String> importedPaths(String name, PackageableElement direct, ListIterable<String> imports, MetadataAccess model)
+    {
+        ListIterable<String> found = imports.collect(imp -> imp + "::" + name).distinct().select(path -> model.peekElement(path) != null);
+        ListIterable<String> elements = found.reject(path -> model.peekElement(path) instanceof Package);
+        return elements.notEmpty() || direct != null ? elements : found;
+    }
 
     /**
      * Return the fully-qualified path of a packageable element,

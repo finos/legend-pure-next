@@ -1,0 +1,59 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Parent
+{
+  x() {1}: Integer[1];
+}
+
+Class pack::Other
+{
+  x() {1.5}: Number[1];
+}
+
+Class pack::C extends Parent, Other
+{
+}
+
+function pack::f(c: C[1]): Integer[1]
+{
+  $c.x();
+}
+
+###CompiledGraph
+class pack::Parent extends Any  ~Class<pack::Parent>  @17:1-20:1
+  qualifiedProperty x() :@Integer@[1]
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @19:8-19:8
+
+class pack::Other extends Any  ~Class<pack::Other>  @22:1-25:1
+  qualifiedProperty x() :@Number@[1]
+    AtomicValue  1.5 :Float[1]  ~@AtomicValue@  @24:8-24:10
+
+class pack::C extends pack::Parent, pack::Other  ~Class<pack::C>  @27:1-29:1
+
+function pack::f_C_1__Integer_1_(c:pack::C[1]):@Integer@[1]  ~UserDefinedFunction<{pack::C[1]->@Integer@[1]}>
+  DotApplication pack::Parent.x() :#Integer##[1]#  ~@DotApplication@  @33:5-33:8
+    Variable c :#pack::C##[1]#  ~@VariableExpression@  @33:3-33:4  updatableInPlaceIf c
+
+###ReverseIndex
+pack::C:
+  pack::f_C_1__Integer_1_
+pack::Other:
+  pack::C
+pack::Parent:
+  pack::C
+pack::Parent.x_:
+  pack::f_C_1__Integer_1_

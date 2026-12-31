@@ -95,22 +95,22 @@ public class _ClassTest
         Class subClass = (Class) model.registry().module("test").getElement("test::SubClass");
 
         // Direct
-        Property subProp = _Class.findProperty(subClass, "subProp");
+        Property subProp = _Class.findProperty(subClass, "subProp", model.registry());
         assertNotNull(subProp);
         assertEquals("subProp", subProp._name());
 
         // Inherited
-        Property superProp = _Class.findProperty(subClass, "superProp");
+        Property superProp = _Class.findProperty(subClass, "superProp", model.registry());
         assertNotNull(superProp);
         assertEquals("superProp", superProp._name());
 
         // Association
-        Property assocProp = _Class.findProperty(subClass, "assocProp");
+        Property assocProp = _Class.findProperty(subClass, "assocProp", model.registry());
         assertNotNull(assocProp);
         assertEquals("assocProp", assocProp._name());
 
         // Not Found
-        Property notFound = _Class.findProperty(subClass, "notFound");
+        Property notFound = _Class.findProperty(subClass, "notFound", model.registry());
         assertNull(notFound);
     }
 
@@ -140,11 +140,11 @@ public class _ClassTest
 
         Class subClass = (Class) model.registry().module("test").getElement("test::SubClass");
 
-        assertEquals(1, _Class.findQualifiedProperties(subClass, "subQual").size());
-        assertEquals(1, _Class.findQualifiedProperties(subClass, "superQual").size());
+        assertEquals(1, _Class.findQualifiedProperties(subClass, "subQual", model.registry()).size());
+        assertEquals(1, _Class.findQualifiedProperties(subClass, "superQual", model.registry()).size());
         // Since SubClass defines overloadedQual with different signature than SuperClass, both are returned
-        assertEquals(2, _Class.findQualifiedProperties(subClass, "overloadedQual").size());
+        assertEquals(2, _Class.findQualifiedProperties(subClass, "overloadedQual", model.registry()).size());
 
-        assertEquals(0, _Class.findQualifiedProperties(subClass, "notFound").size());
+        assertEquals(0, _Class.findQualifiedProperties(subClass, "notFound", model.registry()).size());
     }
 }

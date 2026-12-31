@@ -92,6 +92,12 @@ public final class RecordingMetadataAccess implements MetadataAccess
     }
 
     @Override
+    public PackageableElement peekElement(String path)
+    {
+        return inner.peekElement(path);
+    }
+
+    @Override
     public boolean hasElement(String path)
     {
         return inner.hasElement(path);

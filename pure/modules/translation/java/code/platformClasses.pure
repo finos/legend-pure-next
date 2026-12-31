@@ -14,6 +14,7 @@
 // limitations under the License.
 
 
+import platform::extensions::pure::translation::superTypes::*;
 import platform::extensions::language::java::factory::*;
 import platform::extensions::language::java::serialization::*;
 import platform::extensions::language::java::translation::*;
@@ -265,7 +266,7 @@ function platform::extensions::language::java::translation::platform::platformIn
 // properties, so a copy chain typed by the interface can call it.
 function platform::extensions::language::java::translation::platform::withFinishDeclaration(i: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], self: platform::extensions::language::java::metamodel::Type[1]): platform::extensions::language::java::metamodel::Class[1]
 {
-   if ($cls->generalizationClosure()->exists(c | $c.propertiesFromAssociations->isNotEmpty()),
+   if ($cls->linearization()->exists(c | $c.propertiesFromAssociations->isNotEmpty()),
       | $i->addMethod(javaMethod([], $self, '_pureFinish', [])),
       | $i);
 }
@@ -287,7 +288,7 @@ function platform::extensions::language::java::translation::platform::withMapEnt
 // taken by its name and number of parameters.
 function platform::extensions::language::java::translation::platform::allPlatformQualifiedProperties(cls: Class<Any>[1]): platform::pure::metamodel::function::property::QualifiedProperty<Any>[*]
 {
-   $cls->generalizationClosure()->map(c | $c.qualifiedProperties->concatenate($c.qualifiedPropertiesFromAssociations))
+   $cls->linearization()->map(c | $c.qualifiedProperties->concatenate($c.qualifiedPropertiesFromAssociations))
       ->removeDuplicatesBy(qp | if ($qp.id->isEmpty(), | $qp->qualifiedPropertyName() + '/' + $qp.parameters->size()->toString(), | $qp.id->toOne()));
 }
 
@@ -302,7 +303,7 @@ function platform::extensions::language::java::translation::platform::qualifiedP
 // class's own first, each name once — what an implementation must provide.
 function platform::extensions::language::java::translation::platform::allPlatformProperties(cls: Class<Any>[1]): AbstractProperty<Any>[*]
 {
-   $cls->generalizationClosure()->map(c | $c.properties->concatenate($c.propertiesFromAssociations))->removeDuplicatesBy(p | $p.name->toOne());
+   $cls->linearization()->map(c | $c.properties->concatenate($c.propertiesFromAssociations))->removeDuplicatesBy(p | $p.name->toOne());
 }
 
 // `types` and every class or enumeration their Java types name (generalizations
@@ -333,13 +334,6 @@ function platform::extensions::language::java::translation::platform::directlyRe
    $cls.generalizations->map(g | $g.general->rawType())
       ->concatenate($cls.properties->concatenate($cls.propertiesFromAssociations)->map(p | $p.genericType->rawType()))
       ->filter(t | ($t->instanceOf(Class) || $t->instanceOf(Enumeration)) && $t->instanceOf(platform::pure::metamodel::PackageableElement));
-}
-
-// `cls` followed by its generalizations, breadth first, each once.
-function platform::extensions::language::java::translation::platform::generalizationClosure(cls: Class<Any>[1]): Class<Any>[*]
-{
-   let direct = $cls.generalizations->map(g | $g.general->rawType())->filter(t | $t->instanceOf(Class))->cast(@Class<Any>);
-   $cls->concatenate($direct->map(d | $d->generalizationClosure()))->removeDuplicatesBy(c | $c->elementToPath());
 }
 
 // The implementation of a class's interface, for PDB-read and run-time-built
@@ -653,7 +647,7 @@ function platform::extensions::language::java::translation::platform::platformDe
                      ->addMethod(javaMethod(['public', 'abstract'], $self, '_ast', []))
                      ->addMethod(javaMethod(['public'], javaString(), '_purePath', [], j_return(j_string($cls->elementToPath()))));
    // The class's own interface first: its setters return it, which is what every interface above it accepts.
-   let declared = $cls->generalizationClosure()->map(c | $conv->platformInterface($c, $javaRoot).methods)
+   let declared = $cls->linearization()->map(c | $conv->platformInterface($c, $javaRoot).methods)
                      ->filter(m | $m.name != '_purePath')
                      ->removeDuplicatesBy(m | $m.name + '(' + $m.parameters->map(p | $p.type->typeToString())->joinStrings(',') + ')');
    $declared->fold({m, c |
@@ -668,7 +662,7 @@ function platform::extensions::language::java::translation::platform::platformDe
 // (see the platform runtime's PureNew). Classes without associations get none.
 function platform::extensions::language::java::translation::platform::withAssociationFinish(impl: platform::extensions::language::java::metamodel::Class[1], cls: Class<Any>[1], javaRoot: String[1], conv: platform::extensions::language::java::translation::Conventions[1], implType: platform::extensions::language::java::metamodel::Class[1]): platform::extensions::language::java::metamodel::Class[1]
 {
-   let props = $cls->generalizationClosure()->map(c | $c.propertiesFromAssociations)->removeDuplicatesBy(p | $p.name->toOne());
+   let props = $cls->linearization()->map(c | $c.propertiesFromAssociations)->removeDuplicatesBy(p | $p.name->toOne());
    if ($props->isEmpty(),
       | $impl,
       | let newType = $conv->platform::extensions::language::java::translation::pdbClass('PureNew');

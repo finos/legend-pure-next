@@ -1,0 +1,54 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import one::*;
+
+Class A::B
+{
+}
+
+Class one::A
+{
+}
+
+Class two::Holder
+{
+  a: A[1];
+}
+
+function two::make(): A[1]
+{
+  ^A();
+}
+
+###CompiledGraph
+class A::B extends Any  ~Class<A::B>  @17:1-19:1
+
+class one::A extends Any  ~Class<one::A>  @21:1-23:1
+
+class two::Holder extends Any  ~Class<two::Holder>  @25:1-28:1
+  property a :one::A[1]  ~Property<two::Holder, one::A|1>
+
+function two::make__A_1_():one::A[1]  ~UserDefinedFunction<{->one::A[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#one::A##[1]#  ~@FunctionInvocation@  @32:3-32:6
+    typeParam T -> one::A
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<one::A|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<one::A|1>  @32:3-32:6
+
+###ReverseIndex
+one::A:
+  two::Holder.a
+  two::make__A_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_:
+  two::make__A_1_

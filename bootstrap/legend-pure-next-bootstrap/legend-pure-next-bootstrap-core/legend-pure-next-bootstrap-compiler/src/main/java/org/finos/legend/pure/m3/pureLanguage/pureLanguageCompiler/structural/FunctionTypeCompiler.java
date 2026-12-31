@@ -65,6 +65,11 @@ public final class FunctionTypeCompiler
 
     private static FunctionType compileSignature(platform.pure.protocol.grammar.type.FunctionType ft, FunctionTypeImpl result, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
+        if (ft._parameters() != null && ft._parameters().notEmpty())
+        {
+            result._parameters(ft._parameters().collect(ve ->
+                    VariableCompiler.compileParameter(ve, imports, model, context)));
+        }
         if (ft._returnType() != null)
         {
             result._returnType(GenericTypeCompiler.compileOrAny(ft._returnType(), imports, model, context));
@@ -72,11 +77,6 @@ public final class FunctionTypeCompiler
         if (ft._returnMultiplicity() != null)
         {
             result._returnMultiplicity(MultiplicityCompiler.compile(ft._returnMultiplicity(), model, context));
-        }
-        if (ft._parameters() != null && ft._parameters().notEmpty())
-        {
-            result._parameters(ft._parameters().collect(ve ->
-                    VariableCompiler.compileParameter(ve, imports, model, context)));
         }
         return result;
     }

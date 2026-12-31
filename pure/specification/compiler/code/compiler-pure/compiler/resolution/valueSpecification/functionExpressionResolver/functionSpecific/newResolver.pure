@@ -80,24 +80,28 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::extractClassFromGTMH(vs:ValueSpecification[1]):Class<Any>[0..1]
 {
-    // The GTMH's genericType has typeArguments where the first one is the target class's GenericType
+    $vs->heldGenericType()->extractClassFromGenericType();
+}
+
+// The type a holder holds, its first type argument: what is made.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::heldGenericType(vs:ValueSpecification[1]):GenericType[0..1]
+{
     $vs->match([
         gtmh:GenericTypeAndMultiplicityHolder<Any|?>[1] |
-          let gtmhGT = if($gtmh.genericType->isNotEmpty() && !$gtmh.genericType->toOne()->instanceOf(CompilerNotSetGenericType), | $gtmh.genericType, | $gtmh->cast(@Any).classifierGenericType);
-          if($gtmhGT->isNotEmpty(),
-              | $gtmhGT->toOne()->match([
-                    gtv:GenericTypeValue[1] |
-                        let typeArgs = $gtv.typeArguments;
-                        if($typeArgs->isNotEmpty(),
-                            | extractClassFromGenericType($typeArgs->at(0)),
-                            | []
-                        );,
-                    a:Any[1] | []
-                ]),
-              | []
-          );,
+            let gtmhGT = if($gtmh.genericType->isNotEmpty() && !$gtmh.genericType->toOne()->instanceOf(CompilerNotSetGenericType), | $gtmh.genericType, | $gtmh->cast(@Any).classifierGenericType);
+            $gtmhGT->filter(gt | $gt->instanceOf(GenericTypeValue))->map(gt | $gt->cast(@GenericTypeValue).typeArguments)->head();,
         a:Any[1] | []
     ]);
+}
+
+// An object is made with a value for each type variable of its class (those given are checked where they are written).
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::checkTypeVariableValues(cls:Class<Any>[1], fi:FunctionApplication[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    let made = $fi.parametersValues->head()->map(p | $p->heldGenericType())->filter(gt | $gt->instanceOf(GenericTypeValue));
+    if($cls.typeVariables->isEmpty() || $made->isEmpty() || $made->toOne()->cast(@GenericTypeValue).typeVariableValues->isNotEmpty(),
+        | $context,
+        | ^$context(errors += $cls->fullPath()->platform::pure::compiler::structural::typeVariableValuesValidator::numberMismatch($cls.typeVariables->cast(@VariableExpression), 0)
+              + formatMetamodelSourceInfo($fi.sourceInformation, $context)));
 }
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::extractClassFromGenericType(gt:GenericType[0..1]):Class<Any>[0..1]
@@ -133,7 +137,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               | let ctx1 = checkAbstract($cls, $fi, $context);
                 if($ctx1.errors->size() > $context.errors->size(),
                     | $ctx1,
-                    | let ctx2 = checkMissingProperties($cls, $providedPropertyNames, $fi, $ctx1);
+                    | let ctx2 = checkMissingProperties($cls, $providedPropertyNames, $fi, $cls->checkTypeVariableValues($fi, $ctx1));
                       checkKeyExpressions($cls, $providedPropertyNames, $fi, $ctx2);
                 );
           );
@@ -204,7 +208,10 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
 function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionSpecific::newResolver::checkMissingProperties(cls:Class<Any>[1], providedNames:String[*], fi:FunctionApplication[1], context:CompilerContext[1]):CompilerContext[1]
 {
-    let requiredProps = $cls.properties
+    // Those of its super types too: one overridden is as the lowest declares it
+    let requiredProps = $cls->linearize($context)
+        ->map(path | $context->resolveElement($path)->filter(e | $e->instanceOf(Class))->map(e | $e->cast(@Class<Any>).properties))
+        ->removeDuplicatesBy(p | $p.name)
         ->filter(p | $p.multiplicity->isNotEmpty() && multiplicityLowerBound($p.multiplicity->toOne()) >= 1)
         ->filter(p | $p.defaultValue->isEmpty())
         ->filter(p | !$p.stereotypes->exists(s | $s.value == 'inferred' || $s.value == 'excluded' || $s.value == 'pointer'))
@@ -235,13 +242,16 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // inheritance chains. The previous local findPropertyOnClass missed
     // properties inherited via mid-chain classes like GenericDeclaration on
     // Method/Constructor (Method extends [AnnotatedElement, Member, GenericDeclaration]).
-    let ctx1 = $providedNames->fold({name, ctx |
+    let ctx0 = $providedNames->removeDuplicates()->filter(name | $providedNames->filter(n | $n == $name)->size() > 1)->fold({name, ctx |
+        ^$ctx(errors += 'Property \'' + $name + '\' is given more than once' + formatMetamodelSourceInfo($fi.sourceInformation, $ctx));
+    }, $context);
+    let ctx1 = $providedNames->removeDuplicates()->fold({name, ctx |
         if([pair(| $name->contains('.'), | validateDeepPropertyPath($cls, $name, $fi, $ctx)),
             pair(| $cls->findProperty($name, $ctx)->isEmpty(), | let siCtx = formatMetamodelSourceInfo($fi.sourceInformation, $ctx);
                     ^$ctx(errors += 'Unknown property \'' + $name + '\' in class \'' + $cls->fullPath() + '\'' + $siCtx);)],
            | $ctx
         );
-    }, $context);
+    }, $ctx0);
 
     // Check multiplicity and type for each key expression value
     if($fi.parametersValues->size() < 2,

@@ -32,10 +32,20 @@ import platform::pure::functions::lang::*;
 
 function platform::pure::compiler::elements::compileAssociation(protocolAssoc:platform::pure::protocol::grammar::relationship::Association[1], context:CompilerContext[1]):CompilerResult<Association>[1]
 {
-    let packagePath = $protocolAssoc.package->toOne().value;
-    let assocName = $packagePath + '::' + $protocolAssoc.name;
+    let assocName = elementPathFromGrammar($protocolAssoc);
     let skeleton = $context->resolveElement($assocName)->toOne()->cast(@Association);
+    if($protocolAssoc.properties->size() == 2,
+        | compileAssociationOfTwoEnds($protocolAssoc, $skeleton, $context),
+        | ^CompilerResult<Association>(
+              value = $skeleton,
+              context = ^$context(errors += 'Association \'' + $assocName + '\' must have exactly 2 properties, found ' + $protocolAssoc.properties->size()->toString() + formatSourceInfo($protocolAssoc->cast(@platform::pure::protocol::grammar::type::Any).p_sourceInformation, $context))
+          )
+    );
+}
 
+function platform::pure::compiler::elements::compileAssociationOfTwoEnds(protocolAssoc:platform::pure::protocol::grammar::relationship::Association[1], skeleton:Association[1], context:CompilerContext[1]):CompilerResult<Association>[1]
+{
+    let assocName = elementPathFromGrammar($protocolAssoc);
     let p1Protocol = $protocolAssoc.properties->at(0);
     let p2Protocol = $protocolAssoc.properties->at(1);
 
@@ -46,20 +56,27 @@ function platform::pure::compiler::elements::compileAssociation(protocolAssoc:pl
     // Mirrors Java AssociationHandler.secondPass withCallerSubElement.
     let gt1Result = $context->withCallerSubElement($p1Protocol.name, {ctx |
         $p1Protocol.genericType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)
-            ->compileGenericType($ctx, $packagePath, [], 'property \'' + $p1Protocol.name + '\'', $ownerCtx);
+            ->compileGenericType($ctx, [], 'property \'' + $p1Protocol.name + '\'', $ownerCtx);
     });
     let mGenType1 = $gt1Result.value->toOne();
 
     let gt2Result = $gt1Result.context->withCallerSubElement($p2Protocol.name, {ctx |
         $p2Protocol.genericType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)
-            ->compileGenericType($ctx, $packagePath, [], 'property \'' + $p2Protocol.name + '\'', $ownerCtx);
+            ->compileGenericType($ctx, [], 'property \'' + $p2Protocol.name + '\'', $ownerCtx);
     });
     let mGenType2 = $gt2Result.value->toOne();
 
-    let ctx1 = $gt2Result.context;
+    let typesCtx = $gt2Result.context;
+    let ctx1 = if($typesCtx.errors->size() > $context.errors->size(),
+        | $typesCtx,
+        | [pair($p1Protocol, $mGenType1), pair($p2Protocol, $mGenType2)]
+              ->filter(end | !$end.second->rawType()->exists(t | $t->instanceOf(Class)))
+              ->fold({end, c | ^$c(errors += 'The end \'' + $end.first.name + '\' must be a class, found \'' + $end.second->printGenericType() + '\' in ' + $ownerCtx + formatSourceInfo($end.first.p_sourceInformation, $c))}, $typesCtx));
 
     if($ctx1.errors->size() > $context.errors->size(),
-        | ^CompilerResult<Association>(value = $skeleton, context = $ctx1),
+        | let stereotypes = $protocolAssoc.stereotypes->fold({s, acc | compileStereotype($s, $acc, $ownerCtx)}, ^CompilerListResult<Stereotype>(context = $ctx1));
+          let taggedValues = $protocolAssoc.taggedValues->fold({t, acc | compileTaggedValue($t, $acc, $ownerCtx)}, ^CompilerListResult<TaggedValue>(context = $stereotypes.context));
+          ^CompilerResult<Association>(value = $skeleton, context = $taggedValues.context);,
         | let end1 = $ctx1->compileAssociationEnd($p1Protocol, $mGenType1, $mGenType2, $ownerCtx);
           let end2 = $end1.context->compileAssociationEnd($p2Protocol, $mGenType2, $mGenType1, $ownerCtx);
 
@@ -83,7 +100,7 @@ function platform::pure::compiler::elements::compileAssociation(protocolAssoc:pl
               // Push the QP sub-element so its references attribute to
               // {@code Assoc.qpName} (mirrors Java AssociationHandler /
               // ClassHandler withCallerSubElement(qp._name())).
-              let result = $acc.context->withCallerSubElement($qp.id->toOne(), {ctx | $qp->compileQualifiedProperty($ctx, $packagePath, $qpOwnerClass)});
+              let result = $acc.context->withCallerSubElement($qp.id->toOne(), {ctx | $qp->compileQualifiedProperty($ctx, $qpOwnerClass, $ownerCtx)});
               ^$acc(values += $result.value, context = $result.context);
           }, ^CompilerListResult<QualifiedProperty<Any>>(context = $ctx2));
           let ctx3 = $qpAccum.context;

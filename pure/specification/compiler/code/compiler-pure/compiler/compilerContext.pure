@@ -71,7 +71,11 @@ Class platform::pure::compiler::CompilerContext
     // host (see compile(files, extensions)) and read only by the catch-all arms, so
     // compiler-pure never depends on an extension module.
     extensions : platform::pure::compiler::extension::CompilerExtension[*];
+    // The manifest of the module being compiled, whose rules its elements follow; none when there is no module.json.
+    manifest : ModuleManifest[0..1];
     errors : String[*];
+    // The types written with values for their type variables, and those extended: checked once all are compiled.
+    typeVariableUses : platform::pure::compiler::structural::typeVariableValuesValidator::TypeVariableUse[*];
     ownerTypeParams : TypeParameter[*];
     ownerMulParams : MultiplicityParameter[*];
     enclosingOwner : String[0..1]; // The path of the function or class being compiled
@@ -490,6 +494,17 @@ function platform::pure::compiler::buildLinearizationCache(context:CompilerConte
         ->filter(e | $e->instanceOf(Type))
         ->cast(@Type)
         ->filter(t | $t->instanceOf(PackageableElement));
+    $context->cacheLinearizations($sourceTypes->concatenate($context->typesOfOtherModules()));
+}
+
+function platform::pure::compiler::buildLinearizationCacheOfOtherModules(context:CompilerContext[1]):CompilerContext[1]
+{
+    $context->cacheLinearizations($context->typesOfOtherModules());
+}
+
+// The types this compile does not define: one it does hides that of another module at the same path.
+function platform::pure::compiler::typesOfOtherModules(context:CompilerContext[1]):Type[*]
+{
     // Universe types come from every loaded module via {@link findAllTypes} —
     //   the native enumerates {@code elementPaths()} across all modules and
     //   resolves each through the composite resolver. Bypasses package-tree
@@ -498,13 +513,16 @@ function platform::pure::compiler::buildLinearizationCache(context:CompilerConte
     //   missed cross-module entries on the Java bootstrap path because that
     //   side has no merge step).
     let universeTypes = findAllTypes()->filter(t | $t->instanceOf(PackageableElement));
-    let allTypes = $sourceTypes->concatenate($universeTypes)
-        ->removeDuplicatesBy(t | $t->cast(@PackageableElement)->elementToPath());
+    $universeTypes->filter(t | $context.elementMap->get($t->cast(@PackageableElement)->elementToPath())->isEmpty());
+}
+
+function platform::pure::compiler::cacheLinearizations(context:CompilerContext[1], types:Type[*]):CompilerContext[1]
+{
     // Compute each type's linearization via the no-cache walk
     //   ({@code linearize(t, resolve, ctx)} with identity resolve), then store
     //   it as paths. The 1-arg overload is what hot callers use; it consults
     //   this map.
-    let entries = $allTypes->map(t |
+    let entries = $types->map(t |
         let path = $t->cast(@PackageableElement)->elementToPath();
         let lin = $t->platform::pure::compiler::helper::type::linearizeWalk($context);
         pair($path, ^List<String>(values = $lin));
@@ -595,13 +613,34 @@ function platform::pure::compiler::pathToElementInContext(context:CompilerContex
 // which mirrors Java's {@code RecordingMetadataAccess.getElement} behaviour.
 function platform::pure::compiler::resolveElement(context:CompilerContext[1], path:String[1]):PackageableElement[0..1]
 {
-    firstNonEmpty([
-        | $context->pathToElementInContext($path),
-        | $context.imports
-              ->map(imp | $context->pathToElementInContext($imp + '::' + $path))
-              ->filter(e | $e->isNotEmpty())
-              ->head()
-    ])->head();
+    let direct = $context->pathToElementInContext($path);
+    if($direct->isNotEmpty() && !$direct->toOne()->instanceOf(Package),
+        | $direct,
+        | firstNonEmpty([| $context->importedPaths($path, $direct)->head()->map(imported | $context->pathToElementInContext($imported)), | $direct])->head()
+    );
+}
+
+// The paths the imports lead `name` to. A package gives way to any other element, be it the one of that very name
+// (class/namedAsARootPackage) or one an import leads to (class/annotation/stereotype_aPackageOfTheSameName).
+// Mirrors Java _PackageableElement.importedPaths.
+function platform::pure::compiler::importedPaths(context:CompilerContext[1], name:String[1], direct:PackageableElement[0..1]):String[*]
+{
+    let found = $context.imports->map(imp | $imp + '::' + $name)->removeDuplicates()->filter(path | $context->pathToElementInContext($path)->isNotEmpty());
+    let elements = $found->filter(path | !$context->pathToElementInContext($path)->toOne()->instanceOf(Package));
+    if($elements->isNotEmpty() || $direct->isNotEmpty(), | $elements, | $found);
+}
+
+// The element a name written in the source stands for: the one of that path, else the one the imports lead to. None, with an
+// error, when they lead to several. `where` ends the message: what the name is in, and its position.
+// Mirrors Java _PackageableElement.findElementOrReportError.
+function platform::pure::compiler::findElementOrReportError(context:CompilerContext[1], name:String[1], where:String[1]):CompilerResult<PackageableElement>[1]
+{
+    let direct = $context->pathToElementInContext($name);
+    let imported = if($direct->isNotEmpty() && !$direct->toOne()->instanceOf(Package), | [], | $context->importedPaths($name, $direct));
+    if($imported->size() > 1,
+        | ^CompilerResult<PackageableElement>(context = ^$context(errors += 'The element \'' + $name + '\' is ambiguous, found in multiple imports: ' + $imported->map(m | '\'' + $m + '\'')->joinStrings(', ') + $where)),
+        | $context->resolveElementR($name)
+    );
 }
 
 // Recording variant of {@link resolveElement}: returns a {@link CompilerResult}
@@ -623,27 +662,4 @@ function platform::pure::compiler::resolveElementR(context:CompilerContext[1], p
         | $context->recordReference($element->toOne()->elementToPath())
     );
     ^CompilerResult<PackageableElement>(value = $element, context = $recordedCtx);
-}
-
-function platform::pure::compiler::resolveAllElements(context:CompilerContext[1], path:String[1]):String[*]
-{
-    // Mirrors Java _PackageableElement.findElementOrReportError (lines 95-98):
-    // ambiguity is reported only when MULTIPLE IMPORTED packages define the
-    // same short name. We must NOT include arbitrary same-short-name elements
-    // from elsewhere in the source tree — that would falsely flag e.g.
-    // `Enumeration` as ambiguous between `platform::pure::metamodel::type::Enumeration`
-    // (the only one in scope via imports) and
-    // `platform::extensions::language::java::metamodel::Enumeration` (a peer package
-    // present in the source tree but not imported by the file under
-    // compilation).
-    if($context.elementMap->get($path)->isNotEmpty(),
-        | [$path],
-        | if($path->contains('::'),
-            | if($context->pathToElementInContext($path)->isNotEmpty(), | [$path], | []),
-            | $context.imports
-                  ->map(imp | $imp + '::' + $path)
-                  ->filter(candidate | $context->pathToElementInContext($candidate)->isNotEmpty())
-                  ->removeDuplicates();
-        )
-    );
 }

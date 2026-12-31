@@ -148,8 +148,8 @@ function <<test.TestDependency>> platform::pure::compiler::test::printer::render
 // debug sections before normalising.
 function <<test.TestDependency>> platform::pure::compiler::test::printer::extractPureSection(content:String[1]):String[1]
 {
-    let cgIdx = $content->indexOf('###CompiledGraph');
-    if ($cgIdx < 0, | $content, | $content->substring(0, $cgIdx));
+    let after = ['###File', '###CompiledGraph']->map(s | $content->indexOf($s))->filter(i | $i >= 0);
+    if ($after->isEmpty(), | $content, | $content->substring(0, $after->sort()->at(0)));
 }
 
 // Whitespace-tolerant comparison: trim each line, collapse internal runs of

@@ -122,9 +122,13 @@ function <<test.TestDependency>> platform::pure::compiler::test::pdb::writeFixtu
 {
     let result = platform::pure::compiler::test::pdb::compileFixture($content, $sourceId, $extensions);
     assert($result.errors->isEmpty(), | 'the fixture does not compile: ' + $result.errors->joinStrings('; '));
+    // The module a fixture is: that of its module.json, or any
+    let manifest = $result.context->map(c | $c.manifest)->concatenate(^platform::pure::compiler::ModuleManifest(name = 'test', packagePattern = '*', dependencies = ['core']))->at(0);
+    let dependencies = $manifest.dependencies->concatenate($manifest.testDependencies)->removeDuplicates();
+    let all = platform::pure::compiler::extension::pureExtension()->concatenate($extensions);
     if($result.context->isEmpty(),
-        | platform::pure::compiler::archive::writeArchive($result.elements, platform::pure::compiler::extension::pureExtension()->concatenate($extensions), 'test', '*', ['core']),
-        | platform::pure::compiler::archive::writeArchive($result.elements, platform::pure::compiler::extension::pureExtension()->concatenate($extensions), 'test', '*', ['core'], $result.context->toOne().referencedBy));
+        | platform::pure::compiler::archive::writeArchive($result.elements, $all, $manifest.name, $manifest.packagePattern, $dependencies),
+        | platform::pure::compiler::archive::writeArchive($result.elements, $all, $manifest.name, $manifest.packagePattern, $dependencies, $result.context->toOne().referencedBy));
 }
 
 // Compiles a fixture as assertCompiledGraph does: lines before ###Pure are blanked so
@@ -140,8 +144,6 @@ function <<test.TestDependency>> platform::pure::compiler::test::pdb::compileFix
     let prepared = if($pureStart > 0,
         | $content->substring(0, $pureStart)->split('\n')->map(l | '')->joinStrings('\n') + $content->substring($pureStart),
         | $content);
-    let files = manageFileSections(platform::pure::functions::meta::parse($sourceId, $prepared));
-    if($extensions->isEmpty(),
-        | platform::pure::compiler::compile($files, false, true),
-        | platform::pure::compiler::compile($files, $extensions, false, true));
+    let parsed = platform::pure::functions::meta::parse($sourceId, $prepared);
+    platform::pure::compiler::compile(manageFileSections($parsed), $extensions, platform::pure::compiler::test::manifestSection($parsed), false, true);
 }

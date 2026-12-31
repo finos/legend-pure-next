@@ -1,0 +1,87 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Grid(size: Number[1])
+{
+}
+
+Class pack::Big extends Grid(10)
+{
+}
+
+Class pack::Page
+{
+  any: Grid[1];
+  three: Grid(3)[0..1];
+}
+
+function pack::make(any: Any[1]): Grid[1]
+{
+  ^Page(any = ^Grid(1.5)()).any;
+  ^Big();
+  $any->cast(@Grid);
+}
+
+###CompiledGraph
+class pack::Grid extends Any  ~Class<pack::Grid>  @17:1-19:1
+  typeVariable size :@Number@[1]
+
+class pack::Big extends pack::Grid(10)  ~Class<pack::Big>  @21:1-23:1
+
+class pack::Page extends Any  ~Class<pack::Page>  @25:1-29:1
+  property any :pack::Grid[1]  ~Property<pack::Page, pack::Grid|1>
+  property three :pack::Grid(3)[0..1]  ~Property<pack::Page, pack::Grid(3)|0..1>
+
+function pack::make_Any_1__Grid_1_(any:@Any@[1]):pack::Grid[1]  ~UserDefinedFunction<{@Any@[1]->pack::Grid[1]}>
+  DotApplication pack::Page.any :#pack::Grid##[1]#  ~@DotApplication@  @33:28-33:31
+    FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#pack::Page##[1]#  ~@FunctionInvocation@  @33:3-33:27
+      typeParam T -> pack::Page
+      TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::Page|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::Page|1>  @33:3-33:27
+      Collection :#KeyExpression#[1]  ~@Collection@  @33:3-33:27
+        FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @33:9-33:26
+          AtomicValue  'any' :@String@[1]  ~@AtomicValue@  @33:9-33:26
+          FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#pack::Grid##[1]#  ~@FunctionInvocation@  @33:15-33:26  updatableInPlace
+            typeParam T -> pack::Grid(1.5)
+            TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::Grid(1.5)|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::Grid(1.5)|1>  @33:15-33:26
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__T_1_ :#pack::Big##[1]#  ~@FunctionInvocation@  @34:3-34:8
+    typeParam T -> pack::Big
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::Big|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::Big|1>  @34:3-34:8
+  ArrowInvocation cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_ :#pack::Grid##[1]#  ~@ArrowInvocation@  @35:7-35:19
+    typeParam T -> pack::Grid
+    mulParam m -> #[1]#
+    Variable any :#Any##[1]#  ~@VariableExpression@  @35:3-35:6  updatableInPlaceIf any
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::Grid|?>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::Grid|?>  @35:14-35:18
+
+###ReverseIndex
+pack::Big:
+  pack::make_Any_1__Grid_1_
+pack::Grid:
+  pack::Big
+  pack::Page.any
+  pack::Page.three
+  pack::make_Any_1__Grid_1_
+pack::Page:
+  pack::make_Any_1__Grid_1_
+pack::Page.any:
+  pack::make_Any_1__Grid_1_
+platform::pure::functions::lang::cast_Any_m__GenericTypeAndMultiplicityHolder_1__T_m_:
+  pack::make_Any_1__Grid_1_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  pack::make_Any_1__Grid_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  pack::make_Any_1__Grid_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__T_1_:
+  pack::make_Any_1__Grid_1_

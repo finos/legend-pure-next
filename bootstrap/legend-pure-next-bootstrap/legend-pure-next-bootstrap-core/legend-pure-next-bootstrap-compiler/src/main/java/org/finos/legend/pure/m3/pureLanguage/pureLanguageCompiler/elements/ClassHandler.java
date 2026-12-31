@@ -27,10 +27,13 @@ import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.valueSpecification.AtomicValueResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Lambda;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._VariableExpression;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.resolution.FunctionDefinitionResolver;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.AnnotationCompiler;
@@ -115,25 +118,7 @@ public final class ClassHandler
                 .select(Objects::nonNull);
         properties.forEach(p -> ((platform.pure.metamodel.function.property.PropertyImpl) p)._owner(result));
 
-        MutableList<platform.pure.metamodel.function.property.QualifiedProperty> qualifiedProperties = grammar._qualifiedProperties()
-                .collect(qp -> context.withCallerSubElement(qp._id(),
-                        () -> QualifiedPropertyCompiler.compile(qp, ownerGenericType, imports, model, context)))
-                .select(Objects::nonNull);
-        qualifiedProperties.forEach(qp -> ((platform.pure.metamodel.function.property.QualifiedPropertyImpl) qp)._owner(result));
-        // A qualified property declared again with the same parameters has the id of the first: nothing could
-        // tell one from the other.
-        grammar._qualifiedProperties().forEachWithIndex((qp, i) ->
-        {
-            if (grammar._qualifiedProperties().take(i).anySatisfy(earlier -> earlier._id().equals(qp._id())))
-            {
-                context.addError(new CompilationError(
-                        "Qualified property '" + qp._name() + "' is declared more than once with the same parameters",
-                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler.compile(qp._p_sourceInformation(), context.getSourceId(), model)));
-            }
-        });
-
         result._properties(properties)
-                ._qualifiedProperties(qualifiedProperties)
                 ._generalizations(grammar._generalizations().isEmpty()
                         ? Lists.mutable.with(new platform.pure.metamodel.relationship.GeneralizationImpl(model)
                                 ._general(_GenericType.buildUserDefinedGenericType((Type) model.getElement("platform::pure::metamodel::type::Any"), model))
@@ -160,11 +145,28 @@ public final class ClassHandler
                     .select(Objects::nonNull));
         }
 
-        // Create constraint shells (name, owner, source info) without expression sequences
         if (grammar._constraints() != null && grammar._constraints().notEmpty())
         {
-            result._constraints(grammar._constraints().collect(gc -> ConstraintCompiler.compileShell(gc, model, context)));
+            result._constraints(grammar._constraints().collect(gc -> ConstraintCompiler.compile(gc, imports, model, context)));
         }
+
+        MutableList<platform.pure.metamodel.function.property.QualifiedProperty> qualifiedProperties = grammar._qualifiedProperties()
+                .collect(qp -> context.withCallerSubElement(qp._id(),
+                        () -> QualifiedPropertyCompiler.compile(qp, ownerGenericType, imports, model, context)))
+                .select(Objects::nonNull);
+        qualifiedProperties.forEach(qp -> ((platform.pure.metamodel.function.property.QualifiedPropertyImpl) qp)._owner(result));
+        // A qualified property declared again with the same parameters has the id of the first: nothing could
+        // tell one from the other.
+        grammar._qualifiedProperties().forEachWithIndex((qp, i) ->
+        {
+            if (grammar._qualifiedProperties().take(i).anySatisfy(earlier -> earlier._id().equals(qp._id())))
+            {
+                context.addError(new CompilationError(
+                        "Qualified property '" + qp._name() + "' is declared more than once with the same parameters",
+                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler.compile(qp._p_sourceInformation(), context.getSourceId(), model)));
+            }
+        });
+        result._qualifiedProperties(qualifiedProperties);
 
         context.enrichCurrentErrors("class '" + _G_PackageableElement.fullPath(grammar) + "'");
         return result;
@@ -187,57 +189,19 @@ public final class ClassHandler
             context.compilerContextExtensions(PureLanguageCompilerContext.class).pushScope(Lists.mutable.withAll(cls._typeVariables()));
         }
 
+        if (!_Type.hasConsistentOrder(cls, model))
+        {
+            context.addErrorWithoutContext(new CompilationError(
+                    "The super types of class '" + _PackageableElement.path(cls) + "' are in contradicting orders: "
+                            + cls._generalizations().collect(g -> _PackageableElement.path((platform.pure.metamodel.PackageableElement) _GenericType.type(g._general()))).makeString("'", "', '", "'"),
+                    cls._sourceInformation()));
+        }
+
         VarianceValidator.validate(cls, context);
 
         QualifiedPropertyCompiler.resolveAndValidate(cls._qualifiedProperties(), model, context);
 
-        // Validate Qualified Property overrides
-        if (cls._qualifiedProperties() != null)
-        {
-            cls._qualifiedProperties().forEach(qp ->
-            {
-                if (cls._generalizations() != null)
-                {
-                    for (platform.pure.metamodel.relationship.Generalization gen : cls._generalizations())
-                    {
-                        if (gen._general() != null && _GenericType.type(gen._general()) instanceof platform.pure.metamodel.type.Class superOwner)
-                        {
-                            org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.function.property.QualifiedProperty> superProps = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class.findQualifiedProperties(superOwner, qp._name());
-                            if (superProps != null && superProps.notEmpty())
-                            {
-                                GenericType receiverGT = cls._classifierGenericType() != null && _GenericType.typeArguments(cls._classifierGenericType()) != null && _GenericType.typeArguments(cls._classifierGenericType()).notEmpty()
-                                        ? _GenericType.typeArguments(cls._classifierGenericType()).getFirst()
-                                        : _GenericType.buildUserDefinedGenericType(cls, model);
-                                org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding bindings = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class.buildBindingsFromGenericType(cls, receiverGT);
-
-                                for (platform.pure.metamodel.function.property.QualifiedProperty superProp : superProps)
-                                {
-                                    if (qp._id().equals(superProp._id()))
-                                    {
-                                        GenericType msReturnGT = qp._genericType();
-                                        GenericType otherReturnGT = _GenericType.makeAsConcreteAsPossible(superProp._genericType(), bindings, model);
-                                        platform.pure.metamodel.multiplicity.Multiplicity msReturnMul = qp._multiplicity();
-                                        platform.pure.metamodel.multiplicity.Multiplicity otherReturnMul = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.makeAsConcreteAsPossible(superProp._multiplicity(), bindings);
-
-                                        if (msReturnGT != null && otherReturnGT != null && !_GenericType.isCompatible(otherReturnGT, msReturnGT, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys(), model))
-                                        {
-                                            String clsName = cls._name();
-                                            context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return type is not covariant. Overridden property has return type '" + _GenericType.print(otherReturnGT) + "', but overriding property has return type '" + _GenericType.print(msReturnGT) + "'.", qp._sourceInformation()));
-                                        }
-                                        if (msReturnMul != null && otherReturnMul != null && !org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.subsumes(otherReturnMul, msReturnMul, context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeParamKeys()))
-                                        {
-                                            String clsName = cls._name();
-                                            context.addError(new CompilationError("Qualified property override variance mismatch for '" + qp._name() + "' in class '" + clsName + "'. Return multiplicity is not subsumed. Overridden property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(otherReturnMul) + "', but overriding property has return multiplicity '" + org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity.print(msReturnMul) + "'.", qp._sourceInformation()));
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
+        InheritedPropertyValidator.validateQualifiedProperties(cls, model, context);
 
         // Resolve constraint expression sequences
         if (grammar != null)
@@ -250,37 +214,6 @@ public final class ClassHandler
         {
             cls._properties().forEach(prop ->
             {
-                // Validate that if this property overrides a superclass property, its return type and multiplicity are INVARIANT
-                if (cls._generalizations() != null)
-                {
-                    for (platform.pure.metamodel.relationship.Generalization gen : cls._generalizations())
-                    {
-                        if (gen._general() != null && _GenericType.type(gen._general()) instanceof platform.pure.metamodel.SimplePropertyOwner superOwner)
-                        {
-                            platform.pure.metamodel.function.property.Property superProp = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class.findProperty(superOwner, prop._name());
-                            if (superProp != null)
-                            {
-
-                                GenericType receiverGT = cls._classifierGenericType() != null && _GenericType.typeArguments(cls._classifierGenericType()) != null && _GenericType.typeArguments(cls._classifierGenericType()).notEmpty()
-                                        ? _GenericType.typeArguments(cls._classifierGenericType()).getFirst()
-                                        : _GenericType.buildUserDefinedGenericType(cls, model);
-                                platform.pure.metamodel.function.Function resolvedSuperProp = org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Property.resolveProperty(superProp, receiverGT, model);
-                                
-                                String subclassType = _GenericType.print(prop._genericType());
-                                String subclassMul = _Multiplicity.print(prop._multiplicity());
-                                String superType = _GenericType.print(((platform.pure.metamodel.function.property.Property)resolvedSuperProp)._genericType());
-                                String superMul = _Multiplicity.print(((platform.pure.metamodel.function.property.Property)resolvedSuperProp)._multiplicity());
-                                
-                                if (!subclassType.equals(superType) || !subclassMul.equals(superMul))
-                                {
-                                    context.addError(new CompilationError("Property override variance mismatch for '" + prop._name() + "'. Overridden property has type '" + superType + superMul + "', but overriding property has type '" + subclassType + subclassMul + "'. Simple property overrides must be strictly invariant in type and multiplicity.", prop._sourceInformation()));
-                                }
-                                break;
-                            }
-                        }
-                    }
-                }
-
                 // Any multiplicity can have a default: a property not given a value reads its default, and one
                 // given a value, empty included, reads that value (testNewOptionalDefaultSetToEmptyIsEmpty).
                 if (prop._defaultValue() != null)
@@ -311,6 +244,8 @@ public final class ClassHandler
                             // A default is a function of the object it is read on: `this` is its parameter, so
                             // its type is {Owner[1]->V[1]} (Property.defaultValue in m3).
                             lambda._parameters(Lists.mutable.with(thisVar));
+                            // The type variables of the class it reads are given to it with the object
+                            lambda._openVariables(AtomicValueResolver.openVariables(lambda));
                             // Set the classifierGenericType on the lambda now that its body is resolved
                             lambda._classifierGenericType(_Lambda.getLambdaClassifierGenericType(model, lambda));
                         }
@@ -352,6 +287,8 @@ public final class ClassHandler
             });
         }
 
+        InheritedPropertyValidator.validateProperties(cls, model, context);
+
         if (cls._typeVariables() != null && cls._typeVariables().notEmpty())
         {
             context.compilerContextExtensions(PureLanguageCompilerContext.class).popScope();
@@ -384,10 +321,12 @@ public final class ClassHandler
         try
         {
             // Type variables become extra lambda parameters so they are bound, not open
-            MutableList<VariableExpression> extraParams = cls._typeVariables() != null
-                    ? Lists.mutable.withAll(cls._typeVariables())
-                    : null;
-            ConstraintCompiler.resolveConstraints(cls._constraints(), grammar._constraints(), thisVar, extraParams, imports, model, context);
+            MutableList<VariableExpression> parameters = Lists.mutable.with(thisVar);
+            if (cls._typeVariables() != null)
+            {
+                parameters.addAll(cls._typeVariables());
+            }
+            ConstraintCompiler.resolveConstraints(cls._constraints(), parameters, model, context);
         }
         finally
         {

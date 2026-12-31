@@ -21,7 +21,10 @@ import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
 import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
+import org.eclipse.collections.impl.factory.Lists;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 
 /**
  * Compiles a grammar-level {@link platform.pure.protocol.grammar.relationship.Generalization}
@@ -49,10 +52,18 @@ public final class GeneralizationCompiler
     {
         int errorsBefore = context.currentErrorCount();
         GenericType general = GenericTypeCompiler.compile(grammarGeneralization._general(), imports, model, context);
+        context.enrichCurrentErrorsFrom(errorsBefore, "super type");
         if (general == null)
         {
-            context.enrichCurrentErrorsFrom(errorsBefore, "super type");
             return null;
+        }
+        if (grammarGeneralization._general() instanceof platform.pure.protocol.grammar.type.generics.GenericTypeValue written
+                && written._typeVariableValues().isEmpty()
+                && written._type() instanceof platform.pure.protocol.grammar.type.Type_Pointer pointer)
+        {
+            // What it extends is made with it: its type variables need their values
+            context.compilerContextExtensions(PureLanguageCompilerContext.class).typeVariableUses().add(new TypeVariableValuesValidator.Use(_GenericType.type(general),
+                    Lists.mutable.empty(), SourceInformationCompiler.compile(pointer._p_sourceInformation(), context.getSourceId(), model)));
         }
         return new GeneralizationImpl(model)
                 ._general(general)

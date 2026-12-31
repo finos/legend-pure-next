@@ -39,6 +39,7 @@ import org.finos.legend.pure.execution.natives.string.StringNatives;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Type;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -666,7 +667,7 @@ public class NativeRegistry
                 return cached;
             }
             java.util.List<String> keys = new ArrayList<>();
-            collectEqualityKeyPropertiesRecursive(owner, keys, new java.util.LinkedHashSet<>());
+            addEqualityKeyProperties(owner, keys, resolver);
             java.util.List<String> immutable = keys.isEmpty()
                     ? java.util.Collections.emptyList()
                     : java.util.List.copyOf(keys);
@@ -674,11 +675,25 @@ public class NativeRegistry
             return immutable;
         }
         java.util.List<String> keys = new ArrayList<>();
-        collectEqualityKeyPropertiesRecursive(owner, keys, new java.util.LinkedHashSet<>());
+        addEqualityKeyProperties(owner, keys, resolver);
         return keys;
     }
 
-    private static void collectEqualityKeyPropertiesRecursive(platform.pure.metamodel.SimplePropertyOwner owner, java.util.List<String> keys, java.util.Set<String> seen)
+    /** The nearest declaration of a property says whether it is a key. */
+    private static void addEqualityKeyProperties(platform.pure.metamodel.SimplePropertyOwner owner, java.util.List<String> keys, org.finos.legend.pure.m3.module.MetadataAccess resolver)
+    {
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        ownEqualityKeyProperties(owner, keys, seen);
+        if (resolver != null && owner instanceof platform.pure.metamodel.type.Type type)
+        {
+            _Type.linearize(type, resolver)
+                    .reject(t -> t == type)
+                    .selectInstancesOf(platform.pure.metamodel.SimplePropertyOwner.class)
+                    .forEach(superType -> ownEqualityKeyProperties(superType, keys, seen));
+        }
+    }
+
+    private static void ownEqualityKeyProperties(platform.pure.metamodel.SimplePropertyOwner owner, java.util.List<String> keys, java.util.Set<String> seen)
     {
         if (owner._properties() != null)
         {
@@ -703,17 +718,6 @@ public class NativeRegistry
                             break;
                         }
                     }
-                }
-            }
-        }
-        // Traverse supertypes
-        if (owner instanceof platform.pure.metamodel.type.Type type && type._generalizations() != null)
-        {
-            for (platform.pure.metamodel.relationship.Generalization gen : type._generalizations())
-            {
-                if (gen._general() != null && _GenericType.type(gen._general()) instanceof platform.pure.metamodel.SimplePropertyOwner superOwner)
-                {
-                    collectEqualityKeyPropertiesRecursive(superOwner, keys, seen);
                 }
             }
         }

@@ -64,11 +64,11 @@ public final class PackageableFunctionCompiler
         PureLanguageCompilerContext plcc = context.compilerContextExtensions(PureLanguageCompilerContext.class);
         plcc.setEnclosingOwner(result);
 
+        _Function.validateDistinctNames(grammar._parameters().collect(p -> p._name()), context, SourceInformationCompiler.compile(grammar._p_sourceInformation(), context.getSourceId(), model));
+
         result._parameters(grammar._parameters()
                         .collect(p -> VariableCompiler.compileParameter(p, imports, model, context))
                         .select(Objects::nonNull));
-
-        _Function.validateFunctionParameters(result._parameters(), context, SourceInformationCompiler.compile(grammar._p_sourceInformation(), context.getSourceId(), model));
 
         result._returnGenericType(GenericTypeCompiler.compileOrAny(grammar._returnGenericType(), imports, model, context))
               ._returnMultiplicity(MultiplicityCompiler.compile(grammar._returnMultiplicity(), model, context))

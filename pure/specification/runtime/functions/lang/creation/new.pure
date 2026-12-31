@@ -1094,3 +1094,147 @@ function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewReadsA
     let self = 5;
     assertEquals([5, 6], $f->eval(|^LA_Node(value=$self, next=^LA_Node(value=~.~->valuePlus(1))))->map(n | [$n.value, $n.next.value]));
 }
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Shape
+{
+    label: String[1] = 'shape';
+    note: String[0..1] = 'shape';
+    <<equality.Key>> code: Integer[0..1];
+    described() { 'shape'; }: String[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Tinted
+{
+    label: String[1] = 'tinted';
+    note: String[0..1];
+    code: Integer[0..1];
+    <<equality.Key>> shade: Integer[0..1];
+    described() { 'tinted'; }: String[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Square extends platform::pure::functions::lang::tests::new::Shape
+{
+}
+
+// Its super types are looked at in the order Square, Tinted, Shape: Shape, which Square extends, comes last.
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::TintedSquare extends platform::pure::functions::lang::tests::new::Square, platform::pure::functions::lang::tests::new::Tinted, platform::pure::functions::lang::tests::new::Shape
+{
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::TintedLine extends platform::pure::functions::lang::tests::new::Tinted
+{
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewTakesTheDefaultValueOfTheNearestSuperType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('tinted', $f->eval(|^TintedSquare().label));
+}
+
+// The nearest declares it without a default value: the one further has no say.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewTakesNoDefaultValueWhenTheNearestSuperTypeHasNone(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([], $f->eval(|^TintedSquare().note));
+}
+
+// `code` is a key of Shape, not of Tinted, which is nearer.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewHasTheEqualityKeysOfTheNearestSuperType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|^TintedSquare(code = 1, shade = 5) == ^TintedSquare(code = 2, shade = 5)));
+    assert($f->eval(|^TintedSquare(code = 1, shade = 5) != ^TintedSquare(code = 1, shade = 6)));
+}
+
+// What the two share is the second super type of the first.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewSharesASuperTypeThatIsNotTheFirst(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals(Tinted, $f->eval(|[^TintedSquare(), ^TintedLine()]->genericType().type));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewCallsTheQualifiedPropertyOfTheNearestSuperType(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('tinted', $f->eval(|^TintedSquare().described()));
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::Grid(size:Integer[1], unit:String[1])
+[
+    positive: $size > 0
+]
+{
+    width : Integer[1] = $size;
+    height : Integer[1] = $this.width * $size;
+    steps : Integer[*] = [1, 2]->map(i | $i * $size);
+    label : String[1] = $unit + $size->toString();
+    twice() { $size * 2; }: Integer[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::GridOfTen extends platform::pure::functions::lang::tests::new::Grid(10, 'cm')
+{
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueReadsTheTypeVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let grid = $f->eval(|^Grid(3, 'm')());
+    assertEquals(3, $grid.width);
+    assertEquals(9, $grid.height);
+    assertEquals([3, 6], $grid.steps);
+    assertEquals('m3', $grid.label);
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewDefaultValueOfTypeVariablesGivesWayToAValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let grid = $f->eval(|^Grid(3, 'm')(width = 5));
+    assertEquals(5, $grid.width);
+    assertEquals(15, $grid.height);
+    let copy = $f->eval(|^$grid(label = 'other'));
+    assertEquals([3, 6], $copy.steps);
+    assertEquals('other', $copy.label);
+}
+
+// What reads the type variable `size` leaves the variable `size` of its caller as it is.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewTypeVariablesAreNotThoseOfTheCaller(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([3, 6, 100], $f->eval(|
+        let size = 100;
+        let grid = ^Grid(3, 'm')();
+        [$grid.width, $grid.twice(), $size];
+    ));
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewInheritsTheValuesOfTypeVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let grid = $f->eval(|^GridOfTen());
+    assertEquals(20, $grid.twice());
+    assertEquals(10, $grid.width);
+    assertEquals('cm10', $grid.label);
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::GridOfNone extends platform::pure::functions::lang::tests::new::Grid(0, 'cm')
+{
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewChecksInheritedConstraintsOfTypeVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|^Grid(0, 'm')()), 'Constraint :[positive] violated in the Class Grid');
+    assertError(|$f->eval(|^GridOfNone()), 'Constraint :[positive] violated in the Class Grid');
+    assertEquals(10, $f->eval(|^GridOfTen()).width);
+}
+
+Class <<test.TestDependency>> platform::pure::functions::lang::tests::new::NoneByDefault
+[
+    some: $this.count > 0
+]
+{
+    count : Integer[1] = 0;
+}
+
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewWithoutValuesChecksConstraints(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertError(|$f->eval(|^NoneByDefault()), 'Constraint :[some] violated in the Class NoneByDefault');
+    assertEquals(1, $f->eval(|^NoneByDefault(count = 1)).count);
+}
+
+// Reached by reflection, the value of a type variable is the value specification written.
+function <<PCT.test>> platform::pure::functions::lang::tests::new::testNewHoldsTheValuesOfTypeVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let values = $f->eval(|^Grid(3, 'm')()).classifierGenericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).typeVariableValues;
+    assertEquals([3, 'm'], $values->cast(@platform::pure::metamodel::valuespecification::AtomicValue).value);
+}

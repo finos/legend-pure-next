@@ -80,9 +80,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::assertCompiledG
                 // result; the CLI progress bar + stats summary would flood the
                 // 247-test run with noise.
                 let files = manageFileSections($parsedFile);
-                let result = if($extensions->isEmpty(),
-                    | platform::pure::compiler::compile($files, false, true),
-                    | platform::pure::compiler::compile($files, $extensions, false, true));
+                let result = platform::pure::compiler::compile($files, $extensions, manifestSection($parsedFile), false, true);
 
                 // Mandatory-section rules (every test must pin BOTH its AST and
                 // its reference telemetry): a success test (###CompiledGraph) must

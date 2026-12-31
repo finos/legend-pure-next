@@ -88,7 +88,7 @@ function platform::extensions::pure::tds::compiler::compileColumns(
                   type          = ^platform::pure::protocol::grammar::type::Type_Pointer(value = 'platform::extensions::pure::tds::metamodel::TDS'),
                   typeArguments = ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(
                                      type = ^platform::pure::protocol::grammar::relation::RelationType(columns = $columns)))
-               ->platform::pure::compiler::structural::genericTypeCompiler::compileGenericType($ctx, '', []);
+               ->platform::pure::compiler::structural::genericTypeCompiler::compileGenericType($ctx, []);
    if($typed.value->isEmpty() || ($typed.context.errors->size() > $ctx.errors->size()),
       | ^ValueCompileResult(values = [], context = $typed.context),
       | platform::extensions::pure::tds::compiler::checkCells($island, $parsed, $rows, $body, $typed.value->toOne(), $typed.context));

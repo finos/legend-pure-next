@@ -76,13 +76,13 @@ function platform::pure::compiler::elements::compileNativeFunctionPass2(fn:platf
     let ctx1b = ^$ctx1(ownerMulParams = $fnMulParams);
 
     // Compile parameters
-    let paramAccum = compileParameters($fn.parameters, $ctx1b, $packagePath, $fnTypeParams, $ownerCtx);
+    let paramAccum = compileParameters($fn.parameters, $ctx1b, $fnTypeParams, $ownerCtx);
     let compiledParams = $paramAccum.values;
     let ctx2 = $paramAccum.context;
 
     // Compile return type
     let rTypeStr = $fn.returnGenericType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-    let rResult = $rTypeStr->compileGenericType($ctx2, $packagePath, $fnTypeParams, '', $ownerCtx);
+    let rResult = $rTypeStr->compileGenericType($ctx2, $fnTypeParams, '', $ownerCtx);
     let rMGenType = $rResult.value->toOne();
     let ctx3 = $rResult.context;
 

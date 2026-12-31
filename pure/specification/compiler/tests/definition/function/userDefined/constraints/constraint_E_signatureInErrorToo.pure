@@ -1,0 +1,29 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+The type 'UnknownParameter' can't be found in parameter 'x' in function 'pack::f_UnknownParameter_1__Any_MANY_' (at function/userDefined/constraints/constraint_E_signatureInErrorToo:19c21-19c36)
+The type 'UnknownInConstraint' can't be found in function 'pack::f_UnknownParameter_1__Any_MANY_' (at function/userDefined/constraints/constraint_E_signatureInErrorToo:21c16-21c34)
+
+###Pure
+function pack::f(x: UnknownParameter[1]): Any[*]
+[
+  c: $x->cast(@UnknownInConstraint)->isEmpty()
+]
+{
+  1;
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

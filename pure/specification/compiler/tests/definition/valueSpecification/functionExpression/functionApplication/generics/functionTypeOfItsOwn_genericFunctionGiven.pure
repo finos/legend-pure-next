@@ -1,0 +1,47 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+function pack::two<T>(a: T[1], b: T[1]): Any[1]
+{
+  $a;
+}
+
+function pack::run(f: Function<<A>{A[1],String[1]->Any[1]}>[1]): Any[1]
+{
+  $f;
+}
+
+function pack::go(): Any[1]
+{
+  run(two_T_1__T_1__Any_1_);
+}
+
+###CompiledGraph
+function pack::two_T_1__T_1__Any_1_(a:T~pack::two_T_1__T_1__Any_1_[1], b:T~pack::two_T_1__T_1__Any_1_[1]):@Any@[1]  ~UserDefinedFunction<{T~pack::two_T_1__T_1__Any_1_[1], T~pack::two_T_1__T_1__Any_1_[1]->@Any@[1]}>
+  Variable a :#T~pack::two_T_1__T_1__Any_1_##[1]#  ~@VariableExpression@  @19:3-19:4
+
+function pack::run_Function_1__Any_1_(f:Function<<A>{A~{}[1], @String@[1]->@Any@[1]}>[1]):@Any@[1]  ~UserDefinedFunction<{Function<<A>{A~{}[1], @String@[1]->@Any@[1]}>[1]->@Any@[1]}>
+  Variable f :#Function<<A>{A~{}[1], @String@[1]->@Any@[1]}>##[1]#  ~@VariableExpression@  @24:3-24:4
+
+function pack::go__Any_1_():@Any@[1]  ~UserDefinedFunction<{->@Any@[1]}>
+  FunctionInvocation pack::run_Function_1__Any_1_ :#Any##[1]#  ~@FunctionInvocation@  @29:3-29:27
+    AtomicValue  pack::two_T_1__T_1__Any_1_ :#UserDefinedFunction<<T>{T~{}[1], T~{}[1]->@Any@[1]}>#[1]  ~@AtomicValue@  @29:7-29:26
+
+###ReverseIndex
+pack::run_Function_1__Any_1_:
+  pack::go__Any_1_
+pack::two_T_1__T_1__Any_1_:
+  pack::go__Any_1_

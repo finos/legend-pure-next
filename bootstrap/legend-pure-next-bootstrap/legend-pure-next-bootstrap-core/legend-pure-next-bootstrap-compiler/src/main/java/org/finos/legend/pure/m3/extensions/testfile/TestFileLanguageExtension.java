@@ -14,6 +14,7 @@ import platform.pure.protocol.PureFile;
 import platform.pure.protocol.grammar.Package_PointerImpl;
 import org.finos.legend.pure.m3.LanguageExtension;
 import org.finos.legend.pure.m3.module.MetadataAccess;
+import org.finos.legend.pure.m3.module.ModuleManifest;
 import org.finos.legend.pure.m3.module.sourceModule.PureContent;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilerContextExtension;
@@ -129,11 +130,26 @@ public final class TestFileLanguageExtension implements LanguageExtension
                     return;
                 }
                 String name = raw.substring(0, nl).strip();
+                if (ModuleManifest.FILE_NAME.equals(name))
+                {
+                    return;
+                }
                 String body = raw.substring(nl + 1);
                 result.add(new PureContent("###Pure\n" + body, name));
             });
         });
         return result;
+    }
+
+    /** The manifest of the module the test source is, when one of its ###File sections is a module.json; else null. */
+    public static ModuleManifest testManifest(PureFile parsedFile)
+    {
+        TestFile manifest = parsedFile._sections()
+                .select(section -> "File".equals(section._parserName()))
+                .flatCollect(section -> section._elements())
+                .selectInstancesOf(TestFile.class)
+                .detect(file -> file._value().strip().startsWith(ModuleManifest.FILE_NAME + "\n"));
+        return manifest == null ? null : ModuleManifest.parse(manifest._value().strip().substring(ModuleManifest.FILE_NAME.length() + 1));
     }
 
     private static String slicePrimaryPureContent(String rawContent)
@@ -145,7 +161,7 @@ public final class TestFileLanguageExtension implements LanguageExtension
         }
         String fromPure = rawContent.substring(pureStart);
         int end = fromPure.length();
-        for (String terminator : new String[]{"\n###File", "\n###Error", "\n###CompiledGraph", "\n###CompilerStats"})
+        for (String terminator : new String[]{"\n###File", "\n###Error", "\n###CompiledGraph", "\n###CompilerStats", "\n###ReverseIndex"})
         {
             int idx = fromPure.indexOf(terminator);
             if (idx >= 0 && idx < end)
@@ -153,6 +169,7 @@ public final class TestFileLanguageExtension implements LanguageExtension
                 end = idx;
             }
         }
-        return fromPure.substring(0, end);
+        // The lines before ###Pure stay, empty: positions are those of the whole test source.
+        return "\n".repeat((int) rawContent.substring(0, pureStart).chars().filter(c -> c == '\n').count()) + fromPure.substring(0, end);
     }
 }

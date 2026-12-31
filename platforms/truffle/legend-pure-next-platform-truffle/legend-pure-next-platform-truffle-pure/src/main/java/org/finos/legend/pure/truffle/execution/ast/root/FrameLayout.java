@@ -55,7 +55,7 @@ public record FrameLayout(
      * PureFunctionRootNode} compilations to bail with "Too deep inlining"
      * before this annotation). Build-time callers don't care about
      * boundaries; the only hot caller is {@link
-     * org.finos.legend.pure.truffle.execution.PureContext#bindQpTypeVariablesStatic}
+     * org.finos.legend.pure.truffle.execution.PureContext#typeVariableValues}
      * which runs once per QP call and is not in an inner loop.</p>
      */
     @TruffleBoundary

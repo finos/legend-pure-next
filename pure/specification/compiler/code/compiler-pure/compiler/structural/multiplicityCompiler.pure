@@ -48,9 +48,9 @@ function platform::pure::compiler::structural::multiplicityCompiler::compileMult
 function platform::pure::compiler::structural::multiplicityCompiler::compileConcreteMultiplicity(pMult:platform::pure::protocol::grammar::multiplicity::ConcreteMultiplicity[1]):Multiplicity[1]
 {
     if($pMult.upperBound->isEmpty(),
-        | if($pMult.lowerBound.value == 0,
-              | ZeroMany,
-              | OneMany
+        | if([pair(| $pMult.lowerBound.value == 0, | ZeroMany),
+              pair(| $pMult.lowerBound.value == 1, | OneMany)],
+             | ^platform::pure::metamodel::multiplicity::UserDefinedAdHocMultiplicity(lowerBound = buildMultiplicityValue($pMult.lowerBound.value->toOne()))
           ),
         | let upper = $pMult.upperBound->toOne().value;
           if([pair(| $pMult.lowerBound.value == 1 && $upper == 1, | PureOne),

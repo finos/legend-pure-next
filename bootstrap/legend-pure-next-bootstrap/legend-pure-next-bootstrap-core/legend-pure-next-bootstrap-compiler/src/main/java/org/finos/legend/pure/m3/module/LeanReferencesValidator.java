@@ -126,7 +126,7 @@ public final class LeanReferencesValidator
     }
 
     /**
-     * Strip sub-element suffix (after the last {@code .}) and look up the
+     * Strip sub-element suffix (after the first {@code .}: a quoted property name can hold others) and look up the
      * parent element. Sub-element paths like {@code Foo.bar} or
      * {@code MyEnum.VAL} don't resolve directly — their parent
      * {@code Foo}/{@code MyEnum} carries the stereotypes that classify them.
@@ -138,7 +138,7 @@ public final class LeanReferencesValidator
         {
             return null;
         }
-        int dot = path.lastIndexOf('.');
+        int dot = path.indexOf('.');
         String parentPath = dot >= 0 ? path.substring(0, dot) : path;
         return resolveElement.apply(parentPath);
     }

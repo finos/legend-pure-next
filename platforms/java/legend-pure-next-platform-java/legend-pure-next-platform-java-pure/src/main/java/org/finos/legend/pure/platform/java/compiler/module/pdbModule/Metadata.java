@@ -16,10 +16,10 @@
 package org.finos.legend.pure.platform.java.compiler.module.pdbModule;
 
 import org.eclipse.collections.impl.factory.HashingStrategyMaps;
-import org.eclipse.collections.impl.factory.HashingStrategySets;
 import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.factory.Maps;
 import org.eclipse.collections.api.factory.Sets;
+import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.map.MutableMap;
 import org.eclipse.collections.api.set.MutableSet;
 import org.eclipse.collections.impl.block.factory.HashingStrategies;
@@ -362,19 +362,39 @@ public final class Metadata
      * type variables: the value the instance was built with, found by the
      * variable's position among the ones its class declares.
      */
-    public static Object typeVariable(Object instance, String name)
+    public static Object typeVariable(Object instance, String owner, String name)
     {
         Object classifier = first(values(instance, "classifierGenericType"));
-        List<Object> declared = values(typeOf(classifier), "typeVariables");
-        List<Object> bound = values(classifier, "typeVariableValues");
+        Object type = classifier != null || !(instance instanceof PureObject) ? typeOf(classifier) : element(((PureObject) instance)._purePath());
+        Object given = genericTypeAs(classifier, type, owner);
+        List<Object> declared = values(typeOf(given), "typeVariables");
+        List<Object> bound = values(given, "typeVariableValues");
         for (int i = 0; i < declared.size() && i < bound.size(); i++)
         {
             if (name.equals(first(values(declared.get(i), "name"))))
             {
-                return valueOf(bound.get(i));
+                return first(values(bound.get(i), "value"));
             }
         }
         return null;
+    }
+
+    /** The generic type `type` is `owner` by: `genericType` when it is that class, else the `X(3)` of the class it extends. */
+    private static Object genericTypeAs(Object genericType, Object type, String owner)
+    {
+        if (type == null)
+        {
+            return null;
+        }
+        if (owner.equals(path(type, "::")))
+        {
+            return genericType;
+        }
+        return ListAdapter.adapt(values(type, "generalizations"))
+                .collect(generalization -> first(values(generalization, "general")))
+                .asLazy()
+                .collect(general -> genericTypeAs(general, typeOf(general), owner))
+                .detect(java.util.Objects::nonNull);
     }
 
     /** `lenientPathToElement(path)`: the element, or null. */
@@ -954,7 +974,7 @@ public final class Metadata
      */
     private static Object commonType(List<?> values)
     {
-        for (Object candidate : ancestors(type(values.get(0))))
+        for (Object candidate : linearization(type(values.get(0))))
         {
             boolean all = true;
             for (Object value : values)
@@ -973,31 +993,35 @@ public final class Metadata
         return element("platform::pure::metamodel::type::Any");
     }
 
-    /** `type` and its generalizations, nearest first. */
-    private static List<Object> ancestors(Object type)
+    /** `type` and its super types, the nearest first, in the order the compiler has them (C3). */
+    private static MutableList<Object> linearization(Object type)
     {
-        List<Object> ordered = new java.util.ArrayList<>();
-        java.util.Deque<Object> pending = new java.util.ArrayDeque<>();
-        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        pending.add(type);
-        while (!pending.isEmpty())
+        MutableList<Object> parents = ListAdapter.adapt(values(type, "generalizations"))
+                .collect(generalization -> first(values(generalization, "general")))
+                .collectIf(java.util.Objects::nonNull, Metadata::typeOf)
+                .select(java.util.Objects::nonNull);
+        MutableList<Object> result = Lists.mutable.with(type);
+        MutableList<MutableList<Object>> orders = parents.collect(Metadata::linearization);
+        if (parents.size() < 2)
         {
-            Object candidate = pending.removeFirst();
-            if (!(candidate instanceof PureObject) || !seen.add(candidate))
-            {
-                continue;
-            }
-            ordered.add(candidate);
-            for (Object generalization : ((PureObject) candidate).__values("generalizations"))
-            {
-                for (Object general : ((PureObject) generalization).__values("general"))
-                {
-                    pending.addAll(((PureObject) general).__values("type"));
-                    pending.addAll(((PureObject) general).__values("rawType"));
-                }
-            }
+            return orders.isEmpty() ? result : result.withAll(orders.getFirst());
         }
-        return ordered;
+        MutableList<MutableList<Object>> left = orders.with(parents);
+        while (left.notEmpty())
+        {
+            MutableList<MutableList<Object>> current = left;
+            // The first no other order has further on; orders which contradict each other are refused by the compiler
+            Object next = current.collect(MutableList::getFirst)
+                    .detectIfNone(head -> current.noneSatisfy(order -> order.drop(1).anySatisfy(t -> isSameType(t, head))), () -> current.getFirst().getFirst());
+            result.add(next);
+            left = current.collect(order -> order.reject(t -> isSameType(t, next))).select(MutableList::notEmpty);
+        }
+        return result;
+    }
+
+    private static boolean isSameType(Object one, Object other)
+    {
+        return one == other || path(one, "::").equals(path(other, "::"));
     }
 
     /**
@@ -1726,7 +1750,7 @@ public final class Metadata
         FINDING_DEFAULT.set(true);
         try
         {
-            found = findDefaultValue(lenientElement(classPath), property, HashingStrategySets.mutable.of(HashingStrategies.identityStrategy()));
+            found = findDefaultValue(lenientElement(classPath), property);
         }
         finally
         {
@@ -1754,7 +1778,7 @@ public final class Metadata
         java.util.Optional<PureObject> declared = DECLARED_PROPERTIES.get(key);
         if (declared == null)
         {
-            declared = java.util.Optional.ofNullable(findDeclaredProperty(lenientElement(classPath), property, HashingStrategySets.mutable.of(HashingStrategies.identityStrategy())));
+            declared = java.util.Optional.ofNullable(findDeclaredProperty(lenientElement(classPath), property));
             DECLARED_PROPERTIES.put(key, declared);
         }
         if (declared.isEmpty())
@@ -1771,39 +1795,21 @@ public final class Metadata
         return result == null ? Lists.fixedSize.empty() : result instanceof List<?> list ? Lists.immutable.<Object>withAll(list).castToList() : Lists.fixedSize.with(result);
     }
 
-    private static PureObject findDeclaredProperty(Object type, String property, MutableSet<Object> seen)
+    private static PureObject findDeclaredProperty(Object type, String property)
     {
-        if (!(type instanceof PureObject cls) || !seen.add(type) || "platform::pure::metamodel::type::Any".equals(path(type, "::")))
-        {
-            return null;
-        }
-        return (PureObject) Lists.mutable.<Object>withAll(cls.__values("properties"))
-                .withAll(cls.__values("propertiesFromAssociations"))
-                .detectOptional(p -> p instanceof PureObject prop && property.equals(first(prop.__values("name"))))
-                .orElseGet(() -> ListAdapter.adapt(cls.__values("generalizations"))
-                        .asLazy()
-                        .collect(g -> first(((PureObject) g).__values("general")))
-                        .collect(general -> (Object) findDeclaredProperty(general instanceof PureObject lgt ? first(lgt.__values("type")) : null, property, seen))
-                        .detect(java.util.Objects::nonNull));
+        return type == null ? null : (PureObject) linearization(type)
+                .reject(t -> "platform::pure::metamodel::type::Any".equals(path(t, "::")))
+                .flatCollect(t -> Lists.mutable.withAll(values(t, "properties")).withAll(values(t, "propertiesFromAssociations")))
+                .detect(p -> p instanceof PureObject prop && property.equals(first(prop.__values("name"))));
     }
 
-    private static Object findDefaultValue(Object type, String property, MutableSet<Object> seen)
+    /** That of the nearest declaration, none when it has none. */
+    private static Object findDefaultValue(Object type, String property)
     {
-        if (!(type instanceof PureObject cls) || !seen.add(type))
-        {
-            return null;
-        }
-        java.util.Optional<Object> declared = ListAdapter.adapt(cls.__values("properties"))
-                .detectOptional(p -> p instanceof PureObject prop && property.equals(first(prop.__values("name"))));
-        if (declared.isPresent())
-        {
-            return first(((PureObject) declared.get()).__values("defaultValue"));
-        }
-        return ListAdapter.adapt(cls.__values("generalizations"))
-                .asLazy()
-                .collect(g -> g instanceof PureObject lg ? first(lg.__values("general")) : null)
-                .collect(general -> general instanceof PureObject lgt ? findDefaultValue(first(lgt.__values("type")), property, seen) : null)
-                .detectIfNone(java.util.Objects::nonNull, () -> null);
+        Object declared = type == null ? null : linearization(type)
+                .flatCollect(t -> values(t, "properties"))
+                .detect(p -> p instanceof PureObject prop && property.equals(first(prop.__values("name"))));
+        return declared == null ? null : first(values(declared, "defaultValue"));
     }
 
     private static final java.util.Map<String, java.util.Optional<Class<?>>> ENUM_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
