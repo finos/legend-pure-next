@@ -361,13 +361,12 @@ public final class PureASTBuilder
             StringBuilder slots = new StringBuilder();
             if (fe instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject pdo)
             {
-                String[] names = pdo.classInfo.nameBySlot();
-                for (int s = 0; s < names.length; s++)
+                for (int s = 0; s < pdo.classInfo.slotCount(); s++)
                 {
-                    String name = names[s];
+                    String name = pdo.classInfo.nameAt(s);
                     if (name == null) continue;
                     Object v;
-                    try { v = pdo.readSlot(s); } catch (Throwable t) { v = "<err:" + t + ">"; }
+                    try { v = pdo.readAt(s); } catch (Throwable t) { v = "<err:" + t + ">"; }
                     String vs;
                     if (v == null) vs = "null";
                     else if (v instanceof String) vs = "\"" + v + "\"";

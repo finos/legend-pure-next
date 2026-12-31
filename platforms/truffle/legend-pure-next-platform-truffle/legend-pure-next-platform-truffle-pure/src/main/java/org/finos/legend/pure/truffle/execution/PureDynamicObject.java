@@ -25,18 +25,18 @@ import java.util.Arrays;
  *
  * <p>Storage is a hand-rolled {@code Object[] slots} array sized for the
  * Pure class's property count, indexed by the {@link PureClassInfo}'s
- * inheritance-preserved slot table. Replaces the
+ * position of a slot. Replaces the
  * {@code DynamicObject}/{@code Shape}/{@code TriePropertyMap} path that
  * JFR pinned at ~35% of warm-time CPU.</p>
  *
  * <p>Read path under Graal PE (after AST-build slot resolution):
  * <pre>
  *   mov  rax, [pdo + slots_offset]   ; load slots field
- *   mov  rax, [rax + 16 + idx*8]      ; load constant-indexed element
+ *   mov  rax, [rax + 16 + position*8] ; load the element
  * </pre>
- * Two loads, ~2 ns. Polymorphism-tolerant because the slot index is constant
- * per (Pure class, property name) across every subclass — inheritance
- * preserved by {@link PureClassInfo}.</p>
+ * with the position loaded from the class ({@link PureClassInfo#position}). Polymorphism-tolerant because the slot
+ * index is constant per property name across every class. An array indexed by the slot itself would save that load, but
+ * had 200 cells for 7 properties: a third of the memory a compile allocated.</p>
  *
  * <p>{@link #fb} carries an FB-backed source for lazy decode (PDB load
  * path). On first read of a property whose slot is {@link #LAZY},
@@ -56,7 +56,7 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
      *  value. Lives here because it is intrinsic to the slots encoding. */
     public static final Object LAZY = new Object();
 
-    /** Per-instance property storage, indexed by {@link PureClassInfo#slotIndex}.
+    /** Per-instance property storage, indexed by {@link PureClassInfo#position}.
      *  Sized to {@code classInfo.slotCount} at construction. FB-backed
      *  instances start with every slot set to {@link #LAZY}
      *  (decode-on-first-read). Pure-built instances start with {@code null}
@@ -105,18 +105,29 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
     /**
      * Direct slot read by index. Called from AST nodes that have resolved
      * the slot index at build time via {@link PureClassRegistry#globalSlot}
-     * and stored it as a {@code final} int. Under PE this folds to a single
-     * array load (plus a LAZY materialisation branch on FB-cold path).
+     * and stored it as a {@code final} int.
      *
      * <p>Returns {@code null} when this class doesn't declare a property at
-     * {@code slotIdx} (the slot index is global but this PDO's
-     * {@code slots[]} is sized to its own properties; foreign slots are
-     * out-of-range). Callers in Pure-semantic contexts treat null as
+     * {@code slotIdx}. Callers in Pure-semantic contexts treat null as
      * {@link PureSequence#EMPTY}.</p>
      */
     public Object readSlot(int slotIdx)
     {
-        Object v = readOwnSlot(slotIdx);
+        return shared(readOwnSlot(slotIdx));
+    }
+
+    /** The value at a position of {@link #slots}, for a walk over all of them. */
+    public Object readAt(int position)
+    {
+        if (classInfo.pointer)
+        {
+            refuseUnresolvedPointer(classInfo.nameAt(position));
+        }
+        return shared(valueAt(position));
+    }
+
+    private static Object shared(Object v)
+    {
         // A field's own collection read by an ordinary read is held by another from now on (IN_PLACE_UPDATE_ANALYSIS.md).
         if (v instanceof org.finos.legend.pure.truffle.execution.types.GrowableSequence own)
         {
@@ -139,44 +150,40 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
         // except its pointer-native slots ({@code path} on every pointer,
         // {@code element} on PropertyPointer/EnumPointer/TagPointer/…) means
         // a consumer skipped upstream resolution — throw.
-        if (classInfo.purePath != null
-                && classInfo.purePath.startsWith("platform::pure::metamodel::pointer::"))
+        if (classInfo.pointer)
         {
-            String[] names = classInfo.nameBySlot();
-            if (slotIdx < names.length)
-            {
-                String slotName = names[slotIdx];
-                if (!isPointerNativeSlot(slotName))
-                {
-                    throw new IllegalStateException(
-                            "Unresolved pointer access: " + classInfo.purePath + "." + slotName
-                                    + " — pointer reached a non-pointer-native slot read. compile() should resolve every pointer via resolveAndReturnGraph before returning; check whether a producer skipped the boundary");
-                }
-            }
+            refuseUnresolvedPointer(slotIdx);
         }
-        if (slotIdx >= slots.length)
+        int position = classInfo.position(slotIdx);
+        // A property the class does not have.
+        return position < 0 ? null : valueAt(position);
+    }
+
+    private Object valueAt(int position)
+    {
+        if (position >= slots.length)
         {
-            // Two cases collapse here:
-            //   1. This class declares no property at slotIdx (global slot
-            //      exceeds classInfo.slotCount) — return null = "absent".
-            //   2. Bootstrap-cycle: this PDO was constructed before classInfo
-            //      grew. The slot IS in classInfo.nameBySlot but past this
-            //      PDO's slots[]. Grow slots[] and decode it once, like any
-            //      LAZY slot: decoding on every read was a quarter of a
-            //      module compile, the base-PDB metadata being built this way.
-            String[] names = classInfo.nameBySlot();
-            if (fb != null && slotIdx < names.length && names[slotIdx] != null)
-            {
-                return materializeGrown(slotIdx);
-            }
-            return null;
+            return materializeGrown(position);
         }
-        Object v = slots[slotIdx];
-        if (v == LAZY)
+        Object v = slots[position];
+        return v == LAZY ? materialize(position) : v;
+    }
+
+    // Boundary: inlined, its comparisons were a tenth of all the code compiled, a copy at every property read.
+    @TruffleBoundary
+    private void refuseUnresolvedPointer(int slot)
+    {
+        refuseUnresolvedPointer(org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.nameOfGlobalSlot(slot));
+    }
+
+    private void refuseUnresolvedPointer(String name)
+    {
+        if (name != null && !isPointerNativeSlot(name))
         {
-            return materialize(slotIdx);
+            throw new IllegalStateException(
+                    "Unresolved pointer access: " + classInfo.purePath + "." + name
+                            + " — pointer reached a non-pointer-native slot read. compile() should resolve every pointer via resolveAndReturnGraph before returning; check whether a producer skipped the boundary");
         }
-        return v;
     }
 
     /** Direct slot write by index. A growable collection stored so may be held by another: read-only from now on. */
@@ -186,15 +193,19 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
         {
             shared.freeze();
         }
-        ensureSlotCapacity(slotIdx);
-        slots[slotIdx] = value;
+        writeOwnSlot(slotIdx, value);
     }
 
     /** A slot write of a value the compiler proved updatableInPlace: a growable collection is kept as this object's own. */
     public void writeOwnSlot(int slotIdx, Object value)
     {
-        ensureSlotCapacity(slotIdx);
-        slots[slotIdx] = value;
+        int position = classInfo.position(slotIdx);
+        if (position < 0)
+        {
+            position = classInfo.positionToWrite(slotIdx);
+        }
+        ensureSlotCapacity(position);
+        slots[position] = value;
     }
 
     /** Every collection this object holds as its own, read-only from now on: a copy now holds them too. */
@@ -210,18 +221,23 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
     }
 
     /**
-     * Grow {@link #slots} when a write targets a slot past the stale length
+     * Grow {@link #slots} when a write targets a position past the stale length
      * of a mid-bootstrap-constructed PDO (see the {@link #slots} javadoc).
      * Grown cells start LAZY for FB-backed instances so later reads still
      * materialise from the FlatBuffer instead of reading a false null.
      */
-    private void ensureSlotCapacity(int slotIdx)
+    private void ensureSlotCapacity(int position)
     {
-        if (slotIdx < slots.length)
+        if (position >= slots.length)
         {
-            return;
+            growSlots(position);
         }
-        int newLength = Math.max(classInfo.slotCount(), slotIdx + 1);
+    }
+
+    @TruffleBoundary
+    private void growSlots(int position)
+    {
+        int newLength = Math.max(classInfo.slotCount(), position + 1);
         Object[] grown = Arrays.copyOf(slots, newLength);
         if (fb != null)
         {
@@ -231,29 +247,33 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
     }
 
     @TruffleBoundary
-    private Object materializeGrown(int slotIdx)
+    private Object materializeGrown(int position)
     {
-        ensureSlotCapacity(slotIdx);
-        return materialize(slotIdx);
+        // Bootstrap-cycle: this PDO was constructed before its class was
+        // known. Grow slots[] and decode it once, like any LAZY slot:
+        // decoding on every read was a quarter of a module compile, the
+        // base-PDB metadata being built this way.
+        if (fb == null || classInfo.nameAt(position) == null)
+        {
+            return null;
+        }
+        ensureSlotCapacity(position);
+        return materialize(position);
     }
 
     @TruffleBoundary
-    private Object materialize(int slotIdx)
+    private Object materialize(int position)
     {
-        String[] names = classInfo.nameBySlot();
-        // Global slot may exceed classInfo.nameBySlot() length OR map to a
-        // slot this class doesn't declare (null entry). Both mean "property
-        // not on this class" — store null and return; never pass null to a
-        // typed FB PDBHelper's readProperty(switch) which would NPE.
-        String name = slotIdx < names.length ? names[slotIdx] : null;
+        // No name: a position that is not a property's (see nameAt).
+        String name = classInfo.nameAt(position);
         if (name == null)
         {
-            slots[slotIdx] = null;
+            slots[position] = null;
             return null;
         }
         Object decoded = decodeFromFb(name);
         if (decoded == PropertyAccessor.ABSENT) decoded = null;
-        slots[slotIdx] = decoded;
+        slots[position] = decoded;
         return decoded;
     }
 
@@ -262,16 +282,14 @@ public class PureDynamicObject implements PropertyAccessor, TruffleObject
     {
         // Pointer-access contract (see feature_pointerAccess.pure) — see
         // readSlot for the rationale and pointer-native whitelist.
-        if (classInfo.purePath != null
-                && classInfo.purePath.startsWith("platform::pure::metamodel::pointer::")
-                && !isPointerNativeSlot(name))
+        if (classInfo.pointer && !isPointerNativeSlot(name))
         {
             throw new IllegalStateException(
                     "Unresolved pointer access: " + classInfo.purePath + "." + name
                             + " — pointer reached a non-pointer-native slot read. compile() should resolve every pointer via resolveAndReturnGraph before returning; check whether a producer skipped the boundary");
         }
         int slot = classInfo.slotIndex(name);
-        if (slot >= 0 && slot < slots.length)
+        if (slot >= 0 && classInfo.position(slot) < slots.length)
         {
             return readSlot(slot);
         }

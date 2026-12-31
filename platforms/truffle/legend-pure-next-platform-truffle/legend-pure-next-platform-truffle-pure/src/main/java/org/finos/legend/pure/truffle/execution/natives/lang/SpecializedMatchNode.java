@@ -102,18 +102,48 @@ public final class SpecializedMatchNode extends PureNode
     private Object dispatch(Object value, Object matchFns, Object extra, MetadataAccess resolver)
     {
         Object valueType = MetaHelper.getRawValueType(value, resolver);
-        if (valueType != null)
+        int branch = valueType == null ? -1 : branchOf(valueType, resolver);
+        if (branch < 0)
         {
-            for (int i = 0; i < branchTypeElements.length; i++)
+            throw MatchFailure.of(value, resolver);
+        }
+        Object branchFn = CollectionHelper.at(matchFns, branch);
+        return extraNode != null ? callNode.call(branchFn, value, extra) : callNode.call(branchFn, value);
+    }
+
+    /** The branch a type goes to, by the type itself. */
+    private record Choice(Object type, int branch) {}
+
+    private static final int MAX_CHOICES = 8;
+
+    /** The types met so far, up to MAX_CHOICES: replaced by a longer one, never changed. */
+    private volatile Choice[] choices = new Choice[0];
+
+    private int branchOf(Object valueType, MetadataAccess resolver)
+    {
+        Choice[] known = choices;
+        for (Choice choice : known)
+        {
+            if (choice.type == valueType)
             {
-                if (_Type.subtypeOf(valueType, branchTypeElements[i], resolver))
-                {
-                    Object branchFn = CollectionHelper.at(matchFns, i);
-                    if (extraNode != null) return callNode.call(branchFn, value, extra);
-                    return callNode.call(branchFn, value);
-                }
+                return choice.branch;
             }
         }
-        throw MatchFailure.of(value, resolver);
+        int branch = 0;
+        while (branch < branchTypeElements.length && !_Type.subtypeOf(valueType, branchTypeElements[branch], resolver))
+        {
+            branch++;
+        }
+        if (branch == branchTypeElements.length)
+        {
+            return -1;
+        }
+        if (known.length < MAX_CHOICES)
+        {
+            Choice[] more = java.util.Arrays.copyOf(known, known.length + 1);
+            more[known.length] = new Choice(valueType, branch);
+            choices = more;
+        }
+        return branch;
     }
 }

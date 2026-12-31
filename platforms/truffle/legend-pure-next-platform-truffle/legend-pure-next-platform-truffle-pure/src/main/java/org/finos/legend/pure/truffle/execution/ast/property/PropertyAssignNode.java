@@ -125,6 +125,8 @@ public final class PropertyAssignNode extends Node
         return executeWithValue(value, target, false);
     }
 
+    // Boundary: inlined, the store (its coercion, its default, the growth of the object) was a tenth of all the code compiled.
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     public Object executeWithValue(Object value, Object target, boolean updatableInPlaceValue)
     {
         if (isAdd)
@@ -137,7 +139,7 @@ public final class PropertyAssignNode extends Node
             return value;
         }
         if (target instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject pdo
-                && boundSlot < pdo.slots.length)
+                && pdo.classInfo.position(boundSlot) >= 0)
         {
             var info = pdo.classInfo;
             Class<?> propType = cachedPropType;

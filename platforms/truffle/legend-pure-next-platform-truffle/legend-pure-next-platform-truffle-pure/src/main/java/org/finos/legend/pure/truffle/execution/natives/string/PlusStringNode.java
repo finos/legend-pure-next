@@ -41,6 +41,12 @@ public final class PlusStringNode extends PureNode
     {
         String a = StringHelper.asString(left.executeGeneric(frame), SIG);
         String b = StringHelper.asString(right.executeGeneric(frame), SIG);
-        return a + b;
+        return concatenated(a, b);
+    }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private static String concatenated(String a, String b)
+    {
+        return a.concat(b);
     }
 }

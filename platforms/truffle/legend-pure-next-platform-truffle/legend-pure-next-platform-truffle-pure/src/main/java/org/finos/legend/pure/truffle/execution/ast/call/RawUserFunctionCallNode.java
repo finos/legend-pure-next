@@ -51,6 +51,8 @@ public final class RawUserFunctionCallNode extends PureNode
 
     private final Object fd;
 
+    private final boolean callsQualifiedProperty;
+
     @Children
     private PureNode[] argNodes;
 
@@ -88,6 +90,7 @@ public final class RawUserFunctionCallNode extends PureNode
     public RawUserFunctionCallNode(Object fd, PureNode[] argNodes, int[] updatability)
     {
         this.fd = fd;
+        this.callsQualifiedProperty = org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(fd, QUALIFIED_PROPERTY_PATH);
         this.argNodes = argNodes;
         this.updatability = updatability;
     }
@@ -96,7 +99,7 @@ public final class RawUserFunctionCallNode extends PureNode
     public Object executeGeneric(VirtualFrame frame)
     {
         Object[] args = evaluateArgs(frame);
-        if (args.length > 0 && org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(fd, QUALIFIED_PROPERTY_PATH))
+        if (callsQualifiedProperty && args.length > 0)
         {
             return dispatchQp(fd, args);
         }

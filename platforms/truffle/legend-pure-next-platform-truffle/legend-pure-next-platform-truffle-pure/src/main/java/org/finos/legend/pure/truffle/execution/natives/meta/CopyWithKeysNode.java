@@ -230,6 +230,11 @@ public final class CopyWithKeysNode extends PureNode
                                 java.util.List<java.util.Map.Entry<String, Object>> keyValues,
                                 org.finos.legend.pure.truffle.execution.PureContext eval)
     {
+        // Everything below is for the associations of the copy, or of what a deep key copied on its way.
+        if (!deepKeys && copy instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject made && made.classInfo.associationEnds().length == 0)
+        {
+            return copy;
+        }
         // Set reverse association pointers (bidirectional binding)
         // For deep property paths, add the top-level property to enable reverse binding
         java.util.Set<String> topLevelDeepProps = new java.util.LinkedHashSet<>();
@@ -336,7 +341,7 @@ public final class CopyWithKeysNode extends PureNode
         if (copyCgt != null)
         {
             copyCgt = NewWithKeysNode.preferCanonicalAnchor(copyCgt, eval.resolver());
-            org.finos.legend.pure.truffle.compiler.helper._Any.write(copy, "classifierGenericType", copyCgt);
+            ((org.finos.legend.pure.truffle.execution.PureDynamicObject) copy).writeSlot(SLOT_CLASSIFIER_GENERIC_TYPE, copyCgt);
         }
 
         // Step 3: Push onto construction stack, evaluate and set key properties
@@ -553,7 +558,7 @@ public final class CopyWithKeysNode extends PureNode
             if (v == null) continue;
             if (v == org.finos.legend.pure.truffle.execution.PureDynamicObject.LAZY)
             {
-                v = pdoSrc.readSlot(i);
+                v = pdoSrc.readAt(i);
                 if (v == null) continue;
             }
             tgtSlots[i] = v;

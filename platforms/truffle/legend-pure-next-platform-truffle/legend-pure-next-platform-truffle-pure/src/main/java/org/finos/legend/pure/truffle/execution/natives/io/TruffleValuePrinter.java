@@ -149,15 +149,14 @@ public final class TruffleValuePrinter
         {
             sb.append(' ').append(name);
         }
-        String[] names = pdo.classInfo.nameBySlot();
-        for (int slot = 0; slot < names.length; slot++)
+        for (int position = 0; position < pdo.classInfo.slotCount(); position++)
         {
-            String propName = names[slot];
+            String propName = pdo.classInfo.nameAt(position);
             if (propName == null || BOILERPLATE_SLOTS.contains(propName))
             {
                 continue;
             }
-            Object value = pdo.readSlot(slot);
+            Object value = pdo.readAt(position);
             if (value == null) { continue; }
             if (value instanceof PureSequence ps && ps.isEmpty()) { continue; }
             sb.append('\n').append(INDENT.repeat(indent + 1)).append(propName).append(": ");

@@ -114,7 +114,7 @@ public final class CopySimpleNode extends PureNode
         {
             if (src.slots[i] == org.finos.legend.pure.truffle.execution.PureDynamicObject.LAZY)
             {
-                src.readSlot(i);
+                src.readAt(i);
             }
         }
         org.finos.legend.pure.truffle.execution.PureDynamicObject copy =

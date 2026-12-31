@@ -81,14 +81,26 @@ public final class InlineMapNode extends PureNode implements org.finos.legend.pu
             if (result == null) continue;
             if (result instanceof PureSequence ps)
             {
-                for (int k = 0; k < ps.size(); k++) out.add(ps.getBoxed(k));
+                for (int k = 0; k < ps.size(); k++) add(out, ps.getBoxed(k));
             }
             else
             {
-                out.add(result);
+                add(out, result);
             }
         }
-        return new ObjectSequence(out.toArray());
+        return sequence(out);
+    }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    static void add(java.util.ArrayList<Object> values, Object value)
+    {
+        values.add(value);
+    }
+
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    static PureSequence sequence(java.util.ArrayList<Object> values)
+    {
+        return new ObjectSequence(values.toArray());
     }
 
     @ExplodeLoop

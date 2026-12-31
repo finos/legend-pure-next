@@ -142,7 +142,7 @@ public final class NewWithKeysNode extends PureNode
         ctx.pushConstruction(instance);
         try
         {
-            java.util.List<java.util.Map.Entry<String, Object>> keyValues = new java.util.ArrayList<>();
+            Object[] values = new Object[assignments.length];
             for (int i = 0; i < assignments.length; i++)
             {
                 if ("classifierGenericType".equals(assignments[i].propertyName()))
@@ -163,23 +163,21 @@ public final class NewWithKeysNode extends PureNode
                     }
                     continue;
                 }
-                Object propValue = assignments[i].execute(frame, instance);
-                if (propValue != null)
-                {
-                    keyValues.add(java.util.Map.entry(assignments[i].propertyName(), propValue));
-                }
+                values[i] = assignments[i].execute(frame, instance);
             }
 
             // Dynamic path: when the parser couldn't decompose KeyExpressions
             // at parse time (literal-form `^KeyExpression(name=…, expression=…)`
             // or a variable-bound list), evaluate the keys arg now and walk
             // the resulting KeyExpression instances to set properties.
+            java.util.List<java.util.Map.Entry<String, Object>> keyValues = null;
             if (assignments.length == 0 && keysNode != null)
             {
+                keyValues = new java.util.ArrayList<>();
                 applyDynamicKeyExpressions(frame, instance, keyValues);
             }
 
-            finalizeInstance(instance, classPath, keyValues, eval);
+            finalizeInstance(instance, classPath, values, keyValues, eval);
             newResult = instance;
             if (overrideNode == null)
             {
@@ -234,7 +232,7 @@ public final class NewWithKeysNode extends PureNode
         if (known != null && known.typeHolder == typeHolder)
         {
             Object instance = org.finos.legend.pure.truffle.execution.TruffleInstanceFactory.createInstance(known.classPath, getResolver());
-            org.finos.legend.pure.truffle.compiler.helper._Any.write(instance, "classifierGenericType", known.classifierGenericType);
+            ((org.finos.legend.pure.truffle.execution.PureDynamicObject) instance).writeSlot(SLOT_CLASSIFIER_GENERIC_TYPE, known.classifierGenericType);
             return new Object[]{instance, known.classPath};
         }
         String classPath = "Unknown";
@@ -321,14 +319,15 @@ public final class NewWithKeysNode extends PureNode
      * {@link #createAndInitInstance} — keeps PE shallow at the call site.</p>
      */
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
-    private void finalizeInstance(Object instance, String classPath,
-                                   java.util.List<java.util.Map.Entry<String, Object>> keyValues,
+    private void finalizeInstance(Object instance, String classPath, Object[] values,
+                                   java.util.List<java.util.Map.Entry<String, Object>> dynamicKeyValues,
                                    org.finos.legend.pure.truffle.execution.PureContext eval)
     {
         // Immutability check before bidir: every assoc-prop value must have
         // been instantiated within this new/copy expression.
         if (!(instance instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject made) || made.classInfo.associationEnds().length > 0)
         {
+            java.util.List<java.util.Map.Entry<String, Object>> keyValues = dynamicKeyValues != null ? dynamicKeyValues : keyValues(values);
             verifyAssocPropsAreFresh(classPath, keyValues, eval);
             setReverseAssociationPointers(instance, classPath, keyValues, eval, appendReader, appendWriter);
         }
@@ -344,6 +343,20 @@ public final class NewWithKeysNode extends PureNode
                 }
             }
         }
+    }
+
+    /** The keys given a value, each with it. */
+    private java.util.List<java.util.Map.Entry<String, Object>> keyValues(Object[] values)
+    {
+        java.util.List<java.util.Map.Entry<String, Object>> keyValues = new java.util.ArrayList<>();
+        for (int i = 0; i < values.length; i++)
+        {
+            if (values[i] != null)
+            {
+                keyValues.add(java.util.Map.entry(assignments[i].propertyName(), values[i]));
+            }
+        }
+        return keyValues;
     }
 
     /**
