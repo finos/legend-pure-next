@@ -164,7 +164,7 @@ public class AtomicValueResolver
         int errorCheckpointForCache = context.currentErrorCount();
 
         // Check for lambda param names that conflict with existing scope variables
-        _Function.validateFunctionParameters(params, context, av._sourceInformation());
+        _Function.validateNotDefined(params, context, av._sourceInformation());
         plcc.pushScope(params);
         try
         {
@@ -281,7 +281,7 @@ public class AtomicValueResolver
      * The variables a lambda reads and does not bind itself, once each: neither a parameter nor a {@code let}, its own or one
      * of a lambda it holds. Read off its body alone, resolved or not.
      */
-    private static MutableList<VariableExpression> openVariables(LambdaFunction lambda)
+    public static MutableList<VariableExpression> openVariables(LambdaFunction lambda)
     {
         MutableList<VariableExpression> result = Lists.mutable.empty();
         collectOpenVariables(lambda, Sets.mutable.empty(), Sets.mutable.empty(), result);

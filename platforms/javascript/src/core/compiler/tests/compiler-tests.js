@@ -53,13 +53,21 @@ const HERE = dirname(fileURLToPath(import.meta.url)); // .../src/core/compiler/t
 const REPO = join(HERE, "../../../../../.."); // -> repo root
 const TESTS = join(REPO, "pure/specification/compiler/tests/definition");
 // Every runner of the specification's fixtures compiles with the test package's island handlers
-// (valueSpecification/island needs them): compile(files, extensions, silent), and the extension itself.
-const COMPILE_WITH = "platform$pure$compiler$compile_PureFile_MANY__CompilerExtension_MANY__Boolean_1__CompilationResult_1_";
+// (valueSpecification/island needs them), for the module of the fixture's module.json when it has one:
+// compile(files, extensions, manifest, debugMode, silent), and the extension itself.
+const COMPILE_WITH = "platform$pure$compiler$compile_PureFile_MANY__CompilerExtension_MANY__ModuleManifest_$0_1$__Boolean_1__Boolean_1__CompilationResult_1_";
+const MODULE_MANIFEST = "platform$pure$compiler$moduleManifest_String_1__ModuleManifest_1_";
 const ISLAND_TEST_EXTENSION = "platform$pure$compiler$test$islandTestExtension__CompilerExtension_1_";
 const GOLDENS = process.env.PDB_GOLDENS_DIR || join(HERE, "../../../../../../pure/specification/compiler/tests/pdb");
 
 const clean = (s) => (s || "").replace(/\r/g, "").split("\n").map((l) => l.trim()).filter((l) => l).join("\n").trim();
 const section = (c, n) => { const m = c.match(new RegExp("###" + n + "\\n([\\s\\S]*?)(?=\\n###|$)")); return m ? m[1] : null; };
+
+// The manifest of the module a fixture is: that of its `###File` section named module.json, if any.
+const manifestOf = (c) => {
+    const [, name, json] = /^\s*(\S+)\n([\s\S]*)$/.exec(section(c, "File") ?? "") ?? [];
+    return name === "module.json" ? globalThis[MODULE_MANIFEST](json) : null;
+};
 
 function findTests(dir) {
     const out = [];
@@ -114,7 +122,7 @@ async function main() {
             // Position ###Pure at its original file line so error positions match.
             const nl = (c.slice(0, c.indexOf("###Pure")).match(/\n/g) || []).length;
             const input = "\n".repeat(nl) + "###Pure\n" + section(c, "Pure");
-            const r = globalThis[COMPILE_WITH]([parse(sid, input)], [globalThis[ISLAND_TEST_EXTENSION]()], false);
+            const r = globalThis[COMPILE_WITH]([parse(sid, input)], [globalThis[ISLAND_TEST_EXTENSION]()], manifestOf(c), false, false);
             muted = false;
             if (isError) {
                 const actual = clean((r.errors || []).join("\n"));

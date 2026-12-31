@@ -11,13 +11,21 @@ association/property/profile inferenceRollbacks: 0, candidateEvaluations: 0
 association/property/simple inferenceRollbacks: 0, candidateEvaluations: 0
 association/property/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0
 association/qualifiedProperty/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 0
+class/annotation/stereotype_aPackageOfTheSameName inferenceRollbacks: 0, candidateEvaluations: 0
 class/constraints/advanced inferenceRollbacks: 0, candidateEvaluations: 7
 class/constraints/constraintReferencingLaterFunction inferenceRollbacks: 0, candidateEvaluations: 3
+class/constraints/constraint_type inferenceRollbacks: 2, candidateEvaluations: 8, CANDIDATE_FAILED = 2
 class/constraints/simple inferenceRollbacks: 0, candidateEvaluations: 1
 class/constraints/typeParameterCast inferenceRollbacks: 2, candidateEvaluations: 5, CANDIDATE_FAILED = 2
 class/inheritance/functionTypeArgumentWithParameters inferenceRollbacks: 0, candidateEvaluations: 0
+class/inheritance/order_kept inferenceRollbacks: 0, candidateEvaluations: 0
+class/inheritance/property_inheritedTwiceOfTheSameType inferenceRollbacks: 0, candidateEvaluations: 0
+class/inheritance/property_order inferenceRollbacks: 0, candidateEvaluations: 0
+class/inheritance/qualifiedProperty_inheritedWithANarrowerType inferenceRollbacks: 0, candidateEvaluations: 0
 class/inheritance/simple inferenceRollbacks: 0, candidateEvaluations: 0
 class/inheritance/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0
+class/namedAsARootPackage inferenceRollbacks: 0, candidateEvaluations: 1
+class/noPackage inferenceRollbacks: 0, candidateEvaluations: 0
 class/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
 class/property/aggregationKind inferenceRollbacks: 0, candidateEvaluations: 0
 class/property/aggregationKind_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0
@@ -28,6 +36,7 @@ class/property/defaultValue_subtype inferenceRollbacks: 0, candidateEvaluations:
 class/property/defaultValue_typeParameter inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
 class/property/profile inferenceRollbacks: 0, candidateEvaluations: 0
 class/property/property_override inferenceRollbacks: 0, candidateEvaluations: 3
+class/property/property_overrideOfAGenericParent inferenceRollbacks: 0, candidateEvaluations: 0
 class/property/relationProperty inferenceRollbacks: 0, candidateEvaluations: 0
 class/property/sameShortNameInUnimportedPackage inferenceRollbacks: 0, candidateEvaluations: 0
 class/property/simple inferenceRollbacks: 0, candidateEvaluations: 0
@@ -36,6 +45,7 @@ class/qualifiedProperty/profile inferenceRollbacks: 0, candidateEvaluations: 1
 class/qualifiedProperty/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 1
 class/qualifiedProperty/qualifiedProperty_mostSpecificChosen inferenceRollbacks: 0, candidateEvaluations: 4
 class/qualifiedProperty/qualifiedProperty_overrideCovariantReturn inferenceRollbacks: 0, candidateEvaluations: 2
+class/qualifiedProperty/qualifiedProperty_overrideOfAGenericParent inferenceRollbacks: 3, candidateEvaluations: 5, CANDIDATE_FAILED = 3
 class/qualifiedProperty/qualifiedProperty_typeParameterCast inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
 class/qualifiedProperty/qualifiedProperty_typeParameterParameter inferenceRollbacks: 0, candidateEvaluations: 0
 class/typeAndMulParam/contravariantTypeParameter inferenceRollbacks: 0, candidateEvaluations: 0
@@ -45,6 +55,8 @@ class/typeAndMulParam/variance_invariant inferenceRollbacks: 0, candidateEvaluat
 class/typeAndMulParam/variance_multiplicity inferenceRollbacks: 0, candidateEvaluations: 0
 class/typeAndMulParam/variance_multiplicityMarks inferenceRollbacks: 0, candidateEvaluations: 1
 class/typeVariables/typeVariables inferenceRollbacks: 0, candidateEvaluations: 13
+class/typeVariables/typeVariables_inADefaultValue inferenceRollbacks: 1, candidateEvaluations: 2, LAMBDA_DISPATCH = 1
+class/typeVariables/typeVariables_valuesOnlyWhereOneIsMade inferenceRollbacks: 1, candidateEvaluations: 6, CANDIDATE_FAILED = 1
 enumeration/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
 enumeration/simple inferenceRollbacks: 0, candidateEvaluations: 0
 function/lambda/canonicalAnchor inferenceRollbacks: 0, candidateEvaluations: 3
@@ -53,10 +65,12 @@ function/lambda/openVariables_foldMatch inferenceRollbacks: 3, candidateEvaluati
 function/lambda/openVariables_let inferenceRollbacks: 0, candidateEvaluations: 6
 function/native/simple inferenceRollbacks: 0, candidateEvaluations: 0
 function/userDefined/classAsParamAndReturn inferenceRollbacks: 0, candidateEvaluations: 6
+function/userDefined/constraints/constraint_type inferenceRollbacks: 1, candidateEvaluations: 3, CANDIDATE_FAILED = 1
 function/userDefined/constraints/constraints inferenceRollbacks: 0, candidateEvaluations: 4
 function/userDefined/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
 function/userDefined/simple inferenceRollbacks: 0, candidateEvaluations: 1
 function/userDefined/typeParameterCast inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
+module/testDependencies_usedByATest inferenceRollbacks: 0, candidateEvaluations: 3
 primitive/constraints/constraints inferenceRollbacks: 0, candidateEvaluations: 2
 primitive/profile/profile inferenceRollbacks: 0, candidateEvaluations: 2
 primitive/simple inferenceRollbacks: 0, candidateEvaluations: 0
@@ -138,6 +152,7 @@ valueSpecification/functionExpression/dot/qualifiedPropertyChosenByArgumentType 
 valueSpecification/functionExpression/dot/qualifiedPropertyLambdaArgument inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariant inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariantReturnUsed inferenceRollbacks: 0, candidateEvaluations: 3
+valueSpecification/functionExpression/dot/qualifiedProperty_automapWithArguments inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/anyAsFunctionType inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/cast inferenceRollbacks: 4, candidateEvaluations: 9, CANDIDATE_FAILED = 4
 valueSpecification/functionExpression/functionApplication/generics/classTypeParam inferenceRollbacks: 0, candidateEvaluations: 4
@@ -148,6 +163,7 @@ valueSpecification/functionExpression/functionApplication/generics/foldEmptyStar
 valueSpecification/functionExpression/functionApplication/generics/foldSubtypeInit inferenceRollbacks: 5, candidateEvaluations: 9, LAMBDA_DISPATCH = 3, LAMBDA_TYPED_AGAIN = 1, PARAM_UNRESOLVED = 1
 valueSpecification/functionExpression/functionApplication/generics/foldWidenMul inferenceRollbacks: 1, candidateEvaluations: 8, CANDIDATE_FAILED = 1
 valueSpecification/functionExpression/functionApplication/generics/functionReferenceAsAddressableFunction inferenceRollbacks: 3, candidateEvaluations: 25, CANDIDATE_FAILED = 3
+valueSpecification/functionExpression/functionApplication/generics/functionTypeOfItsOwn_genericFunctionGiven inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAReferenceToAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_multiplicityResolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 1
@@ -209,6 +225,7 @@ valueSpecification/functionExpression/functionApplication/generics/relation/sele
 valueSpecification/functionExpression/functionApplication/generics/relation/select_escapedColumnName inferenceRollbacks: 1, candidateEvaluations: 3, REVERSE_MATCH_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/generics/relation/sort_colSpecArgument inferenceRollbacks: 4, candidateEvaluations: 7, REVERSE_MATCH_DISPATCH = 3, PARAM_UNRESOLVED = 1
 valueSpecification/functionExpression/functionApplication/generics/relation/sort_listOfColSpecArguments inferenceRollbacks: 17, candidateEvaluations: 27, REVERSE_MATCH_DISPATCH = 10, PARAM_UNRESOLVED = 6, COLLECTION_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/superTypeTaken_sameMultiplicityName inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/generics/tiebreakMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameter inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameterInheritance inferenceRollbacks: 0, candidateEvaluations: 3
@@ -225,6 +242,8 @@ valueSpecification/functionExpression/functionApplication/simple/multiplicity/mu
 valueSpecification/functionExpression/functionApplication/simple/multiplicity/overload_multiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 4
 valueSpecification/functionExpression/functionApplication/simple/multiplicity/overload_multiplicityParameterGivenTwice inferenceRollbacks: 0, candidateEvaluations: 3
 valueSpecification/functionExpression/functionApplication/simple/operatorsAsOperands inferenceRollbacks: 0, candidateEvaluations: 35
+valueSpecification/functionExpression/functionApplication/simple/type/nil_mostSpecific inferenceRollbacks: 0, candidateEvaluations: 1
+valueSpecification/functionExpression/functionApplication/simple/type/none_mostSpecific inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/functionExpression/functionApplication/simple/type/overload inferenceRollbacks: 0, candidateEvaluations: 2
 valueSpecification/functionExpression/functionApplication/simple/type/overload_lambdaOfUnknownResult inferenceRollbacks: 1, candidateEvaluations: 4, CANDIDATE_FAILED = 1
 valueSpecification/functionExpression/functionApplication/simple/type/overload_sameSimpleName_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 2
@@ -241,6 +260,7 @@ valueSpecification/functionExpression/functionApplication/special/copy/copy_poin
 valueSpecification/functionExpression/functionApplication/special/let/let inferenceRollbacks: 0, candidateEvaluations: 4
 valueSpecification/functionExpression/functionApplication/special/new/new inferenceRollbacks: 0, candidateEvaluations: 18
 valueSpecification/functionExpression/functionApplication/special/new/new_parentReference inferenceRollbacks: 1, candidateEvaluations: 22, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/special/new/new_parentReferenceOrder_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 5
 valueSpecification/functionExpression/functionApplication/special/new/new_parentReference_tildeInLambda inferenceRollbacks: 1, candidateEvaluations: 5, LAMBDA_DISPATCH = 1
 valueSpecification/functionExpression/functionApplication/special/new/new_pointerStereotype inferenceRollbacks: 0, candidateEvaluations: 2
 valueSpecification/functionExpression/functionApplication/special/new/new_rowTypeProperty inferenceRollbacks: 0, candidateEvaluations: 2
@@ -256,6 +276,7 @@ valueSpecification/island/echo inferenceRollbacks: 0, candidateEvaluations: 2
 valueSpecification/island/inLambda inferenceRollbacks: 0, candidateEvaluations: 0
 valueSpecification/island/ref inferenceRollbacks: 0, candidateEvaluations: 0
 valueSpecification/island/refTarget inferenceRollbacks: 0, candidateEvaluations: 0
+valueSpecification/updatableInPlace/updatableInPlace_afterAListOfLambdas inferenceRollbacks: 0, candidateEvaluations: 1
 valueSpecification/updatableInPlace/updatableInPlace_branches inferenceRollbacks: 3, candidateEvaluations: 16, LAMBDA_DISPATCH = 3
 valueSpecification/updatableInPlace/updatableInPlace_calls inferenceRollbacks: 3, candidateEvaluations: 17, LAMBDA_DISPATCH = 3
 valueSpecification/updatableInPlace/updatableInPlace_callsLambda inferenceRollbacks: 7, candidateEvaluations: 61, LAMBDA_DISPATCH = 7

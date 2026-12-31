@@ -18,10 +18,10 @@ package org.finos.legend.pure.m3.module.sourceModule;
 import org.finos.legend.pure.m3.module.ModuleRegistry;
 import platform.pure.metamodel.Package;
 import platform.pure.metamodel.PackageableElement;
-import platform.pure.metamodel.SourceInformation;
 import platform.pure.protocol.PureFile;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.map.MutableMap;
+import org.eclipse.collections.api.tuple.Pair;
 import org.eclipse.collections.impl.factory.Maps;
 import org.eclipse.collections.impl.list.mutable.ListAdapter;
 import org.finos.legend.pure.m3.LanguageExtension;
@@ -32,7 +32,10 @@ import org.finos.legend.pure.m3.module.CompilationStatistics;
 import org.finos.legend.pure.m3.module.ElementStatistics;
 import org.finos.legend.pure.m3.module.MetadataAccessExtension;
 import org.finos.legend.pure.m3.module.Module;
+import org.finos.legend.pure.m3.module.ModuleManifest;
 import org.finos.legend.pure.m3.module.ScopedMetadataAccess;
+import org.finos.legend.pure.m3.module.TestDependencyValidator;
+import org.finos.legend.pure.m3.module.TestElementFilter;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilerExtension;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.IndexEntry;
@@ -62,6 +65,8 @@ public class SourceModule implements Module
     private final String name;
     private final String packagePattern;
     private final List<String> dependencies;
+    /** Those of the dependencies only the tests of the module may use. */
+    private final List<String> testDependencies;
 
     /** Sources provided as content strings (for tests). */
     private final List<PureContent> sources;
@@ -79,9 +84,18 @@ public class SourceModule implements Module
      */
     public SourceModule(String name, String packagePattern, List<String> dependencies, List<PureContent> sources)
     {
-        this.name = name;
-        this.packagePattern = packagePattern;
-        this.dependencies = dependencies;
+        this(new ModuleManifest(name, packagePattern, dependencies), sources);
+    }
+
+    /**
+     * Create the module of a manifest from a list of source content strings.
+     */
+    public SourceModule(ModuleManifest manifest, List<PureContent> sources)
+    {
+        this.name = manifest.name();
+        this.packagePattern = manifest.packagePattern();
+        this.dependencies = manifest.allDependencies();
+        this.testDependencies = manifest.testDependencies();
         this.sources = sources;
         this.sourceFolders = null;
     }
@@ -105,9 +119,18 @@ public class SourceModule implements Module
      */
     public SourceModule(String name, String packagePattern, Iterable<Path> sourceFolders, List<String> dependencies)
     {
-        this.name = name;
-        this.packagePattern = packagePattern;
-        this.dependencies = dependencies;
+        this(new ModuleManifest(name, packagePattern, dependencies), sourceFolders);
+    }
+
+    /**
+     * Create the module of a manifest from folders of .pure files.
+     */
+    public SourceModule(ModuleManifest manifest, Iterable<Path> sourceFolders)
+    {
+        this.name = manifest.name();
+        this.packagePattern = manifest.packagePattern();
+        this.dependencies = manifest.allDependencies();
+        this.testDependencies = manifest.testDependencies();
         this.sources = null;
         this.sourceFolders = new java.util.ArrayList<>();
         if (sourceFolders != null) {
@@ -376,6 +399,20 @@ public class SourceModule implements Module
             errors = combined;
         }
 
+        // The modules only the tests may use are left out of the dependencies of the lean PDB, which is loaded without
+        // them: nothing but the tests may refer to their elements.
+        List<CompilationError> testDependencyViolations = TestDependencyValidator.validate(refIndex, testDependencies, registry::moduleName, this::callerOf)
+                .stream()
+                .map(e -> new org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError(e.message(), e.sourceInformation()))
+                .map(wrapped -> new CompilationError(wrapped.formatMessage(), wrapped.sourceInformation()))
+                .toList();
+        if (!testDependencyViolations.isEmpty())
+        {
+            List<CompilationError> combined = new java.util.ArrayList<>(errors);
+            combined.addAll(testDependencyViolations);
+            errors = combined;
+        }
+
         // Updatability annotations are claims the analysis trusts: check what can be checked.
         List<CompilationError> inPlaceUpdateViolations = org.finos.legend.pure.m3.module.InPlaceUpdateAnnotationValidator.validate(compiledElements)
                 .stream()
@@ -390,6 +427,12 @@ public class SourceModule implements Module
         }
 
         return new CompilationResult(errors.isEmpty() ? compiledElements() : List.of(), errors, statistics, refIndex);
+    }
+
+    private TestDependencyValidator.Caller callerOf(String path)
+    {
+        PackageableElement element = getElement(path);
+        return element == null ? null : new TestDependencyValidator.Caller(TestElementFilter.isTestElement(element), element._sourceInformation());
     }
 
     private List<PackageableElement> compiledElements()
@@ -446,25 +489,26 @@ public class SourceModule implements Module
         return result;
     }
 
+    /** The path of an element, or of a package it is in, is that of no element of a dependency. */
     private void validateNonDuplicateElements(TopLevelCompiler cs)
     {
-        for (String depName : dependencies)
-        {
-            Module dep = registry.module(depName);
-            if (dep != null)
-            {
-                cs.elementIndex().forEachKeyValue((path, entry) ->
-                {
-                    if (!(entry.element() instanceof Package) && dep.hasElement(path))
-                    {
-                        SourceInformation si = entry.grammarElement() != null
-                                ? SourceInformationCompiler.compile(entry.grammarElement()._p_sourceInformation())
-                                : null;
-                        compilationContext.errors().add(new org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError(
-                                "Element '" + path + "' is already defined in a dependency module", si));
-                    }
-                });
-            }
-        }
+        MutableList<Module> modules = ListAdapter.adapt(dependencies).collect(registry::module).select(Objects::nonNull);
+        MutableList<Pair<String, IndexEntry>> written = cs.elementIndex().keyValuesView().select(entry -> entry.getTwo().grammarElement() != null).toList();
+        written.select(entry -> modules.anySatisfy(module -> module.hasElement(entry.getOne())))
+                .forEach(entry -> addAtElement("Element '" + entry.getOne() + "' is already defined in a dependency module", entry.getTwo()));
+        written.select(entry -> entry.getTwo().grammarElement()._package() != null)
+                .collect(entry -> entry.getTwo().grammarElement()._package()._value())
+                .distinct()
+                .flatCollect(TopLevelCompiler::packagesTo)
+                .distinct()
+                .select(path -> modules.anySatisfy(module -> module.hasElement(path) && !(module.getElement(path) instanceof Package)))
+                .forEach(path -> addAtElement("The package '" + path + "' has the path of an element of a dependency module",
+                        written.detect(entry -> entry.getOne().startsWith(path + "::")).getTwo()));
+    }
+
+    private void addAtElement(String message, IndexEntry entry)
+    {
+        compilationContext.addErrorWithoutContext(new org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationError(message,
+                SourceInformationCompiler.compile(entry.grammarElement()._p_sourceInformation(), entry.sourceId(), new ScopedMetadataAccess(this, registry))));
     }
 }

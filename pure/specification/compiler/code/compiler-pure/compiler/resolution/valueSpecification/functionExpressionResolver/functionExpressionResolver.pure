@@ -196,20 +196,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
         | pair($fi, $context),
         | let n = $items->size();
           let initialOrder = integerRange(0, $n);
-          let sortResult = platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::topoSortIndices($initialOrder, $depLists);
-          if($sortResult.second,
-              | // Circular dependency — keep original order, add error. Append
-                // the first name again at the end so the cycle is closed in the
-                // rendered chain (matches the Java compiler's format).
-                let cycleNames = $sortResult.first.values->map(i | if($names->at($i)->isNotEmpty(), | '\'' + $names->at($i)->toOne() + '\'', | '?'));
-                let closedCycle = if($cycleNames->isNotEmpty(),
-                    | $cycleNames->concatenate([$cycleNames->at(0)]),
-                    | $cycleNames
-                );
-                let cycleMsg = $closedCycle->joinStrings(' -> ');
+          let sortResult = $initialOrder->fold({i, sorted | $sorted->platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::visitKeyExpression($i, $depLists, [])}, ^platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::KeyExpressionOrder());
+          if($sortResult.cycle->isNotEmpty(),
+              | // Circular dependency — keep original order, add error
+                let cycleMsg = $sortResult.cycle->map(i | if($names->at($i)->isNotEmpty(), | '\'' + $names->at($i)->toOne() + '\'', | '?'))->joinStrings(' -> ');
                 let siCtx = platform::pure::compiler::structural::sourceInformationCompiler::formatMetamodelSourceInfo($fi.sourceInformation, $context);
                 pair($fi, ^$context(errors += 'Circular parent-reference dependency in key expressions: ' + $cycleMsg + $siCtx));,
-              | let order = $sortResult.first.values;
+              | let order = $sortResult.order;
                 if($order == $initialOrder,
                     | pair($fi, $context),
                     | let sorted = $order->map(i | $items->at($i));
@@ -280,28 +273,21 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     ]);
 }
 
-// Iterative (Kahn-style) topo sort. Each iteration moves all indices whose
-// remaining deps are all already resolved. Returns the resulting order and a
-// `cycle` flag — true when no progress can be made but unresolved indices
-// remain (the remaining set is a cycle, returned as the order so the caller
-// can render the cycle path).
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::topoSortIndices(indices:Integer[*], depLists:List<Integer>[*]):Pair<List<Integer>, Boolean>[1]
+// The key expressions sorted so far, by index, and the cycle found, from a key back to itself.
+Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::KeyExpressionOrder
 {
-    $indices->fold({_idx, acc |
-        let resolved = $acc.first.values;
-        if($acc.second,
-            | $acc,
-            | let unresolved = $indices->filter(i | !$resolved->contains($i));
-              if($unresolved->isEmpty(),
-                  | $acc,
-                  | let progress = $unresolved->filter(i | $depLists->at($i).values->forAll(d | $resolved->contains($d)));
-                    if($progress->isEmpty(),
-                        | pair(^List<Integer>(values = $unresolved), true),
-                        | pair(^List<Integer>(values = $resolved->concatenate($progress)), false)
-                    );
-              );
-        );
-    }, pair(^List<Integer>(values = []->cast(@Integer)), false));
+    order : Integer[*];
+    cycle : Integer[*];
+}
+
+// Depth first: the key expressions one reads, in the order it reads them, then itself — mirrors Java topoVisit.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::visitKeyExpression(sorted:platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::KeyExpressionOrder[1], i:Integer[1], depLists:List<Integer>[*], path:Integer[*]):platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::KeyExpressionOrder[1]
+{
+    if([pair(| $sorted.cycle->isNotEmpty() || $sorted.order->contains($i), | $sorted),
+        pair(| $path->contains($i), | ^$sorted(cycle = $path->drop($path->indexOf($i))->concatenate($i)))],
+        | let visited = $depLists->at($i).values->fold({d, acc | $acc->platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::visitKeyExpression($d, $depLists, $path->concatenate($i))}, $sorted);
+          if($visited.cycle->isNotEmpty(), | $visited, | ^$visited(order += $i));
+    );
 }
 
 // Mirrors Java FunctionExpressionResolver.finalizeFunctionExpression (lines 87-124)
@@ -361,8 +347,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
           // Validate required properties for new expressions
           let fnName = $fi.functionName->toOne();
-          let ctx1 = if([pair(| $context.errors->size() > $checkpoint, | $context),
-                         pair(| $fnName == 'new' && $fi->instanceOf(FunctionApplication), | validateNewFromFI($fi->cast(@FunctionApplication), $context)),
+          let ctx1 = if([pair(| $fnName == 'new' && $fi->instanceOf(FunctionApplication), | validateNewFromFI($fi->cast(@FunctionApplication), $context)),
                          pair(| $fnName == 'copy' && $fi->instanceOf(FunctionApplication), | validateCopyFromFI($fi->cast(@FunctionApplication), $context))],
                         | $context
                      );

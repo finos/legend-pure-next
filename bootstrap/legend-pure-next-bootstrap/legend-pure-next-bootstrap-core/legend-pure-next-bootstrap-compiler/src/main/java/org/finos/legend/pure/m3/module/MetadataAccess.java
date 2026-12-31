@@ -40,6 +40,12 @@ public interface MetadataAccess
      */
     PackageableElement getElement(String path);
 
+    /** As {@link #getElement}, for a look which is not a reference: nothing records it. */
+    default PackageableElement peekElement(String path)
+    {
+        return getElement(path);
+    }
+
     /**
      * Check if an element exists.
      */

@@ -114,8 +114,7 @@ function platform::pure::compiler::elements::buildEnumerationSkeleton(name:Strin
 
 function platform::pure::compiler::elements::compileEnumeration(protocolEnum:platform::pure::protocol::grammar::type::Enumeration[1], context:CompilerContext[1]):CompilerResult<Enumeration<Any>>[1]
 {
-    let packagePath = $protocolEnum.package->toOne().value;
-    let enumName = $packagePath + '::' + $protocolEnum.name;
+    let enumName = elementPathFromGrammar($protocolEnum);
     let skeleton = $context->resolveElement($enumName)->toOne()->cast(@Enumeration<Any>);
 
     let ownerCtx = 'enumeration \'' + $enumName + '\'';

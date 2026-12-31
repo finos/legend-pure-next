@@ -207,6 +207,19 @@ public final class _Type
         return any;
     }
 
+    /**
+     * Whether the linearization of a type keeps the order its super types are given in, and the order each of them has its
+     * own in.
+     */
+    public static boolean hasConsistentOrder(Type type, MetadataAccess model)
+    {
+        MutableList<Type> parents = directSupertypes(type);
+        MutableList<Type> linearized = linearize(type, model);
+        return parents.size() < 2
+                || parents.collect(p -> linearize(p, model)).with(parents)
+                        .allSatisfy(order -> linearized.select(order::contains).equals(order));
+    }
+
     // ---- C3 internal helpers ----
 
     /**
@@ -260,9 +273,10 @@ public final class _Type
 
             if (candidate == null)
             {
-                throw new IllegalStateException(
-                        "Inconsistent hierarchy: cannot compute C3 linearization. " +
-                        "Remaining lists: " + formatTypeLists(lists));
+                // The orders contradict each other, which hasConsistentOrder reports: the first type is taken all the same
+                candidate = lists.getFirst().getFirst();
+                Type taken = candidate;
+                lists.forEach(list -> list.removeIf(t -> t == taken));
             }
 
             result.add(candidate);
@@ -302,20 +316,6 @@ public final class _Type
         }
         return false;
     }
-    private static String typeName(Type type)
-    {
-        if (type instanceof PackageableElement pe)
-        {
-            return _PackageableElement.path(pe);
-        }
-        return type.getClass().getSimpleName();
-    }
-
-    private static String formatTypeLists(MutableList<MutableList<Type>> lists)
-    {
-        return "[" + lists.collect(list -> "[" + list.collect(_Type::typeName).makeString(", ") + "]").makeString(", ") + "]";
-    }
-
     /**
      * Check if a type is the top type (Any).
      *

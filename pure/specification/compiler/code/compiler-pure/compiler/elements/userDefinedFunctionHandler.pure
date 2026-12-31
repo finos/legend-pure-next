@@ -83,13 +83,13 @@ function platform::pure::compiler::elements::compileUserDefinedFunctionPass2(fn:
     let ctx1b = ^$ctx1(ownerTypeParams = $fnTypeParams, ownerMulParams = $fnMulParams);
 
     // Compile parameters
-    let paramAccum = compileParameters($fn.parameters, $ctx1b, $packagePath, $fnTypeParams, $ownerCtx);
+    let paramAccum = compileParameters($fn.parameters, $ctx1b, $fnTypeParams, $ownerCtx);
     let compiledParams = $paramAccum.values;
     let ctx2 = $paramAccum.context;
 
     // Compile return type
     let rType = $fn.returnGenericType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-    let rResult = $rType->compileGenericType($ctx2, $packagePath, $fnTypeParams);
+    let rResult = $rType->compileGenericType($ctx2, $fnTypeParams);
     let rGenType = $rResult.value->toOne();
     let ctx3 = $rResult.context;
 

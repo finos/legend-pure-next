@@ -1,0 +1,68 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::T
+{
+  a: Any[1];
+  b: Any[1];
+  c: Any[1];
+  d: Any[1];
+}
+
+function pack::f(): T[1]
+{
+  ^T(c = ~.a, b = 1, a = ~.d, d = 2);
+}
+
+###CompiledGraph
+class pack::T extends Any  ~Class<pack::T>  @17:1-23:1
+  property a :@Any@[1]  ~Property<pack::T, @Any@|1>
+  property b :@Any@[1]  ~Property<pack::T, @Any@|1>
+  property c :@Any@[1]  ~Property<pack::T, @Any@|1>
+  property d :@Any@[1]  ~Property<pack::T, @Any@|1>
+
+function pack::f__T_1_():pack::T[1]  ~UserDefinedFunction<{->pack::T[1]}>
+  resultUpdatableInPlace
+  FunctionInvocation new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_ :#pack::T##[1]#  ~@FunctionInvocation@  @27:3-27:36
+    typeParam T -> pack::T
+    TypeHolder :UserDefinedGenericTypeAndMultiplicityHolder<pack::T|1>[1]  ~UserDefinedGenericTypeAndMultiplicityHolder<pack::T|1>  @27:3-27:36
+    Collection :#KeyExpression#[4]  ~@Collection@  @27:3-27:36
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @27:31-27:35
+        AtomicValue  'd' :@String@[1]  ~@AtomicValue@  @27:31-27:35
+        AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @27:35-27:35
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @27:22-27:28
+        AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @27:22-27:28
+        DotApplication pack::T.d :#Any##[1]#  ~@DotApplication@  @27:26-27:28
+          Variable ~ :#pack::T##[1]#  ~@VariableExpression@  @27:26-27:28
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @27:6-27:12
+        AtomicValue  'c' :@String@[1]  ~@AtomicValue@  @27:6-27:12
+        DotApplication pack::T.a :#Any##[1]#  ~@DotApplication@  @27:10-27:12
+          Variable ~ :#pack::T##[1]#  ~@VariableExpression@  @27:10-27:12
+      FunctionInvocation keyExpression_String_1__Any_MANY__KeyExpression_1_ :#KeyExpression##[1]#  ~@FunctionInvocation@  @27:15-27:19
+        AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @27:15-27:19
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @27:19-27:19
+
+###ReverseIndex
+pack::T:
+  pack::f__T_1_
+pack::T.a:
+  pack::f__T_1_
+pack::T.d:
+  pack::f__T_1_
+platform::pure::functions::lang::keyExpression_String_1__Any_MANY__KeyExpression_1_:
+  pack::f__T_1_
+platform::pure::functions::lang::new_GenericTypeAndMultiplicityHolder_1__KeyExpression_MANY__T_1_:
+  pack::f__T_1_

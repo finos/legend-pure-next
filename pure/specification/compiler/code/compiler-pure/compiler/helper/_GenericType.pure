@@ -1090,6 +1090,7 @@ function platform::pure::compiler::helper::genericType::isCompatibleGenericType(
         declaredUndef : UndefinedGenericType[1] |
             $actual->match([
                 au : UndefinedGenericType[1] | true,
+                notSet : CompilerNotSetGenericType[1] | true,
                 other : GenericType[1] | false
             ]),
         declaredV : GenericTypeValue[1] |
@@ -1156,13 +1157,16 @@ function platform::pure::compiler::helper::genericType::isCompatibleGenericTypeV
     );
     if(!$rawCompatible,
         | false,
-        | let resolvedActual = if(!typeEquals($declaredType, $actualType),
-              | resolveForTarget($actual, $declaredType, $context),
-              | $actual
-          );
-          if($resolvedActual->isEmpty(),
+        | // The narrower type is seen as the wider one: Q<String> is a P<String, String>, when Q<X> extends P<X, X>
+          let common = if($contravariant, | $actualType, | $declaredType);
+          let resolvedDeclared = if($contravariant && !typeEquals($declaredType, $actualType), | resolveForTarget($declared, $common, $context), | $declared);
+          let resolvedActual = if(!$contravariant && !typeEquals($declaredType, $actualType), | resolveForTarget($actual, $common, $context), | $actual);
+          if($resolvedDeclared->isEmpty() || $resolvedActual->isEmpty(),
               | true,
-              | isCompatibleGenericTypeValue_args($declared, $resolvedActual->toOne(), $declaredType, $contravariant, $context)
+              | $resolvedDeclared->toOne()->match([
+                    v : GenericTypeValue[1] | isCompatibleGenericTypeValue_args($v, $resolvedActual->toOne(), $common, $contravariant, $context),
+                    g : GenericType[1]      | true
+                ])
           );
     );
 }

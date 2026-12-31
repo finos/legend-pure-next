@@ -17,9 +17,9 @@ package org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural;
 
 import platform.pure.metamodel.constraint.Constraint;
 import platform.pure.metamodel.constraint.ConstraintImpl;
+import platform.pure.metamodel.function.FunctionDefinition;
 import platform.pure.metamodel.function.LambdaFunctionImpl;
 import platform.pure.metamodel.valuespecification.VariableExpression;
-import platform.pure.metamodel.valuespecification.VariableExpressionImpl;
 import platform.pure.protocol.grammar.function.LambdaFunction;
 import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.list.MutableList;
@@ -39,10 +39,10 @@ public final class ConstraintCompiler
     }
 
     /**
-     * Create a constraint shell with metadata (name, owner, etc.) but no expression sequences.
-     * Expression sequences are compiled in the third pass when all functions are available.
+     * Compile a constraint, the types its expressions name included. The expressions are resolved in the third pass, when all
+     * functions are available ({@link #resolveConstraints}).
      */
-    public static Constraint compileShell(platform.pure.protocol.grammar.constraint.Constraint grammarConstraint, MetadataAccess model, org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext context)
+    public static Constraint compile(platform.pure.protocol.grammar.constraint.Constraint grammarConstraint, MutableList<String> imports, MetadataAccess model, CompilationContext context)
     {
         ConstraintImpl c = new ConstraintImpl(model);
         if (grammarConstraint._name() != null)
@@ -65,68 +65,40 @@ public final class ConstraintCompiler
         {
             c._sourceInformation(SourceInformationCompiler.compile(grammarConstraint._p_sourceInformation(), context.getSourceId(), model));
         }
+        if (grammarConstraint._functionDefinition() instanceof LambdaFunction lambda)
+        {
+            c._functionDefinition(LambdaCompiler.compile(lambda, imports, model, context));
+        }
+        if (grammarConstraint._messageFunction() instanceof LambdaFunction lambda)
+        {
+            c._messageFunction(LambdaCompiler.compile(lambda, imports, model, context));
+        }
         return c;
     }
 
     /**
-     * Compile and resolve expression sequences for constraints in the third pass.
-     * Creates lambda functions with a $this parameter and resolves all expressions.
+     * Resolve the expressions of constraints, in the third pass: functions of the variables they can read.
      */
-    public static void resolveConstraints(
-            MutableList<Constraint> compiledConstraints,
-            MutableList<? extends platform.pure.protocol.grammar.constraint.Constraint> grammarConstraints,
-            VariableExpressionImpl thisVar,
-            MutableList<VariableExpression> extraParams,
-            MutableList<String> imports, MetadataAccess model, CompilationContext context)
+    public static void resolveConstraints(MutableList<Constraint> constraints, MutableList<VariableExpression> parameters, MetadataAccess model, CompilationContext context)
     {
-        compiledConstraints.zip(grammarConstraints).forEach(pair ->
+        // The constraint name is part of the caller path, so that references
+        // resolved inside the constraint body attribute to
+        // {@code Owner.constraintName} in the reverse index.
+        constraints.forEach(constraint -> context.withCallerSubElement(constraint._name(), () ->
         {
-            Constraint compiled = pair.getOne();
-            platform.pure.protocol.grammar.constraint.Constraint grammarC = pair.getTwo();
+            resolve(constraint._functionDefinition(), parameters, model, context);
+            resolve(constraint._messageFunction(), parameters, model, context);
+            return null;
+        }));
+    }
 
-            // Push the constraint name onto the caller path so references
-            // resolved inside the constraint body attribute to
-            // {@code Owner.constraintName} in the reverse index.
-            String constraintName = compiled._name() != null ? compiled._name() : grammarC._name();
-            context.withCallerSubElement(constraintName, () ->
-            {
-                if (grammarC._functionDefinition() instanceof LambdaFunction lambdaFunc)
-                {
-                    LambdaFunctionImpl lambda = LambdaCompiler.compile(lambdaFunc, imports, model, context);
-                    MutableList<VariableExpression> params = Lists.mutable.<VariableExpression>with(thisVar);
-                    if (extraParams != null)
-                    {
-                        params.addAll(extraParams);
-                    }
-                    if (lambda._parameters() != null)
-                    {
-                        params.addAll(lambda._parameters());
-                    }
-                    lambda._parameters(params);
-                    lambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(lambda._expressionSequence(), model, context));
-                    lambda._classifierGenericType((GenericTypeValue) _Lambda.getLambdaClassifierGenericType(model, lambda));
-                    compiled._functionDefinition(lambda);
-                }
-
-                if (grammarC._messageFunction() instanceof LambdaFunction msgFunc)
-                {
-                    LambdaFunctionImpl msgLambda = LambdaCompiler.compile(msgFunc, imports, model, context);
-                    MutableList<VariableExpression> msgParams = Lists.mutable.<VariableExpression>with(thisVar);
-                    if (extraParams != null)
-                    {
-                        msgParams.addAll(extraParams);
-                    }
-                    if (msgLambda._parameters() != null)
-                    {
-                        msgParams.addAll(msgLambda._parameters());
-                    }
-                    msgLambda._parameters(msgParams);
-                    msgLambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(msgLambda._expressionSequence(), model, context));
-                    msgLambda._classifierGenericType((GenericTypeValue) _Lambda.getLambdaClassifierGenericType(model, msgLambda));
-                    compiled._messageFunction(msgLambda);
-                }
-                return null;
-            });
-        });
+    private static void resolve(FunctionDefinition function, MutableList<VariableExpression> parameters, MetadataAccess model, CompilationContext context)
+    {
+        if (function instanceof LambdaFunctionImpl lambda)
+        {
+            lambda._parameters(Lists.mutable.withAll(parameters).withAll(lambda._parameters()));
+            lambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(lambda._expressionSequence(), model, context));
+            lambda._classifierGenericType((GenericTypeValue) _Lambda.getLambdaClassifierGenericType(model, lambda));
+        }
     }
 }

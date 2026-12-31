@@ -76,14 +76,13 @@ public final class UserDefinedFunctionHandler
         // Not resolved when its parameters or its return type are in error
         result._expressionSequence(signatureInError ? Lists.mutable.empty() : body);
 
-        // Create constraint shells (expression sequences resolved in third pass)
         if (grammar._preConstraints() != null && grammar._preConstraints().notEmpty())
         {
-            result._preConstraints(grammar._preConstraints().collect(gc -> ConstraintCompiler.compileShell(gc, model, context)));
+            result._preConstraints(grammar._preConstraints().collect(gc -> ConstraintCompiler.compile(gc, imports, model, context)));
         }
         if (grammar._postConstraints() != null && grammar._postConstraints().notEmpty())
         {
-            result._postConstraints(grammar._postConstraints().collect(gc -> ConstraintCompiler.compileShell(gc, model, context)));
+            result._postConstraints(grammar._postConstraints().collect(gc -> ConstraintCompiler.compile(gc, imports, model, context)));
         }
 
         context.enrichCurrentErrors("function '" + PackageableFunctionCompiler.fullPath(grammar) + "'");
@@ -137,7 +136,7 @@ public final class UserDefinedFunctionHandler
             context.compilerContextExtensions(PureLanguageCompilerContext.class).pushScope(funcParams);
             try
             {
-                resolveFunctionConstraintList(result._preConstraints(), grammar._preConstraints(), funcParams, imports, model, context);
+                ConstraintCompiler.resolveConstraints(result._preConstraints(), funcParams, model, context);
             }
             finally
             {
@@ -160,7 +159,7 @@ public final class UserDefinedFunctionHandler
             context.compilerContextExtensions(PureLanguageCompilerContext.class).pushScope(allParams);
             try
             {
-                resolveFunctionConstraintList(result._postConstraints(), grammar._postConstraints(), allParams, imports, model, context);
+                ConstraintCompiler.resolveConstraints(result._postConstraints(), allParams, model, context);
             }
             finally
             {
@@ -168,40 +167,4 @@ public final class UserDefinedFunctionHandler
             }
         }
     }
-
-    private static void resolveFunctionConstraintList(
-            MutableList<platform.pure.metamodel.constraint.Constraint> compiledConstraints,
-            MutableList<? extends platform.pure.protocol.grammar.constraint.Constraint> grammarConstraints,
-            MutableList<VariableExpression> params,
-            MutableList<String> imports, MetadataAccess model, CompilationContext context)
-    {
-        compiledConstraints.zip(grammarConstraints).forEach(pair ->
-        {
-            platform.pure.metamodel.constraint.Constraint compiled = pair.getOne();
-            platform.pure.protocol.grammar.constraint.Constraint grammarC = pair.getTwo();
-
-            if (grammarC._functionDefinition() instanceof platform.pure.protocol.grammar.function.LambdaFunction lambdaFunc)
-            {
-                platform.pure.metamodel.function.LambdaFunctionImpl lambda =
-                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.LambdaCompiler.compile(lambdaFunc, imports, model, context);
-                lambda._parameters(Lists.mutable.<VariableExpression>withAll(params));
-                lambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(lambda._expressionSequence(), model, context));
-                lambda._classifierGenericType((platform.pure.metamodel.type.generics.GenericTypeValue)
-                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Lambda.getLambdaClassifierGenericType(model, lambda));
-                compiled._functionDefinition(lambda);
-            }
-
-            if (grammarC._messageFunction() instanceof platform.pure.protocol.grammar.function.LambdaFunction msgFunc)
-            {
-                platform.pure.metamodel.function.LambdaFunctionImpl msgLambda =
-                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.LambdaCompiler.compile(msgFunc, imports, model, context);
-                msgLambda._parameters(Lists.mutable.<VariableExpression>withAll(params));
-                msgLambda._expressionSequence(FunctionDefinitionResolver.resolveExpressionSequence(msgLambda._expressionSequence(), model, context));
-                msgLambda._classifierGenericType((platform.pure.metamodel.type.generics.GenericTypeValue)
-                        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Lambda.getLambdaClassifierGenericType(model, msgLambda));
-                compiled._messageFunction(msgLambda);
-            }
-        });
-    }
 }
-

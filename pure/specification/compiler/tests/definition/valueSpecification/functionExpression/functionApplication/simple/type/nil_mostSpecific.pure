@@ -1,0 +1,47 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+function pack::f(x: Nil[*]): String[1]
+{
+  'nil';
+}
+
+function pack::f(x: Integer[*]): Integer[1]
+{
+  1;
+}
+
+function pack::go(): String[1]
+{
+  f([]);
+}
+
+###CompiledGraph
+function pack::f_Nil_MANY__String_1_(x:@Nil@[*]):@String@[1]  ~UserDefinedFunction<{@Nil@[*]->@String@[1]}>
+  doesNotKeep x
+  AtomicValue  'nil' :@String@[1]  ~@AtomicValue@  @19:3-19:7
+
+function pack::f_Integer_MANY__Integer_1_(x:@Integer@[*]):@Integer@[1]  ~UserDefinedFunction<{@Integer@[*]->@Integer@[1]}>
+  doesNotKeep x
+  AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:3-24:3
+
+function pack::go__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
+  FunctionInvocation pack::f_Nil_MANY__String_1_ :#String##[1]#  ~@FunctionInvocation@  @29:3-29:7
+    Collection :#Nil#[0]  ~@Collection@  @29:5-29:6
+
+###ReverseIndex
+pack::f_Nil_MANY__String_1_:
+  pack::go__String_1_

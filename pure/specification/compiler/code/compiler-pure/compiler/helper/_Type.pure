@@ -108,26 +108,28 @@ function platform::pure::compiler::helper::type::derefTypeIfPointer(t:Type[0..1]
 // identity equality on non-PE types should short-circuit via {@link typeEquals}
 // before consulting linearize.
 //
-// PE-typed inputs hit the {@code linearizationCache} on
-// {@code context} — a map from path to the precomputed linearization. The cache
-// is built between pass 2 and pass 3 by {@code buildLinearizationCache} and
-// covers source elements + universe-reachable built-ins. A miss is reported via
-// {@code println} so coverage gaps are visible during development; callers fall
-// back to a full C3 walk in that case.
+// PE-typed inputs hit the {@code linearizationCache} on {@code context} — a map
+// from path to the precomputed linearization. The types of the module being
+// compiled are in it once their super types are known (after pass 2); before
+// that, and for a class made during pass 3, the super types are walked.
 function platform::pure::compiler::helper::type::linearize(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
     if(!$t->instanceOf(PackageableElement),
         | [],
-        | $t->cast(@PackageableElement)->elementToPath()->linearizePath($context)
+        | let cached = $context.linearizationCache->get($t->cast(@PackageableElement)->elementToPath());
+          if($cached->isNotEmpty(),
+              | $cached->toOne().values,
+              | $t->derefTypeIfPointer($context)->map(type | $type->linearizeWalk($context)));
     );
 }
 
-// The linearization of the type at `path`, from the cache every PE Type is seeded into.
+// The linearization of the type at `path`.
 function platform::pure::compiler::helper::type::linearizePath(path:String[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
     let cached = $context.linearizationCache->get($path);
-    assert($cached->isNotEmpty(), | 'LINEARIZE MISS: ' + $path + ' — buildLinearizationCache must seed every PE Type before this call');
-    $cached->toOne().values;
+    if($cached->isNotEmpty(),
+        | $cached->toOne().values,
+        | $context->platform::pure::compiler::pathToElementInContext($path)->filter(e | $e->instanceOf(Type))->map(e | $e->cast(@Type)->linearizeWalk($context)));
 }
 
 // Path-based linearization is unaffected by path-preserving resolves —
@@ -158,13 +160,9 @@ function platform::pure::compiler::helper::type::linearizeWalk(t:Type[1], contex
           if($parents->isEmpty(),
               | $resolvedPath,
               | let parentLins = $parents->map(p | $p->linearizeWalk($context)->list());
-                let parentPathLists = $parents->map(p |
-                    if($p->instanceOf(PackageableElement),
-                        | ^List<String>(values = $p->cast(@PackageableElement)->elementToPath()),
-                        | ^List<String>(values = [])
-                    )
-                );
-                let listsToMerge = $parentLins->concatenate($parentPathLists);
+                // The super types are one more list to merge: the order they are given in is kept
+                let parentPaths = $parents->filter(p | $p->instanceOf(PackageableElement))->map(p | $p->cast(@PackageableElement)->elementToPath());
+                let listsToMerge = $parentLins->concatenate($parentPaths->list());
                 $resolvedPath->concatenate($listsToMerge->c3merge());
           );
     );
@@ -178,12 +176,24 @@ function platform::pure::compiler::helper::type::c3merge(lists:List<String>[*]):
         | let heads = $nonEmpty->map(l | $l.values->at(0));
           let goodHead = $heads->filter(h | $nonEmpty->filter(l | if($l.values->size() <= 1, | true, | $l.values->tail()->filter(v | $v == $h)->isEmpty()))->size() == $nonEmpty->size());
           if($goodHead->isEmpty(),
-              | [],
+              | // The orders contradict each other, which hasConsistentOrder reports: the first type is taken all the same
+                let first = $heads->at(0);
+                $first->concatenate($nonEmpty->map(l | ^List<String>(values = $l.values->filter(v | $v != $first)))->c3merge());,
               | let c = $goodHead->at(0);
                 let reduced = $nonEmpty->map(l | if($l.values->at(0) == $c, | ^List<String>(values = $l.values->tail()), | $l));
                 $c->concatenate($reduced->c3merge());
           );
     );
+}
+
+// Whether the linearization of a type keeps the order its super types are given in, and the order each of them has its own in.
+// Mirrors Java _Type.hasConsistentOrder.
+function platform::pure::compiler::helper::type::hasConsistentOrder(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    let parents = $t->directSupertypes($context)->filter(p | $p->instanceOf(PackageableElement))->map(p | $p->cast(@PackageableElement)->elementToPath());
+    $parents->size() < 2
+        || $parents->map(p | $p->linearizePath($context)->list())->concatenate($parents->list())
+               ->forAll(order | $t->linearize($context)->filter(path | $order.values->contains($path)) == $order.values);
 }
 
 // typeEquals, then the bottom and top types, then the linearization: each path is read once (elementToPath), where

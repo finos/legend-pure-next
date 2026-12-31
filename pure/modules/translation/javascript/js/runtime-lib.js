@@ -1417,8 +1417,8 @@ function __propertyOf(owner, member, qualified) {
   const element = __pureResolve(owner);
   return [...__asArr(element.properties), ...__asArr(element.propertiesFromAssociations)].find((p) => __eq(p.name, member));
 }
-// Qualified-property call dispatched on the receiver's RUNTIME class: walk from
-// its class up the generalizations (breadth-first) to the first class
+// Qualified-property call dispatched on the receiver's RUNTIME class: the nearest of
+// its class and its super types (__linearization)
 // declaring the qualified property — `name` is its id (name and parameters, a class holding
 // several of one name), or its name for one without an id, then matched at this arity: the eval
 // arrow's `.length` counts the receiver plus supplied args — and fall back to the static owner.
@@ -1437,19 +1437,12 @@ function __qp(ownerPath, name, recv, ...args) {
   const declared = (qps) => __asArr(qps).find((q) => q.id === name || (__eq(q.name, name) && q.eval.length === arity));
   const pathOf = (t) => t && (t.__purePath !== void 0 ? t.__purePath : t.path);
   const cgt = recv !== null && typeof recv === "object" ? __pdo(recv).classifierGenericType : undefined;
-  const queue = [pathOf(cgt && cgt.type)].filter((p) => typeof p === "string");
-  const seen = new Set();
-  while (queue.length) {
-    const path = queue.shift();
-    if (seen.has(path)) continue;
-    seen.add(path);
-    const q = declared(__qpEvalsOf(path));
-    if (q) return q.eval(recv, ...rest, ...tail);
-    if (path === ownerPath || path === "platform::pure::metamodel::type::Any") continue;
-    for (const g of __asArr(__pureResolve(path).generalizations)) {
-      const p = pathOf(g && g.general && g.general.type);
-      if (typeof p === "string") queue.push(p);
-    }
+  const path = pathOf(cgt && cgt.type);
+  const own = typeof path === "string" ? declared(__qpEvalsOf(path)) : void 0;
+  if (own !== void 0) return own.eval(recv, ...rest, ...tail);
+  if (typeof path === "string" && path !== ownerPath) {
+    const inherited = __linearization(path).map((p) => declared(__qpEvalsOf(p))).find((q) => q !== void 0);
+    if (inherited !== void 0) return inherited.eval(recv, ...rest, ...tail);
   }
   const fallback = ownerPath ? declared(__qpEvalsOf(ownerPath)) : void 0;
   if (!fallback) throw new Error("qualified property " + name + "/" + (arity - 1) + " not found on " + ownerPath);
@@ -3442,30 +3435,15 @@ function __directSupertypes(path) {
   }
   return out;
 }
-function __commonAncestor(a, b) {
-  if (a === b) return a;
-  if (__metadataSubtypeOf(a, b)) return b;
-  if (__metadataSubtypeOf(b, a)) return a;
-  let frontier = [a];
-  const seen = /* @__PURE__ */ new Set();
-  while (frontier.length) {
-    const next = [];
-    for (const t of frontier) {
-      if (seen.has(t)) continue;
-      seen.add(t);
-      if (__metadataSubtypeOf(b, t)) return t;
-      for (const s of __directSupertypes(t)) next.push(s);
-    }
-    frontier = next;
-  }
-  return "platform::pure::metamodel::type::Any";
+// The type all these paths share: the nearest super type of the first the others have too.
+function __commonAncestor(paths) {
+  const ANY = "platform::pure::metamodel::type::Any";
+  const [first, ...others] = [...new Set(paths.map((p) => p ?? ANY))];
+  return others.length === 0 ? first : __linearization(first).find((t) => others.every((o) => o === t || __metadataSubtypeOf(o, t))) ?? ANY;
 }
 function __commonType(coll) {
   const arr = __asArr(coll);
-  if (arr.length === 0) return "platform::pure::metamodel::type::Any";
-  let t = __pureTypeOf(arr[0]) ?? "platform::pure::metamodel::type::Any";
-  for (let i = 1; i < arr.length; i++) t = __commonAncestor(t, __pureTypeOf(arr[i]) ?? "platform::pure::metamodel::type::Any");
-  return t;
+  return arr.length === 0 ? "platform::pure::metamodel::type::Any" : __commonAncestor(arr.map(__pureTypeOf));
 }
 function __checkConstraint(ok, name, owner, msgFn) {
   if (ok) return;
@@ -3556,12 +3534,21 @@ function __tagEpoch(obj, epoch) {
     }
   }
 }
-function __readTypeVar(self, i) {
-  const cgt = self && self.classifierGenericType;
-  const tvv = cgt && cgt.typeVariableValues;
+// The generic type an instance of `gt` is the class at `owner` by: `gt` itself, or the `X(3)` of the class it extends.
+function __genericTypeAs(gt, owner) {
+  const path = gt && gt.type && (gt.type.__purePath ?? gt.type.path);
+  if (!path || path === owner) return path ? gt : void 0;
+  const type = __pureResolve(path);
+  return __asArr(type && type.generalizations).map((g) => __genericTypeAs(g.general, owner)).find((found) => found !== void 0);
+}
+function __readTypeVar(self, owner, i) {
+  const cgt = (self && self.classifierGenericType) ?? { type: __pureResolve(__pureTypeOf(self)) };
+  const given = __genericTypeAs(cgt, owner);
+  const tvv = given && given.typeVariableValues;
   if (!Array.isArray(tvv) || i >= tvv.length) return void 0;
   const slot = tvv[i];
   if (slot === null || slot === void 0) return slot;
+  if (__pureTypeOf(slot) === "platform::pure::metamodel::valuespecification::AtomicValue") return slot.value;
   if (typeof slot === "object" && Array.isArray(slot.values)) {
     return slot.values.length === 1 ? slot.values[0] : slot.values;
   }
@@ -3655,6 +3642,25 @@ const __resolveCache = {};
 const __metadataReads = new Map();
 function __forgetMetadataReads(path) {
   if (path === void 0) __metadataReads.clear(); else __metadataReads.delete(path);
+  __linearizations.clear();
+}
+// The paths of a type and of its super types, the nearest first, in the order the compiler has them (C3): what is looked for in
+// them is taken from the first which has it. Kept by type.
+const __linearizations = new Map();
+function __linearization(path) {
+  const known = __linearizations.get(path);
+  if (known !== void 0) return known;
+  const parents = __directSupertypes(path);
+  const order = [path, ...__mergeOrders([...parents.map(__linearization), parents])];
+  __linearizations.set(path, order);
+  return order;
+}
+function __mergeOrders(orders) {
+  const left = orders.filter((o) => o.length > 0);
+  if (left.length === 0) return [];
+  // the first head no other order has further on; orders which contradict each other are refused by the compiler
+  const next = left.map((o) => o[0]).find((head) => left.every((o) => o.indexOf(head) < 1)) ?? left[0][0];
+  return [next, ...__mergeOrders(left.map((o) => o.filter((t) => t !== next)))];
 }
 const __OPT_CGT_PREFIX = "platform::pure::metamodel::type::generics::optimization::GenericType_";
 const __OPT_DEFAULTS = {
@@ -3845,14 +3851,11 @@ function __readThroughOverride(object) {
   return object;
 }
 const __propertiesOfAny = { elementOverride: true, classifierGenericType: true, sourceInformation: true };
-// A property of a class, its own or inherited, by name.
+// A property of a class, its own or inherited, by name: the nearest.
 function __classProperty(classPath, name) {
-  const cls = __pureResolve(classPath);
-  const own = [...__asArr(cls.properties), ...__asArr(cls.propertiesFromAssociations)].find((p) => p.name === name);
-  return own !== void 0 ? own : __asArr(cls.generalizations)
-    .map((g) => g.general.type)
-    .map((t) => __classProperty(t.__purePath !== void 0 ? t.__purePath : t.path, name))
-    .find((p) => p !== void 0);
+  return __linearization(classPath)
+    .flatMap((path) => { const cls = __pureResolve(path); return [...__asArr(cls.properties), ...__asArr(cls.propertiesFromAssociations)]; })
+    .find((p) => p.name === name);
 }
 // An object just built whose class is known only at run time, its constraints checked (those of a class written in the
 // code are checked there).
@@ -3920,13 +3923,8 @@ function __propertyShapeOf(object, name) {
 }
 function __propertyShapes(classPath) {
   const shapes = new Map();
-  const seen = new Set();
-  const queue = [classPath];
   const bound = (b) => (b === void 0 || b === null || b.value === void 0 || b.value === null ? void 0 : Number(__asArr(b.value)[0]));
-  while (queue.length) {
-    const path = queue.shift();
-    if (typeof path !== "string" || seen.has(path)) continue;
-    seen.add(path);
+  __linearization(classPath).forEach((path) => {
     const cls = __pureResolve(path);
     [...__asArr(cls.properties), ...__asArr(cls.propertiesFromAssociations)].forEach((p) => {
       const m = p && p.multiplicity;
@@ -3935,11 +3933,7 @@ function __propertyShapes(classPath) {
       const upper = bound(__asArr(m.upperBound)[0]);
       shapes.set(p.name, upper === void 0 || upper > 1 ? "many" : lower === 1 ? "one" : "optional");
     });
-    __asArr(cls.generalizations).forEach((g) => {
-      const gt = g && g.general && g.general.type;
-      queue.push(gt && (gt.__purePath !== void 0 ? gt.__purePath : gt.path));
-    });
-  }
+  });
   return shapes;
 }
 const __accessorPrototype = new Proxy(Object.create(Object.prototype), {
@@ -4212,16 +4206,7 @@ function __genericType(v) {
       const t = g && g.type;
       return t && (t.__purePath !== void 0 ? t.__purePath : t.path);
     };
-    const paths = v.map(pathOf);
-    const ANY = "platform::pure::metamodel::type::Any";
-    const covers = (c) => paths.every((p) => p && (p === c || __metadataSubtypeOf(p, c)));
-    let cand = paths[0];
-    while (cand && cand !== ANY && !covers(cand)) {
-      const gens = __asArr(__pureResolve(cand).generalizations);
-      const st = gens[0] && gens[0].general && gens[0].general.type;
-      cand = st ? (st.__purePath !== void 0 ? st.__purePath : st.path) : ANY;
-    }
-    return __newCgt({ type: __pureResolve(cand && covers(cand) ? cand : ANY) });
+    return __newCgt({ type: __pureResolve(__commonAncestor(v.map(pathOf))) });
   }
   if (typeof v === "bigint") {
     return __newCgt({ type: __pureResolve("platform::pure::metamodel::type::primitives::Integer") });

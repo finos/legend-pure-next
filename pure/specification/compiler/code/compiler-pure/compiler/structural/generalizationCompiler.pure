@@ -16,11 +16,13 @@
 import platform::pure::metamodel::type::*;
 import platform::pure::metamodel::type::generics::*;
 import platform::pure::metamodel::relationship::*;
+import platform::pure::compiler::structural::generalizationCompiler::*;
 import platform::pure::compiler::structural::genericTypeCompiler::*;
 import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::type::*;
 import platform::pure::compiler::*;
 
-function platform::pure::compiler::structural::generalizationCompiler::compileGeneralizations(protocolGeneralizations:platform::pure::protocol::grammar::relationship::Generalization[*], skeleton:Type[1], context:CompilerContext[1], packagePath:String[1], ownerContext:String[1]):CompilerListResult<Generalization>[1]
+function platform::pure::compiler::structural::generalizationCompiler::compileGeneralizations(protocolGeneralizations:platform::pure::protocol::grammar::relationship::Generalization[*], skeleton:Type[1], context:CompilerContext[1], ownerContext:String[1]):CompilerListResult<Generalization>[1]
 {
     let typeParams = $skeleton->match(
         [
@@ -48,15 +50,30 @@ function platform::pure::compiler::structural::generalizationCompiler::compileGe
               context = $context
           ),
         | let compiled = $protocolGeneralizations->fold({g, acc |
-              let gtResult = $g.general->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($acc.context, $packagePath, $typeParams, 'super type', $ownerContext);
-              ^$acc(
-                  values += ^Generalization(
-                      general = $gtResult.value->toOne(),
-                      specific = $skeleton
-                  ),
-                  context = $gtResult.context
+              let gtResult = $g.general->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($acc.context, $typeParams, 'super type', $ownerContext);
+              // A super type which is not found was made Any, to go on: the class does not extend it
+              if($gtResult.context.errors->size() > $acc.context.errors->size() && $gtResult.value->toOne()->rawType()->exists(t | $t->isTopType()),
+                  | ^$acc(context = $gtResult.context),
+                  | ^$acc(
+                        values += ^Generalization(
+                            general = $gtResult.value->toOne(),
+                            specific = $skeleton
+                        ),
+                        context = $gtResult.context->withSuperType($g.general->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue), $gtResult.value->toOne())
+                    )
               );
           }, ^CompilerListResult<Generalization>(context = ^$context(ownerMulParams = $mulParams)));
           ^$compiled(context = ^$compiled.context(ownerMulParams = $context.ownerMulParams));
     );
+}
+
+// What a type extends is made with it: its type variables need their values.
+function platform::pure::compiler::structural::generalizationCompiler::withSuperType(context:CompilerContext[1], written:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], general:GenericType[1]):CompilerContext[1]
+{
+    if($written.typeVariableValues->isNotEmpty(),
+        | $context,
+        | ^$context(typeVariableUses += $general->rawType()->filter(t | $t->instanceOf(PackageableElement))->map(t |
+              ^platform::pure::compiler::structural::typeVariableValuesValidator::TypeVariableUse(
+                  path = $t->cast(@PackageableElement)->platform::pure::functions::meta::elementToPath(),
+                  position = platform::pure::compiler::structural::sourceInformationCompiler::formatSourceInfo($written.type->cast(@platform::pure::protocol::grammar::type::Any).p_sourceInformation, $context)))));
 }

@@ -25,15 +25,18 @@ import platform.pure.metamodel.type.generics.GenericTypeValue;
 import platform.pure.protocol.PureFile;
 import platform.pure.protocol.Section;
 import org.eclipse.collections.api.factory.Lists;
+import org.eclipse.collections.api.factory.Sets;
 import org.eclipse.collections.api.factory.Maps;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.map.MutableMap;
+import org.eclipse.collections.api.set.MutableSet;
 import org.finos.legend.pure.m3.JavaCompiler;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.SourceModule;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerExtension;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.SourceInformationCompiler;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.TypeVariableValuesValidator;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -140,27 +143,27 @@ public class TopLevelCompiler
         firstPass(files, recordingModel, context);
         this.firstPassDurationNanos = System.nanoTime() - t0;
 
-        validatePathForModulePattern(packagePattern, context);
-        if (context.errors().notEmpty())
-        {
-            return false;
-        }
+        validatePathForModulePattern(packagePattern, recordingModel, context);
 
         t0 = System.nanoTime();
         secondPass(recordingModel, context);
         this.secondPassDurationNanos = System.nanoTime() - t0;
+
+        removeInheritanceCycles(context);
 
         // An error of the second pass does not hide those of the third: only the bodies it is in are not resolved.
         updatePackageTree(recordingModel);
 
         t0 = System.nanoTime();
         thirdPass(localModule, recordingModel, context);
+        TypeVariableValuesValidator.validate(recordingModel, context);
         this.thirdPassDurationNanos = System.nanoTime() - t0;
 
         return context.errors().isEmpty();
     }
 
-    private void validatePathForModulePattern(String packagePattern, CompilationContext context)
+    /** An error for each element outside the packages of the module. */
+    private void validatePathForModulePattern(String packagePattern, MetadataAccess model, CompilationContext context)
     {
         if (packagePattern != null && !packagePattern.equals("*"))
         {
@@ -170,7 +173,7 @@ public class TopLevelCompiler
                 if (!(entry.element() instanceof Package) && !regex.matcher(path).matches())
                 {
                     SourceInformation si = entry.grammarElement() != null
-                            ? SourceInformationCompiler.compile(entry.grammarElement()._p_sourceInformation())
+                            ? SourceInformationCompiler.compile(entry.grammarElement()._p_sourceInformation(), entry.sourceId(), model)
                             : null;
                     context.errors().add(new CompilationError("Element '" + path + "' does not match module package pattern '" + packagePattern + "'", si));
                 }
@@ -243,6 +246,12 @@ public class TopLevelCompiler
 
     private void firstPass(MutableList<PureFile> files, MetadataAccess model, CompilationContext context)
     {
+        MutableSet<String> packages = files.flatCollect(PureFile::_sections).flatCollect(Section::_elements)
+                .collect(element -> element._package() == null ? null : element._package()._value())
+                .select(java.util.Objects::nonNull)
+                .distinct()
+                .flatCollect(TopLevelCompiler::packagesTo)
+                .toSet();
         files.forEach(file ->
         {
             String fileSourceId = file._sourceId();
@@ -263,8 +272,17 @@ public class TopLevelCompiler
                                 : name;
                         if (elementIndex.containsKey(fullPath))
                         {
-                            platform.pure.protocol.grammar.SourceInformation si = grammarElement._p_sourceInformation();
-                            throw new RuntimeException("The element '" + fullPath + "' already exists at: " + si._sourceId() + ":" + si._startLine() + "c" + si._startColumn());
+                            // Dropped: nothing could tell it from the first
+                            context.addErrorWithoutContext(new CompilationError("The element '" + fullPath + "' is declared more than once",
+                                    SourceInformationCompiler.compile(grammarElement._p_sourceInformation(), fileSourceId, model)));
+                            return;
+                        }
+                        if (packages.contains(fullPath))
+                        {
+                            // Dropped: the path would name them both
+                            context.addErrorWithoutContext(new CompilationError("The element '" + fullPath + "' has the path of a package",
+                                    SourceInformationCompiler.compile(grammarElement._p_sourceInformation(), fileSourceId, model)));
+                            return;
                         }
                         long t0 = System.nanoTime();
                         PackageableElement element = firstPassElement(grammarElement, model, context);
@@ -273,6 +291,13 @@ public class TopLevelCompiler
                         elementIndex.put(fullPath, new IndexEntry(element, grammarElement, section, fileSourceId));
                     }));
         });
+    }
+
+    /** A package and those it is in: `a`, `a::b` and `a::b::c` for the last. */
+    public static MutableList<String> packagesTo(String packagePath)
+    {
+        MutableList<String> parts = Lists.mutable.with(packagePath.split("::"));
+        return org.eclipse.collections.impl.list.Interval.oneTo(parts.size()).collect(size -> parts.take(size).makeString("::")).toList();
     }
 
     private PackageableElement firstPassElement(
@@ -321,6 +346,35 @@ public class TopLevelCompiler
                 elementIndex.put(fullPath, new IndexEntry(updated, entry.grammarElement(), entry.section(), entry.sourceId()));
             }
         });
+    }
+
+    /**
+     * A type which extends itself, through others or not, is reported, and extends nothing from there on: what follows walks
+     * up the super types.
+     */
+    private void removeInheritanceCycles(CompilationContext context)
+    {
+        elementIndex.valuesView().collect(IndexEntry::element).selectInstancesOf(Type.class)
+                .select(type -> superTypesAbove(Lists.mutable.with(type)).contains(type))
+                .toList()
+                .forEach(type ->
+                {
+                    context.addErrorWithoutContext(new CompilationError("The type '" + context.getResolvedPath((PackageableElement) type) + "' extends itself", ((PackageableElement) type)._sourceInformation()));
+                    type._generalizations().clear();
+                });
+    }
+
+    private static MutableSet<Type> superTypesAbove(MutableList<Type> types)
+    {
+        MutableSet<Type> seen = Sets.mutable.empty();
+        MutableList<Type> next = types;
+        while (next.notEmpty())
+        {
+            next = next.flatCollect(t -> t._generalizations() == null ? Lists.mutable.<platform.pure.metamodel.relationship.Generalization>empty() : t._generalizations())
+                    .collect(g -> _GenericType.type(g._general()))
+                    .select(t -> t != null && seen.add(t));
+        }
+        return seen;
     }
 
     private PackageableElement secondPassEntry(IndexEntry entry, MetadataAccess model, CompilationContext context)

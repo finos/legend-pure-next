@@ -19,6 +19,7 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.NodeInfo;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
 import org.finos.legend.pure.truffle.compiler.module.MetadataAccess;
+import org.finos.legend.pure.truffle.execution.ast.call.RawLambdaCallNode;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
 
 /**
@@ -30,9 +31,13 @@ public final class NewSimpleNode extends PureNode
 {
 
     private static final int SLOT_GENERIC_TYPE = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("genericType");
+    private static final int SLOT_CLASSIFIER_GENERIC_TYPE = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("classifierGenericType");
     private static final int SLOT_NAME = org.finos.legend.pure.truffle.compiler.module.PureClassRegistry.globalSlot("name");
     @Child
     private PureNode child;
+
+    @Child
+    private RawLambdaCallNode constraintCallNode = new RawLambdaCallNode();
 
     public NewSimpleNode(PureNode child)
     {
@@ -52,12 +57,25 @@ public final class NewSimpleNode extends PureNode
         {
             Object result = child.executeGeneric(frame);
             newResult = doNew(result, getResolver());
+            checkConstraints(newResult, getResolver());
             eval.madeInConstruction(newResult);
             return newResult;
         }
         finally
         {
             eval.popFreshScopeAndRegister(newResult);
+        }
+    }
+
+    /** An object made without a value has its default values, which may break a constraint (testNewWithoutValuesChecksConstraints). */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    private void checkConstraints(Object instance, MetadataAccess resolver)
+    {
+        Object classifier = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(instance, SLOT_CLASSIFIER_GENERIC_TYPE);
+        Object type = classifier == null ? null : org.finos.legend.pure.truffle.compiler.helper._GenericType.type(classifier);
+        if (type != null)
+        {
+            CastNode.validateConstraints(type, classifier, instance, resolver, constraintCallNode);
         }
     }
 

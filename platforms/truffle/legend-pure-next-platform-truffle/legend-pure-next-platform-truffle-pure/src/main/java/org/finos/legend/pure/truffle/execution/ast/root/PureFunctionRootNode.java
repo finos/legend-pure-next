@@ -101,7 +101,7 @@ public final class PureFunctionRootNode extends RootNode
 
     /**
      * {@code true} iff this function may need {@link
-     * PureContext#bindQpTypeVariablesStatic} to install type-variable values
+     * PureContext#typeVariableValues} to install type-variable values
      * from {@code arguments[0]}'s classifier generic type — i.e., it is a
      * {@code QualifiedProperty} whose owner has type variables. The vast
      * majority of compiler-pure user functions are plain
@@ -117,6 +117,12 @@ public final class PureFunctionRootNode extends RootNode
     // A qualified property's class, whose type parameters its body binds (see PureContext.classTypeParameterBindings).
     @CompilationFinal
     private Object declaringClass;
+
+    /** The type variables of the declaring class, and where the body reads them (-1: it does not). */
+    @CompilationFinal(dimensions = 1)
+    private String[] typeVariableNames = EMPTY_STR;
+    @CompilationFinal(dimensions = 1)
+    private int[] typeVariableSlots = EMPTY_INT;
 
     /**
      * Parallel arrays computed at compile time: {@code funcTypeVarArgIdx[i]}
@@ -212,6 +218,13 @@ public final class PureFunctionRootNode extends RootNode
     public void setDeclaringClass(Object declaringClass)
     {
         this.declaringClass = declaringClass;
+        this.typeVariableNames = PureContext.typeVariableNames(declaringClass);
+        this.typeVariableSlots = new int[typeVariableNames.length];
+        for (int i = 0; i < typeVariableNames.length; i++)
+        {
+            Integer slot = layout.slotFor(typeVariableNames[i]);
+            typeVariableSlots[i] = slot == null ? -1 : slot;
+        }
     }
 
     @Override
@@ -259,7 +272,17 @@ public final class PureFunctionRootNode extends RootNode
         java.util.Map<String, Object> classTypeBindings = java.util.Map.of();
         if (mayBindTypeVars && arguments.length > 0 && arguments[0] != null)
         {
-            PureContext.bindQpTypeVariablesStatic(arguments[0], frame, layout);
+            if (typeVariableNames.length > 0)
+            {
+                Object[] typeVariableValues = PureContext.typeVariableValues(arguments[0], declaringClass, typeVariableNames);
+                for (int i = 0; i < typeVariableNames.length; i++)
+                {
+                    if (typeVariableSlots[i] >= 0 && typeVariableValues[i] != null)
+                    {
+                        frame.setObject(typeVariableSlots[i], typeVariableValues[i]);
+                    }
+                }
+            }
             classTypeBindings = PureContext.classTypeParameterBindings(arguments[0], declaringClass);
         }
 

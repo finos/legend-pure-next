@@ -118,7 +118,7 @@ public final class NewWithKeysNode extends PureNode
         // Without the boundaries, Graal PE inlined the entire instance-creation
         // tree + post-loop validation into every NewWithKeysNode call site,
         // blowing the inlining budget on generic functions like `pair<U,V>`
-        // whose root nodes also inline bindQpTypeVariablesStatic. The
+        // whose root nodes also inline typeVariableValues. The
         // boundaries let PE stay shallow at the call site and reach the
         // actual KeyExpression evaluations without exhausting depth.
         org.finos.legend.pure.truffle.execution.PureContext eval = getContext();
@@ -217,7 +217,7 @@ public final class NewWithKeysNode extends PureNode
      * <p>Marked @TruffleBoundary: this is the largest non-frame chunk of
      * NewWithKeysNode.invoke, and inlining it into the caller's PE graph
      * is what tips generic-function root nodes (which also inline
-     * bindQpTypeVariablesStatic) past Graal's inlining budget.</p>
+     * typeVariableValues) past Graal's inlining budget.</p>
      */
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private Object[] createAndInitInstance(Object typeHolder, org.finos.legend.pure.truffle.execution.PureContext eval)

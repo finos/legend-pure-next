@@ -1,0 +1,64 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+import platform::pure::profiles::*;
+
+function <<test.TestDependency>> pack::next(value: Integer[1]): Integer[1]
+{
+  $value + 1
+}
+
+function <<test.Test>> pack::testNext(): Boolean[1]
+{
+  next(1) == 2
+}
+
+###File
+module.json
+{
+  "name": "test",
+  "packagePattern": "(pack)(::.*)?",
+  "dependencies": [],
+  "testDependencies": ["core"]
+}
+
+###CompiledGraph
+function pack::next_Integer_1__Integer_1_(value:@Integer@[1]):@Integer@[1]  ~UserDefinedFunction<{@Integer@[1]->@Integer@[1]}>
+  <<platform::pure::profiles::test.TestDependency>>
+  FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @20:3-20:12
+    Variable value :#Integer##[1]#  ~@VariableExpression@  @20:3-20:8
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @20:12-20:12
+
+function pack::testNext__Boolean_1_():@Boolean@[1]  ~UserDefinedFunction<{->@Boolean@[1]}>
+  <<platform::pure::profiles::test.Test>>
+  FunctionInvocation equal_Any_MANY__Any_MANY__Boolean_1_ :#Boolean##[1]#  ~@FunctionInvocation@  @25:3-25:14
+    FunctionInvocation pack::next_Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @25:3-25:9
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @25:8-25:8
+    AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @25:14-25:14
+
+###ReverseIndex
+pack::next_Integer_1__Integer_1_:
+  pack::testNext__Boolean_1_
+platform::pure::functions::boolean::equal_Any_MANY__Any_MANY__Boolean_1_:
+  pack::testNext__Boolean_1_
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  pack::next_Integer_1__Integer_1_
+platform::pure::profiles::test:
+  pack::next_Integer_1__Integer_1_
+  pack::testNext__Boolean_1_
+platform::pure::profiles::test.Test:
+  pack::testNext__Boolean_1_
+platform::pure::profiles::test.TestDependency:
+  pack::next_Integer_1__Integer_1_

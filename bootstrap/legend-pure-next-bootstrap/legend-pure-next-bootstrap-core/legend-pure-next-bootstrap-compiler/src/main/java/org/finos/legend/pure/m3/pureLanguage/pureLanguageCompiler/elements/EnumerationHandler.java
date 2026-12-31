@@ -68,9 +68,9 @@ public final class EnumerationHandler
         UserDefinedGenericTypeImpl enumerationOfE = _GenericType.buildUserDefinedGenericType(enumerationType, model)
                 ._typeArguments(Lists.mutable.with(enumGT));
 
-        // Check for duplicate enum value names
-        grammar._properties().collect(platform.pure.protocol.grammar.function.property.Property::_name)
-                .toBag().selectDuplicates().toSet()
+        // Check for duplicate enum value names, in the order they are written
+        var names = grammar._properties().collect(platform.pure.protocol.grammar.function.property.Property::_name);
+        names.select(name -> names.count(name::equals) > 1).distinct()
                 .each(name -> context.addError(new CompilationError(
                         "Duplicate enum value '" + name + "'",
                         SourceInformationCompiler.compile(grammar._p_sourceInformation(), context.getSourceId(), model))));
@@ -121,7 +121,8 @@ public final class EnumerationHandler
 
 
             // Create the Property: Property<Enumeration<E>, E | 1>
-            return new PropertyImpl(
+            int annotErrorsBefore = context.currentErrorCount();
+            platform.pure.metamodel.function.property.Property value = new PropertyImpl(
                             _GenericType.buildUserDefinedGenericType(propertyType, model)
                             ._typeArguments(Lists.mutable.with(enumerationOfE, enumGT))
                             ._multiplicityArguments(Lists.mutable.with(pureOne))
@@ -138,6 +139,8 @@ public final class EnumerationHandler
                                  .collect(tv -> AnnotationCompiler.resolveTaggedValue(tv, imports, model, context))
                                  .select(Objects::nonNull))
                          ._sourceInformation(SourceInformationCompiler.compile(grammarProp._p_sourceInformation(), context.getSourceId(), model));
+            context.enrichCurrentErrorsFrom(annotErrorsBefore, "property '" + grammarProp._name() + "'");
+            return value;
         }));
 
         org.eclipse.collections.api.list.MutableList<platform.pure.metamodel.function.property.Property> props =

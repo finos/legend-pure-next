@@ -370,7 +370,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                             let resolvedOwner = $context->resolveElement($path)->toOne()->cast(@Enumeration<Any>);
                             let ctxR = $context->recordReference($resolvedOwner->cast(@PackageableElement)->elementToPath());
                             // An enum value's properties are Enum's: the enumeration's own are its values (E.v, above) — mirrors Java
-                            let foundProp = platform::pure::compiler::helper::class::findInheritedProperty($resolvedOwner.generalizations, $functionName, $context);
+                            let foundProp = if($resolvedParams->size() == 1,
+                                | platform::pure::compiler::helper::class::findInheritedProperty($resolvedOwner, $functionName, $context),
+                                | []->cast(@Property<Nil, Any|*>));
                             if($foundProp->isEmpty(),
                                 | ^CompilerResult<ValueSpecification>(
                                       value = ^$dot(parametersValues = $resolvedParams->cast(@ValueSpecification)),
@@ -480,7 +482,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     )->cast(@DotApplication);
     let dotBody = ^$innerDot(
         functionName = $functionName,
-        parametersValues = [$varRef],
+        parametersValues = [$varRef]->concatenate($dot.parametersValues->cast(@ValueSpecification)->tail()),
         sourceInformation = $dot.sourceInformation
     );
 

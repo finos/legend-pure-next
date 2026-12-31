@@ -134,6 +134,7 @@ public final class AnnotationCompiler
 
     private static Profile resolveProfile(String profilePath, MutableList<String> imports, MetadataAccess model, CompilationContext context, SourceInformation sourceInformation)
     {
+        int checkpoint = context.currentErrorCount();
         PackageableElement element = _PackageableElement.findElementOrReportError(profilePath, imports, model, context, sourceInformation);
         if (element instanceof Profile p)
         {
@@ -143,7 +144,7 @@ public final class AnnotationCompiler
         {
             context.addError(new CompilationError("The element '" + profilePath + "' is not a Profile", sourceInformation));
         }
-        else if (context.currentErrorCount() == 0)
+        else if (context.currentErrorCount() == checkpoint)
         {
             context.addError(new CompilationError("The profile '" + profilePath + "' can't be found", sourceInformation));
         }

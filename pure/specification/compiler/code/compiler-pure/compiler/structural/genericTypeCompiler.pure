@@ -27,9 +27,9 @@ import platform::pure::compiler::helper::pointer::*;
 import platform::pure::compiler::helper::functionType::*;
 import platform::pure::compiler::*;
 
-function platform::pure::compiler::structural::genericTypeCompiler::compileGenericType(protocolGT:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*]):CompilerResult<GenericType>[1]
+function platform::pure::compiler::structural::genericTypeCompiler::compileGenericType(protocolGT:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], context:CompilerContext[1], typeParameters:TypeParameter[*]):CompilerResult<GenericType>[1]
 {
-    compileGenericType($protocolGT, $context, $packagePath, $typeParameters, '', '');
+    compileGenericType($protocolGT, $context, $typeParameters, '', '');
 }
 
 // Mirrors Java GenericTypeCompiler.compile(GenericType_Protocol).
@@ -37,7 +37,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
 // GenericType extends GenericType_Protocol). GenericType_Pointer is a
 // PDB-only construct and must never reach the compiler; if one slips
 // through (parser bug, leaked PDB form), record an error.
-function platform::pure::compiler::structural::genericTypeCompiler::compileGenericTypeArg(protocolGT:platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*], ownerContext:String[1]):CompilerResult<GenericType>[1]
+function platform::pure::compiler::structural::genericTypeCompiler::compileGenericTypeArg(protocolGT:platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], context:CompilerContext[1], typeParameters:TypeParameter[*], elementContext:String[1], ownerContext:String[1]):CompilerResult<GenericType>[1]
 {
     $protocolGT->match([
         ptr : platform::pure::protocol::grammar::type::generics::GenericType_Pointer[1] |
@@ -51,9 +51,9 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                 context = $context
             ),
         gto : platform::pure::protocol::grammar::relation::GenericTypeOperation[1] |
-            compileGenericTypeOperation($gto, $context, $packagePath, $typeParameters, $ownerContext),
+            compileGenericTypeOperation($gto, $context, $typeParameters, $elementContext, $ownerContext),
         gtv : platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] |
-            compileGenericType($gtv, $context, $packagePath, $typeParameters, '', $ownerContext),
+            compileGenericType($gtv, $context, $typeParameters, $elementContext, $ownerContext),
         a : Any[1] |
             ^CompilerResult<GenericType>(
                 value = ^CompilerNotSetGenericType(),
@@ -62,7 +62,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
     ]);
 }
 
-function platform::pure::compiler::structural::genericTypeCompiler::compileGenericType(protocolGT:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*], elementContext:String[1], ownerContext:String[1]):CompilerResult<GenericType>[1]
+function platform::pure::compiler::structural::genericTypeCompiler::compileGenericType(protocolGT:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1], context:CompilerContext[1], typeParameters:TypeParameter[*], elementContext:String[1], ownerContext:String[1]):CompilerResult<GenericType>[1]
 {
     // A type in a body is given no owner by its caller: it is the element being compiled
     let owner = if($ownerContext == '', | $context.currentElementDescription->orElse(''), | $ownerContext);
@@ -85,32 +85,21 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                       value = buildUserDefinedGenericType($asInheritedTypeParam->toOne()),
                       context = $context
                   ),
-                | let allMatches = $context->resolveAllElements($p.value);
-                  let elemCtx = if($elementContext->length() > 0, | ' in ' + $elementContext, | '');
+                | let elemCtx = if($elementContext->length() > 0, | ' in ' + $elementContext, | '');
                   let ownerCtx = if($owner->length() > 0, | ' in ' + $owner, | '');
                   let siCtx = if($p.p_sourceInformation->isNotEmpty(),
                       | formatSourceInfo($p.p_sourceInformation->cast(@platform::pure::protocol::grammar::SourceInformation), $context),
                       | ''
                   );
-                  if($allMatches->size() > 1,
-                      | let errorMsg = 'The element \'' + $p.value + '\' is ambiguous, found in multiple imports: ' + $allMatches->map(m | '\'' + $m + '\'')->joinStrings(', ') + $elemCtx + $ownerCtx + $siCtx;
-                        ^CompilerResult<GenericType>(
-                            value = buildUserDefinedGenericType(Any),
-                            context = ^$context(errors += $errorMsg)
-                        );,
-                      | let resolvedOptR = $context->resolveElementR($p.value);
-                        let resolvedOptWithPackageR = if($resolvedOptR.value->isEmpty(),
-                            | $context->resolveElementR($packagePath + '::' + $p.value),
-                            | $resolvedOptR
-                        );
-                        let resolvedOptWithPackage = $resolvedOptWithPackageR.value;
-                        let recordedCtx = $resolvedOptWithPackageR.context;
-                        if($resolvedOptWithPackage->isEmpty(),
-                            | let errorMsg = 'The type \'' + $p.value + '\' can\'t be found' + $elemCtx + $ownerCtx + $siCtx;
-                              ^CompilerResult<GenericType>(
-                                  value = buildUserDefinedGenericType(Any),
-                                  context = ^$context(errors += $errorMsg)
-                              );,
+                  let found = $context->findElementOrReportError($p.value, $elemCtx + $ownerCtx + $siCtx);
+                  let recordedCtx = $found.context;
+                  if([pair(| $recordedCtx.errors->size() > $context.errors->size(),
+                          | ^CompilerResult<GenericType>(value = buildUserDefinedGenericType(Any), context = $recordedCtx)),
+                      pair(| !$found.value->exists(e | $e->instanceOf(Type)),
+                          | ^CompilerResult<GenericType>(
+                                value = buildUserDefinedGenericType(Any),
+                                context = ^$recordedCtx(errors += 'The type \'' + $p.value + '\' can\'t be found' + $elemCtx + $ownerCtx + $siCtx)
+                            ))],
                             | // Wrap the resolved Type as a Pointer (Class→ClassPointer,
                               // Enumeration→EnumerationPointer, PrimitiveType→PrimitiveTypePointer)
                               // so the GenericType captures an indirect reference that
@@ -121,13 +110,12 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                               // identity (the test-output `@String@` marker).
                               // recordedCtx (from resolveElementR above) carries the
                               // reverse-index reference for the resolved type.
-                              let resolvedElem = $resolvedOptWithPackage->toOne()->cast(@Type);
+                              let resolvedElem = $found.value->toOne()->cast(@Type);
                               let mismatch = $resolvedElem->argumentsMismatch($protocolGT.typeArguments->size(), $protocolGT.multiplicityArguments->size());
                               ^CompilerResult<GenericType>(
-                                  value = buildCanonicalOrUserDefinedGenericType($resolvedElem->toTypePointer(), $recordedCtx),
+                                  value = if($mismatch->isEmpty(), | buildCanonicalOrUserDefinedGenericType($resolvedElem->toTypePointer(), $recordedCtx), | buildUserDefinedGenericType(Any)),
                                   context = if($mismatch->isEmpty(), | $recordedCtx, | ^$recordedCtx(errors += $mismatch->toOne() + $elemCtx + $ownerCtx + $siCtx))
                               );
-                        );
                   );
             );,
         t:platform::pure::protocol::grammar::type::generics::TypeParameter[1] |
@@ -170,7 +158,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                 | $context);
             let ftParamAccum = $ft.parameters->fold({fp, acc |
                 let fpType = $fp.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-                let fpGtResult = $fpType->compileGenericType($acc.context, $packagePath, $inScope, '', $owner);
+                let fpGtResult = $fpType->compileGenericType($acc.context, $inScope, $elementContext, $owner);
                 let fpMult = $fp.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($acc.context);
                 ^$acc(
                     values += ^VariableExpression(
@@ -184,7 +172,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                     context = $fpGtResult.context
                 );
             }, ^CompilerListResult<VariableExpression>(context = $ftContext));
-            let ftReturnGT = $ft.returnType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ftParamAccum.context, $packagePath, $inScope, '', $owner);
+            let ftReturnGT = $ft.returnType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ftParamAccum.context, $inScope, $elementContext, $owner);
             let ftReturnMul = $ft.returnMultiplicity->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($ftParamAccum.context);
             let functionType = new(^UserDefinedGenericType(type = FunctionType))->cast(@FunctionType);
             let compiledFT = ^$functionType(
@@ -200,7 +188,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                 context = if($hasOwn, | ^$ftReturnGT.context(ownerMulParams = $context.ownerMulParams), | $ftReturnGT.context)
             );,
         rt:platform::pure::protocol::grammar::relation::RelationType[1] |
-            let rtResult = compileRelationType($rt, $context, $packagePath, $typeParameters, $owner);
+            let rtResult = compileRelationType($rt, $context, $typeParameters, $elementContext, $owner);
             ^CompilerResult<GenericType>(
                 value = $rtResult.value,
                 context = $rtResult.context
@@ -214,7 +202,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
 
     // Compile type arguments — mirrors Java line 85: gtv._typeArguments().collect(arg -> compile(arg, ...))
     let typeArgResult = $protocolGT.typeArguments->fold({a, acc |
-        let argResult = compileGenericTypeArg($a, $acc.context, $packagePath, $typeParameters, $owner);
+        let argResult = compileGenericTypeArg($a, $acc.context, $typeParameters, $elementContext, $owner);
         ^$acc(values += $argResult.value, context = $argResult.context);
     }, ^CompilerListResult<GenericType>(context = $result.context));
 
@@ -225,6 +213,17 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
 
     // Compile type variable values (e.g., Varchar(200)) — mirrors Java line 87
     let typeVarValues = $protocolGT.typeVariableValues->map(tvv | $tvv->platform::pure::compiler::structural::valueSpecificationCompiler::compileValueSpecification($typeArgResult.context, [])).values->cast(@ValueSpecification);
+
+    // A type which was not found was made Any, to go on: its values are not looked at
+    let valuesCtx = if($typeVarValues->isEmpty() || $result.context.errors->size() > $context.errors->size(),
+        | $typeArgResult.context,
+        | let argCtx = $typeArgResult.context;
+          ^$argCtx(typeVariableUses += $result.value->toOne()->rawType()->filter(t | $t->instanceOf(PackageableElement))->map(t |
+              ^platform::pure::compiler::structural::typeVariableValuesValidator::TypeVariableUse(
+                  path = $t->cast(@PackageableElement)->platform::pure::functions::meta::elementToPath(),
+                  given = $typeVarValues.genericType,
+                  position = formatSourceInfo($protocolType->cast(@platform::pure::protocol::grammar::type::Any).p_sourceInformation, $argCtx))));
+    );
 
     let resultGT = $result.value->toOne();
     // Canonical-anchor preservation: when the parser-built GT is a leaf (no
@@ -252,7 +251,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                 resultValue : UserDefinedGenericType[1] |
                     ^CompilerResult<GenericType>(
                         value = ^$resultValue(typeArguments = $typeArgResult.values, multiplicityArguments = $mulArgs, typeVariableValues = $typeVarValues),
-                        context = $typeArgResult.context
+                        context = $valuesCtx
                     ),
                 resultValue : GenericTypeValue[1] |
                     // resultGT here is a canonical UDPGT-PE (returned by
@@ -263,7 +262,7 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
                     let freshUDGT = buildUserDefinedGenericType($resultValue.type->toOne());
                     ^CompilerResult<GenericType>(
                         value = ^$freshUDGT(typeArguments = $typeArgResult.values, multiplicityArguments = $mulArgs, typeVariableValues = $typeVarValues),
-                        context = $typeArgResult.context
+                        context = $valuesCtx
                     );,
                 a : Any[1] |
                     // UndefinedGenericType or other non-GenericTypeValue — return as-is
@@ -277,10 +276,10 @@ function platform::pure::compiler::structural::genericTypeCompiler::compileGener
 }
 
 // Mirrors Java GenericTypeCompiler.compileGenericTypeOperation (lines 93-108)
-function platform::pure::compiler::structural::genericTypeCompiler::compileGenericTypeOperation(gto:platform::pure::protocol::grammar::relation::GenericTypeOperation[1], context:CompilerContext[1], packagePath:String[1], typeParameters:TypeParameter[*], ownerContext:String[1]):CompilerResult<GenericType>[1]
+function platform::pure::compiler::structural::genericTypeCompiler::compileGenericTypeOperation(gto:platform::pure::protocol::grammar::relation::GenericTypeOperation[1], context:CompilerContext[1], typeParameters:TypeParameter[*], elementContext:String[1], ownerContext:String[1]):CompilerResult<GenericType>[1]
 {
-    let leftResult = compileGenericTypeArg($gto.left, $context, $packagePath, $typeParameters, $ownerContext);
-    let rightResult = compileGenericTypeArg($gto.right, $leftResult.context, $packagePath, $typeParameters, $ownerContext);
+    let leftResult = compileGenericTypeArg($gto.left, $context, $typeParameters, $elementContext, $ownerContext);
+    let rightResult = compileGenericTypeArg($gto.right, $leftResult.context, $typeParameters, $elementContext, $ownerContext);
     // Read enum value from Enum_Pointer and map to metamodel enum
     let opName = $gto.operationType->cast(@platform::pure::protocol::grammar::Enum_Pointer).extraPointerValues->at(0).value;
     let opType = if([pair(| $opName == 'Union', | GenericTypeOperationType.Union),

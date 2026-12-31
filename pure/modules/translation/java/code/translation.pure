@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::extensions::pure::translation::superTypes::*;
 import platform::extensions::pure::translation::columnRead::*;
 import platform::extensions::pure::translation::relationCast::*;
 import platform::extensions::language::java::factory::*;
@@ -4085,16 +4086,31 @@ function <<access.private>> platform::extensions::language::java::translation::i
 function <<access.private>> platform::extensions::language::java::translation::boundParentConstraints(conv: Conventions[1], code: Code[1], parent: platform::pure::metamodel::type::generics::GenericTypeValue[1], fe: FunctionExpression[1]): Code[1]
 {
    let owner     = $parent->rawType()->toOne();
-   let variables = $owner->filter(t | $t->instanceOf(platform::pure::metamodel::type::PrimitiveType))
-                      ->cast(@platform::pure::metamodel::type::PrimitiveType).typeVariables;
+   let variables = $owner->typeVariablesOfPrimitive();
+   let inner     = $conv->insideTypeVariables($variables);
    let values    = $parent.typeVariableValues;
    let bindings  = integerRange($variables->size())->filter(i | $i < $values->size())->map(i |
                       j_declare($conv->pureTypeToJavaType($variables->at($i).genericType, $variables->at($i).multiplicity),
-                                $variables->at($i).name->platform::extensions::language::java::translation::safeJavaName(),
+                                $inner->platform::extensions::language::java::translation::javaNameFor($variables->at($i).name),
                                 $conv->translateExpression($values->at($i))));
    if ($bindings->size() != $variables->size(),
       | $code,
-      | $conv->constraintChecksBound($code, $owner->constraintsOf(), $owner, $fe, $bindings));
+      | $inner->constraintChecksBound($code, $owner->constraintsOf(), $owner, $fe, $bindings));
+}
+
+// What the constraints of a type are translated with: its type variables in scope, renamed where they would redeclare a
+// local of the code around them (testNewTypeVariablesAreNotThoseOfTheCaller).
+function <<access.private>> platform::extensions::language::java::translation::insideTypeVariables(conv: Conventions[1], variables: VariableExpression[*]): Conventions[1]
+{
+   let taken = $conv.scope->concatenate($conv.javaLocals)->map(n | $conv->platform::extensions::language::java::translation::javaNameFor($n));
+   ^$conv(scope   = $conv.scope->concatenate($variables.name),
+          renames = $variables->map(v | $v->platform::extensions::language::java::translation::renameIfShadowing($taken))->concatenate($conv.renames));
+}
+
+// The type variables of a primitive type.
+function <<access.private>> platform::extensions::language::java::translation::typeVariablesOfPrimitive(t: platform::pure::metamodel::type::Type[1]): VariableExpression[*]
+{
+   $t->filter(x | $x->instanceOf(platform::pure::metamodel::type::PrimitiveType))->cast(@platform::pure::metamodel::type::PrimitiveType).typeVariables;
 }
 
 // The constraints an element carries, if it carries any.
@@ -4107,7 +4123,8 @@ function <<access.private>> platform::extensions::language::java::translation::c
 // The value, checked against each constraint before it is returned.
 function <<access.private>> platform::extensions::language::java::translation::constraintChecks(conv: Conventions[1], code: Code[1], constraints: platform::pure::metamodel::constraint::Constraint[*], target: platform::pure::metamodel::type::Type[1], fe: FunctionExpression[1]): Code[1]
 {
-   $conv->constraintChecksBound($code, $constraints, $target, $fe, $conv->typeVariableBindings($target, $fe));
+   $conv->insideTypeVariables($target->typeVariablesOfPrimitive())
+        ->constraintChecksBound($code, $constraints, $target, $fe, $conv->typeVariableBindings($target, $fe));
 }
 
 function <<access.private>> platform::extensions::language::java::translation::constraintChecksBound(conv: Conventions[1], code: Code[1], constraints: platform::pure::metamodel::constraint::Constraint[*], target: platform::pure::metamodel::type::Type[1], fe: FunctionExpression[1], typeBindings: Code[*]): Code[1]
@@ -4139,8 +4156,8 @@ function <<access.private>> platform::extensions::language::java::translation::u
 // `<type> x = <value>;` for each type variable the cast target binds (`@P(8)`).
 function <<access.private>> platform::extensions::language::java::translation::typeVariableBindings(conv: Conventions[1], target: platform::pure::metamodel::type::Type[1], fe: FunctionExpression[1]): Code[*]
 {
-   let variables = $target->filter(t | $t->instanceOf(platform::pure::metamodel::type::PrimitiveType))
-                      ->cast(@platform::pure::metamodel::type::PrimitiveType).typeVariables;
+   let variables = $target->typeVariablesOfPrimitive();
+   let inner     = $conv->insideTypeVariables($variables);
    // `cast(@P(8))`: the target's generic type is the holder argument's type
    // argument, and it carries the values (see extractNameFromGenericTypeAndMultiplicityHolder).
    let fromHolder = $fe.parametersValues->slice(1, $fe.parametersValues->size())
@@ -4152,7 +4169,7 @@ function <<access.private>> platform::extensions::language::java::translation::t
                       ->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).typeVariableValues;
    integerRange($variables->size())->filter(i | $i < $values->size())->map(i |
       j_declare($conv->pureTypeToJavaType($variables->at($i).genericType, $variables->at($i).multiplicity),
-                $variables->at($i).name->platform::extensions::language::java::translation::safeJavaName(),
+                $inner->platform::extensions::language::java::translation::javaNameFor($variables->at($i).name),
                 $conv->translateExpression($values->at($i))));
 }
 
@@ -5090,10 +5107,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
 // Every property of `cls`, inherited ones included, metamodel ancestors and all (allUserProperties stops at them).
 function <<access.private>> platform::extensions::language::java::translation::allMetamodelProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
 {
-   let supers = $cls.generalizations->map(g | $g.general->rawType())
-                    ->filter(t | $t->isNotEmpty() && $t->toOne()->instanceOf(platform::pure::metamodel::type::Class))
-                    ->cast(@platform::pure::metamodel::type::Class<Any>);
-   $cls.properties->concatenate($supers->map(s | $s->platform::extensions::language::java::translation::allMetamodelProperties()))->removeDuplicatesBy(p | $p.name->toOne());
+   $cls->linearization()->allProperties();
 }
 
 // FunctionExpression dispatch with two fallbacks:
@@ -5904,23 +5918,25 @@ function <<access.private>> platform::extensions::language::java::translation::n
 // A class may constrain its instances (`[wx(~function:$this.text->size() < $x)]`), and so may the classes
 // it extends: the checks run on what was just built, with `$this` bound to it, the class's type variables
 // to the values it was built with, and each constraint's type parameters — its own class's — to what the
-// object's type arguments bind them to (testNewInheritedConstraintBindsTheParentTypeParameters). An
-// ancestor whose constraints read type variables is not checked: nothing here gives them values.
+// object's type arguments bind them to (testNewInheritedConstraintBindsTheParentTypeParameters), and
+// those of an ancestor read its type variables off the object (testNewChecksInheritedConstraintsOfTypeVariables).
 function <<access.private>> platform::extensions::language::java::translation::withClassConstraints(conv: Conventions[1], built: Code[1], pureClass: platform::pure::metamodel::type::Class<Any>[*], fe: FunctionExpression[1], typeVariableValues: ValueSpecification[*]): Code[1]
 {
    let variables   = $pureClass->map(c | $c.typeVariables);
+   let inner       = $conv->insideTypeVariables($variables);
    let bindings    = integerRange($variables->size())->filter(i | $i < $typeVariableValues->size())->map(i |
                         j_declare($conv->pureTypeToJavaType($variables->at($i).genericType, $variables->at($i).multiplicity)->toBoxed(),
-                                  $variables->at($i).name->platform::extensions::language::java::translation::safeJavaName(),
+                                  $inner->platform::extensions::language::java::translation::javaNameFor($variables->at($i).name),
                                   $conv->translateExpression($typeVariableValues->at($i))));
    let ancestors   = $pureClass->map(c | $c->platform::extensions::language::java::translation::ancestorClasses())
-                        ->filter(a | $a.typeVariables->isEmpty() && $a.constraints->isNotEmpty());
+                        ->filter(a | $a.constraints->isNotEmpty());
    if ($pureClass->isEmpty() || !$conv.metadataElements || $bindings->size() != $variables->size(),
       | $built,
       | let own = if ($pureClass->toOne().constraints->isEmpty(),
                      | $built,
-                     | $conv->classTypeParameterWitnesses($pureClass->toOne())->constraintChecksBound($built, $pureClass->toOne().constraints, $pureClass->toOne(), $fe, $bindings));
-        $ancestors->fold({a, code | $conv->classTypeParameterWitnesses($a)->constraintChecksBound($code, $a.constraints, $a, $fe, [])}, $own);
+                     | $inner->classTypeParameterWitnesses($pureClass->toOne())->constraintChecksBound($built, $pureClass->toOne().constraints, $pureClass->toOne(), $fe, $bindings));
+        $ancestors->fold({a, code | let inA = $conv->insideTypeVariables($a.typeVariables);
+                                    $inA->classTypeParameterWitnesses($a)->constraintChecksBound($code, $a.constraints, $a, $fe, $inA->typeVariablesOf($a, j_variable(javaObject(), 'pureConstrainedV')));}, $own);
    );
 }
 
@@ -5972,7 +5988,7 @@ function <<access.private>> platform::extensions::language::java::translation::w
         let multiplicities = $conv->multiplicitiesAsWritten($genericType);
         // `^X(8)(...)`: a class may declare type VARIABLES, and their values
         // belong to the classifier — that is where `$x` is read from.
-        let typeVars = $typeVariableValues->map(v | $conv->translateExpression($v)->toObjectCode());
+        let typeVars = $typeVariableValues->map(v | $conv->translateMetamodelValue($v));
         // With none, the classifier says nothing the object's class does not: it is not built here, and a read of
         // classifierGenericType answers from the class (the platform runtime's LazyObject). Metadata is paid for by
         // the code that reads it, not by every `^X(...)`.
@@ -6729,11 +6745,10 @@ function <<access.private>> platform::extensions::language::java::translation::p
 }
 
 // `__checkConstraints()`: the constraints of a class and of every class it extends, checked on `this`. What a `new` of a class
-// known only at run time calls (Metadata.checked); none when there is no constraint. An ancestor whose constraints read type
-// variables is not checked: nothing here gives them values (as in withClassConstraints).
+// known only at run time calls (Metadata.checked); none when there is no constraint.
 function platform::extensions::language::java::translation::classConstraintsMethod(conv: Conventions[1], cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1], javaRoot: String[1]): platform::extensions::language::java::metamodel::Method[0..1]
 {
-   let inherited = $cls->platform::extensions::language::java::translation::ancestorClasses()->filter(a | $a.typeVariables->isEmpty());
+   let inherited = $cls->platform::extensions::language::java::translation::ancestorClasses();
    let checked   = $cls->concatenate($inherited)->filter(c | $c.constraints->isNotEmpty());
    if ($checked->isEmpty(),
       | [],
@@ -6770,7 +6785,7 @@ function <<access.private>> platform::extensions::language::java::translation::d
    let receiver = j_declare(javaClass($owner->platform::extensions::language::java::translation::platform::platformTypeName($javaRoot)), 'this_',
                             j_this(javaClass($cls->platform::extensions::language::java::translation::platform::implementationName($javaRoot, false))));
    // its class's type parameters are the type arguments of the object (testNewDefaultValueBindsTheClassTypeParameters)
-   let bodyConv = ^$conv(typeVarWitness = $computed.parameters->witnessesOfTypeParameters());
+   let bodyConv = ^$conv(typeVarWitness = $computed.parameters->witnessesOfTypeParameters())->insideTypeVariables($owner.typeVariables);
    let attempt  = tryEval(| $bodyConv->buildJavaBodyReturning($computed.expressionSequence->toOneMany(), $p.multiplicity->holdsSeveralValues())->returningNormalized($conv));
    if ($attempt.failure->isEmpty(),
       | $receiver->concatenate($conv->typeVariablesOfThis($owner))->concatenate($attempt.value->cast(@platform::extensions::language::java::metamodel::Code)),
@@ -6782,18 +6797,24 @@ function <<access.private>> platform::extensions::language::java::translation::c
 {
    let receiver = j_declare(javaClass($owner->platform::extensions::language::java::translation::platform::platformTypeName($javaRoot)), 'this_',
                             j_this(javaClass($cls->platform::extensions::language::java::translation::platform::implementationName($javaRoot, false))));
-   let checking = $conv->classTypeParameterWitnesses($owner);
+   let checking = $conv->insideTypeVariables($owner.typeVariables)->classTypeParameterWitnesses($owner);
    $receiver->concatenate($conv->typeVariablesOfThis($owner))->concatenate($owner.constraints->map(c | $checking->constraintCheck($c, $owner)));
 }
 
-// `Class X(x:Integer[1])`: what `$x` is for `this`, which carries it on its classifier.
+// `Class X(x:Integer[1])`: what `$x` is for `this`, an instance of `cls` or of a class which extends it.
 function <<access.private>> platform::extensions::language::java::translation::typeVariablesOfThis(conv: Conventions[1], cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1]): Code[*]
+{
+   $conv->typeVariablesOf($cls, j_variable(javaObject(), 'this'));
+}
+
+// What the type variables of `cls` are for `object`: those of `^X(3)()`, or of the `X(3)` its class extends.
+function <<access.private>> platform::extensions::language::java::translation::typeVariablesOf(conv: Conventions[1], cls: platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[1], object: Code[1]): Code[*]
 {
    $cls.typeVariables->map(v |
       j_declare($conv->pureTypeToJavaType($v.genericType, $v.multiplicity)->toBoxed(),
-                $v.name->platform::extensions::language::java::translation::safeJavaName(),
+                $conv->platform::extensions::language::java::translation::javaNameFor($v.name),
                 j_invoke(javaClass($conv->pdbClass('Metadata')), 'typeVariable',
-                         [j_variable(javaObject(), 'this'), j_string($v.name->toOne())], javaObject())
+                         [$object, j_string($cls->elementToPath()), j_string($v.name->toOne())], javaObject())
                    ->j_castWithoutChecks($conv->pureTypeToJavaType($v.genericType, $v.multiplicity)->toBoxed())));
 }
 
@@ -6810,9 +6831,13 @@ function <<access.private>> platform::extensions::language::java::translation::q
    // Bodies are emitted on the implementation only, so `this` is the Impl, held as the class's interface.
    let selfType = javaClass($cls->platform::extensions::language::java::translation::platform::platformTypeName($javaRoot));
    let receiver = j_declare($selfType, 'this_', j_this(javaClass($cls->platform::extensions::language::java::translation::platform::implementationName($javaRoot, $lazy))));
-   let typeVars = $conv->typeVariablesOfThis($cls);
+   // Those of the class which has it: `cls`, or one it extends
+   let owner    = $qp.owner->filter(o | $o->instanceOf(platform::pure::metamodel::type::Class))
+                     ->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
+   let typeVariables = $owner.typeVariables;
+   let typeVars = $owner->map(o | $conv->typeVariablesOfThis($o));
    // its class's type parameters are the receiver's type arguments (testQualifiedPropertyBindsTheClassTypeParameters)
-   let bodyConv = ^$conv(typeVarWitness = $qp.parameters->witnessesOfTypeParameters());
+   let bodyConv = ^$conv(typeVarWitness = $qp.parameters->witnessesOfTypeParameters(), scope = $conv.scope->concatenate($typeVariables.name));
    let attempt  = tryEval(| let raw = $bodyConv->buildJavaBodyReturning($qp.expressionSequence->toOneMany(), $qp.multiplicity->holdsSeveralValues());
                             if ($qp.multiplicity->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity),
                                | $raw->returningType($returnType, $conv),
@@ -6900,17 +6925,10 @@ function <<access.private>> platform::extensions::language::java::translation::t
 }
 
 // `cls`'s properties including those inherited from user superclasses, stopping
-// at metamodel ancestors. Same walk as the JS translator's allUserProperties.
+// at metamodel ancestors, as the JS translator's allUserProperties.
 function <<access.private>> platform::extensions::language::java::translation::allUserProperties(cls: platform::pure::metamodel::type::Class<Any>[1]): platform::pure::metamodel::function::property::Property<Nil, Any|*>[*]
 {
-   let supers = $cls.generalizations
-                    ->map(g | $g.general->rawType())
-                    ->filter(t | $t->isNotEmpty()
-                                 && $t->toOne()->instanceOf(platform::pure::metamodel::type::Class)
-                                 && !$t->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->startsWith('platform::pure::metamodel::'))
-                    ->cast(@platform::pure::metamodel::type::Class<Any>);
-   let inherited = $supers->map(s | $s->allUserProperties());
-   $cls.properties->concatenate($inherited)->removeDuplicatesBy(p | $p.name->toOne());
+   $cls->linearization()->filter(c | $c == $cls || !$c->elementToPath()->startsWith('platform::pure::metamodel::'))->allProperties();
 }
 
 // Helper classes needed to rebuild a user-class instance literal (see

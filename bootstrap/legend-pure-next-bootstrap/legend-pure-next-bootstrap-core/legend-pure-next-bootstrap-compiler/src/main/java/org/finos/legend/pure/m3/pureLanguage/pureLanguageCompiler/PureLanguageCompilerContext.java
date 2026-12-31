@@ -48,6 +48,13 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Functi
 public class PureLanguageCompilerContext implements CompilerContextExtension
 {
     private final MutableStack<MutableList<VariableExpression>> variableScopes = Stacks.mutable.empty();
+    private final MutableList<org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.TypeVariableValuesValidator.Use> typeVariableUses = Lists.mutable.empty();
+
+    /** The types written with values for their type variables, and those extended. */
+    public MutableList<org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.structural.TypeVariableValuesValidator.Use> typeVariableUses()
+    {
+        return this.typeVariableUses;
+    }
 
     /** The function types with parameters of their own being compiled, innermost last. */
     private final MutableList<TypeAndMultiplicityParametersOwner> functionTypeOwners = Lists.mutable.empty();
@@ -174,6 +181,8 @@ public class PureLanguageCompilerContext implements CompilerContextExtension
     /** Add a variable to the current (topmost) scope (used for {@code letFunction}). */
     public void addToCurrentScope(VariableExpression variable)
     {
+        // One of the same name is reported (LetResolver): from there on, the last is meant
+        this.variableScopes.peek().removeIf(v -> v._name().equals(variable._name()));
         this.variableScopes.peek().add(variable);
     }
 

@@ -29,7 +29,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       renamedProperties = newMap(pair('sourceInformation', 'legacySourceInformation')),
       typeWitnesses = set(['to#2#1', 'check#2#1']),
       notCompiling = set(['a::skipped']),
-      nexts = newMap(pair('meta::pure::metamodel::type::Table', 'x::tds::Table')),
+      nexts = newMap([pair('meta::pure::metamodel::type::Table', 'x::tds::Table'), pair('meta::pure::metamodel::type::Grid', 'x::tds::Table')]),
       nextSignatures = set(['platform::pure::functions::date::hour(DateTime[1])', 'platform::pure::functions::date::year(Date[1])', 'platform::pure::functions::meta::genericType(Any[*])',
          'platform::pure::metamodel::type::statsOf(Any[1])']),
       next = set(['b::Done', 'b::done', 'platform::pure::functions::relation::aggColSpec', 'platform::pure::profiles::doc', 'platform::pure::metamodel::type::Any',
@@ -761,4 +761,14 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAValueOfAsManyAsAP
    assert($printed->contains('values=$v->platform::pure::functions::lang::cast(@|m), first=$v->toOne()'), | $printed);
    let concrete = placed('function a::f<T>(v: T[*]): a::Result<T|*>[1]\n{\n  ^a::Result<T|*>(values = $v)\n}\n');
    assert($concrete->contains('values=$v)'), | $concrete);
+}
+
+// Two legacy types that are one in next: the functions told apart by these only are one, whatever they name their parameters.
+function <<test.Test>> meta::pure::bridge::loader::tests::testFunctionsThatAreTheSameInNextAreKeptOnce(): Boolean[1]
+{
+   let printed = placed('function {doc.doc = \'of a table\'} a::f(t: Table<Any>[1]): Any[*]\n{\n  a::g($t)\n}\nfunction {doc.doc = \'of a grid\'} a::f(grid: Grid<Any>[1]): Any[*]\n{\n  a::g($grid)\n}\n');
+   assertEquals(2, $printed->split('a::f(')->size(), $printed, []);
+   assert($printed->contains('of a table'), | $printed);
+   let different = placed('function a::f(t: Table<Any>[1]): Any[*]\n{\n  a::g($t)\n}\nfunction a::f(grid: Grid<Any>[1]): Any[*]\n{\n  a::h($grid)\n}\n');
+   assertEquals(3, $different->split('a::f(')->size(), $different, []);
 }

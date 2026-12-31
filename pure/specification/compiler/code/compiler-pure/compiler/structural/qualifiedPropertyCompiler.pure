@@ -13,6 +13,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::metamodel::relationship::*;
+import platform::pure::compiler::helper::multiplicity::*;
+import platform::pure::compiler::helper::variance::*;
+import platform::pure::compiler::helper::parametersBinding::*;
+import platform::pure::compiler::helper::class::*;
 import platform::pure::compiler::structural::sourceInformationCompiler::*;
 import platform::pure::metamodel::*;
 import platform::pure::metamodel::valuespecification::*;
@@ -30,14 +35,11 @@ import platform::pure::compiler::helper::genericType::*;
 import platform::pure::compiler::helper::pointer::*;
 import platform::pure::compiler::*;
 
-function platform::pure::compiler::structural::qualifiedPropertyCompiler::compileQualifiedProperty(qp:platform::pure::protocol::grammar::function::property::QualifiedProperty[1], context:CompilerContext[1], packagePath:String[1], owner:Class<Any>[1]):CompilerResult<QualifiedProperty<Any>>[1]
+function platform::pure::compiler::structural::qualifiedPropertyCompiler::compileQualifiedProperty(qp:platform::pure::protocol::grammar::function::property::QualifiedProperty[1], context:CompilerContext[1], owner:Class<Any>[1], ownerCtx:String[1]):CompilerResult<QualifiedProperty<Any>>[1]
 {
-    let className = if($packagePath == '', | $owner.name->toOne(), | $packagePath + '::' + $owner.name->toOne());
-    let classCtx = 'class \'' + $className + '\'';
-
     // Compile return type
     let protocolType = $qp.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-    let gtResult = $protocolType->compileGenericType($context, $packagePath, $owner.typeParameters->cast(@TypeParameter), 'qualified property \'' + $qp.name + '\'', $classCtx);
+    let gtResult = $protocolType->compileGenericType($context, $owner.typeParameters->cast(@TypeParameter), 'qualified property \'' + $qp.name + '\'', $ownerCtx);
     let returnGenType = $gtResult.value->toOne();
     let ctx1 = $gtResult.context;
     let returnMult = $qp.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($context);
@@ -47,7 +49,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
         let pType = $p.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
         // The class's type parameters type its parameters as they do what it returns
         // (class/qualifiedProperty/qualifiedProperty_typeParameterParameter).
-        let pGtResult = $pType->compileGenericType($acc.context, $packagePath, $owner.typeParameters->cast(@TypeParameter), 'parameter \'' + $p.name + '\'', $classCtx);
+        let pGtResult = $pType->compileGenericType($acc.context, $owner.typeParameters->cast(@TypeParameter), 'parameter \'' + $p.name + '\'', $ownerCtx);
         let pMult = $p.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity($context);
         ^$acc(
             values += ^VariableExpression(
@@ -92,7 +94,7 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
     let emptyQP = new($qpClassifierGT)->cast(@QualifiedProperty<Any>);
 
     // Compile stereotypes and tagged values
-    let qpCtx = 'qualified property \'' + $qp.name + '\' in ' + $classCtx;
+    let qpCtx = 'qualified property \'' + $qp.name + '\' in ' + $ownerCtx;
     let stereoAccum = $qp.stereotypes->fold({s, acc |
                                 compileStereotype($s, $acc, $qpCtx);
                             }, ^CompilerListResult<Stereotype>(context = $ctx3));
@@ -149,14 +151,12 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
               // sub-element scope only covers THIS QP's body resolution.
               let ctx1 = ^$ctx1Raw(currentElementPath = $savedCaller);
               let resolvedQP = ^$qp(expressionSequence = $resolveResult.resolvedSpecs->cast(@ValueSpecification));
-              // Validate return type and multiplicity (only if resolution produced no new errors)
-              if($ctx1.errors->size() > $acc.context.errors->size() || $resolveResult.resolvedSpecs->isEmpty(),
+              if($resolveResult.resolvedSpecs->isEmpty(),
                   | ^$acc(values += $resolvedQP, context = $ctx1),
                   | let lastExpr = $resolveResult.resolvedSpecs->at($resolveResult.resolvedSpecs->size() - 1);
                     let siCtx = platform::pure::compiler::structural::sourceInformationCompiler::formatMetamodelSourceInfo($lastExpr.sourceInformation, $ctx1);
                     // Type validation
-                    let ctx2 = if([pair(| $lastExpr.genericType->isEmpty() || $qp.genericType->isEmpty()
-                                         || $lastExpr.genericType->toOne()->instanceOf(UndefinedGenericType),
+                    let ctx2 = if([pair(| $lastExpr.genericType->isEmpty() || $qp.genericType->isEmpty(),
                                        | $ctx1),
                                   pair(| platform::pure::compiler::helper::genericType::isCompatibleGenericType($qp.genericType->toOne(), $lastExpr.genericType->toOne(), $ctx1),
                                        | $ctx1)],
@@ -173,59 +173,4 @@ function platform::pure::compiler::structural::qualifiedPropertyCompiler::compil
               );
         );
     }, ^CompilerListResult<QualifiedProperty<Any>>(context = $context));
-}
-
-function platform::pure::compiler::structural::qualifiedPropertyCompiler::compileQualifiedPropertyOverrides(cls:Class<Any>[1], context:CompilerContext[1]):CompilerContext[1]
-{
-    if($cls.qualifiedProperties->isEmpty() || $cls.generalizations->isEmpty(),
-        | $context,
-        | $cls.qualifiedProperties->fold({qp, qCtx |
-              // Walk generalizations to find superclass QPs with same name
-              $cls.generalizations->fold({gen, gCtx |
-                  let superType = $gen.general;
-                  if($superType->isEmpty(),
-                      | $gCtx,
-                      | match($superType->toOne(), [
-                            gtv:GenericTypeValue[1] |
-                                let superTypeValue = $gtv.type;
-                                if($superTypeValue->isEmpty(),
-                                    | $gCtx,
-                                    | match($superTypeValue->toOne(), [
-                                          superClass:Class<Any>[1] |
-                                              // Look up the fully compiled superclass from the context
-                                              let resolvedSuper = $gCtx->resolveElement($superClass->platform::pure::functions::meta::elementToPath());
-                                              let superQPs = if($resolvedSuper->isNotEmpty(),
-                                                  | match($resolvedSuper->toOne(), [
-                                                        sc:Class<Any>[1] | $sc.qualifiedProperties->filter(sqp | $sqp.id == $qp.id),
-                                                        a:Any[1] | []
-                                                    ]),
-                                                  | []
-                                              );
-                                              if($superQPs->isEmpty(),
-                                                  | $gCtx,
-                                                  | let superProp = $superQPs->at(0);
-                                                    let siCtx = platform::pure::compiler::structural::sourceInformationCompiler::formatMetamodelSourceInfo($qp.sourceInformation, $gCtx);
-                                                    let clsName = $cls.name->toOne();
-                                                    // Check return type covariance
-                                                    let gCtx2 = if($qp.genericType->isNotEmpty() && $superProp.genericType->isNotEmpty()
-                                                                    && !platform::pure::compiler::helper::genericType::isCompatibleGenericType($superProp.genericType->toOne(), $qp.genericType->toOne(), $gCtx),
-                                                        | ^$gCtx(errors += 'Qualified property override variance mismatch for \'' + $qp.name->toOne() + '\' in class \'' + $clsName + '\'. Return type is not covariant. Overridden property has return type \'' + printGenericType($superProp.genericType->toOne()) + '\', but overriding property has return type \'' + printGenericType($qp.genericType->toOne()) + '\'.' + $siCtx),
-                                                        | $gCtx
-                                                    );
-                                                    // Check return multiplicity subsumption
-                                                    if($qp.multiplicity->isNotEmpty() && $superProp.multiplicity->isNotEmpty()
-                                                        && !platform::pure::compiler::helper::multiplicity::multiplicitySubsumes($superProp.multiplicity->toOne(), $qp.multiplicity->toOne(), $gCtx2),
-                                                        | ^$gCtx2(errors += 'Qualified property override variance mismatch for \'' + $qp.name->toOne() + '\' in class \'' + $clsName + '\'. Return multiplicity is not subsumed. Overridden property has return multiplicity \'' + platform::pure::compiler::helper::multiplicity::printMultiplicity($superProp.multiplicity->toOne()) + '\', but overriding property has return multiplicity \'' + platform::pure::compiler::helper::multiplicity::printMultiplicity($qp.multiplicity->toOne()) + '\'.' + $siCtx),
-                                                        | $gCtx2
-                                                    );
-                                              );,
-                                          a:Any[1] | $gCtx
-                                      ])
-                                );,
-                            a:Any[1] | $gCtx
-                        ])
-                  );
-              }, $qCtx);
-          }, $context)
-    );
 }

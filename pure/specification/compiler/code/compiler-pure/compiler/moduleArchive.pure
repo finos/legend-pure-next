@@ -127,13 +127,13 @@ function platform::pure::compiler::archive::moduleManifestPath(dir:String[1]):St
 // `tests`: 'none' (the lean half), 'split' (both halves, each in its own PDB), or 'with' (both in '<module>-with-tests.pdb').
 function platform::pure::compiler::archive::compileModule(sources:String[*], outputDir:String[1], tests:String[1], extensions:platform::pure::compiler::extension::CompilerExtension[*]):String[*]
 {
-   let manifest = platform::pure::functions::variant::convert::fromJson(platform::pure::functions::io::readFile(platform::pure::compiler::archive::moduleManifestPath($sources->at(0))));
-   let name = $manifest->platform::pure::functions::variant::navigation::get('name')->platform::pure::functions::variant::convert::to(@String)->toOne();
-   let packagePattern = $manifest->platform::pure::functions::variant::navigation::get('packagePattern')->platform::pure::functions::variant::convert::to(@String)->toOne();
-   let dependencies = $manifest->platform::pure::functions::variant::navigation::get('dependencies')->platform::pure::functions::variant::convert::toMany(@String);
-   let testDependencies = $manifest->platform::pure::functions::variant::navigation::get('testDependencies')->platform::pure::functions::variant::convert::toMany(@String);
+   let manifest = moduleManifest(platform::pure::functions::io::readFile(platform::pure::compiler::archive::moduleManifestPath($sources->at(0))));
+   let name = $manifest.name;
+   let packagePattern = $manifest.packagePattern;
+   let dependencies = $manifest.dependencies;
+   let testDependencies = $manifest.testDependencies;
 
-   let result = platform::pure::compiler::compile(platform::pure::compiler::parseDirs($sources), $extensions, true);
+   let result = platform::pure::compiler::compile(platform::pure::compiler::parseDirs($sources), $extensions, $manifest, false, true);
    assert($result.errors->isEmpty(), | 'Pure compilation failed with ' + $result.errors->size()->toString() + ' error(s): ' + $result.errors->joinStrings('; '));
 
    let write = {file:String[1], content:Binary[1] | platform::pure::functions::io::writeFileBytes($outputDir + '/' + $file, $content)};

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-The class 'pack::Wrapper' expects 1 type argument (T), got 0 in class 'pack::MyClass' (at class/property/typeArguments_E_missingInAnArgument:27c18-27c24)
+The class 'pack::Wrapper' expects 1 type argument (T), got 0 in property 'items' in class 'pack::MyClass' (at class/property/typeArguments_E_missingInAnArgument:27c18-27c24)
 
 ###Pure
 import pack::*;

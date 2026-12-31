@@ -1,0 +1,55 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+Enum Color
+{
+  Red
+}
+
+Primitive Text extends String
+
+Class Person
+{
+  color: Color[1];
+  name: Text[1];
+}
+
+Association Friendship
+{
+  friend: Person[*];
+  friendOf: Person[*];
+}
+
+###CompiledGraph
+enumeration Color extends Enum  ~Enumeration<Color>  @15:1-18:1
+  property Red  ~Property<Enumeration<Color>, Color|1>  = ^Color(name='Red')  ~lambda:#LambdaFunction<#{Enumeration<Color>[1]->Color[1]}#>#  @17:3-17:5
+
+primitive Text  ~@PrimitiveType@  @20:1-20:29
+
+class Person extends Any  ~Class<Person>  @22:1-26:1
+  property color :Color[1]  ~Property<Person, Color|1>
+  property name :Text[1]  ~Property<Person, Text|1>
+
+association Friendship  ~@Association@  @28:1-32:1
+  property friend :Person[*]  ~Property<Person, Person|*>
+  property friendOf :Person[*]  ~Property<Person, Person|*>
+
+###ReverseIndex
+Color:
+  Person.color
+Person:
+  Friendship.friend
+  Friendship.friendOf
+Text:
+  Person.name

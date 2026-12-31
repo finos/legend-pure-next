@@ -195,7 +195,8 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                           | let pp = $a->cast(@platform::pure::protocol::grammar::Package_Pointer);
                             // Re-attempt resolution: the elementMap may have new entries since pass 2
                             // (associations registered properties on classes, etc.).
-                            let retryR = $context->resolveElementR($pp.value);
+                            let siCtx = formatMetamodelSourceInfo($av.sourceInformation, $context);
+                            let retryR = $context->findElementOrReportError($pp.value, $siCtx);
                             let retry = $retryR.value;
                             let retryCtx = $retryR.context;
                             if($retry->isNotEmpty(),
@@ -211,11 +212,10 @@ function platform::pure::compiler::resolution::valueSpecification::atomicValueRe
                                   // so PointerGraphResolver can canonicalise to the byPath
                                   // winner at module construction.
                                   ^CompilerResult<ValueSpecification>(value = ^$av(value = platform::pure::compiler::helper::pointer::toElementPointer($resolved), genericType = $updatedGT->toOne()), context = $retryCtx);,
-                                | let siCtx = formatMetamodelSourceInfo($av.sourceInformation, $context);
-                                  ^CompilerResult<ValueSpecification>(
+                                | ^CompilerResult<ValueSpecification>(
                                       value = $av,
-                                      context = ^$context(errors += 'The element \'' + $pp.value + '\' can\'t be found' + $siCtx)
-                                  );
+                                      context = if($retryCtx.errors->size() > $context.errors->size(), | $retryCtx, | ^$context(errors += 'The element \'' + $pp.value + '\' can\'t be found' + $siCtx))
+                                  )
                             );,
                           | ^CompilerResult<ValueSpecification>(value = $av, context = $context)
                       )

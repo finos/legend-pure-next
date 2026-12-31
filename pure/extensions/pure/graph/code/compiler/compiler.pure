@@ -78,7 +78,7 @@ function platform::extensions::pure::graph::compiler::compileParsed(
    let properties = $graph.properties->compileProperties($class.context, $scope);
    if($properties.context.errors->size() > $ctx.errors->size(),
       | ^ValueCompileResult(values = [], context = $properties.context),
-      | let type = compileGenericType(typeOfTree($class.value->toOne()->elementToPath()), $properties.context, '', []);
+      | let type = compileGenericType(typeOfTree($class.value->toOne()->elementToPath()), $properties.context, []);
         ^ValueCompileResult(
            values  = ^UnresolvedGraphTree<Any>(
                         class             = $class.value->toOne(),

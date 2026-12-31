@@ -1,0 +1,67 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Parent
+{
+  x: Any[1];
+}
+
+Class pack::Other
+{
+  x: Any[1];
+}
+
+Class pack::Child extends Parent
+{
+}
+
+Class pack::C extends Child, Other, Parent
+{
+}
+
+function pack::f(c: C[1]): Any[1]
+{
+  $c.x;
+}
+
+###CompiledGraph
+class pack::Parent extends Any  ~Class<pack::Parent>  @17:1-20:1
+  property x :@Any@[1]  ~Property<pack::Parent, @Any@|1>
+
+class pack::Other extends Any  ~Class<pack::Other>  @22:1-25:1
+  property x :@Any@[1]  ~Property<pack::Other, @Any@|1>
+
+class pack::Child extends pack::Parent  ~Class<pack::Child>  @27:1-29:1
+
+class pack::C extends pack::Child, pack::Other, pack::Parent  ~Class<pack::C>  @31:1-33:1
+
+function pack::f_C_1__Any_1_(c:pack::C[1]):@Any@[1]  ~UserDefinedFunction<{pack::C[1]->@Any@[1]}>
+  doesNotKeep c
+  DotApplication pack::Other.x :#Any##[1]#  ~@DotApplication@  @37:5-37:6
+    Variable c :#pack::C##[1]#  ~@VariableExpression@  @37:3-37:4
+
+###ReverseIndex
+pack::C:
+  pack::f_C_1__Any_1_
+pack::Child:
+  pack::C
+pack::Other:
+  pack::C
+pack::Other.x:
+  pack::f_C_1__Any_1_
+pack::Parent:
+  pack::C
+  pack::Child

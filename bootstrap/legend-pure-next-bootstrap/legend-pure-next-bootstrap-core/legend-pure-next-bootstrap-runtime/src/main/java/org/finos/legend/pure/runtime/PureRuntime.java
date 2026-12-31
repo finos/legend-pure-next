@@ -229,8 +229,9 @@ public class PureRuntime
             List<PackageableElement> previous = target.elements();
             target.clearElements();
             modules.invalidate();
+            // A module in memory has no package pattern: its elements are in any package
             CompilationResult result = this.compilation.compile(
-                    new SourceModule(target.name(), target.packagePattern(), target.dependencies(), target.sources()));
+                    new SourceModule(target.name(), "*", target.dependencies(), target.sources()));
             if (!result.errors().isEmpty())
             {
                 target.addElements(previous);

@@ -125,6 +125,12 @@ public final class GenericTypeCompiler
                         ._typeArguments(gtv._typeArguments().collect(arg -> compileOrAny(arg, imports, model, context)))
                         ._multiplicityArguments(gtv._multiplicityArguments().collect(m -> MultiplicityCompiler.compile(m, model, context)))
                         ._typeVariableValues(gtv._typeVariableValues().collect(vs -> ValueSpecificationCompiler.compile(vs, imports, model, context)));
+                if (built._typeVariableValues().notEmpty())
+                {
+                    context.compilerContextExtensions(PureLanguageCompilerContext.class).typeVariableUses().add(new TypeVariableValuesValidator.Use(rawType,
+                            built._typeVariableValues().collect(platform.pure.metamodel.valuespecification.ValueSpecification::_genericType),
+                            SourceInformationCompiler.compile(((Type_Pointer) gtv._type())._p_sourceInformation(), context.getSourceId(), model)));
+                }
                 // Canonical-anchor preservation: when the compiled GT is a leaf
                 // (no type/mult/typeVar args) wrapping a PE rawType with a
                 // `GenericType_<fullPath>` UDPGT-PE in core.pdb, return the

@@ -398,8 +398,11 @@ public final class InPlaceUpdateAnalyzer
         }
     }
 
-    /** One argument of a call, as the analysis sees it; {@code result}: a lambda whose result the call returns as it is. */
-    record Argument(ValueSpecification value, LambdaFunction lambda, LambdaKind kind, boolean result)
+    /**
+     * One argument of a call, as the analysis sees it: each lambda of a literal collection is one; {@code index}: which argument
+     * of the call it is, or is in; {@code result}: a lambda whose result the call returns as it is.
+     */
+    record Argument(int index, ValueSpecification value, LambdaFunction lambda, LambdaKind kind, boolean result)
     {
     }
 
@@ -626,7 +629,7 @@ public final class InPlaceUpdateAnalyzer
                 LambdaKind kind = callee.lambdaKind(parameter);
                 if (arg instanceof AtomicValue av && av._value() instanceof LambdaFunction lambda)
                 {
-                    classified.add(new Argument(arg, lambda, kind, callee.yields(parameter)));
+                    classified.add(new Argument(i, arg, lambda, kind, callee.yields(parameter)));
                     // A branch whose result the call returns as it is (if, match) in a position where its result
                     // moves (a let, a return) hands that result straight on.
                     Position branchResult = callee.yields(parameter) && (position == Position.MOVE || position == Position.RETURN) ? position : Position.OTHER;
@@ -639,20 +642,20 @@ public final class InPlaceUpdateAnalyzer
                     {
                         if (v instanceof AtomicValue a && a._value() instanceof LambdaFunction lambda)
                         {
-                            classified.add(new Argument(v, lambda, kind, callee.yields(parameter)));
+                            classified.add(new Argument(i, v, lambda, kind, callee.yields(parameter)));
                             Position branchResult = callee.yields(parameter) && (position == Position.MOVE || position == Position.RETURN) ? position : Position.OTHER;
                             walkLambda(lambda, scope, kind, branchResult);
                         }
                         else
                         {
-                            classified.add(new Argument(v, null, null, false));
+                            classified.add(new Argument(i, v, null, null, false));
                             walk(v, scope, Position.OTHER, false);
                         }
                     }
                 }
                 else
                 {
-                    classified.add(new Argument(arg, null, null, false));
+                    classified.add(new Argument(i, arg, null, null, false));
                     if (read && i == 0)
                     {
                         if (arg instanceof VariableExpression ve)
@@ -1077,10 +1080,10 @@ public final class InPlaceUpdateAnalyzer
                 {
                     continue;
                 }
-                for (int i = 0; i < call.getValue().size(); i++)
+                for (Argument argument : call.getValue())
                 {
-                    ValueSpecification value = call.getValue().get(i).value();
-                    if (callee.givesUpElements(callee.parameter(i)) && elementsUpdatableInPlace(value))
+                    ValueSpecification value = argument.value();
+                    if (callee.givesUpElements(callee.parameter(argument.index())) && elementsUpdatableInPlace(value))
                     {
                         if (value instanceof VariableExpression ve)
                         {
@@ -1178,10 +1181,9 @@ public final class InPlaceUpdateAnalyzer
             }
             LambdaFunction lambda = inlineLambda(fe);
             boolean source = false;
-            for (int i = 0; i < args.size(); i++)
+            for (Argument a : args)
             {
-                Argument a = args.get(i);
-                VariableExpression parameter = callee.parameter(i);
+                VariableExpression parameter = callee.parameter(a.index());
                 if (a.lambda() != null)
                 {
                     continue;

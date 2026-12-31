@@ -21,6 +21,7 @@ import platform.pure.metamodel.type.FunctionType;
 import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
 import platform.pure.metamodel.valuespecification.VariableExpression;
+import org.eclipse.collections.api.list.ListIterable;
 import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.topLevel.CompilationContext;
@@ -71,22 +72,17 @@ public class _Function
         return resolveFunctionType(func._classifierGenericType(), model);
     }
 
-    public static void validateFunctionParameters(MutableList<VariableExpression> params, CompilationContext context, SourceInformation sourceInformation)
+    /** Reports each name given to more than one of the parameters of a function. */
+    public static void validateDistinctNames(ListIterable<String> names, CompilationContext context, SourceInformation sourceInformation)
     {
-        params.collect(platform.pure.metamodel.valuespecification.VariableExpression::_name)
-                .toBag().selectDuplicates().toSet()
-                .each(name -> context.addError(new CompilationError(
-                        "Duplicate parameter name '" + name + "'",
-                        sourceInformation)));
+        names.select(name -> names.count(name::equals) > 1).distinct()
+                .forEach(name -> context.addError(new CompilationError("Duplicate parameter name '" + name + "'", sourceInformation)));
+    }
 
-        // For lambda
-        for (VariableExpression param : params)
-        {
-            VariableExpression existing = context.compilerContextExtensions(PureLanguageCompilerContext.class).resolveVariable(param._name());
-            if (existing != null)
-            {
-                context.addError(new CompilationError("Variable '" + param._name() + "' is already defined", sourceInformation));
-            }
-        }
+    /** Reports each parameter of a lambda named as a variable it could read. */
+    public static void validateNotDefined(MutableList<VariableExpression> params, CompilationContext context, SourceInformation sourceInformation)
+    {
+        params.select(param -> context.compilerContextExtensions(PureLanguageCompilerContext.class).resolveVariable(param._name()) != null)
+                .forEach(param -> context.addError(new CompilationError("Variable '" + param._name() + "' is already defined", sourceInformation)));
     }
 }

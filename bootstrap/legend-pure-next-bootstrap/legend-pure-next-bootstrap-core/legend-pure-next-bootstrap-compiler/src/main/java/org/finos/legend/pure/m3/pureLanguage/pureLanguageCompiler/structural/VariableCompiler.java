@@ -49,15 +49,15 @@ public final class VariableCompiler
     {
         int errorsBefore = context.currentErrorCount();
         GenericType genericType = GenericTypeCompiler.compile(grammarParam._genericType(), imports, model, context);
+        // Anonymous params (inner FunctionType slots like `{X[1]->Y[1]}`) carry
+        // no name — skip the `parameter '<name>'` clause for them so the
+        // type-not-found error doesn't end up with a bogus `in parameter ''`.
+        if (grammarParam._name() != null && !grammarParam._name().isEmpty())
+        {
+            context.enrichCurrentErrorsFrom(errorsBefore, "parameter '" + grammarParam._name() + "'");
+        }
         if (genericType == null)
         {
-            // Anonymous params (inner FunctionType slots like `{X[1]->Y[1]}`) carry
-            // no name — skip the `parameter '<name>'` clause for them so the
-            // type-not-found error doesn't end up with a bogus `in parameter ''`.
-            if (grammarParam._name() != null && !grammarParam._name().isEmpty())
-            {
-                context.enrichCurrentErrorsFrom(errorsBefore, "parameter '" + grammarParam._name() + "'");
-            }
             genericType = _GenericType.buildUserDefinedGenericType((Type) model.getElement("platform::pure::metamodel::type::Any"), model);
         }
         return _VariableExpression.newVariableExpression(model)

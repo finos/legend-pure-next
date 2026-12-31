@@ -106,7 +106,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
     // Compile genericType (when present) and capture the recording-updated
     // context so cast/type-arg references inside this value spec propagate.
     // What a holder holds is compiled with the holder.
-    let gtCompileR = if($vs.genericType->isEmpty() || $vs->instanceOf(platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder), | [], | match($vs.genericType->toOne(), [g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->compileGenericType($ctx, '', []), a:Any[1] | []]));
+    let gtCompileR = if($vs.genericType->isEmpty() || $vs->instanceOf(platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder), | [], | match($vs.genericType->toOne(), [g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $g->compileGenericType($ctx, []), a:Any[1] | []]));
     let mGenType = if($gtCompileR->isEmpty(), | []->cast(@GenericType), | $gtCompileR->toOne().value);
     let ctxGT = if($gtCompileR->isEmpty(), | $ctx, | $gtCompileR->toOne().context);
     let mMult = if($vs.multiplicity->isEmpty(), | [], | $vs.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity());
@@ -187,7 +187,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
             );,
         any:Any[1] |
             let parserGT = $a.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-            let compiledGT = $parserGT->compileGenericType($ctx, '', []);
+            let compiledGT = $parserGT->compileGenericType($ctx, []);
             let ctxAfterGT = $compiledGT.context;
             let inferredGT = if($compiledGT.value->isEmpty() || $compiledGT.value->toOne()->instanceOf(UndefinedGenericType),
                 | if($mGenType->isEmpty(), | ^CompilerNotSetGenericType(), | $mGenType->toOne()),
@@ -447,7 +447,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
           // NOT a GenericTypeValue — pass it through to downstream resolution.
           let collGenTypeR = if($c.genericType->isNotEmpty()
                                 && $c.genericType->toOne()->instanceOf(platform::pure::protocol::grammar::type::generics::GenericTypeValue),
-              | $c.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ctxAfterElems, '', []),
+              | $c.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($ctxAfterElems, []),
               | ^CompilerResult<GenericType>(value = ^CompilerNotSetGenericType(), context = $ctxAfterElems)
           );
           let collGenType = $collGenTypeR.value->toOne();
@@ -492,7 +492,7 @@ function platform::pure::compiler::structural::valueSpecificationCompiler::compi
               | ^CompilerResult<GenericType>(value = []->cast(@GenericType), context = $ctx),
               | match($gmh.genericType->toOne(), [
                   g:platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] |
-                      $g->compileGenericType($ctx, '', []),
+                      $g->compileGenericType($ctx, []),
                   u:platform::pure::protocol::grammar::type::generics::UndefinedGenericType[1] |
                       ^CompilerResult<GenericType>(value = ^UndefinedGenericType()->cast(@GenericType), context = $ctx),
                   a:Any[1] |

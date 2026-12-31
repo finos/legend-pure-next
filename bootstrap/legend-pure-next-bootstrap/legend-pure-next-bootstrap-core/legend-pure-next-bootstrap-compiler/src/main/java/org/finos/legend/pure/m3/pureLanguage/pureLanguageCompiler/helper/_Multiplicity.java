@@ -429,6 +429,7 @@ public final class _Multiplicity
     public static Multiplicity asInferred(Multiplicity multiplicity, MetadataAccess model)
     {
         if (multiplicity == null || multiplicity instanceof platform.pure.metamodel.Inferred
+                || multiplicity instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity
                 || multiplicity instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity
                 || multiplicity instanceof platform.pure.metamodel.multiplicity.NilMultiplicity)
         {

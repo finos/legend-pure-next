@@ -80,11 +80,13 @@ java_translation_srcjar(
     ],
 )
 
+# The source position tables of ':mapping_interface', read at run time: a stack trace names the Pure line, not the Java one.
 java_import(
     name = "mapping_interface_positions",
     jars = [":mapping_interface_generated-positions.jar"],
 )
 
+# The mapping interface, compiled: what the mapping and relational extensions share.
 java_library(
     name = "mapping_interface",
     srcs = [":mapping_interface_generated.srcjar"],
@@ -198,11 +200,13 @@ _MODULE_STEPS = {
     ] + ([":legacy_generated"] if on_the_legacy_layer(module) else []) + [":module_%s_generated" % m for m in modules_in(module, _MODULES_AHEAD) if m != module],
 ) for module, steps in _MODULE_STEPS.items()]
 
+# The source position tables of each ':module_<module>', for its stack traces.
 [java_import(
     name = "module_%s_positions" % module,
     jars = [":module_%s_generated-positions.jar" % module],
 ) for module in _MODULE_STEPS.keys()]
 
+# Each module, compiled: its functions and tests. It depends on the libraries of the modules it uses, which hold what it leaves out.
 [java_library(
     name = "module_" + module,
     srcs = [":module_%s_generated.srcjar" % module],
@@ -220,6 +224,7 @@ _MODULE_STEPS = {
     ],
 ) for module in _MODULE_STEPS.keys()]
 
+# The CLI of each module: with it and those it depends on generated ahead. Its suites run on it (hosts.bzl: _java_cli_of).
 [java_binary(
     name = "pure-java-" + module,
     jvm_flags = [
@@ -264,11 +269,13 @@ java_translation_srcjar(
     ],
 )
 
+# The source position tables of ':language_tests', for its stack traces.
 java_import(
     name = "language_tests_positions",
     jars = [":language_tests_generated-positions.jar"],
 )
 
+# Those tests, compiled: 'pure-java-language' is 'pure-java' with them.
 java_library(
     name = "language_tests",
     srcs = [":language_tests_generated.srcjar"],
@@ -313,11 +320,13 @@ java_translation_srcjar(
     ],
 )
 
+# The source position tables of ':legacy', for its stack traces.
 java_import(
     name = "legacy_positions",
     jars = [":legacy_generated-positions.jar"],
 )
 
+# The legacy platform and its bridge, compiled: what the modules of the legacy layer are built on.
 java_library(
     name = "legacy",
     srcs = [":legacy_generated.srcjar"],
@@ -385,11 +394,13 @@ java_translation_srcjar(
     without = [":engine_generated"],
 )
 
+# The source position tables of ':gallery_functions', for its stack traces.
 java_import(
     name = "gallery_positions",
     jars = [":gallery_generated-positions.jar"],
 )
 
+# The functions rendering the gallery, compiled.
 java_library(
     name = "gallery_functions",
     srcs = [":gallery_generated.srcjar"],
@@ -401,6 +412,7 @@ java_library(
     ],
 )
 
+# The CLI with the functions rendering the gallery: only ':gallery' runs it.
 java_binary(
     name = "pure-java-gallery",
     jvm_flags = [
@@ -422,6 +434,7 @@ _GALLERY_DATA = [
     "//pure/modules/translation/java:build/java-translation-tests.pdb",
 ]
 
+# The gallery page: a card for each PCT test, with the Java it translates to and whether it passes on this platform.
 target_genrule(
     name = "gallery",
     srcs = _GALLERY_DATA,

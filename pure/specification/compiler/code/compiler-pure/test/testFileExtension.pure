@@ -75,14 +75,25 @@ function platform::pure::compiler::test::manageFileSections(parsedFile:platform:
     );
     let extraFiles = $parsedFile.sections
         ->filter(s | $s.parserName == 'File')
-        ->map(s | platform::pure::compiler::test::parseTestFileChunk($s));
+        ->map(s | $s->platform::pure::compiler::test::testFileNameAndBody())
+        ->filter(f | $f.first != 'module.json')
+        ->map(f | platform::pure::functions::meta::parse($f.first, '###Pure\n' + $f.second));
     $primaryFile->concatenate($extraFiles);
 }
 
-// Parses one ###File section's TestFile body into a standalone PureFile.
-// The first non-empty line is the synthetic sourceId; the rest is the
-// ###Pure-grammar body.
-function platform::pure::compiler::test::parseTestFileChunk(section:platform::pure::protocol::Section[1]):platform::pure::protocol::PureFile[1]
+// The manifest of the module the test source is, when one of its ###File sections is a module.json.
+function platform::pure::compiler::test::manifestSection(parsedFile:platform::pure::protocol::PureFile[1]):platform::pure::compiler::ModuleManifest[0..1]
+{
+    $parsedFile.sections
+        ->filter(s | $s.parserName == 'File')
+        ->map(s | $s->platform::pure::compiler::test::testFileNameAndBody())
+        ->filter(f | $f.first == 'module.json')
+        ->map(f | platform::pure::compiler::moduleManifest($f.second))
+        ->head();
+}
+
+// The name of a ###File section, its first line that is not empty, and what follows it.
+function platform::pure::compiler::test::testFileNameAndBody(section:platform::pure::protocol::Section[1]):platform::pure::functions::collection::Pair<String, String>[1]
 {
     let testFile = $section.elements
         ->filter(e | $e->instanceOf(platform::pure::compiler::test::TestFile))
@@ -93,5 +104,5 @@ function platform::pure::compiler::test::parseTestFileChunk(section:platform::pu
     let nlIdx = $raw->indexOf('\n');
     let name = if($nlIdx < 0, | $raw, | $raw->substring(0, $nlIdx)->trim());
     let body = if($nlIdx < 0, | '', | $raw->substring($nlIdx + 1, $raw->length()));
-    platform::pure::functions::meta::parse($name, '###Pure\n' + $body);
+    platform::pure::functions::collection::pair($name, $body);
 }

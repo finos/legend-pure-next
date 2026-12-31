@@ -769,6 +769,11 @@ await checkAsync("the relational extension without the mapping one: databases, a
         /No parser registered for section: ###Mapping/);
 });
 
+await checkAsync("a module holds to the package pattern of its module.json", async () => {
+    await assert.rejects(compileWith([], "Class my::A {}\nClass other::B {}\n"),
+        /Element 'other::B' does not match module package pattern '\(my\)\(::\.\*\)\?'/);
+});
+
 check("the registry API: register/registerAll/validate return the registry, unregister the module", () => {
     const a = new InMemoryModule("a", []);
     const b = new InMemoryModule("b", ["a"]);

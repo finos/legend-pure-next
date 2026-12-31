@@ -114,7 +114,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::compileRef(
 function <<test.TestDependency>> platform::pure::compiler::test::islandType(path: String[1], ctx: CompilerContext[1]): CompilerResult<platform::pure::metamodel::type::generics::GenericType>[1]
 {
    ^platform::pure::protocol::grammar::type::generics::UserDefinedGenericType(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = $path))
-      ->platform::pure::compiler::structural::genericTypeCompiler::compileGenericType($ctx, '', []);
+      ->platform::pure::compiler::structural::genericTypeCompiler::compileGenericType($ctx, []);
 }
 
 // What a RefLiteral points at: the pointer's path while compiling, the element's once it is loaded.

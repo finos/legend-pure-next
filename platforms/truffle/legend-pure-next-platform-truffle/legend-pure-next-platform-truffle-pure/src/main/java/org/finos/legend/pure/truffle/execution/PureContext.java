@@ -17,7 +17,6 @@ package org.finos.legend.pure.truffle.execution;
 
 import com.oracle.truffle.api.RootCallTarget;
 import com.oracle.truffle.api.TruffleLanguage;
-import com.oracle.truffle.api.frame.VirtualFrame;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
 import org.finos.legend.pure.truffle.execution.natives.NativeRegistry;
 import org.finos.legend.pure.truffle.execution.PureASTBuilder;
@@ -32,7 +31,6 @@ import org.finos.legend.pure.truffle.compiler.module.Module;
 import org.finos.legend.pure.truffle.compiler.module.ModuleRegistry;
 
 import org.eclipse.collections.impl.factory.HashingStrategyMaps;
-import org.eclipse.collections.impl.factory.HashingStrategySets;
 import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.factory.Maps;
 import org.eclipse.collections.api.factory.Sets;
@@ -130,7 +128,7 @@ public final class PureContext
     // T-in-parameter only — nested forms like List<T> are a follow-up).
     // Read by CastNode when target is a TypeParameter, so `cast(@T)` resolves
     // to the caller-bound type instead of skipping the subtype check. Mirrors
-    // the existing QP class-level type-var binding (bindQpTypeVariablesStatic)
+    // the existing QP class-level type-var binding (typeVariableValues)
     // but at the function level for `<T>`-parameterized FunctionDefinitions.
     private final ArrayDeque<java.util.Map<String, Object>> functionTypeVarStack = new ArrayDeque<>();
     // Parallel stack for `<T|m>` multiplicity-parameter bindings: name → resolved
@@ -703,43 +701,46 @@ public final class PureContext
         return staticQp;
     }
 
-    public static void bindQpTypeVariablesStatic(Object target, VirtualFrame frame, FrameLayout layout)
+    /**
+     * What the type variables `names` of `declaringClass` are for `target`, as its class gives them: `Grid(3)` for a
+     * `^Grid(3)()`, the `Grid(10)` it extends for an instance of a subclass (testNewInheritsTheValuesOfTypeVariables).
+     * Null for one which has no value.
+     */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static Object[] typeVariableValues(Object target, Object declaringClass, String[] names)
     {
-        Object cgt = getClassifierGenericType(target);
-        if (cgt == null) return;
-        Object tvvObj = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(cgt, SLOT_TYPE_VARIABLE_VALUES);
-        if (!(tvvObj instanceof org.finos.legend.pure.truffle.execution.types.PureSequence typeVarVals) || typeVarVals.isEmpty())
+        Object given = genericTypeAs(getClassifierGenericType(target), declaringClass);
+        ListIterable<String> declared = Lists.immutable.with(typeVariableNames(declaringClass));
+        ListIterable<Object> values = given == null ? Lists.immutable.empty() : slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(given, SLOT_TYPE_VARIABLE_VALUES));
+        return Lists.immutable.with(names).collect(name ->
         {
-            return;
-        }
-        Object ownerType = org.finos.legend.pure.truffle.compiler.helper._GenericType.type(cgt);
-        Object typeVarsObj = ownerType != null
-                ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(ownerType, SLOT_TYPE_VARIABLES) : null;
-        if (!(typeVarsObj instanceof org.finos.legend.pure.truffle.execution.types.PureSequence typeVars) || typeVars.isEmpty())
+            int index = declared.indexOf(name);
+            Object value = index < 0 || index >= values.size() ? null : values.get(index);
+            return org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(value, "platform::pure::metamodel::valuespecification::AtomicValue")
+                    ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(value, SLOT_VALUE)
+                    : value;
+        }).toArray();
+    }
+
+    /** The names of the type variables a class or a primitive type declares: `Class Grid(size:Integer[1])`. */
+    public static String[] typeVariableNames(Object type)
+    {
+        return type == null ? new String[0] : slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(type, SLOT_TYPE_VARIABLES))
+                .collect(variable -> (String) org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(variable, SLOT_NAME))
+                .toArray(new String[0]);
+    }
+
+    // The generic type an instance of `genericType` is a `declaringClass` by: itself, or the one of the class it extends.
+    private static Object genericTypeAs(Object genericType, Object declaringClass)
+    {
+        Object type = genericType == null ? null : org.finos.legend.pure.truffle.compiler.helper._GenericType.type(genericType);
+        if (type == null || type == declaringClass)
         {
-            return;
+            return type == null ? null : genericType;
         }
-        int count = Math.min(typeVars.size(), typeVarVals.size());
-        for (int i = 0; i < count; i++)
-        {
-            Object tvObj = typeVars.getBoxed(i);
-            Object tvNameObj = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(tvObj, SLOT_NAME);
-            String name = tvNameObj instanceof String s ? s : String.valueOf(tvObj);
-            Integer slot = layout.slotFor(name);
-            if (slot != null)
-            {
-                Object tvVal = typeVarVals.getBoxed(i);
-                if (org.finos.legend.pure.truffle.compiler.helper._Any.pureTypeIs(tvVal,
-                        "platform::pure::metamodel::valuespecification::AtomicValue"))
-                {
-                    tvVal = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(tvVal, SLOT_VALUE);
-                }
-                if (tvVal != null)
-                {
-                    frame.setObject(slot, tvVal);
-                }
-            }
-        }
+        return slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(type, SLOT_GENERALIZATIONS)).asLazy()
+                .collect(generalization -> genericTypeAs(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(generalization, SLOT_GENERAL), declaringClass))
+                .detect(java.util.Objects::nonNull);
     }
 
     /**
@@ -1264,7 +1265,7 @@ public final class PureContext
     public Object defaultValueOf(String classPath, String property)
     {
         return defaultValues.getIfAbsentPut(classPath + "." + property, () ->
-                java.util.Optional.ofNullable(findDefaultValue(resolver.getElement(classPath), property, HashingStrategySets.mutable.of(HashingStrategies.identityStrategy())))).orElse(null);
+                java.util.Optional.ofNullable(findDefaultValue(resolver.getElement(classPath), property))).orElse(null);
     }
 
     private static ListIterable<Object> slotValues(Object value)
@@ -1278,24 +1279,15 @@ public final class PureContext
                 : Lists.immutable.with(value);
     }
 
-    private Object findDefaultValue(Object type, String property, MutableSet<Object> seen)
+    /** That of the nearest declaration, none when it has none. */
+    private Object findDefaultValue(Object type, String property)
     {
-        if (type == null || !seen.add(type))
-        {
-            return null;
-        }
-        java.util.Optional<Object> declared = slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "properties"))
-                .detectOptional(p -> property.equals(org.finos.legend.pure.truffle.compiler.helper._Any.read(p, "name")));
-        if (declared.isPresent())
-        {
-            Object dv = org.finos.legend.pure.truffle.compiler.helper._Any.read(declared.get(), "defaultValue");
-            return dv instanceof org.finos.legend.pure.truffle.execution.types.PureSequence ps && ps.isEmpty() ? null : dv;
-        }
-        return slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "generalizations"))
+        Object declared = type == null ? null : Lists.immutable.withAll(org.finos.legend.pure.truffle.compiler.helper._Type.linearize(type, resolver))
                 .asLazy()
-                .collect(g -> org.finos.legend.pure.truffle.compiler.helper._Any.read(g, "general"))
-                .collect(general -> findDefaultValue(general == null ? null : org.finos.legend.pure.truffle.compiler.helper._Any.read(general, "type"), property, seen))
-                .detectIfNone(java.util.Objects::nonNull, () -> null);
+                .flatCollect(t -> slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(t, "properties")))
+                .detect(p -> property.equals(org.finos.legend.pure.truffle.compiler.helper._Any.read(p, "name")));
+        Object value = declared == null ? null : org.finos.legend.pure.truffle.compiler.helper._Any.read(declared, "defaultValue");
+        return value instanceof org.finos.legend.pure.truffle.execution.types.PureSequence ps && ps.isEmpty() ? null : value;
     }
 
     // A class's own and inherited properties by name (not those of Any), Optional.empty() for none.
@@ -1310,7 +1302,7 @@ public final class PureContext
             return org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY;
         }
         Object declared = declaredProperties.getIfAbsentPut(classPath + "." + property, () ->
-                java.util.Optional.ofNullable(findDeclaredProperty(resolver.getElement(classPath), property, HashingStrategySets.mutable.of(HashingStrategies.identityStrategy())))).orElse(null);
+                java.util.Optional.ofNullable(findDeclaredProperty(resolver.getElement(classPath), property))).orElse(null);
         Object getter = declared == null ? null : org.finos.legend.pure.truffle.compiler.helper._Any.read(override, isToOne(declared) ? "getterOverrideToOne" : "getterOverrideToMany");
         Object value = getter == null ? null : org.finos.legend.pure.truffle.execution.natives.lang.EvalNode.dispatch(this, getter, new Object[]{object, declared}, null);
         return value == null ? org.finos.legend.pure.truffle.execution.types.PureSequence.EMPTY : value;
@@ -1322,20 +1314,14 @@ public final class PureContext
         return upperBound != null && org.finos.legend.pure.truffle.compiler.helper._Any.read(upperBound, "value") instanceof Number bound && bound.longValue() <= 1;
     }
 
-    private Object findDeclaredProperty(Object type, String property, MutableSet<Object> seen)
+    private Object findDeclaredProperty(Object type, String property)
     {
-        if (type == null || !seen.add(type) || type == resolver.getElement("platform::pure::metamodel::type::Any"))
-        {
-            return null;
-        }
-        return Lists.mutable.withAll(slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "properties")))
-                .withAll(slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "propertiesFromAssociations")))
-                .detectOptional(p -> property.equals(org.finos.legend.pure.truffle.compiler.helper._Any.read(p, "name")))
-                .orElseGet(() -> slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(type, "generalizations"))
-                        .asLazy()
-                        .collect(g -> org.finos.legend.pure.truffle.compiler.helper._Any.read(org.finos.legend.pure.truffle.compiler.helper._Any.read(g, "general"), "type"))
-                        .collect(general -> findDeclaredProperty(general, property, seen))
-                        .detect(java.util.Objects::nonNull));
+        Object any = resolver.getElement("platform::pure::metamodel::type::Any");
+        return type == null ? null : Lists.immutable.withAll(org.finos.legend.pure.truffle.compiler.helper._Type.linearize(type, resolver))
+                .asLazy()
+                .reject(t -> t == any)
+                .flatCollect(t -> Lists.mutable.withAll(slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(t, "properties"))).withAll(slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.read(t, "propertiesFromAssociations"))))
+                .detect(p -> property.equals(org.finos.legend.pure.truffle.compiler.helper._Any.read(p, "name")));
     }
 
     /**
@@ -1370,7 +1356,13 @@ public final class PureContext
         }
         try
         {
-            Object computed = org.finos.legend.pure.truffle.execution.natives.lang.EvalNode.dispatch(this, lambda, new Object[]{object}, null);
+            // The type variables of the class it reads are its open variables: it is called as a closure over their values
+            String[] typeVariables = slotValues(org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(lambda, SLOT_OPEN_VARIABLES))
+                    .collect(variable -> (String) org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(variable, SLOT_NAME))
+                    .toArray(new String[0]);
+            Object function = typeVariables.length == 0 ? lambda : new org.finos.legend.pure.truffle.execution.types.RawClosure(
+                    lambda, typeVariableValues(object, thisParameterClass(lambda), typeVariables), typeVariables, callTargetForLambda(lambda));
+            Object computed = org.finos.legend.pure.truffle.execution.natives.lang.EvalNode.dispatch(this, function, new Object[]{object}, null);
             if (computed != null && object instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject pdo)
             {
                 pdo.keepDefault(property, computed);

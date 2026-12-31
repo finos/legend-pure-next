@@ -523,6 +523,11 @@ public abstract class FunctionIndexEntry implements PackageableFunction
             // Both concrete and different — subtype/name comparison
             if (t1 != null && !t1IsTypeParam && t2 != null && !t2IsTypeParam && t1 != t2)
             {
+                if (_Type.isBottomType(t1) || _Type.isBottomType(t2))
+                {
+                    return _Type.isBottomType(t1) ? -1 : 1;
+                }
+
                 MutableList<Type> lin1 = _Type.linearize(t1, model);
                 if (lin1.contains(t2))
                 {

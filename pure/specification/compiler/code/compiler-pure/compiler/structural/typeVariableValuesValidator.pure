@@ -1,0 +1,64 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::compiler::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::structural::typeVariableValuesValidator::*;
+import platform::pure::functions::collection::*;
+import platform::pure::functions::meta::*;
+import platform::pure::functions::string::*;
+import platform::pure::metamodel::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+
+// The values given to the type variables of a type (Grid(3)) are those it declares. A type extended needs them; one only named
+// does without: Grid is any of them. Mirrors Java TypeVariableValuesValidator.
+
+// A type written with these types of values, kept until the type variables of all types are known.
+Class platform::pure::compiler::structural::typeVariableValuesValidator::TypeVariableUse
+{
+    path : String[1];
+    given : GenericType[*];
+    position : String[1];
+}
+
+function platform::pure::compiler::structural::typeVariableValuesValidator::validateTypeVariableValues(context:CompilerContext[1]):String[*]
+{
+    $context.typeVariableUses->map(use |
+        let variables = $context->pathToElementInContext($use.path)->typeVariables();
+        if($variables->size() != $use.given->size(),
+            | $use.path->numberMismatch($variables, $use.given->size()) + $use.position,
+            | integerRange(0, $variables->size())
+                  ->filter(i | !isCompatibleGenericType($variables->at($i).genericType, $use.given->at($i), $context))
+                  ->map(i | 'The type variable \'' + $variables->at($i).name + '\' of \'' + $use.path + '\' expects ' + $variables->at($i).genericType->printGenericType()
+                                + ', got ' + $use.given->at($i)->printGenericType() + $use.position)
+        );
+    );
+}
+
+function platform::pure::compiler::structural::typeVariableValuesValidator::numberMismatch(path:String[1], variables:VariableExpression[*], given:Integer[1]):String[1]
+{
+    'The type \'' + $path + '\' expects ' + $variables->size()->toString() + ' type variable value' + if($variables->size() == 1, | '', | 's')
+        + if($variables->isEmpty(), | '', | ' (' + $variables.name->joinStrings(', ') + ')') + ', got ' + $given->toString();
+}
+
+function platform::pure::compiler::structural::typeVariableValuesValidator::typeVariables(type:Any[*]):VariableExpression[*]
+{
+    $type->map(t | $t->match([
+        c : Class<Any>[1]    | $c.typeVariables,
+        p : PrimitiveType[1] | $p.typeVariables,
+        a : Any[1]           | []->cast(@VariableExpression)
+    ]));
+}

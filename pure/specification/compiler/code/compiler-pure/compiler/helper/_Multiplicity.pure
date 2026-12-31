@@ -473,5 +473,8 @@ function platform::pure::compiler::helper::multiplicity::subsumesMultiplicity(m1
     let ub1 = multiplicityUpperBound($m1);
     let lb2 = multiplicityLowerBound($m2);
     let ub2 = multiplicityUpperBound($m2);
-    $lb1 <= $lb2 && ($ub1 == -1 || ($ub2 != -1 && $ub1 >= $ub2));
+    // [!] fits inside every multiplicity, and only itself fits inside it
+    if($m1->instanceOf(NilMultiplicity) || $m2->instanceOf(NilMultiplicity),
+        | $m2->instanceOf(NilMultiplicity),
+        | $lb1 <= $lb2 && ($ub1 == -1 || ($ub2 != -1 && $ub1 >= $ub2)));
 }

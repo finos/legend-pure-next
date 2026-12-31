@@ -77,11 +77,9 @@ public final class PrimitiveTypeHandler
                 .collect(tv -> AnnotationCompiler.resolveTaggedValue(tv, imports, model, context))
                 .select(java.util.Objects::nonNull));
 
-        // Create constraint shells (name, owner, source info) without expression sequences.
-        // Expression sequences are compiled in thirdPass when all functions are available.
         if (grammar._constraints() != null && grammar._constraints().notEmpty())
         {
-            result._constraints(grammar._constraints().collect(gc -> ConstraintCompiler.compileShell(gc, model, context)));
+            result._constraints(grammar._constraints().collect(gc -> ConstraintCompiler.compile(gc, imports, model, context)));
         }
 
         context.enrichCurrentErrors("primitive type '" + _G_PackageableElement.fullPath(grammar) + "'");
@@ -117,11 +115,7 @@ public final class PrimitiveTypeHandler
         try
         {
             // Type variables become extra lambda parameters so they are bound, not open
-            MutableList<VariableExpression> extraParams = pt._typeVariables() != null
-                    ? Lists.mutable.withAll(pt._typeVariables())
-                    : null;
-
-            ConstraintCompiler.resolveConstraints(pt._constraints(), grammar._constraints(), thisVar, extraParams, imports, model, context);
+            ConstraintCompiler.resolveConstraints(pt._constraints(), scopeVars, model, context);
         }
         finally
         {

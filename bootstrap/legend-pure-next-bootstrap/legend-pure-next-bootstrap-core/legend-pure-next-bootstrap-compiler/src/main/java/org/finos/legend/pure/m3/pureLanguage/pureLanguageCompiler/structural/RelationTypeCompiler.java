@@ -56,7 +56,7 @@ public final class RelationTypeCompiler
                                                                     // infers (a column spec's untyped column, ~[name], is left for inference)
                                                                     col._genericType() != null ? GenericTypeCompiler.compileOrAny(col._genericType(), imports, model, context)
                                                                             : Boolean.TRUE.equals(col._nameWildCard()) ? new platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl(model) : null,
-                                                                    col._multiplicity() != null ? MultiplicityCompiler.compile(col._multiplicity(), model) : null,
+                                                                    col._multiplicity() != null ? MultiplicityCompiler.compile(col._multiplicity(), model, context) : null,
                                                                     col._nameWildCard() != null && col._nameWildCard(),
                                                                     model)
                                                                 )

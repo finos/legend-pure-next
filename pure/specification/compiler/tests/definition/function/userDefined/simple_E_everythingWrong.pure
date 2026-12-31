@@ -1,0 +1,29 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Duplicate parameter name 'x' in function 'pack::f_UnknownFirst_1__UnknownSecond_1__UnknownReturn_1_' (at function/userDefined/simple_E_everythingWrong:22c1-25c1)
+The type 'UnknownFirst' can't be found in parameter 'x' in function 'pack::f_UnknownFirst_1__UnknownSecond_1__UnknownReturn_1_' (at function/userDefined/simple_E_everythingWrong:22c42-22c53)
+The type 'UnknownSecond' can't be found in parameter 'x' in function 'pack::f_UnknownFirst_1__UnknownSecond_1__UnknownReturn_1_' (at function/userDefined/simple_E_everythingWrong:22c62-22c74)
+The type 'UnknownReturn' can't be found in function 'pack::f_UnknownFirst_1__UnknownSecond_1__UnknownReturn_1_' (at function/userDefined/simple_E_everythingWrong:22c81-22c93)
+The profile 'UnknownProfile' can't be found in function 'pack::f_UnknownFirst_1__UnknownSecond_1__UnknownReturn_1_' (at function/userDefined/simple_E_everythingWrong:22c12-22c25)
+
+###Pure
+function <<UnknownProfile.a>> pack::f(x: UnknownFirst[1], x: UnknownSecond[1]): UnknownReturn[1]
+{
+  $unknown;
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 0

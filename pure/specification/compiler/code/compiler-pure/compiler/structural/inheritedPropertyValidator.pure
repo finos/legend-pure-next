@@ -1,0 +1,208 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::compiler::structural::inheritedPropertyValidator::*;
+import platform::pure::compiler::structural::sourceInformationCompiler::*;
+import platform::pure::metamodel::function::property::*;
+import platform::pure::metamodel::multiplicity::*;
+import platform::pure::metamodel::relationship::*;
+import platform::pure::metamodel::type::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::compiler::helper::class::*;
+import platform::pure::compiler::helper::genericType::*;
+import platform::pure::compiler::helper::multiplicity::*;
+import platform::pure::compiler::helper::parametersBinding::*;
+import platform::pure::compiler::helper::type::*;
+import platform::pure::compiler::helper::variance::*;
+import platform::pure::compiler::*;
+
+// A class is also each of its super classes: the property it has of a name, its own or the one it inherits, must be what every
+// one of them says it is. Mirrors Java InheritedPropertyValidator.
+
+// What a property gives, as one of the direct super classes of a class says it.
+Class platform::pure::compiler::structural::inheritedPropertyValidator::Seen
+{
+    parent : String[1];
+    type : GenericType[1];
+    multiplicity : Multiplicity[1];
+}
+
+// A property can be written as well as read: all agree on its type and its multiplicity.
+function platform::pure::compiler::structural::inheritedPropertyValidator::validateProperties(cls:Class<Any>[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    let parents = $cls->parents();
+    let declared = if($cls.properties.name->removeDuplicates()->size() == $cls.properties->size(),
+        | $context,
+        | integerRange(0, $cls.properties->size())
+              ->filter(i | $cls.properties->take($i)->exists(earlier | $earlier.name == $cls.properties->at($i).name))
+              ->fold({i, ctx | $cls->alreadyHas($cls.properties->at($i), $ctx)}, $context));
+    let ofItsOwn = $cls.properties->fold({prop, ctx | $prop->validateOverride($parents, $ctx)}, $declared);
+    if($parents->size() < 2,
+        | $ofItsOwn,
+        | $parents->map(parent | $parent->parentClass($context)->allPropertyNames($context))
+              ->removeDuplicates()
+              ->filter(name | !$cls.properties->exists(p | $p.name == $name))
+              ->fold({name, ctx |
+                  let different = $parents->map(parent | $parent->seenProperty($name, $context))->removeDuplicatesBy(seen | $seen->key());
+                  if($different->size() > 1, | $cls->inheritedWithDifferentTypes('Property \'' + $name + '\'', $different, $ctx), | $ctx);
+              }, $ofItsOwn)
+    );
+}
+
+// What the class has instead of the property it would inherit is of the same type.
+function platform::pure::compiler::structural::inheritedPropertyValidator::validateOverride(prop:Property<Nil, Any|*>[1], parents:GenericType[*], context:CompilerContext[1]):CompilerContext[1]
+{
+    $parents->map(parent | $parent->seenProperty($prop.name->toOne(), $context))
+        ->filter(seen | $seen->key() != ($prop.genericType->toOne()->printGenericType(true) + $prop.multiplicity->toOne()->printMultiplicity()))
+        ->removeDuplicatesBy(seen | $seen->key())
+        ->fold({seen, ctx |
+            let own = $prop.genericType->toOne()->printGenericType() + $prop.multiplicity->toOne()->printMultiplicity();
+            ^$ctx(errors += 'Property override variance mismatch for \'' + $prop.name->toOne() + '\'. Overridden property has type \'' + $seen->printSeen() + '\', but overriding property has type \'' + $own
+                + '\'. Simple property overrides must be strictly invariant in type and multiplicity.' + formatMetamodelSourceInfo($prop.sourceInformation, $ctx));
+        }, $context);
+}
+
+// What an association gives a class is a property of it as any other: the only one of its name, and what the super classes say it is.
+function platform::pure::compiler::structural::inheritedPropertyValidator::validateAssociation(association:platform::pure::metamodel::relationship::Association[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    let ends = $association.properties;
+    if($ends->size() != 2 || !$ends->forAll(end | $end.genericType->toOne()->rawType()->exists(t | $t->instanceOf(Class))),
+        | $context,
+        | let first = $association->validateEnd($ends->at(0), $ends->at(1).genericType->toOne(), false, $context);
+          let sameEnds = $ends->at(0).name == $ends->at(1).name && $ends->at(0).genericType->toOne()->parentClass($context)->elementToPath() == $ends->at(1).genericType->toOne()->parentClass($context)->elementToPath();
+          $association->validateEnd($ends->at(1), $ends->at(0).genericType->toOne(), $sameEnds, $first);
+    );
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::validateEnd(association:platform::pure::metamodel::relationship::Association[1], end:Property<Nil, Any|*>[1], owner:GenericType[1], alreadyGiven:Boolean[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    let cls = $owner->parentClass($context);
+    let first = $cls->ownProperties()->filter(p | $p.name == $end.name)->head();
+    let firstOwner = $first.owner->filter(o | $o->instanceOf(PackageableElement))->map(o | $o->cast(@PackageableElement)->elementToPath())->head();
+    if($alreadyGiven || $firstOwner != $association->elementToPath(),
+        | $cls->alreadyHas($end, $context),
+        | $end->validateOverride($cls->parents(), $context)
+    );
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::alreadyHas(cls:Class<Any>[1], prop:Property<Nil, Any|*>[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    ^$context(errors += 'Class \'' + $cls->elementToPath() + '\' already has a property \'' + $prop.name->toOne() + '\'' + formatMetamodelSourceInfo($prop.sourceInformation, $context));
+}
+
+// A qualified property is only read: the one the class has may give less than the others say.
+function platform::pure::compiler::structural::inheritedPropertyValidator::validateQualifiedProperties(cls:Class<Any>[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    let parents = $cls->parents();
+    let ofItsOwn = $cls.qualifiedProperties->filter(qp | $qp.genericType->isNotEmpty() && $qp.multiplicity->isNotEmpty())->fold({qp, qpCtx |
+        $parents->map(parent | $parent->seenQualifiedProperty($qp.id->toOne(), $context))
+            ->removeDuplicatesBy(seen | $seen->key())
+            ->fold({seen, ctx | $cls->validateOverride($qp, $seen, $ctx)}, $qpCtx);
+    }, $context);
+    if($parents->size() < 2,
+        | $ofItsOwn,
+        | $cls->allQualifiedProperties($context)
+              ->removeDuplicatesBy(qp | $qp.id->toOne())
+              ->filter(qp | !$cls.qualifiedProperties->exists(own | $own.id == $qp.id))
+              ->fold({nearest, ctx |
+                  let id = $nearest.id->toOne();
+                  let all = $parents->map(parent | $parent->seenQualifiedProperty($id, $context));
+                  // The nearest of all the super classes is the nearest of one of the parents
+                  let taken = $parents
+                      ->filter(parent | $parent->parentClass($context)->findQualifiedPropertiesById($id, $context)->head()->map(qp | $qp->ownerPath()) == $nearest->ownerPath())
+                      ->map(parent | $parent->seenQualifiedProperty($id, $context))->head();
+                  if($taken->isEmpty() || $all->forAll(seen | $taken->toOne()->givesNoMoreThan($seen, $context)),
+                      | $ctx,
+                      | $cls->inheritedWithDifferentTypes('Qualified property \'' + $nearest.name->toOne() + '\'', $all->removeDuplicatesBy(seen | $seen->key()), $ctx)
+                  );
+              }, $ofItsOwn)
+    );
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::ownerPath(qp:QualifiedProperty<Any>[1]):String[0..1]
+{
+    $qp.owner->filter(o | $o->instanceOf(PackageableElement))->map(o | $o->cast(@PackageableElement)->elementToPath())->head();
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::validateOverride(cls:Class<Any>[1], qp:QualifiedProperty<Any>[1], seen:Seen[1], context:CompilerContext[1]):CompilerContext[1]
+{
+    let siCtx = formatMetamodelSourceInfo($qp.sourceInformation, $context);
+    let type = $qp.genericType->toOne();
+    let multiplicity = $qp.multiplicity->toOne();
+    let mismatch = 'Qualified property override variance mismatch for \'' + $qp.name->toOne() + '\' in class \'' + $cls.name->toOne() + '\'. ';
+    let ctx1 = if(isCompatibleGenericType($seen.type, $type, $context),
+        | $context,
+        | ^$context(errors += $mismatch + 'Return type is not covariant. Overridden property has return type \'' + printGenericType($seen.type) + '\', but overriding property has return type \'' + printGenericType($type) + '\'.' + $siCtx));
+    if(multiplicitySubsumes($seen.multiplicity, $multiplicity, $ctx1),
+        | $ctx1,
+        | ^$ctx1(errors += $mismatch + 'Return multiplicity is not subsumed. Overridden property has return multiplicity \'' + printMultiplicity($seen.multiplicity) + '\', but overriding property has return multiplicity \'' + printMultiplicity($multiplicity) + '\'.' + $siCtx));
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::inheritedWithDifferentTypes(cls:Class<Any>[1], what:String[1], seen:Seen[*], context:CompilerContext[1]):CompilerContext[1]
+{
+    ^$context(errors += $what + ' is inherited with different types in class \'' + $cls->elementToPath() + '\': '
+        + $seen->map(s | '\'' + $s->printSeen() + '\' from \'' + $s.parent + '\'')->joinStrings(', ')
+        + formatMetamodelSourceInfo($cls.sourceInformation, $context));
+}
+
+// The super classes as they are extended, with their arguments.
+function platform::pure::compiler::structural::inheritedPropertyValidator::parents(cls:Class<Any>[1]):GenericType[*]
+{
+    $cls.generalizations.general->filter(general | $general->rawType()->exists(t | $t->instanceOf(Class)));
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::parentClass(parent:GenericType[1], context:CompilerContext[1]):Class<Any>[1]
+{
+    $parent->rawType()->derefTypeIfPointer($context)->toOne()->cast(@Class<Any>);
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::seenProperty(parent:GenericType[1], name:String[1], context:CompilerContext[1]):Seen[0..1]
+{
+    $parent->parentClass($context)->findProperty($name, $context)->map(p | $parent->seen($p.owner, $p.genericType, $p.multiplicity, $context));
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::seenQualifiedProperty(parent:GenericType[1], id:String[1], context:CompilerContext[1]):Seen[0..1]
+{
+    $parent->parentClass($context)->findQualifiedPropertiesById($id, $context)->head()->map(qp | $parent->seen($qp.owner, $qp.genericType, $qp.multiplicity, $context));
+}
+
+// None when the property has no type: that is reported where it is declared.
+function platform::pure::compiler::structural::inheritedPropertyValidator::seen(parent:GenericType[1], owner:Any[0..1], type:GenericType[0..1], multiplicity:Multiplicity[0..1], context:CompilerContext[1]):Seen[0..1]
+{
+    if($type->isEmpty() || $multiplicity->isEmpty() || $type->toOne()->instanceOf(CompilerNotSetGenericType),
+        | [],
+        | let bindings = $owner->bindingsOfOwner($parent, $context);
+          ^Seen(
+              parent = $parent->parentClass($context)->elementToPath(),
+              type = $type->toOne()->makeAsConcreteAsPossible($bindings, Position.GIVES, $context),
+              multiplicity = $multiplicity->toOne()->makeAsConcreteAsPossible($bindings, Position.GIVES)
+          );
+    );
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::givesNoMoreThan(given:Seen[1], promised:Seen[1], context:CompilerContext[1]):Boolean[1]
+{
+    isCompatibleGenericType($promised.type, $given.type, $context) && multiplicitySubsumes($promised.multiplicity, $given.multiplicity, $context);
+}
+
+function platform::pure::compiler::structural::inheritedPropertyValidator::printSeen(seen:Seen[1]):String[1]
+{
+    $seen.type->printGenericType() + $seen.multiplicity->printMultiplicity();
+}
+
+// Two classes may have the same short name.
+function platform::pure::compiler::structural::inheritedPropertyValidator::key(seen:Seen[1]):String[1]
+{
+    $seen.type->printGenericType(true) + $seen.multiplicity->printMultiplicity();
+}

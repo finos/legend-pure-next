@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::compiler::helper::variance::*;
 import platform::pure::compiler::structural::sourceInformationCompiler::*;
 import platform::pure::metamodel::*;
 import platform::pure::metamodel::valuespecification::*;
@@ -40,10 +41,10 @@ import platform::pure::compiler::helper::class::*;
 import platform::pure::compiler::helper::pointer::*;
 import platform::pure::compiler::*;
 
-function platform::pure::compiler::structural::propertyCompiler::compileProperty(protocolProperty:platform::pure::protocol::grammar::function::property::Property[1], context:CompilerContext[1], packagePath:String[1], owner:Class<Any>[1]):CompilerResult<Property<Nil, Any|*>>[1]
+function platform::pure::compiler::structural::propertyCompiler::compileProperty(protocolProperty:platform::pure::protocol::grammar::function::property::Property[1], context:CompilerContext[1], owner:Class<Any>[1]):CompilerResult<Property<Nil, Any|*>>[1]
 {
     let protocolType = $protocolProperty.genericType->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue);
-    let gtResult = $protocolType->compileGenericType($context, $packagePath, $owner.typeParameters->cast(@TypeParameter), 'property \'' + $protocolProperty.name + '\'', 'class \'' + $packagePath + '::' + $owner.name->toOne() + '\'');
+    let gtResult = $protocolType->compileGenericType($context, $owner.typeParameters->cast(@TypeParameter), 'property \'' + $protocolProperty.name + '\'', 'class \'' + $owner->elementToPath() + '\'');
     let mGenType = $gtResult.value->toOne();
     let updatedContext = $gtResult.context;
 
@@ -60,7 +61,7 @@ function platform::pure::compiler::structural::propertyCompiler::compileProperty
               multiplicityArguments = [$mMult]
           );
           let prop = new($propClassifierGT)->cast(@Property<Nil, Any|*>);
-          let classCtx = 'class \'' + $packagePath + '::' + $owner.name->toOne() + '\'';
+          let classCtx = 'class \'' + $owner->elementToPath() + '\'';
           let stereoResult = compilePropertyStereotypes($protocolProperty, $updatedContext, $classCtx);
           let tvResult = compilePropertyTaggedValues($protocolProperty, $stereoResult.context, $classCtx);
           let annotCtx = $tvResult.context;
@@ -133,7 +134,8 @@ function platform::pure::compiler::structural::propertyCompiler::resolveProperty
                           );
                     );
                     let thisVar = ^VariableExpression(name = 'this', genericType = $ownerGenericType, multiplicity = PureOne);
-                    let scope = $lambda.parameters->cast(@VariableExpression)->concatenate($thisVar);
+                    let typeVariables = $prop.owner->filter(o | $o->instanceOf(Class))->map(o | $o->cast(@Class<Any>).typeVariables);
+                    let scope = $lambda.parameters->cast(@VariableExpression)->concatenate($thisVar)->concatenate($typeVariables);
                     // Push the property sub-element so references inside the
                     // default value (e.g. a `^Other()` literal's type) attribute
                     // to {@code Class.propName}, not the enclosing class.
@@ -148,7 +150,9 @@ function platform::pure::compiler::structural::propertyCompiler::resolveProperty
                     let ctx2 = ^$dvResolvedCtx(currentElementPath = $savedDvPath);
                     // A default is a function of the object it is read on: `this` is its parameter, so its
                     // type is {Owner[1]->V[1]} (Property.defaultValue in m3) and a host calls it with the object.
-                    let resolvedLambda = platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$lambda(parameters = $thisVar, expressionSequence = $resolveResult.resolvedSpecs->cast(@ValueSpecification)))->cast(@LambdaFunction<{Nil[1]->Any[1]}>);
+                    // The type variables of the class it reads are given to it with the object.
+                    let resolvedSpecs = $resolveResult.resolvedSpecs->cast(@ValueSpecification);
+                    let resolvedLambda = platform::pure::compiler::structural::lambdaCompiler::rebuildLambdaCGT(^$lambda(parameters = $thisVar, openVariables = $resolvedSpecs->platform::pure::compiler::resolution::valueSpecification::atomicValueResolver::collectOpenVariables('this'), expressionSequence = $resolvedSpecs))->cast(@LambdaFunction<{Nil[1]->Any[1]}>);
                     let resolvedProp = ^$prop(defaultValue = $resolvedLambda);
                     // Validate type and multiplicity of the resolved default value
                     let lastExpr = $resolveResult.resolvedSpecs->at($resolveResult.resolvedSpecs->size() - 1);
@@ -180,30 +184,4 @@ function platform::pure::compiler::structural::propertyCompiler::resolveProperty
               );
         );
     }, ^CompilerListResult<Property<Nil, Any|*>>(context = $context));
-}
-
-function platform::pure::compiler::structural::propertyCompiler::validatePropertyOverrides(cls:Class<Any>[1], context:CompilerContext[1]):CompilerContext[1]
-{
-    $cls.properties->fold({prop, pCtx |
-        let superProp = $cls.generalizations
-            ->map(g | $g.general->rawType())
-            ->map(superType | $superType->platform::pure::compiler::helper::type::derefTypeIfPointer($context))
-            ->filter(t | $t->isNotEmpty())
-            ->map(t | $t->toOne())
-            ->map(superType | platform::pure::compiler::helper::class::findProperty($superType, $prop.name->toOne(), $context))
-            ->filter(p | $p->isNotEmpty())
-            ->head();
-        if($superProp->isEmpty(),
-            | $pCtx,
-            | let subType = platform::pure::compiler::helper::genericType::printGenericType($prop.genericType->toOne());
-              let subMul = platform::pure::compiler::helper::multiplicity::printMultiplicity($prop.multiplicity->toOne());
-              let superType = platform::pure::compiler::helper::genericType::printGenericType($superProp->toOne().genericType->toOne());
-              let superMul = platform::pure::compiler::helper::multiplicity::printMultiplicity($superProp->toOne().multiplicity->toOne());
-              if($subType != $superType || $subMul != $superMul,
-                  | let siCtx = platform::pure::compiler::structural::sourceInformationCompiler::formatMetamodelSourceInfo($prop.sourceInformation, $pCtx);
-                    ^$pCtx(errors += 'Property override variance mismatch for \'' + $prop.name->toOne() + '\'. Overridden property has type \'' + $superType + $superMul + '\', but overriding property has type \'' + $subType + $subMul + '\'. Simple property overrides must be strictly invariant in type and multiplicity.' + $siCtx);,
-                  | $pCtx
-              );
-        );
-    }, $context);
 }

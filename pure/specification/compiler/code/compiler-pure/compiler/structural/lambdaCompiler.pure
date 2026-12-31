@@ -57,91 +57,88 @@ function platform::pure::compiler::structural::lambdaCompiler::compileLambda(l:p
     // Check for duplicate parameter names
     let dupNames = $l.parameters->map(p | $p.name)->filter(n | $l.parameters->filter(p | $p.name == $n)->size() > 1)->removeDuplicates();
     let ctx1 = $dupNames->fold({d, c |
-        ^$c(errors += 'Duplicate parameter name \'' + $d + '\'' + $siCtx);
+        ^$c(errors += 'Duplicate parameter name \'' + $d + '\'' + $ctx.currentElementDescription->map(e | ' in ' + $e)->joinStrings('') + $siCtx);
     }, $ctx);
 
     // NOTE: Java LambdaCompiler does NOT check for variable conflicts with outer scope.
     // Lambda parameters are allowed to shadow outer variables — the inner scope takes precedence.
     let ctx3 = $ctx1;
 
-    if($ctx3.errors->size() > $ctx.errors->size(),
-        | ^ValueCompileResult(values = [], context = $ctx3),
-        | // Compile params — match Java LambdaCompiler.compileParameter: only set genericType if present.
-          // Thread the recording-aware context across param compilations so
-          // match-pattern types (e.g. {@code m:Foo[1] | ...}) record their
-          // type references to the enclosing function's reverse index.
-          let paramAccum = $l.parameters->fold({p, acc |
-              let accCtx = $acc.context->toOne();
-              let hasType = $p.genericType->isNotEmpty() && $p.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue).type->isNotEmpty();
-              let gtR = if($hasType,
-                  | $p.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($accCtx, '', []),
-                  | ^CompilerResult<GenericType>(value = ^CompilerNotSetGenericType(), context = $accCtx)
-              );
-              let pmGenType = $gtR.value->toOne();
-              let nextCtx = $gtR.context;
-              // For untyped lambda params, use CompilerNotSetMultiplicity (matching Java null).
-              // setMissingLambdaParameterInformation will fill the actual multiplicity from bindings.
-              let pmMult = if($p.multiplicity->isEmpty(),
-                  | ^CompilerNotSetMultiplicity(),
-                  | $p.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity()
-              );
-              let v = ^VariableExpression(
-                  name = $p.name,
-                  genericType = $pmGenType,
-                  multiplicity = $pmMult,
-                  sourceInformation = compileSourceInformation($p.p_sourceInformation, $ctx)
-              )->cast(@VariableExpression);
-              ^$acc(values += $v, context = $nextCtx);
-          }, ^CompilerListResult<VariableExpression>(values = [], context = $ctx3));
-          let compiledParams = $paramAccum.values;
-          let ctxAfterParams = $paramAccum.context;
+    // Compile params — match Java LambdaCompiler.compileParameter: only set genericType if present.
+    // Thread the recording-aware context across param compilations so
+    // match-pattern types (e.g. {@code m:Foo[1] | ...}) record their
+    // type references to the enclosing function's reverse index.
+    let paramAccum = $l.parameters->fold({p, acc |
+        let accCtx = $acc.context->toOne();
+        let hasType = $p.genericType->isNotEmpty() && $p.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue).type->isNotEmpty();
+        let gtR = if($hasType,
+            | $p.genericType->toOne()->cast(@platform::pure::protocol::grammar::type::generics::GenericTypeValue)->compileGenericType($accCtx, []),
+            | ^CompilerResult<GenericType>(value = ^CompilerNotSetGenericType(), context = $accCtx)
+        );
+        let pmGenType = $gtR.value->toOne();
+        let nextCtx = $gtR.context;
+        // For untyped lambda params, use CompilerNotSetMultiplicity (matching Java null).
+        // setMissingLambdaParameterInformation will fill the actual multiplicity from bindings.
+        let pmMult = if($p.multiplicity->isEmpty(),
+            | ^CompilerNotSetMultiplicity(),
+            | $p.multiplicity->toOne()->platform::pure::compiler::structural::multiplicityCompiler::compileMultiplicity()
+        );
+        let v = ^VariableExpression(
+            name = $p.name,
+            genericType = $pmGenType,
+            multiplicity = $pmMult,
+            sourceInformation = compileSourceInformation($p.p_sourceInformation, $ctx)
+        )->cast(@VariableExpression);
+        ^$acc(values += $v, context = $nextCtx);
+    }, ^CompilerListResult<VariableExpression>(values = [], context = $ctx3));
+    let compiledParams = $paramAccum.values;
+    let ctxAfterParams = $paramAccum.context;
 
-          let innerScope = $scope->concatenate($compiledParams);
-          let compiledSequence = compileExpressionSequence($l.expressionSequence, $ctxAfterParams, $innerScope);
-          let ctx4 = if($compiledSequence.context->isNotEmpty(), | $compiledSequence.context->toOne(), | $ctxAfterParams);
+    let innerScope = $scope->concatenate($compiledParams);
+    let compiledSequence = compileExpressionSequence($l.expressionSequence, $ctxAfterParams, $innerScope);
+    let ctx4 = if($compiledSequence.context->isNotEmpty(), | $compiledSequence.context->toOne(), | $ctxAfterParams);
 
-          let bodyReturnGT = if($compiledSequence.specs->isEmpty(),
+    let bodyReturnGT = if($compiledSequence.specs->isEmpty(),
+        | ^CompilerNotSetGenericType(),
+        | let lastExpr = $compiledSequence.specs->at($compiledSequence.specs->size() - 1);
+          if($lastExpr.genericType->isEmpty(),
               | ^CompilerNotSetGenericType(),
-              | let lastExpr = $compiledSequence.specs->at($compiledSequence.specs->size() - 1);
-                if($lastExpr.genericType->isEmpty(),
-                    | ^CompilerNotSetGenericType(),
-                    | asInferredGenericType($lastExpr.genericType->toOne())
-                );
+              | asInferredGenericType($lastExpr.genericType->toOne())
           );
-          let bodyReturnMul = if($compiledSequence.specs->isEmpty(),
+    );
+    let bodyReturnMul = if($compiledSequence.specs->isEmpty(),
+        | PureOne,
+        | let lastExpr = $compiledSequence.specs->at($compiledSequence.specs->size() - 1);
+          if($lastExpr.multiplicity->isEmpty(),
               | PureOne,
-              | let lastExpr = $compiledSequence.specs->at($compiledSequence.specs->size() - 1);
-                if($lastExpr.multiplicity->isEmpty(),
-                    | PureOne,
-                    | asInferredMultiplicity($lastExpr.multiplicity->toOne())
-                );
+              | asInferredMultiplicity($lastExpr.multiplicity->toOne())
           );
+    );
 
-          let lambdaFunctionType = new(^UserDefinedGenericType(type = FunctionType))->cast(@FunctionType);
-          let ft = ^$lambdaFunctionType(
-              parameters = $compiledParams,
-              returnType = $bodyReturnGT,
-              returnMultiplicity = $bodyReturnMul
-          );
+    let lambdaFunctionType = new(^UserDefinedGenericType(type = FunctionType))->cast(@FunctionType);
+    let ft = ^$lambdaFunctionType(
+        parameters = $compiledParams,
+        returnType = $bodyReturnGT,
+        returnMultiplicity = $bodyReturnMul
+    );
 
-          let lambdaCGT = ^InferredGenericType(type = LambdaFunction, typeArguments = [buildInferredGenericType($ft)]);
+    let lambdaCGT = ^InferredGenericType(type = LambdaFunction, typeArguments = [buildInferredGenericType($ft)]);
 
-          let emptyLambda = new($lambdaCGT)->cast(@LambdaFunction<Any>);
-          let m3Lambda = ^$emptyLambda(
-              parameters = $compiledParams,
-              expressionSequence = $compiledSequence.specs,
-              classifierGenericType = $lambdaCGT,
-              sourceInformation = compileSourceInformation($l.p_sourceInformation, $ctx)
-          );
+    let emptyLambda = new($lambdaCGT)->cast(@LambdaFunction<Any>);
+    let m3Lambda = ^$emptyLambda(
+        parameters = $compiledParams,
+        expressionSequence = $compiledSequence.specs,
+        classifierGenericType = $lambdaCGT,
+        sourceInformation = compileSourceInformation($l.p_sourceInformation, $ctx)
+    );
 
-          let wrappedLambda = ^AtomicValue(
-              value = $m3Lambda,
-              genericType = $lambdaCGT,
-              multiplicity = PureOne
-          );
-          ^ValueCompileResult(
-              values = [$wrappedLambda],
-              context = $ctx4
-          );
+    let wrappedLambda = ^AtomicValue(
+        value = $m3Lambda,
+        genericType = $lambdaCGT,
+        multiplicity = PureOne
+    );
+    ^ValueCompileResult(
+        values = [$wrappedLambda],
+        context = $ctx4
     );
 }

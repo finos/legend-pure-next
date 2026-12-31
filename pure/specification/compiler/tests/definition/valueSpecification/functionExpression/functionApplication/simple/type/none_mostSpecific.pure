@@ -1,0 +1,48 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+function pack::f(x: Any[!]): String[1]
+{
+  'none';
+}
+
+function pack::f(x: Any[1]): Integer[1]
+{
+  1;
+}
+
+function pack::go(n: Nil[!]): String[1]
+{
+  f($n);
+}
+
+###CompiledGraph
+function pack::f_Any_NIL__String_1_(x:@Any@[!]):@String@[1]  ~UserDefinedFunction<{@Any@[!]->@String@[1]}>
+  doesNotKeep x
+  AtomicValue  'none' :@String@[1]  ~@AtomicValue@  @19:3-19:8
+
+function pack::f_Any_1__Integer_1_(x:@Any@[1]):@Integer@[1]  ~UserDefinedFunction<{@Any@[1]->@Integer@[1]}>
+  doesNotKeep x
+  AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @24:3-24:3
+
+function pack::go_Nil_NIL__String_1_(n:@Nil@[!]):@String@[1]  ~UserDefinedFunction<{@Nil@[!]->@String@[1]}>
+  doesNotKeep n
+  FunctionInvocation pack::f_Any_NIL__String_1_ :#String##[1]#  ~@FunctionInvocation@  @29:3-29:7
+    Variable n :#Nil#[!]  ~@VariableExpression@  @29:5-29:6  updatableInPlaceIf n
+
+###ReverseIndex
+pack::f_Any_NIL__String_1_:
+  pack::go_Nil_NIL__String_1_

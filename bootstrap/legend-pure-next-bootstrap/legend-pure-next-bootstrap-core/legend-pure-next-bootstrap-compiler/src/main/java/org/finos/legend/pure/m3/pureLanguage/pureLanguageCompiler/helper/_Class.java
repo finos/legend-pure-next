@@ -21,10 +21,15 @@ import platform.pure.metamodel.function.property.QualifiedProperty;
 import platform.pure.metamodel.type.Class;
 import platform.pure.metamodel.type.Type;
 import platform.pure.metamodel.type.generics.GenericType;
+import org.eclipse.collections.api.LazyIterable;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.impl.factory.Lists;
+import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBinding;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PlainParametersBinding;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Helpers for {@link Class} operations such as property lookup
@@ -79,89 +84,87 @@ public final class _Class
     }
 
     /**
-     * Find a property by name on a PropertyOwner, searching own properties,
-     * association properties, then traversing up the class hierarchy.
+     * What the type and multiplicity parameters of {@code owner}, the class a property is declared in, are for {@code heir},
+     * which inherits it: {@code T} is {@code String} for a {@code Text extends Holder<String>}.
      */
-    /**
-     * A property a type inherits by that name: found in its generalizations, not among its own properties.
-     */
-    public static Property findPropertyInGeneralizations(Type type, String name)
+    public static ParametersBinding bindingsOfOwner(SimplePropertyOwner owner, Class heir, MetadataAccess model)
     {
-        return type._generalizations() == null
-                ? null
-                : type._generalizations()
-                        .collect(g -> g._general() == null ? null : _GenericType.type(g._general()))
-                        .selectInstancesOf(SimplePropertyOwner.class)
-                        .collect(o -> findProperty(o, name))
-                        .detect(p -> p != null);
-    }
-
-    public static Property findProperty(SimplePropertyOwner owner, String name)
-    {
-        // Direct properties
-        if (owner._properties() != null)
-        {
-            Property match = owner._properties().detect(p -> name.equals(p._name()));
-            if (match != null)
-            {
-                return match;
-            }
-        }
-        // Association properties
-        if (owner instanceof Class cls && cls._propertiesFromAssociations() != null)
-        {
-            Property match = cls._propertiesFromAssociations().detect(p -> name.equals(p._name()));
-            if (match != null)
-            {
-                return match;
-            }
-        }
-        // Inherited properties via generalizations
-        if (owner instanceof Type type && type._generalizations() != null)
-        {
-            for (platform.pure.metamodel.relationship.Generalization gen : type._generalizations())
-            {
-                if (gen._general() != null && _GenericType.type(gen._general()) instanceof SimplePropertyOwner superOwner)
-                {
-                    Property match = findProperty(superOwner, name);
-                    if (match != null)
-                    {
-                        return match;
-                    }
-                }
-            }
-        }
-        return null;
+        return bindingsOfOwner(owner, _GenericType.typeArguments(heir._classifierGenericType()).getFirst(), model);
     }
 
     /**
-     * Find all qualified properties by name on a Class, searching own qualified properties,
-     * then traversing up the class hierarchy.
+     * What they are for {@code heir}, a class with its arguments: {@code T} is {@code String} for a {@code Holder<String>}.
      */
-    public static MutableList<QualifiedProperty> findQualifiedProperties(Class cls, String name)
+    public static ParametersBinding bindingsOfOwner(SimplePropertyOwner owner, GenericType heir, MetadataAccess model)
     {
-        MutableList<QualifiedProperty> results = Lists.mutable.empty();
-        collectQualifiedProperties(cls, name, results);
-        return results;
+        GenericType seen = owner instanceof Class ownerClass ? _GenericType.resolveForTarget(heir, ownerClass, model) : null;
+        return seen == null ? PlainParametersBinding.empty() : buildBindingsFromGenericType((Class) owner, seen);
     }
 
-    private static void collectQualifiedProperties(Class cls, String name, MutableList<QualifiedProperty> results)
+    /**
+     * The property of that name a type declares, is given by an association, or inherits: that of the nearest of its super
+     * types, in the order of its linearization.
+     */
+    public static @Nullable Property findProperty(SimplePropertyOwner owner, String name, MetadataAccess model)
     {
-        // Direct qualified properties
-        if (cls._qualifiedProperties() != null)
-        {
-            cls._qualifiedProperties().select(qp -> name.equals(qp._name()), results);
-        }
-        // Inherited qualified properties via generalizations
-        if (cls._generalizations() != null)
-        {
-            for (platform.pure.metamodel.relationship.Generalization gen : cls._generalizations())
-            {
-                if (gen._general() != null && _GenericType.type(gen._general()) instanceof Class superClass)
-                {
-                    collectQualifiedProperties(superClass, name, results);
-                }
-            }
-        }
+        Property own = ownProperty(owner, name);
+        return own != null || !(owner instanceof Type type) ? own : findInheritedProperty(type, name, model);
+    }
+
+    /**
+     * The property of that name a type inherits, whether or not it has one of its own.
+     */
+    public static @Nullable Property findInheritedProperty(Type type, String name, MetadataAccess model)
+    {
+        return _Type.linearize(type, model)
+                .asLazy()
+                .reject(t -> t == type)
+                .selectInstancesOf(SimplePropertyOwner.class)
+                .collect(owner -> ownProperty(owner, name))
+                .detect(Objects::nonNull);
+    }
+
+    /**
+     * The properties a class has, inherited ones included: of those of the same name, the nearest.
+     */
+    public static MutableList<Property> allProperties(Class cls, MetadataAccess model)
+    {
+        return _Type.linearize(cls, model)
+                .selectInstancesOf(SimplePropertyOwner.class)
+                .flatCollect(_Class::ownProperties)
+                .distinctBy(Property::_name);
+    }
+
+    private static @Nullable Property ownProperty(SimplePropertyOwner owner, String name)
+    {
+        return ownProperties(owner).detect(p -> name.equals(p._name()));
+    }
+
+    private static LazyIterable<Property> ownProperties(SimplePropertyOwner owner)
+    {
+        LazyIterable<Property> declared = owner._properties() == null ? Lists.immutable.<Property>empty().asLazy() : owner._properties().asLazy().collect(p -> (Property) p);
+        return owner instanceof Class cls && cls._propertiesFromAssociations() != null
+                ? declared.concatenate(cls._propertiesFromAssociations().asLazy().collect(p -> (Property) p))
+                : declared;
+    }
+
+    /**
+     * The qualified properties of that name a class has, inherited ones included: the nearest first, in the order of its
+     * linearization.
+     */
+    public static MutableList<QualifiedProperty> findQualifiedProperties(Class cls, String name, MetadataAccess model)
+    {
+        return allQualifiedProperties(cls, model).select(qp -> name.equals(qp._name()));
+    }
+
+    /**
+     * The qualified properties a class has, inherited ones included, those they override too: the nearest first.
+     */
+    public static MutableList<QualifiedProperty> allQualifiedProperties(Class cls, MetadataAccess model)
+    {
+        return _Type.linearize(cls, model)
+                .selectInstancesOf(Class.class)
+                .select(c -> c._qualifiedProperties() != null)
+                .flatCollect(c -> c._qualifiedProperties().collect(qp -> (QualifiedProperty) qp));
     }
 }

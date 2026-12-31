@@ -42,6 +42,7 @@ import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.ParametersBind
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Class;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._GenericType;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Multiplicity;
+import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._PackageableElement;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Property;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._VariableExpression;
 import org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.helper._Variance;
@@ -90,6 +91,11 @@ public final class DotApplicationResolver
             CompilationContext context)
     {
         String functionName = expr._functionName();
+
+        if ("~".equals(functionName) && isOutOfBounds(expr, context))
+        {
+            return expr;
+        }
 
         int errorCheckpoint = context.currentErrorCount();
         // Resolve the receiver to get its genericType before property lookup
@@ -233,22 +239,7 @@ public final class DotApplicationResolver
                     expr._sourceInformation()));
             return withParameters(expr, processParameters);
         }
-        org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext plctx =
-                context.compilerContextExtensions(org.finos.legend.pure.m3.pureLanguage.pureLanguageCompiler.PureLanguageCompilerContext.class);
-        GenericType ctorGT = plctx.lookupParentReference(depth - 1);
-        if (ctorGT == null)
-        {
-            // Reconstruct the surface form for the error message so the user
-            // sees `~.~` / `~.~.~` instead of the chain structure.
-            StringBuilder sb = new StringBuilder("~");
-            for (int i = 1; i < depth; i++) sb.append(".~");
-            context.addError(new CompilationError(
-                    "Parent reference '" + sb + "' is out of bounds: only "
-                            + plctx.constructionDepth()
-                            + " enclosing `^X(...)` construction(s) are visible here.",
-                    expr._sourceInformation()));
-            return withParameters(expr, processParameters);
-        }
+        GenericType ctorGT = context.compilerContextExtensions(PureLanguageCompilerContext.class).lookupParentReference(depth - 1);
         return ((DotApplicationImpl) expr._copy())
                 ._parametersValues(processParameters)
                 ._genericType(_GenericType.asInferred(ctorGT, model))
@@ -296,17 +287,14 @@ public final class DotApplicationResolver
         // Enum value property on a specific Enumeration instance
         if (receiver instanceof AtomicValue av && av._value() instanceof Enumeration enumeration)
         {
-            Property matchedProp = _Class.findProperty(enumeration, functionName);
+            Property matchedProp = _Class.findProperty(enumeration, functionName, model);
             if (matchedProp != null)
             {
                 context.debug("  enum property found: %s", matchedProp._name());
                 return matchedProp;
             }
-            String enumName = (_GenericType.typeArguments(receiver._genericType()) != null && _GenericType.typeArguments(receiver._genericType()).notEmpty())
-                    ? _GenericType.print(_GenericType.typeArguments(receiver._genericType()).getFirst())
-                    : _GenericType.print(receiver._genericType());
             context.addError(new CompilationError(
-                    "Can't find enum value '" + functionName + "' in enumeration '" + enumName + "'",
+                    "Can't find enum value '" + functionName + "' in enumeration '" + _PackageableElement.path(enumeration) + "'",
                     expr._sourceInformation()));
             return null;
         }
@@ -319,8 +307,8 @@ public final class DotApplicationResolver
             {
                 // An enum value's properties are Enum's: the enumeration's own are its values (E.v, above)
                 Property matchedProp = ownerType instanceof Enumeration enumeration
-                        ? _Class.findPropertyInGeneralizations(enumeration, functionName)
-                        : _Class.findProperty(po, functionName);
+                        ? _Class.findInheritedProperty(enumeration, functionName, model)
+                        : _Class.findProperty(po, functionName, model);
                 if (matchedProp != null)
                 {
                     Function resolved = _Property.resolveProperty(matchedProp, receiver._genericType(), model);
@@ -331,7 +319,7 @@ public final class DotApplicationResolver
             if (po instanceof platform.pure.metamodel.type.Class cls)
             {
                 // Find all QPs by name, then filter by arity and argument compatibility
-                MutableList<QualifiedProperty> allQPs = _Class.findQualifiedProperties(cls, functionName);
+                MutableList<QualifiedProperty> allQPs = _Class.findQualifiedProperties(cls, functionName, model);
                 ParametersBinding classBindings = _Class.buildBindingsFromGenericType(cls, receiver._genericType());
                 
                 MutableList<QualifiedProperty> accepting = allQPs.select(qp -> 
@@ -448,7 +436,7 @@ public final class DotApplicationResolver
                 }
             }
             context.addError(new CompilationError(
-                    "Can't find property '" + functionName + "' in class '" + _GenericType.print(receiver._genericType()) + "'",
+                    "Can't find property '" + functionName + "' " + (ownerType instanceof Enumeration ? "on type" : "in class") + " '" + _GenericType.print(receiver._genericType()) + "'",
                     expr._sourceInformation()));
             return null;
         }
@@ -550,6 +538,23 @@ public final class DotApplicationResolver
         return (FunctionExpression) resolved;
     }
 
+    /** Whether a chain {@code ~.~} goes further than the constructions around it: reported for the whole chain, not at each step. */
+    private static boolean isOutOfBounds(DotApplication expr, CompilationContext context)
+    {
+        PureLanguageCompilerContext plctx = context.compilerContextExtensions(PureLanguageCompilerContext.class);
+        int depth = countParentReferenceDepth(expr);
+        if (depth < 0 || plctx.lookupParentReference(depth - 1) != null)
+        {
+            return false;
+        }
+        context.addError(new CompilationError(
+                "Parent reference '~" + ".~".repeat(depth - 1) + "' is out of bounds: only "
+                        + plctx.constructionDepth()
+                        + " enclosing `^X(...)` construction(s) are visible here.",
+                expr._sourceInformation()));
+        return true;
+    }
+
     private static boolean isUntypedLambda(ValueSpecification vs)
     {
         return vs instanceof platform.pure.metamodel.valuespecification.AtomicValue av
@@ -568,6 +573,11 @@ public final class DotApplicationResolver
             MetadataAccess model,
             CompilationContext context)
     {
+        // Nothing was found, which is reported: nothing can give them a type
+        if (found == null)
+        {
+            return parameters;
+        }
         ParametersBinding bindings = found instanceof QualifiedProperty && receiver != null && _GenericType.type(receiver._genericType()) instanceof platform.pure.metamodel.type.Class ownerClass
                 ? _Class.buildBindingsFromGenericType(ownerClass, receiver._genericType())
                 : null;

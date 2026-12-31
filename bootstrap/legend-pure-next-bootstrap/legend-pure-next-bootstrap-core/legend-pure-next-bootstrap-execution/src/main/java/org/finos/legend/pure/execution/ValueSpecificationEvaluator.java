@@ -771,41 +771,9 @@ public class ValueSpecificationEvaluator
                 args.add(evaluate(param));
             }
 
-            // Bind type variable values from the target's classifierGenericType
-            Object target = _E_ValueSpecification.unwrap(args.get(0));
-            if (target instanceof DynamicInstance di && di.getClassifierGenericType() != null)
-            {
-                platform.pure.metamodel.type.generics.GenericType cgt = di.getClassifierGenericType();
-                if (cgt instanceof platform.pure.metamodel.type.generics.GenericTypeValue gtv
-                        && gtv._typeVariableValues() != null && gtv._typeVariableValues().notEmpty())
-                {
-                    platform.pure.metamodel.type.Type ownerType = _GenericType.type(cgt);
-                    MutableList<VariableExpression> typeVars = null;
-                    if (ownerType instanceof platform.pure.metamodel.type.Class cls)
-                    {
-                        typeVars = cls._typeVariables();
-                    }
-                    else if (ownerType instanceof platform.pure.metamodel.type.PrimitiveType pt)
-                    {
-                        typeVars = pt._typeVariables();
-                    }
-                    if (typeVars != null)
-                    {
-                        MutableList<ValueSpecification> typeVarVals = gtv._typeVariableValues();
-                        int count = Math.min(typeVars.size(), typeVarVals.size());
-                        for (int i = 0; i < count; i++)
-                        {
-                            varStack.peek().put(typeVars.get(i)._name(), typeVarVals.get(i));
-                        }
-                    }
-                }
-            }
-
             // Dynamic dispatch: use C3 linearization to find the most-specific
             // qualified property override based on the target's actual runtime type.
-            qp = resolveQualifiedPropertyDispatch(qp, args);
-
-            return evaluateFunctionDefinition(qp, args);
+            return evaluateFunctionOfAnObject(resolveQualifiedPropertyDispatch(qp, args), args);
         }
 
         String propertyName = prop._name();
@@ -984,6 +952,57 @@ public class ValueSpecificationEvaluator
             org.eclipse.collections.impl.factory.HashingStrategyMaps.mutable.of(org.eclipse.collections.impl.block.factory.HashingStrategies.identityStrategy());
 
     /**
+     * A qualified property or a default value called with its object, the first of `args`: it reads the type variables of the
+     * class it is defined on as the class of the object gives them, in a scope of its own (testNewTypeVariablesAreNotThoseOfTheCaller).
+     */
+    private ValueSpecification evaluateFunctionOfAnObject(FunctionDefinition function, List<ValueSpecification> args)
+    {
+        pushScope();
+        try
+        {
+            GenericType thisType = ((VariableExpression) function._parameters().getFirst())._genericType();
+            currentScope().putAll(typeVariablesOf(_E_ValueSpecification.unwrap(args.get(0)), thisType == null ? null : _GenericType.type(thisType)));
+            return evaluateFunctionDefinition(function, args);
+        }
+        finally
+        {
+            popScope();
+        }
+    }
+
+    /**
+     * The type variables of `declaring` for `object`, by name: those of `^Grid(3)()`, or of the `Grid(10)` its class extends
+     * (testNewInheritsTheValuesOfTypeVariables).
+     */
+    private Map<String, ValueSpecification> typeVariablesOf(Object object, platform.pure.metamodel.type.Type declaring)
+    {
+        MutableList<VariableExpression> variables = declaring instanceof platform.pure.metamodel.type.Class cls ? cls._typeVariables()
+                : declaring instanceof platform.pure.metamodel.type.PrimitiveType primitive ? primitive._typeVariables() : null;
+        if (variables == null || variables.isEmpty() || !(object instanceof DynamicInstance instance))
+        {
+            return Map.of();
+        }
+        GenericType given = instance.getClassifierGenericType() != null
+                ? genericTypeAs(instance.getClassifierGenericType(), _GenericType.type(instance.getClassifierGenericType()), declaring)
+                : genericTypeAs(null, (platform.pure.metamodel.type.Type) natives.resolver().getElement(instance.getClassPath()), declaring);
+        return given instanceof platform.pure.metamodel.type.generics.GenericTypeValue value && value._typeVariableValues() != null
+                ? variables.zip(value._typeVariableValues()).toMap(pair -> pair.getOne()._name(), pair -> pair.getTwo())
+                : Map.of();
+    }
+
+    /** The generic type `type` is `declaring` by: `genericType` when it is that type, else the one of the class it extends. */
+    private static GenericType genericTypeAs(GenericType genericType, platform.pure.metamodel.type.Type type, platform.pure.metamodel.type.Type declaring)
+    {
+        if (type == null || type == declaring)
+        {
+            return type == null ? null : genericType;
+        }
+        return type._generalizations() == null ? null : type._generalizations().asLazy()
+                .collect(generalization -> genericTypeAs(generalization._general(), _GenericType.type(generalization._general()), declaring))
+                .detect(java.util.Objects::nonNull);
+    }
+
+    /**
      * A default value, computed for the object `di` (`thisVs`): the default is a function of that object
      * ({Owner[1]->V[1]}), so it is called with it. A default that needs its own value is an error
      * (testNewDefaultValueCycleIsAnError).
@@ -998,7 +1017,7 @@ public class ValueSpecificationEvaluator
         }
         try
         {
-            return evaluateFunctionDefinition(defaultValue, org.eclipse.collections.api.factory.Lists.mutable.with(thisVs));
+            return evaluateFunctionOfAnObject(defaultValue, org.eclipse.collections.api.factory.Lists.mutable.with(thisVs));
         }
         finally
         {

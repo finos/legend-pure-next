@@ -1,0 +1,48 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import pack::*;
+
+Class pack::Grid(size: Integer[1])
+{
+  width: Integer[1] = $size;
+  steps: Integer[*] = [1, 2]->map(i|$i * $size);
+}
+
+###CompiledGraph
+class pack::Grid extends Any  ~Class<pack::Grid>  @17:1-21:1
+  typeVariable size :@Integer@[1]
+  property width :@Integer@[1]  ~Property<pack::Grid, @Integer@|1>
+    defaultValue Lambda(this:pack::Grid[1])  ~#LambdaFunction<#{pack::Grid[1]->#Integer##[1]#}#>#
+      Variable size :#Integer##[1]#  ~@VariableExpression@  @19:23-19:27
+  property steps :@Integer@[*]  ~Property<pack::Grid, @Integer@|*>
+    defaultValue Lambda(this:pack::Grid[1])  ~#LambdaFunction<#{pack::Grid[1]->#Integer##[2]#}#>#
+      ArrowInvocation map_T_m__Function_1__V_m_ :#Integer##[2]#  ~@ArrowInvocation@  @20:29-20:47
+        typeParam T -> #Integer#
+        typeParam V -> #Integer#
+        mulParam m -> [2]
+        Collection :#Integer#[2]  ~@Collection@  @20:23-20:28
+          AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @20:24-20:24
+          AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @20:27-20:27
+        Lambda(i:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @20:35-20:46
+          openVar size :#Integer##[1]#
+          FunctionInvocation times_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @20:37-20:46
+            Variable i :#Integer##[1]#  ~@VariableExpression@  @20:37-20:38
+            Variable size :#Integer##[1]#  ~@VariableExpression@  @20:42-20:46
+
+###ReverseIndex
+platform::pure::functions::collection::map_T_m__Function_1__V_m_:
+  pack::Grid.steps
+platform::pure::functions::math::times_Integer_1__Integer_1__Integer_1_:
+  pack::Grid.steps
