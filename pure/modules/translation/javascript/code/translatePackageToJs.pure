@@ -154,7 +154,8 @@ function platform::extensions::language::javascript::translation::pdb::emitEleme
                       jsImport($module->toOne().file->specifierOf($from.file),
                                $imported->filter(i | $i.module == $from)->map(i | jsImported(jsUdfName($i.function), $i.function->nameIn($names)))
                                   ->concatenate($tested->filter(t | $t.module == $from)->map(t | jsImported($t.class->jsClassName(), $t.class->jsClassName())))));
-   let parts     = $ordered->map(e | $e->translateElement($names) + $e->givenByTheModule($module->isNotEmpty()));
+   let parts     = $ordered->platform::extensions::pure::translation::progress::translateWithProgress($module->map(m | 'Translate ' + $m.file + ' to JavaScript'), e | $e->elementToPath(),
+                      e | $e->translateElement($names) + $e->givenByTheModule($module->isNotEmpty()));
    let published = integerRange($ordered->size())
                       ->filter(i | $ordered->at($i)->instanceOf(platform::pure::metamodel::function::PackageableFunction) && $parts->at($i)->isWritten())
                       ->map(i | $ordered->at($i)->cast(@platform::pure::metamodel::function::PackageableFunction<platform::pure::metamodel::type::Any>))

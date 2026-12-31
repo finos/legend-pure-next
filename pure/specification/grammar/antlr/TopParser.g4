@@ -44,9 +44,16 @@ importStatement
     : IMPORT_STATEMENT SEMICOLON NEWLINE*
     ;
 
-// Section content is any sequence of non-header, non-import tokens.
+// Section content is any sequence of non-header, non-import tokens. It does not start with a blank line: those above
+// it belong to the rules before it. Were they allowed here too, each would be read with all the ones after it to tell
+// whose it is, and a literal parsed below a blank line for each line above it has thousands.
 sectionContent
-    : contentToken+
+    : contentStart contentToken*
+    ;
+
+contentToken
+    : contentStart
+    | NEWLINE
     ;
 
 // Any token that is not a section header constitutes content.
@@ -54,11 +61,10 @@ sectionContent
 // multi-line literal) are included so their raw text — possibly containing
 // `/*...*/` substrings — flows through to the per-section lexer without the
 // top-level BLOCK_COMMENT skip rule eating into it.
-contentToken
+contentStart
     : CONTENT_LINE
     | HASH
     | SLASH
-    | NEWLINE
     | SEMICOLON
     | STRING_TRIPLE_CONTENT
     | STRING_CONTENT

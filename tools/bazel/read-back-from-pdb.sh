@@ -15,7 +15,8 @@
 
 # What the decoder of a host reads back of the PDB goldens of a module. A golden is loaded as the host starts, and
 # goldens may define the same element, so each fixture runs in a process of its own: a case of one report, passed or
-# failed as the host exits, the end of its output as the error. Fails if a case failed.
+# failed as the host exits, the end of its output as the error. Fails if a case failed. Each fixture is announced with its
+# rank as it starts, so a run watched live (--test_output=streamed), or stopped, says how far it is and on which one.
 #
 #   read-back-from-pdb.sh <report> <function> <goldens directory> <fixtures directory> <fixture>=<element>... -- <host command>...
 
@@ -39,17 +40,23 @@ log="$(mktemp)"
 started=$SECONDS
 cases=""
 failed=0
+rank=0
+total=${#fixtures[@]}
 for spec in "${fixtures[@]}"; do
     fixture="${spec%%=*}"
     element="${spec#*=}"
+    rank=$((rank + 1))
+    printf '[%*d/%d] %s\n' "${#total}" "$rank" "$total" "$fixture"
     case_started=$SECONDS
     "$@" --pdb "$goldens/$fixture.pdb" --function "$function" --args "$sources/$fixture.pure" "$element" 2>&1 | tee "$log"
     status=${PIPESTATUS[0]}
     ms=$(( (SECONDS - case_started) * 1000 ))
     if [[ $status -eq 0 ]]; then
+        echo "    passed in $((ms / 1000))s"
         outcome="\"status\":\"passed\",\"durationMs\":$ms"
     else
         failed=1
+        echo "    FAILED in $((ms / 1000))s"
         outcome="\"status\":\"failed\",\"durationMs\":$ms,\"error\":{\"message\":\"$(json < "$log")\",\"stack\":[]}"
     fi
     cases="$cases${cases:+,}{\"id\":\"$fixture\",$outcome}"

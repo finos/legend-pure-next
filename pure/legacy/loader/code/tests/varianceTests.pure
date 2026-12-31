@@ -93,3 +93,12 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testATypeDeclaredWithM
    let printed = placed(platform::pure::functions::meta::parse('test', $used), $classes->knowingClassesOf())->platform::pure::functions::printer::protocol::printProtocolFile();
    assert($printed->contains('a::names(all: a::Step<|*, !, ?>[*], one: a::Step<|1, 1, 1>[1]): a::Step<|*, !, ?>[*]'), | $printed);
 }
+
+// Legacy gives a property of a generic class one of a subtype of the argument declared, though the class takes it: the property is of any.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertyGivenSubtypesOfAnArgumentTakenIsOfAnyType(): Boolean[1]
+{
+   let contract = 'Class meta::external::format::shared::ExternalFormatContract\n{\n  externalFormatToPureDescriptor: a::Descriptor<a::Config>[0..1];\n  other: a::Descriptor<a::Config>[0..1];\n}\n';
+   let printed = placed(platform::pure::functions::meta::parse('test', $contract), $contract->knowingClassesOf())->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('externalFormatToPureDescriptor: a::Descriptor<?>[0..1]'), | $printed);
+   assert($printed->contains('other: a::Descriptor<a::Config>[0..1]'), | $printed);
+}

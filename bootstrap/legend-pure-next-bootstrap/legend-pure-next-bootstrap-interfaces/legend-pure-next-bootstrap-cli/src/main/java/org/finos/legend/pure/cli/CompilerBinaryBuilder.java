@@ -15,6 +15,7 @@
 
 package org.finos.legend.pure.cli;
 
+import org.finos.legend.pure.m3.module.ProgressBar;
 import org.finos.legend.pure.m3.module.ModuleRegistry;
 import org.finos.legend.pure.runtime.compilation.JavaCompilation;
 import org.finos.legend.pure.runtime.PureRuntime;
@@ -109,7 +110,7 @@ public class CompilerBinaryBuilder
         // declared dependencies gate which of the loaded base PDBs' elements it can see, and
         // the test half genuinely references its testDependencies. Only the LEAN archive's
         // written manifest is narrowed (see writeFiltered).
-        SourceModule localModule = new SourceModule(manifest, sourceDirs);
+        SourceModule localModule = new SourceModule(manifest, sourceDirs).withProgress(ProgressBar.on(System.out));
 
         // Compile through the runtime with the Java compiler, against the base PDBs.
         MutableList<LanguageExtension> extensions = Lists.mutable.with(new PureLanguageExtension());
@@ -118,7 +119,9 @@ public class CompilerBinaryBuilder
                 .withLanguageExtensions(extensions)
                 .withCompilation(JavaCompilation.builder())
                 .build();
+        long start = System.nanoTime();
         CompilationResult result = runtime.compile(localModule);
+        long compiled = System.nanoTime();
 
         if (!result.errors().isEmpty())
         {
@@ -135,6 +138,14 @@ public class CompilerBinaryBuilder
 
         Files.createDirectories(outputFile.getParent());
         writeFiltered(elements, extensions, localModule, manifest, outputFile, mode, result.referencedBy());
+        long parse = result.statistics().parsingDurationNanos();
+        System.out.println("  Compiled " + manifest.name() + " in " + seconds(System.nanoTime() - start) + ": parse " + seconds(parse)
+                + ", compile " + seconds(compiled - start - parse) + ", write " + seconds(System.nanoTime() - compiled));
+    }
+
+    private static String seconds(long nanos)
+    {
+        return String.format(java.util.Locale.ROOT, "%.1f s", nanos / 1e9);
     }
 
     private static void writeFiltered(

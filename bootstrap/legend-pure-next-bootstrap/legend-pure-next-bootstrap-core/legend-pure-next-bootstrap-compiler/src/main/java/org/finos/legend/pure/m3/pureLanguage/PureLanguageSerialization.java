@@ -39,6 +39,7 @@ import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.Module;
 import org.finos.legend.pure.m3.module.sourceModule.SourceModule;
+import org.finos.legend.pure.m3.module.pdbModule.archive.SharingFlatBufferBuilder;
 import org.finos.legend.pure.m3.module.pdbModule.archive.PDBArchiveSection;
 import org.finos.legend.pure.m3.module.pdbModule.archive.PDBExtension;
 import org.finos.legend.pure.m3.module.pdbModule.fbs.AssociationDef;
@@ -106,7 +107,7 @@ public class PureLanguageSerialization
         {
             return null;
         }
-        FlatBufferBuilder builder = new FlatBufferBuilder(1024);
+        FlatBufferBuilder builder = new SharingFlatBufferBuilder(1024);
         GeneratedFlatBufferWriter writer = new GeneratedFlatBufferWriter(builder);
         int offset = dispatchWrite(writer, element);
         if (offset < 0)
@@ -253,7 +254,7 @@ public class PureLanguageSerialization
 
     public byte[] serializeFunctionIndex(List<FunctionIndexEntry> entries)
     {
-        FlatBufferBuilder builder = new FlatBufferBuilder(4096);
+        FlatBufferBuilder builder = new SharingFlatBufferBuilder(4096);
         GeneratedFlatBufferWriter writer = new GeneratedFlatBufferWriter(builder);
 
         int[] entryOffsets = new int[entries.size()];

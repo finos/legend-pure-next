@@ -305,6 +305,15 @@ public final class PureValues
         return u == v || (u instanceof Number || u instanceof String || u instanceof Boolean) && u.getClass() == v.getClass() && u.equals(v);
     }
 
+    /** {@code identityHash(v)}: equal for the values that are the {@link #same}. */
+    public static long identityHash(Object v)
+    {
+        Object x = identityOf(v);
+        Object element = PureLambda.elementOf(x);
+        Object u = element == null ? x : element;
+        return u instanceof Number || u instanceof String || u instanceof Boolean ? u.hashCode() : System.identityHashCode(u);
+    }
+
     private static final Object NO_VALUES = new Object();
 
     /**

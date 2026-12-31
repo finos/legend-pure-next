@@ -90,6 +90,16 @@ public class BooleanNatives
             return _E_ValueSpecification.wrap(result, genericType, multiplicity, resolver);
         });
 
+        // identityHash — equal for what `is` holds to be the same: a primitive by its value, an enum value by its name
+        natives.put("platform::pure::functions::boolean::identityHash_Any_1__Integer_1_", (args, eval, genericType, multiplicity) ->
+        {
+            Object value = identityOf(args.get(0));
+            long hash = value instanceof platform.pure.metamodel.type.Enum e ? e._name().hashCode()
+                    : value instanceof Number || value instanceof String || value instanceof Boolean ? value.hashCode()
+                    : System.identityHashCode(value);
+            return _E_ValueSpecification.wrap(hash, genericType, multiplicity, resolver);
+        });
+
         // compare — order comparison
         natives.put("platform::pure::functions::boolean::compare_T_1__T_1__Integer_1_", (args, eval, genericType, multiplicity) ->
         {

@@ -1,0 +1,60 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::pct::*;
+import platform::pure::functions::boolean::tests::equalitymodel::*;
+import platform::pure::functions::boolean::tests::identityHash::*;
+
+native function
+    <<PCT.function, PCT.platformOnly>>
+    {
+        doc.doc='A number for the identity of a value: the same number for two values that are the same (is), so a map from it finds an object without comparing it with every other. Two values that are not the same can have the same number, though few do: is has the last word. The number of an object is of this execution only.'
+    , inPlaceUpdate.doesNotKeep='value'}
+    platform::pure::functions::boolean::identityHash(value:Any[1]):Integer[1];
+
+Class platform::pure::functions::boolean::tests::identityHash::IH_Box
+{
+    content : String[1];
+}
+
+// In one eval: an object captured by two can be a copy in each.
+function <<PCT.test>> platform::pure::functions::boolean::tests::identityHash::testAnObjectKeepsItsNumber(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+       let box = ^IH_Box(content = 'a');
+       let list = [^IH_Box(content = 'b'), $box];
+       $box->identityHash() == $list->at(1)->identityHash();
+    ));
+}
+
+// Two objects can share a number, a hundred equal ones cannot all have the same.
+function <<PCT.test>> platform::pure::functions::boolean::tests::identityHash::testEqualObjectsAreToldApart(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let boxes = integerRange(0, 100)->map(i | ^IH_Box(content = 'a'));
+    assert($f->eval(|$boxes->map(b | $b->identityHash()))->removeDuplicates()->size() > 1);
+}
+
+function <<PCT.test>> platform::pure::functions::boolean::tests::identityHash::testAPrimitiveIsItsValue(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals($f->eval(|'ab'->identityHash()), $f->eval(|('a' + 'b')->identityHash()));
+    assertEquals($f->eval(|300->identityHash()), $f->eval(|(299 + 1)->identityHash()));
+}
+
+function <<PCT.test>> platform::pure::functions::boolean::tests::identityHash::testAnEnumValueAndAnElement(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let first = TestEnum1.FIRST;
+    assertEquals($f->eval(|$first->identityHash()), $f->eval(|TestEnum1.FIRST->identityHash()));
+    let path = 'platform::pure::functions::boolean::tests::identityHash::IH_Box';
+    assertEquals($f->eval(|IH_Box->identityHash()), $f->eval(|$path->platform::pure::functions::meta::pathToElement()->identityHash()));
+}

@@ -324,10 +324,7 @@ public final class PureCompileMain
             runtimeBuilder.withCompileImmediately(true);
         }
         PureRuntime runtime = runtimeBuilder.build();
-        // Decoding needs the languages' schema, which build() installs: preload after it. Then globally
-        // validate cross-references so any missing dependency PDB (e.g. forgot --pdb shared/core.pdb)
-        // fails here with a clear "missing class" diagnostic instead of a downstream NPE.
-        for (var pdbModule : pdbModules) pdbModule.preloadAll();
+        // A missing dependency PDB (a forgotten --pdb) fails here, by the dependencies the manifests declare.
         registry.validate();
 
         try
@@ -437,10 +434,7 @@ public final class PureCompileMain
             runtimeBuilder.withCompileImmediately(true);
         }
         PureRuntime runtime = runtimeBuilder.build();
-        // Decoding needs the languages' schema, which build() installs: preload after it. Then globally
-        // validate cross-references so any missing dependency PDB (e.g. forgot --pdb shared/core.pdb)
-        // fails here with a clear "missing class" diagnostic instead of a downstream NPE.
-        for (var pdbModule : pdbModules) pdbModule.preloadAll();
+        // A missing dependency PDB (a forgotten --pdb) fails here, by the dependencies the manifests declare.
         registry.validate();
 
         try
@@ -494,7 +488,7 @@ public final class PureCompileMain
      * already covered.
      *
      * <p>Expanded here rather than left to {@code PureRuntime.withModuleRoot} because this CLI does more to
-     * each module than register it: it wires the composite resolver in, preloads it, and validates the set.
+     * each module than register it: it wires the composite resolver in and validates the set.
      * Both read the same manifests; only the mechanics differ.</p>
      *
      * <p>Without {@code --root} there is nothing to resolve the repo-relative paths against, so the

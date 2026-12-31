@@ -1,0 +1,7 @@
+###Pure
+function protocol::calledLambdas(): Any[*]
+{
+  {a|$a + 1}->eval(1);
+  {|let b = 2; $b;}->eval()->toString();
+  first({x|$x->toOne()}->eval([1, 2]).name);
+}

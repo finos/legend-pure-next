@@ -348,11 +348,48 @@ function meta::pure::bridge::loader::withLegacyFunctionResult(f: platform::pure:
       ]),
       o: Any[*] | false
    ]);
-   if(!$legacyClass || $f.expressionSequence->isEmpty(), | $f, |
+   if([pair(| $f.expressionSequence->isEmpty(), | $f),
+       pair(| !$legacyClass, | if($f.returnGenericType->exists(g | $g->holdsLegacyFunctions($context)), | $f->withLegacyFunctions($context), | $f))], |
       let last = $f.expressionSequence->size() - 1;
       ^$f(expressionSequence = $f.expressionSequence->take($last)
          ->concatenate($f.expressionSequence->at($last)->adaptedResult(printGenericType($f.returnGenericType->toOne()) + printMultiplicity($f.returnMultiplicity->toOne()))));
    );
+}
+
+// Whether legacy's view of functions is among the arguments of a type: Pair<Function<Any>, String>.
+function meta::pure::bridge::loader::holdsLegacyFunctions(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], context: Context[1]): Boolean[1]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$v->isFunctionType() && $v.typeArguments->exists(a | $a->match([
+         n: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$n->isFunctionType() && ($n->holdsLegacyFunctions($context) || $n.type->match([
+            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $t.value->endsWith('::Function') && $context.wraps->get($t.value)->isNotEmpty(),
+            o: Any[1] | false
+         ])),
+         o: Any[1] | false
+      ])),
+      o: Any[1] | false
+   ]);
+}
+
+// A function giving legacy functions within other objects, with those it names adapted: they are next's.
+function meta::pure::bridge::loader::withLegacyFunctions(f: platform::pure::protocol::grammar::function::UserDefinedFunction[1], context: Context[1]): platform::pure::protocol::grammar::function::UserDefinedFunction[1]
+{
+   ^$f(expressionSequence = $f.expressionSequence->map(e | $e->rewrite(^Rewrite(
+      pointer = p: platform::pure::protocol::grammar::PointerValue[1] | $p,
+      functionName = c: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $c.functionName->toOne(),
+      stereotype = s: platform::pure::protocol::grammar::extension::Stereotype_Pointer[1] | true,
+      taggedValue = t: platform::pure::protocol::grammar::extension::TaggedValue[1] | true,
+      pre = x: Any[1] | $x,
+      post = x: Any[1] | $x->match([
+         a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | if($a->elementNamed()->exists(n | $n->namesFunction($context)), | $a->adapted('meta::pure::metamodel::function::Function<Any>[1]'), | $a),
+         o: Any[1] | $o
+      ])
+   )))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification));
+}
+
+function meta::pure::bridge::loader::namesFunction(path: String[1], context: Context[1]): Boolean[1]
+{
+   $context.legacyFunctionIds->get($path)->isNotEmpty() || $context.nextDefaultFunctions->get($path->split('::')->last()->toOne())->exists(n | $n == $path);
 }
 
 // The last expression of a function, adapted: a `let` (what it binds is what the function returns) by its value,
@@ -1063,7 +1100,7 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context),
          p: platform::pure::protocol::grammar::function::property::Property[1] | ^$p(name = $context.renamedProperties->get($p.name)->orElse($p.name), genericType = $p.genericType->ofAnyArgument($context)),
          v: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | ^$v(genericType = $v.genericType->map(g | $g->ofAnyArgument($context))),
-         t: platform::pure::protocol::grammar::type::Class[1] | $t->withVariances($context),
+         t: platform::pure::protocol::grammar::type::Class[1] | $t->withVariances($context)->withPropertiesOfAnyArguments(),
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(v | $v->asLegacyValue($imports, $context))),
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->placedIsland($imports, $context),
          k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),

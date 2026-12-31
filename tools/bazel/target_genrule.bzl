@@ -33,6 +33,15 @@ def _cpus_8(_os, _inputs):
 
 _RESOURCE_SETS = {1: _cpus_1, 2: _cpus_2, 4: _cpus_4, 8: _cpus_8}
 
+# What every 'mktemp' of a command makes is below one directory, removed when the command ends: a sandbox does not remove it,
+# since it is in the temporary directory of the user. BUILD_KEEP_TMP keeps it, for //:bench to read the logs. The template
+# is given last, as macOS wants, which without one ignores TMPDIR.
+_TEMPORARY = """
+if [ -n "${TMPDIR:-}" ]; then BUILD_TMP=$(mktemp -d "${TMPDIR%/}/build.XXXXXXXX"); else BUILD_TMP=$(mktemp -d); fi
+if [ -z "${BUILD_KEEP_TMP:-}" ]; then trap 'chmod -R u+w "$BUILD_TMP" && rm -rf "$BUILD_TMP"' EXIT; fi
+mktemp() { command mktemp "$@" "$BUILD_TMP/tmp.XXXXXXXX"; }
+"""
+
 def _target_genrule_impl(ctx):
     bin_package = ctx.bin_dir.path + ("/" + ctx.label.package if ctx.label.package else "")
     # A genrule command: $$ is a $, and what is left starting with $ is expanded.
@@ -51,7 +60,7 @@ def _target_genrule_impl(ctx):
         tools = [tool[DefaultInfo].files_to_run for tool in tools] + [tool[DefaultInfo].files for tool in tools],
         outputs = ctx.outputs.outs,
         # What a genrule sets before its command.
-        command = "set -o errexit -o nounset -o pipefail\n" +
+        command = "set -o errexit -o nounset -o pipefail\n" + _TEMPORARY +
                   'export JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=%d ${JAVA_TOOL_OPTIONS:-}"\n' % ctx.attr.cpus +
                   cmd.replace("\0", "$"),
         resource_set = _RESOURCE_SETS[ctx.attr.cpus],

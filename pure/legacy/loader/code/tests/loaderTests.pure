@@ -772,3 +772,22 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testFunctionsThatAreTh
    let different = placed('function a::f(t: Table<Any>[1]): Any[*]\n{\n  a::g($t)\n}\nfunction a::f(grid: Grid<Any>[1]): Any[*]\n{\n  a::h($grid)\n}\n');
    assertEquals(3, $different->split('a::f(')->size(), $different, []);
 }
+
+// Legacy casts to the type of a value too: a value of the type wanted, in place of the type.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACastToTheTypeOfAValue(): Boolean[1]
+{
+   let printed = placed('import meta::pure::functions::lang::*;\nfunction a::f<T|m>(source: Any[m], object: T[1]): T[m]\n{\n  $source->cast($object)\n}\n');
+   assert($printed->contains('meta::pure::bridge::functions::castToTypeOf($source, $object)'), | $printed);
+   let toAType = placed('import meta::pure::functions::lang::*;\nfunction a::f(source: Any[1]): a::Person[1]\n{\n  $source->cast(@a::Person)\n}\n');
+   assert(!$toAType->contains('castToTypeOf'), | $toAType);
+}
+
+// Next's functions given as legacy's within other objects.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivingLegacyFunctionsInOtherObjectsAdaptsThem(): Boolean[1]
+{
+   let named = 'platform::pure::functions::asserts::check_Boolean_1__Function_1__Boolean_1_';
+   let printed = placed('function a::f(): Pair<meta::pure::metamodel::function::Function<Any>, String>[*]\n{\n  pair(list([check_Boolean_1__Function_1__Boolean_1_]), \'c\')\n}\n');
+   assert($printed->contains('meta::pure::bridge::m3::adapt(' + $named + ')->cast(@meta::pure::metamodel::function::Function<Any>)'), | $printed);
+   let other = placed('function a::f(): Pair<Any, String>[*]\n{\n  pair(list([check_Boolean_1__Function_1__Boolean_1_]), \'c\')\n}\n');
+   assert(!$other->contains('adapt('), | $other);
+}

@@ -53,7 +53,9 @@ def java_translation_srcjar(name, steps, without = []):
             cmd = """
                 set -eo pipefail
                 T=$$(mktemp -d)
-                $(execpath %s) execute %s --function "%s" --args %s 2> $$T/stderr | grep -v '^\\[graal-tripwire\\]' > $@ || { cat $$T/stderr >&2; exit 1; }
+                $(execpath %s) execute %s --function "%s" --args %s > $$T/stdout 2> $$T/stderr || { cat $$T/stdout $$T/stderr >&2; exit 1; }
+                # From the first file on: the progress bar comes before.
+                awk '/^\\/\\/\\/\\/ FILE /{f=1} f && !/^\\[graal-tripwire\\]/' $$T/stdout > $@
             """ % (
                 _TRUFFLE_CLI,
                 " ".join(["--pdb $(execpath %s)" % pdb for pdb in step_pdbs]),

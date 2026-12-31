@@ -272,9 +272,9 @@ function platform::pure::pdb::generator::unionByteFor(members:String[*], member:
 //            refs, nested tables, union values, per-item list offsets);
 //   phase 1.5 (AtomicValue only): the special `value` content union;
 //   vectors: per many-property in field-id order, value vector THEN type vector;
-//   table:   startObject(maxId+1), then per property in field-id order add fields
+//   table:   its fields: per property in field-id order, fields
 //            at their fbs slot ids (union: type byte at id-1 before value at id;
-//            AtomicValue.value LAST), endObject.
+//            AtomicValue.value LAST), then writeTable.
 // Emitted code is fully qualified (no imports) except system-imported primitives.
 
 Class platform::pure::pdb::generator::PropPlan
@@ -428,7 +428,7 @@ function platform::pure::pdb::generator::emitVectorStep(p:PropPlan[1], prev:Stri
    let i = $p.idx->toString();
    if($p.vector == false,
       | ^EmitAcc(prev = $prev, code = ''),
-      | let vecLet = '   let vec' + $i + ' = if($r' + $i + '.offsets->isEmpty(), | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = ' + $prev + ', offset = 0), | platform::pure::pdb::writerHelper::createOffsetVector(' + $prev + ', $r' + $i + '.offsets));\n';
+      | let vecLet = '   let vec' + $i + ' = if($r' + $i + '.offsets->isEmpty(), | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = ' + $prev + ', offset = 0), | platform::pure::pdb::fbb::offsetVector(' + $prev + ', $r' + $i + '.offsets));\n';
         if($p.kind == 'union',
            | ^EmitAcc(prev = '$tvec' + $i + '.builder', code = $vecLet +
                 '   let tvec' + $i + ' = if($r' + $i + '.offsets->isEmpty(), | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = $vec' + $i + '.builder, offset = 0), | platform::pure::pdb::writerHelper::createByteVector($vec' + $i + '.builder, $r' + $i + '.types));\n'),
@@ -477,7 +477,6 @@ function platform::pure::pdb::generator::emitClass(target:WriterTarget[1], cls:C
    let plans = integerRange(0, $props->size())->map(i | buildPlan($target, $clsName, $props->at($i), $tbl, $i, $classes))
       ->sort({a, b | $a.id - $b.id});
    let objType = $cls->elementToPath() + typeArgsSuffix($cls);
-   let fieldCount = $tbl.fields.id->fold({v, m | if($v > $m, |$v, |$m)}, -1) + 1;
 
    // Semantic validations first (reference order): declared-[1]/[1..*] null checks,
    // then the FunctionExpression unresolved-`func` check ('~' parent-ref chains exempt).
@@ -497,22 +496,25 @@ function platform::pure::pdb::generator::emitClass(target:WriterTarget[1], cls:C
            '   let rV = if($obj.value->isEmpty(), | ^platform::pure::pdb::writerHelper::UnionRes(builder = ' + $phase1.prev + ', offset = 0, typeByte = 0), | platform::pure::pdb::gen::writeAtomicValueContent(' + $phase1.prev + ', $obj.value->toOne(), $obj, $stack));\n'),
       | $phase1);
    let vectors = $plans->fold({p, acc | let step = emitVectorStep($p, $acc.prev); ^EmitAcc(code = $acc.code + $step.code, prev = $step.prev);}, $withValue);
-   let start = ^EmitAcc(code = $vectors.code + '   let t = ' + $vectors.prev + '->platform::pure::pdb::fbb::startObject(' + $fieldCount->toString() + ');\n', prev = '$t');
+   let start = ^EmitAcc(code = $vectors.code + '   let t = platform::pure::pdb::fbb::noFields();\n', prev = '$t');
    let adds = $plans->fold({p, acc | let step = emitAddStep($p, $acc.prev); ^EmitAcc(code = $acc.code + $step.code, prev = $step.prev);}, $start);
    let valuePlan = $plans->filter(p | $p.kind == 'value')->head();
    let withValueAdd = if($valuePlan->isEmpty(),
       | $adds,
       | ^EmitAcc(prev = '$tV', code = $adds.code +
            '   let tV = if($rV.offset == 0, | ' + $adds.prev + ', | ' + $adds.prev + '->platform::pure::pdb::fbb::addFieldScalar(' + ($valuePlan.id->toOne() - 1)->toString() + ', $rV.typeByte, 0, 1)->platform::pure::pdb::fbb::addFieldOffset(' + $valuePlan.id->toOne()->toString() + ', $rV.offset));\n'));
-   let reads = $withValueAdd.code + '   ' + $withValueAdd.prev + '->platform::pure::pdb::fbb::endObject();\n';
+   let reads = $withValueAdd.code + '   ' + $vectors.prev + '->platform::pure::pdb::fbb::writeTable(' + $withValueAdd.prev + ');\n';
    let storedLets = $defaulted->map(p | '   let stored_' + $p.name->toOne() + ' = platform::pure::pdb::writerHelper::stored($obj, \'' + $p.owner->toOne()->cast(@PackageableElement)->elementToPath() + '\', \'' + $p.name->toOne() + '\')->cast(@' + $p.genericType->toOne()->rawType()->toOne()->cast(@PackageableElement)->elementToPath() + ');\n')->joinStrings('');
    let body = $storedLets + $defaulted->fold({p, code | ['->', ',', ')', ' ', ';']->fold({x, c | $c->replace('$obj.' + $p.name->toOne() + $x, '$stored_' + $p.name->toOne() + $x)}, $code)}, $reads);
 
    functionKeyword($target) + $target.ns + '::write' + $clsName + '(b:platform::pure::pdb::fbb::Builder[1], obj:' + $objType + '[1], stack:Any[*]):platform::pure::pdb::fbb::BuilderAndOffset[1]\n' +
    '{\n' +
-   '   if(platform::pure::pdb::writerHelper::onStack($stack, $obj),\n' +
-   '      | platform::pure::pdb::writerHelper::encodeAncestorRef($b, platform::pure::pdb::writerHelper::ancestorDepth($stack, $obj)),\n' +
-   '      | ' + $target.ns + '::write' + $clsName + '_body($b, $obj, $stack->concatenate($obj)));\n' +
+   '   let written = $b->platform::pure::pdb::fbb::offsetOf($obj);\n' +
+   '   if([pair(| $written->isNotEmpty(),\n' +
+   '            | ^platform::pure::pdb::fbb::BuilderAndOffset(builder = $b, offset = $written->toOne())),\n' +
+   '       pair(| platform::pure::pdb::writerHelper::onStack($stack, $obj),\n' +
+   '            | platform::pure::pdb::writerHelper::encodeAncestorRef($b, platform::pure::pdb::writerHelper::ancestorDepth($stack, $obj)))],\n' +
+   '      | ' + $target.ns + '::write' + $clsName + '_body($b, $obj, $stack->concatenate($obj))->platform::pure::pdb::fbb::remembered($obj));\n' +
    '}\n' +
    '\n' +
    functionKeyword($target) + $target.ns + '::write' + $clsName + '_body(b:platform::pure::pdb::fbb::Builder[1], obj:' + $objType + '[1], stack:Any[*]):platform::pure::pdb::fbb::BuilderAndOffset[1]\n' +

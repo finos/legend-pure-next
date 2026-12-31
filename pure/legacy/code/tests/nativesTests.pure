@@ -354,3 +354,14 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfAnyNumberOf
    assertEquals(1, meta::pure::bridge::tests::natives::sizeOf_String_MANY__Integer_1_->meta::pure::functions::lang::eval($one));
    assertError(| {s: String[1] | $s->length()}->meta::pure::functions::lang::eval($several), 'Cannot cast a collection of size 2 to multiplicity [1]');
 }
+
+// A cast to the type of a value: what is of it is kept, however many, and anything else refused as next's cast does.
+function <<test.Test>> meta::pure::bridge::tests::natives::testCastToTheTypeOfAValue(): Boolean[1]
+{
+   let values = [1, 2]->cast(@Any);
+   assertEquals([1, 2], $values->meta::pure::bridge::functions::castToTypeOf(3));
+   assertEquals([], []->cast(@Any)->meta::pure::bridge::functions::castToTypeOf('a'));
+   let pair = pair('a', 1)->cast(@Any);
+   assertEquals('a', $pair->meta::pure::bridge::functions::castToTypeOf(pair('b', 2)).first);
+   assertError(| $values->meta::pure::bridge::functions::castToTypeOf('a')->size(), 'Cast exception: Integer cannot be cast to String');
+}

@@ -175,6 +175,7 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
     out = "generated/" + out,
     args = [out, _LAYOUT],
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
+    begin = "// Auto-generated",
     pdbs = _EMIT_PDBS,
 ) for out, (package, function) in _TRANSLATED.items()]
 
@@ -183,6 +184,7 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
     out = "generated/" + out,
     args = [out, _LAYOUT],
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1_",
+    begin = "// Auto-generated",
     pdbs = _EMIT_PDBS + [pdb for pdb in _MODULES_AHEAD[out.removeprefix("modules/").removesuffix(".js").removesuffix("-tests")]["pdbs"] if pdb not in _EMIT_PDBS],
 ) for out in _TRANSLATED_MODULES.keys()]
 
@@ -196,6 +198,7 @@ _LAYOUT = ";".join(["%s|%s|%s" % (out, package, _HALVES[function]) for out, (pac
         for half, file in _LISTED_MODULES[m]["elements"].items()
     ])],
     function = _PDB + "translateModuleToJs_String_1__String_1__String_1__String_1_",
+    begin = "// Auto-generated",
     pdbs = _EMIT_PDBS + [pdb for pdb in ahead["pdbs"] if pdb not in _EMIT_PDBS],
 ) for module, ahead in _LISTED_MODULES.items() for suffix in ["", "-tests"]]
 
@@ -243,6 +246,7 @@ genrule(
     cmd = """
         set -e
         T=$$(mktemp -d)
+        trap 'rm -rf "$$T"' EXIT
         %s
         $(NODE_PATH) $(execpath bin/generate-languages.mjs) $$T/repo $$T/generated > /dev/null
         %s

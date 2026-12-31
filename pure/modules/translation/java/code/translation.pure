@@ -16,6 +16,7 @@
 import platform::extensions::pure::translation::superTypes::*;
 import platform::extensions::pure::translation::columnRead::*;
 import platform::extensions::pure::translation::relationCast::*;
+import platform::extensions::pure::translation::progress::*;
 import platform::extensions::language::java::factory::*;
 import platform::extensions::language::java::metamodel::*;
 import platform::extensions::language::java::translation::*;
@@ -52,6 +53,8 @@ Class platform::extensions::language::java::translation::Conventions
    // Element literals (`NativeFunction`, `PureOne`) as the metamodel objects of
    // the Java platform's installed PDBs (Metadata.element), rather than their names.
    metadataElements : Boolean[1];
+   // What a progress bar over the files says is translated; without it none is shown.
+   progressLabel    : String[0..1];
    // The function being translated, when its lambdas need an address into the
    // metadata (see lambdasInFunction).
    owner            : String[0..1];
@@ -397,6 +400,7 @@ function platform::extensions::language::java::translation::conventionsFor(baseP
          pair('platform::pure::functions::collection::removeDuplicates_T_MANY__Function_$0_1$__Function_$0_1$__T_MANY_', removeDuplicatesCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::collection::removeAll_T_MANY__T_MANY__T_MANY_', removeAllCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::boolean::is_Any_MANY__Any_MANY__Boolean_1_', isCoder_FunctionExpression_1__Conventions_1__Code_1_),
+         pair('platform::pure::functions::boolean::identityHash_Any_1__Integer_1_', identityHashCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_', atCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::string::reverseString_String_1__String_1_', reverseStringCoder_FunctionExpression_1__Conventions_1__Code_1_),
          pair('platform::pure::functions::io::directoryTree_String_1__String_MANY_', directoryTreeCoder_FunctionExpression_1__Conventions_1__Code_1_),
@@ -3215,6 +3219,13 @@ function <<access.private>> platform::extensions::language::java::translation::i
                  [$left->toObjectCode(), $right->toObjectCode()], javaBoolean()));
 }
 
+// `identityHash(v)` — a number equal for the values that `is` holds to be the same.
+function <<access.private>> platform::extensions::language::java::translation::identityHashCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
+{
+   assert($fe.parametersValues->size() == 1, | 'identityHashCoder expects exactly 1 argument, got ' + $fe.parametersValues->size()->toString());
+   $conv->runtimeCall('PureValues', 'identityHash', [$conv->translateExpression($fe.parametersValues->at(0))->toObjectCode()], javaLong());
+}
+
 // `at(coll, idx)` — Pure index is `Integer[1]` (Java long); List.get takes
 // int, so narrow with a cast.
 function <<access.private>> platform::extensions::language::java::translation::atCoder(fe: FunctionExpression[1], conv: Conventions[1]): Code[1]
@@ -5563,7 +5574,8 @@ function platform::extensions::language::java::translation::closedOverUnits(conv
 function platform::extensions::language::java::translation::unitFiles(conv: Conventions[1], udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]): String[*]
 {
    let named = $udfs->map(u | pair($conv->udfClassName($u), $u));
-   $named.first->removeDuplicates()->map(cn | $conv->unitFile($cn, $named->filter(n | $n.first == $cn).second));
+   $named.first->removeDuplicates()->translateWithProgress($conv.progressLabel->map(l | $l + ': functions'), cn | $cn,
+                                                           cn | $conv->unitFile($cn, $named->filter(n | $n.first == $cn).second));
 }
 
 // One class: the methods of its functions. A function that cannot be translated is a method that says so when
@@ -7433,6 +7445,16 @@ function platform::extensions::language::java::translation::withPropertyFunction
    if ($all->size() == $udfs->size(), | $udfs, | $conv->withPropertyFunctions($ownBodies, $signatureTypes, $all));
 }
 
+// The Java files of these classes and enumerations.
+function platform::extensions::language::java::translation::typeFiles(conv: Conventions[1], classes: platform::pure::metamodel::type::Class<Any>[*], enumerations: platform::pure::metamodel::type::Enumeration<Any>[*]): String[*]
+{
+   let root  = platform::extensions::language::java::translation::platform::platformRoot();
+   $classes->translateWithProgress($conv.progressLabel->map(l | $l + ': classes'), c | $c->elementToPath(), c | [
+                  $c->platform::extensions::language::java::translation::platform::platformFile($root, $conv->platform::extensions::language::java::translation::platform::platformInterface($c, $root)),
+                  '//// FILE ' + ($c->platform::extensions::language::java::translation::platform::platformTypeName($root) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platform::extensions::language::java::translation::platform::platformImplementation($c, $root)->platform::extensions::language::java::translation::withImports($c)->platform::extensions::language::java::serialization::classToStringWithPositions()])
+               ->concatenate($enumerations->map(e | $e->platform::extensions::language::java::translation::platform::platformFile($root, $e->platform::extensions::language::java::translation::platform::platformEnum($root, $conv))));
+}
+
 // The classes a translated program needs besides its own: one per referenced
 // UDF (its `execute`) and one per user class and enumeration the Java can
 // name. The runtime classes the code calls (PureMap, PureMatch, Variant,
@@ -7451,11 +7473,7 @@ function <<access.private>> platform::extensions::language::java::translation::s
    let pureClasses  = $conv->supportedTypes($ownBodies, $signatureTypes, $udfs, $extraTypes);
    let enumerations = $pureClasses->filter(t | $t->instanceOf(platform::pure::metamodel::type::Enumeration))->cast(@platform::pure::metamodel::type::Enumeration<Any>);
    let classes      = $pureClasses->filter(t | !$t->instanceOf(platform::pure::metamodel::type::Enumeration))->cast(@platform::pure::metamodel::type::Class<Any>);
-   let root  = platform::extensions::language::java::translation::platform::platformRoot();
-   let files = $classes->map(c | [
-                  $c->platform::extensions::language::java::translation::platform::platformFile($root, $conv->platform::extensions::language::java::translation::platform::platformInterface($c, $root)),
-                  '//// FILE ' + ($c->platform::extensions::language::java::translation::platform::platformTypeName($root) + 'Impl')->replace('.', '/') + '.java\n' + $conv->platform::extensions::language::java::translation::platform::platformImplementation($c, $root)->platform::extensions::language::java::translation::withImports($c)->platform::extensions::language::java::serialization::classToStringWithPositions()])
-               ->concatenate($enumerations->map(e | $e->platform::extensions::language::java::translation::platform::platformFile($root, $e->platform::extensions::language::java::translation::platform::platformEnum($root, $conv))));
+   let files    = $conv->platform::extensions::language::java::translation::typeFiles($classes, $enumerations);
    let udfFiles = $conv->unitFiles($udfs);
    ^platform::extensions::language::java::translation::SupportCode(classes = [], files = $udfFiles->concatenate($files));
 }

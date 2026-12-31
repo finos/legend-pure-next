@@ -17,6 +17,7 @@
 
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//platforms/java:jvm.bzl", "JVM_FLAGS")
 load("//tools/bazel:pure.bzl", "pure_compile")
 
 java_library(
@@ -37,30 +38,11 @@ java_library(
 
 java_binary(
     name = "pure-java",
-    # The PDB golden corpus passes in 512m.
-    jvm_flags = [
-        "-Xmx2g",
-        "-Xss64m",
-    ],
+    jvm_flags = JVM_FLAGS,
     main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
     visibility = ["//visibility:public"],
-    # Without the modules, whose Java it generates when it runs one (//platforms/java:pure-java-<module> has it ahead).
+    # Without the modules, whose Java it generates when it runs one or is given it (//platforms/java:jars_<module>).
     runtime_deps = [":cli"],
-)
-
-# The same with the tests of the language: what runs the suites of the language and its extensions.
-java_binary(
-    name = "pure-java-language",
-    jvm_flags = [
-        "-Xmx2g",
-        "-Xss64m",
-    ],
-    main_class = "org.finos.legend.pure.platform.java.cli.PureJava",
-    visibility = ["//visibility:public"],
-    runtime_deps = [
-        ":cli",
-        "//platforms/java:language_tests",
-    ],
 )
 
 # A module the platform is built without: 'pure-java' generates its Java before it runs it.

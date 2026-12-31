@@ -625,7 +625,7 @@ function platform::pure::compiler::resolveElement(context:CompilerContext[1], pa
 // Mirrors Java _PackageableElement.importedPaths.
 function platform::pure::compiler::importedPaths(context:CompilerContext[1], name:String[1], direct:PackageableElement[0..1]):String[*]
 {
-    let found = $context.imports->map(imp | $imp + '::' + $name)->removeDuplicates()->filter(path | $context->pathToElementInContext($path)->isNotEmpty());
+    let found = $context.imports->map(imp | $imp + '::' + $name)->filter(path | $context->pathToElementInContext($path)->isNotEmpty())->removeDuplicates();
     let elements = $found->filter(path | !$context->pathToElementInContext($path)->toOne()->instanceOf(Package));
     if($elements->isNotEmpty() || $direct->isNotEmpty(), | $elements, | $found);
 }
@@ -639,7 +639,7 @@ function platform::pure::compiler::findElementOrReportError(context:CompilerCont
     let imported = if($direct->isNotEmpty() && !$direct->toOne()->instanceOf(Package), | [], | $context->importedPaths($name, $direct));
     if($imported->size() > 1,
         | ^CompilerResult<PackageableElement>(context = ^$context(errors += 'The element \'' + $name + '\' is ambiguous, found in multiple imports: ' + $imported->map(m | '\'' + $m + '\'')->joinStrings(', ') + $where)),
-        | $context->resolveElementR($name)
+        | $context->recordElement(if($imported->isEmpty(), | $direct, | $context->pathToElementInContext($imported->at(0))))
     );
 }
 
@@ -656,7 +656,12 @@ function platform::pure::compiler::findElementOrReportError(context:CompilerCont
 // be threaded (e.g. pure read-only helpers invoked at runtime).
 function platform::pure::compiler::resolveElementR(context:CompilerContext[1], path:String[1]):CompilerResult<PackageableElement>[1]
 {
-    let element = $context->resolveElement($path);
+    $context->recordElement($context->resolveElement($path));
+}
+
+// The element a lookup led to, with the lookup recorded (see resolveElementR).
+function platform::pure::compiler::recordElement(context:CompilerContext[1], element:PackageableElement[0..1]):CompilerResult<PackageableElement>[1]
+{
     let recordedCtx = if($element->isEmpty(),
         | $context,
         | $context->recordReference($element->toOne()->elementToPath())

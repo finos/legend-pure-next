@@ -123,34 +123,29 @@ nonArrowOrEqualExpression:
             |
             atomicExpression
             |
-            notExpression
-            |
-            signedExpression
-            |
             expressionsArray
             |
             ( GROUP_OPEN combinedExpression GROUP_CLOSE )
-
-        )
-;
-expression:
-        (
-            nonArrowOrEqualExpression
-            (
-                propertyOrFunctionExpression
-            )*
-        )
-;
-simpleExpression:
-        (
-            nonArrowOrEqualExpression
-            (
-                propertyOrFunctionExpression
-            )*
         )
 ;
 
+expression: openExpression | chain
+;
 
+chain: nonArrowOrEqualExpression propertyOrFunctionExpression*
+;
+
+// What has no end of its own: the calls that follow belong to its last expression, `x|$x->size()` is
+// `x|($x->size())`. They are read there only: were they allowed here too, the parser would read each of them twice.
+openExpression: openLambda | notExpression | signedExpression
+;
+
+// A lambda that ends with `;` has an end: `x|$x + 1;->eval(1)` calls the lambda.
+openLambda: lambdaParam? PIPE (programLine (moreLines propertyOrFunctionExpression*)?)?
+;
+
+moreLines: END_LINE (programLine END_LINE)*
+;
 
 propertyReturnType: type multiplicity
 ;
@@ -226,10 +221,7 @@ propertyOrFunctionExpression: propertyExpression | functionExpression
 propertyExpression: DOT propertyName (functionExpressionLatestMilestoningDateParameter | functionExpressionParameters)?
 ;
 
-functionExpression: arrowStep+
-;
-
-arrowStep: ARROW qualifiedName functionExpressionParameters
+functionExpression: ARROW qualifiedName functionExpressionParameters
 ;
 
 functionExpressionLatestMilestoningDateParameter: GROUP_OPEN LATEST_DATE (COMMA LATEST_DATE)? GROUP_CLOSE
@@ -246,7 +238,7 @@ atomicExpression:
                  | columnBuilders
                  | parentReference
                  | (AT (type? (PIPE multiplicityArgument)? | multiplicity))
-                 | anyLambda
+                 | lambdaFunction
                  | instanceReference
 ;
 
@@ -300,7 +292,7 @@ expressionInstance: NEW_SYMBOL
                           GROUP_CLOSE
 ;
 
-expressionInstanceRightSide: expressionInstanceAtomicRightSide
+expressionInstanceRightSide: combinedExpression
 ;
 
 parentReference: TILDE parentReferenceStep*
@@ -317,8 +309,6 @@ parentReferenceStep: DOT (TILDE | propertyName)
 // parentReference is now an atomicExpression alternative so chains like
 // `~.foo->map(...)` parse naturally through combinedExpression. The plain
 // `~`, `~.~`, `~.foo` forms still parse, just via the combinedExpression branch.
-expressionInstanceAtomicRightSide: combinedExpression | expressionInstance | qualifiedName
-;
 
 // Deep-path syntax (e.g. `firm.legalName = 'X'`) is intentionally not part
 // of the grammar. To set a nested value, instantiate it inline at the top
@@ -366,10 +356,10 @@ constraintMessage: CONSTRAINT_MESSAGE COLON combinedExpression
 constraintId : VALID_STRING COLON
 ;
 
-notExpression: NOT simpleExpression
+notExpression: NOT expression
 ;
 
-signedExpression: (MINUS | PLUS) simpleExpression
+signedExpression: (MINUS | PLUS) expression
 ;
 
 lambdaPipe: PIPE codeBlock

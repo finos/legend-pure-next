@@ -30,6 +30,7 @@ import org.eclipse.collections.api.factory.Maps;
 import org.eclipse.collections.api.list.MutableList;
 import org.eclipse.collections.api.map.MutableMap;
 import org.eclipse.collections.api.set.MutableSet;
+import org.finos.legend.pure.m3.module.ProgressBar;
 import org.finos.legend.pure.m3.JavaCompiler;
 import org.finos.legend.pure.m3.module.MetadataAccess;
 import org.finos.legend.pure.m3.module.sourceModule.SourceModule;
@@ -96,6 +97,7 @@ public class TopLevelCompiler
     private final MutableMap<String, IndexEntry> elementIndex;
     private final PureLanguageCompilerExtension pureLanguageCompilerExtension;
     private final List<CompilerExtension> extensions;
+    private final ProgressBar progress;
 
     /** Per-element timing: elementPath → [firstPassNanos, secondPassNanos, thirdPassNanos, rollbacks, candidateEvals] */
     private final Map<String, long[]> elementTimings = new LinkedHashMap<>();
@@ -105,6 +107,12 @@ public class TopLevelCompiler
 
     public TopLevelCompiler(Package root, List<? extends CompilerExtension> extensions)
     {
+        this(root, extensions, ProgressBar.silent());
+    }
+
+    public TopLevelCompiler(Package root, List<? extends CompilerExtension> extensions, ProgressBar progress)
+    {
+        this.progress = progress;
         this.root = root;
         // Registration-ordered (LinkedHashMap-backed): elementPaths() iteration
         // is the declaration/registration order, so every order-sensitive
@@ -252,6 +260,7 @@ public class TopLevelCompiler
                 .distinct()
                 .flatCollect(TopLevelCompiler::packagesTo)
                 .toSet();
+        startPass("1/3 — Skeletons", (int) files.flatCollect(PureFile::_sections).flatCollect(Section::_elements).size());
         files.forEach(file ->
         {
             String fileSourceId = file._sourceId();
@@ -270,6 +279,7 @@ public class TopLevelCompiler
                         String fullPath = packagePath != null
                                 ? packagePath + "::" + name
                                 : name;
+                        progress.tick(fullPath);
                         if (elementIndex.containsKey(fullPath))
                         {
                             // Dropped: nothing could tell it from the first
@@ -291,6 +301,7 @@ public class TopLevelCompiler
                         elementIndex.put(fullPath, new IndexEntry(element, grammarElement, section, fileSourceId));
                     }));
         });
+        progress.finish();
     }
 
     /** A package and those it is in: `a`, `a::b` and `a::b::c` for the last. */
@@ -320,10 +331,12 @@ public class TopLevelCompiler
 
     private void secondPass(MetadataAccess model, CompilationContext context)
     {
+        startPass("2/3 — Bodies", declaredElements());
         elementIndex.forEachKeyValue((fullPath, entry) ->
         {
             if (entry.grammarElement() != null)
             {
+                progress.tick(fullPath);
                 context.setSourceId(entry.sourceId());
                 if (entry.section() != null)
                 {
@@ -346,6 +359,7 @@ public class TopLevelCompiler
                 elementIndex.put(fullPath, new IndexEntry(updated, entry.grammarElement(), entry.section(), entry.sourceId()));
             }
         });
+        progress.finish();
     }
 
     /**
@@ -400,6 +414,7 @@ public class TopLevelCompiler
         {
             ext.preThirdPass(localModule, model);
         }
+        startPass("3/3 — Resolution", declaredElements());
         // Snapshot to avoid ConcurrentModificationException when swapping
         var snapshot = Lists.mutable.withAll(elementIndex.keyValuesView());
         snapshot.forEach(pair ->
@@ -410,6 +425,7 @@ public class TopLevelCompiler
             {
                 return;
             }
+            progress.tick(fullPath);
             context.setSourceId(entry.sourceId());
             if (entry.section() != null)
             {
@@ -436,6 +452,18 @@ public class TopLevelCompiler
             elementIndex.put(fullPath, new IndexEntry(updated, entry.grammarElement(), entry.section(), entry.sourceId()));
             context.flushCurrentErrors();
         });
+        progress.finish();
+    }
+
+    private void startPass(String name, int elements)
+    {
+        progress.start("  Pass " + name + " (" + elements + " elements)", elements);
+    }
+
+    /** The elements the sources declare: the index has their packages too. */
+    private int declaredElements()
+    {
+        return elementIndex.count(entry -> entry.grammarElement() != null);
     }
 
     private PackageableElement thirdPassEntry(IndexEntry entry, MetadataAccess model, CompilationContext context)

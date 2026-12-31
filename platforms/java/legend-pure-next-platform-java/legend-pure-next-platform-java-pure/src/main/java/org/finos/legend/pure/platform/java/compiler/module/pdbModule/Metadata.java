@@ -36,7 +36,7 @@ import java.util.List;
  */
 public final class Metadata
 {
-    private static final String CANONICAL_GENERIC_TYPES = "platform::pure::metamodel::type::generics::optimization::";
+    static final String CANONICAL_GENERIC_TYPES = "platform::pure::metamodel::type::generics::optimization::";
     private static final String POINTER_PACKAGE = "platform::pure::metamodel::pointer::";
     private static final String HOLDER = "platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder";
     private static final String USER_DEFINED_HOLDER = "platform::pure::metamodel::valuespecification::UserDefinedGenericTypeAndMultiplicityHolder";
@@ -107,7 +107,7 @@ public final class Metadata
         }
         // The metadata holds a canonical GenericType element per class; a value's
         // classifier is that element, not a fresh one (the anchor tests check it).
-        Object canonical = installed.element(CANONICAL_GENERIC_TYPES + "GenericType_" + path.replace("::", "_"));
+        Object canonical = installed.canonicalGenericType(path);
         if (canonical != null)
         {
             return canonical;
@@ -487,6 +487,11 @@ public final class Metadata
 
     public static String path(Object element, String separator)
     {
+        // An element of a PDB keeps the path it was read at, which nothing changes: a copy of it does not have it.
+        if (element instanceof LazyObject lazy && lazy.elementPath != null)
+        {
+            return "::".equals(lazy.elementPath) ? "" : "::".equals(separator) ? lazy.elementPath : lazy.elementPath.replace("::", separator);
+        }
         // The root is the empty path: `elementToPath(::)` is '', not its own name.
         // Children already skip it (the owner-has-no-package guard below).
         if (isMetadataRoot(element))
@@ -1667,8 +1672,8 @@ public final class Metadata
         return text.substring(text.lastIndexOf('.') + 1);
     }
 
-    // A class's default value per property (inherited ones included), Optional.empty() for none.
-    private static final MutableMap<String, java.util.Optional<Object>> DEFAULT_VALUES = Maps.mutable.empty();
+    // By class, its default value per property (inherited ones included), Optional.empty() for none.
+    private static final java.util.Map<String, java.util.Map<String, java.util.Optional<Object>>> DEFAULT_VALUES = new java.util.concurrent.ConcurrentHashMap<>();
     // The defaults being computed, per object: one met again is a default that needs its own value.
     private static final MutableMap<PureObject, MutableSet<String>> COMPUTING_DEFAULTS = HashingStrategyMaps.mutable.of(HashingStrategies.identityStrategy());
     // Set while a class's metadata is read to find a default: those reads must not apply defaults themselves.
@@ -1737,14 +1742,11 @@ public final class Metadata
 
     private static Object defaultValueOf(String classPath, String property)
     {
-        String key = classPath + "." + property;
-        synchronized (DEFAULT_VALUES)
+        java.util.Map<String, java.util.Optional<Object>> ofClass = DEFAULT_VALUES.get(classPath);
+        java.util.Optional<Object> known = ofClass == null ? null : ofClass.get(property);
+        if (known != null)
         {
-            java.util.Optional<Object> known = DEFAULT_VALUES.get(key);
-            if (known != null)
-            {
-                return known.orElse(null);
-            }
+            return known.orElse(null);
         }
         Object found;
         FINDING_DEFAULT.set(true);
@@ -1756,10 +1758,7 @@ public final class Metadata
         {
             FINDING_DEFAULT.set(false);
         }
-        synchronized (DEFAULT_VALUES)
-        {
-            DEFAULT_VALUES.put(key, java.util.Optional.ofNullable(found));
-        }
+        DEFAULT_VALUES.computeIfAbsent(classPath, any -> new java.util.concurrent.ConcurrentHashMap<>()).put(property, java.util.Optional.ofNullable(found));
         return found;
     }
 

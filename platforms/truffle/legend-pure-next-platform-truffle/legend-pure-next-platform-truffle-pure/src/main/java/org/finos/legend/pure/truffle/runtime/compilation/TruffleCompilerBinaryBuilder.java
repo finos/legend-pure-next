@@ -98,11 +98,6 @@ public final class TruffleCompilerBinaryBuilder
                 .withNatives(org.finos.legend.pure.truffle.execution.natives.NativeRegistry.createDefault());
         runtimeCustomizer.accept(runtimeBuilder);
         PureRuntime runtime = runtimeBuilder.build();
-        // Decoding needs the languages' schema, which build() installs: preload after it.
-        for (PdbModule loader : loaders)
-        {
-            loader.preloadAll();
-        }
 
         Object compileModule = resolver.getElement(COMPILE_MODULE_FN_PATH);
         if (compileModule == null)

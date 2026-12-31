@@ -1247,7 +1247,13 @@ public class RdfFbsJavaGenerator
         sb.append("public final class GeneratedFlatBufferWriter\n{\n");
         sb.append("    private final FlatBufferBuilder builder;\n");
         sb.append("    private final IdentityHashMap<Object, Integer> _writing = new IdentityHashMap<>();\n");
-        sb.append("    private int _depth = 0;\n\n");
+        sb.append("    private int _depth = 0;\n");
+        // An object completely written is pointed to from then on, without looking at what it holds: an expression
+        // refers to the same type objects over and over. Not one that holds a reference to an object around it, which
+        // is not the same everywhere: `_reach` is the depth of the outermost object that what is being written refers
+        // to. The Pure writer does the same (platform::pure::pdb::fbb::remembered).
+        sb.append("    private final IdentityHashMap<Object, Integer> _written = new IdentityHashMap<>();\n");
+        sb.append("    private int _reach = Integer.MAX_VALUE;\n\n");
         sb.append("    public GeneratedFlatBufferWriter(FlatBufferBuilder builder)\n");
         sb.append("    {\n");
         sb.append("        this.builder = builder;\n");
@@ -1262,6 +1268,7 @@ public class RdfFbsJavaGenerator
         //   parent:   1 hop
         //   N-up:     N hops
         // Hence `_depth - _writing.get(obj) - 1` gives the right answer.
+        sb.append("        _reach = Math.min(_reach, _writing.get(obj));\n");
         sb.append("        AncestorRef.startAncestorRef(builder);\n");
         sb.append("        AncestorRef.addDepth(builder, _depth - _writing.get(obj) - 1);\n");
         sb.append("        return AncestorRef.endAncestorRef(builder);\n");
@@ -1427,7 +1434,11 @@ public class RdfFbsJavaGenerator
 
             sb.append("    public int write").append(classInfo.name).append("(").append(classInfo.name).append(" obj)\n");
             sb.append("    {\n");
+            sb.append("        Integer _known = _written.get(obj);\n");
+            sb.append("        if (_known != null) { return _known; }\n");
             sb.append("        if (_writing.containsKey(obj)) { return writeAncestorRef(obj); }\n");
+            sb.append("        int _reachAround = _reach;\n");
+            sb.append("        _reach = Integer.MAX_VALUE;\n");
             sb.append("        _writing.put(obj, _depth);\n");
             sb.append("        _depth++;\n");
 
@@ -1797,6 +1808,8 @@ public class RdfFbsJavaGenerator
             sb.append("        int _result = ").append(classInfo.name).append("Def.end").append(classInfo.name).append("Def(builder);\n");
             sb.append("        _depth--;\n");
             sb.append("        _writing.remove(obj);\n");
+            sb.append("        if (_reach >= _depth) { _written.put(obj, _result); _reach = _reachAround; }\n");
+            sb.append("        else { _reach = Math.min(_reach, _reachAround); }\n");
             sb.append("        return _result;\n");
             sb.append("    }\n\n");
         });

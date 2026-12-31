@@ -125,10 +125,6 @@ public class TruffleCompileToPdbTest
                 .withNatives(org.finos.legend.pure.truffle.execution.natives.NativeRegistry.createDefault())
                 .build();
         // Decoding needs the languages' schema, which build() installs: preload after it.
-        coreLoader.preloadAll();
-        compilerLoader.preloadAll();
-        compilerTestsLoader.preloadAll();
-        parserMappingsLoader.preloadAll();
 
         // Silent variant — tests pull errors/stats structurally off the result; the live progress bar +
         // stats summary would flood the test output. With the specification's island handlers, as every

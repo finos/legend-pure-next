@@ -144,6 +144,7 @@ function platform::extensions::language::javascript::translation::arithmeticCode
       pair('platform::pure::functions::boolean::not_Boolean_1__Boolean_1_', notCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::boolean::lessThanEqual_Number_1__Number_1__Boolean_1_', lessThanEqualCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::boolean::is_Any_MANY__Any_MANY__Boolean_1_', isCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
+      pair('platform::pure::functions::boolean::identityHash_Any_1__Integer_1_', identityHashCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_', ifCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::lang::if_Pair_MANY__Function_1__T_m_', ifCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
       pair('platform::pure::functions::math::abs_Decimal_1__Decimal_1_', absCoder_ValueSpecification_MANY__Convention_1__Expression_1_),
@@ -2877,6 +2878,12 @@ function platform::extensions::language::javascript::translation::lessThanEqualC
 function platform::extensions::language::javascript::translation::isCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
    jsCall(jsId('__is'), $args->map(a | $a->translateExpression($conv)));
+}
+
+// identityHash(v) -> __identityHash: a number equal for the values that __is holds to be the same.
+function platform::extensions::language::javascript::translation::identityHashCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
+{
+   jsCall(jsId('__identityHash'), $args->map(a | $a->translateExpression($conv)));
 }
 
 // ----------------------------------------------------------------------------

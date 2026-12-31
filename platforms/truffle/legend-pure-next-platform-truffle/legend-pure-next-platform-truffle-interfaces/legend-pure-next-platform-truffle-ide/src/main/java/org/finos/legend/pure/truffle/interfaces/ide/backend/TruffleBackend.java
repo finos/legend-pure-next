@@ -144,9 +144,6 @@ public final class TruffleBackend implements PureBackend
                         .withNatives(org.finos.legend.pure.truffle.execution.natives.NativeRegistry.createDefault())
                         .withCompileImmediately(false)
                         .build();
-                // Decoding needs the languages' schema, which build() installs: preload after it.
-                coreLoader.preloadAll();
-                compilerLoader.preloadAll();
                 return new Object[]{reg, rt};
             }).get();
             this.registry = (ModuleRegistry) built[0];

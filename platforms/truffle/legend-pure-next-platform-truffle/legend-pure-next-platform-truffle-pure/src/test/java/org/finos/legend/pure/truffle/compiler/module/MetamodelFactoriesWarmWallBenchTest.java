@@ -89,9 +89,6 @@ public class MetamodelFactoriesWarmWallBenchTest
         }
         runtime = runtimeBuilder.build();
         // Decoding needs the languages' schema, which build() installs: preload after it.
-        coreLoader.preloadAll();
-        compilerLoader.preloadAll();
-        parserMappingsLoader.preloadAll();
 
         compileFn = resolver.getElement("platform::pure::compiler::compile_PureFile_1__CompilationResult_1_");
         pureParser = PureLanguage.get(null).pureParser();

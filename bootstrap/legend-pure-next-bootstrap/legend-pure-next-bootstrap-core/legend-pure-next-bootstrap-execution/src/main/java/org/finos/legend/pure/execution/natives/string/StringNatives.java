@@ -210,7 +210,7 @@ public class StringNatives
             String[] parts = s.isEmpty() && delimiter.isEmpty() ? new String[0]
                     : delimiter.isEmpty()
                     ? org.eclipse.collections.impl.list.Interval.zeroTo(s.length() - 1).collect(i -> s.substring(i, i + 1)).toArray(new String[0])
-                    : s.split(Pattern.quote(delimiter), -1);
+                    : splitAround(s, delimiter);
             List<ValueSpecification> result = new ArrayList<>();
             for (String part : parts)
             {
@@ -714,6 +714,20 @@ public class StringNatives
             // Fallback: return as-is
             return dateStr;
         }
+    }
+
+    // The parts of a text around each delimiter, a literal text of one character or more: no regular expression is built.
+    private static String[] splitAround(String s, String delimiter)
+    {
+        List<String> parts = new ArrayList<>();
+        int start = 0;
+        for (int end = s.indexOf(delimiter); end >= 0; end = s.indexOf(delimiter, start))
+        {
+            parts.add(s.substring(start, end));
+            start = end + delimiter.length();
+        }
+        parts.add(s.substring(start));
+        return parts.toArray(new String[0]);
     }
 
     private static String zeroPadDate(String datePart)

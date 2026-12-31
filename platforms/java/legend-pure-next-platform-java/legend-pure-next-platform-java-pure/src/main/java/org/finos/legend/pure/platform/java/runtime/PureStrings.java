@@ -261,7 +261,7 @@ public final class PureStrings
     {
         if (!token.isEmpty())
         {
-            return org.eclipse.collections.impl.factory.Lists.mutable.with(s.split(Pattern.quote(token), -1));
+            return splitAround(s, token);
         }
         org.eclipse.collections.api.list.MutableList<String> characters = org.eclipse.collections.impl.factory.Lists.mutable.withInitialCapacity(s.length());
         for (int i = 0; i < s.length(); i++)
@@ -269,6 +269,20 @@ public final class PureStrings
             characters.add(s.substring(i, i + 1));
         }
         return characters;
+    }
+
+    /** The parts of {@code s} around each {@code token}, a literal text of one character or more: no regular expression is built. */
+    private static org.eclipse.collections.api.list.MutableList<String> splitAround(String s, String token)
+    {
+        org.eclipse.collections.api.list.MutableList<String> parts = org.eclipse.collections.impl.factory.Lists.mutable.empty();
+        int start = 0;
+        for (int end = s.indexOf(token); end >= 0; end = s.indexOf(token, start))
+        {
+            parts.add(s.substring(start, end));
+            start = end + token.length();
+        }
+        parts.add(s.substring(start));
+        return parts;
     }
 
     /** {@code matches(s, regex)}: the whole of {@code s}. */

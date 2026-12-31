@@ -57,9 +57,8 @@ function platform::extensions::language::java::translation::translatePackagesToJ
 
 function platform::extensions::language::java::translation::translatePackagesToJava(rootPackagePaths: String[*]): String[1]
 {
-   platform::extensions::language::java::translation::translatePackagesToJavaFor($rootPackagePaths,
-      platform::extensions::language::java::translation::platform::platformRoot(),
-      platform::extensions::language::java::translation::defaultPlatformPackage());
+   $rootPackagePaths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElements())
+      ->platform::extensions::language::java::translation::translateElements('Translate ' + $rootPackagePaths->joinStrings(', ') + ' to Java');
 }
 
 // Comma-separated form, for the CLI — mirrors the single-argument
@@ -95,7 +94,7 @@ function platform::extensions::language::java::translation::translatePackagesToJ
 function platform::extensions::language::java::translation::translatePackagesToJavaForHost(rootPackagePaths: String[*], basePackage: String[1], platformPackage: String[1], hooksPackage: String[1], runtimePackage: String[1]): String[1]
 {
    let base     = ^(platform::extensions::language::java::translation::conventionsFor($basePackage, $platformPackage))(pdbPackage = $hooksPackage, runtimePkg = $runtimePackage);
-   let conv     = ^$base(metadataElements = true);
+   let conv     = ^$base(metadataElements = true, progressLabel = 'Translate ' + $rootPackagePaths->joinStrings(', ') + ' to Java');
    let elements = $rootPackagePaths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElements());
    let seeds    = $elements->filter(e | $e->instanceOf(UserDefinedFunction))->cast(@UserDefinedFunction<Any>);
    // The Java platform generates its packages in several steps, and a class two steps reach has to be the same in
@@ -133,24 +132,39 @@ function platform::extensions::language::java::translation::translatableElements
 function platform::extensions::language::java::translation::translateTestPackagesToJava(rootPackagePaths: String[1]): String[1]
 {
    $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->translatableElementsWithTests())
-      ->platform::extensions::language::java::translation::translateElements();
+      ->platform::extensions::language::java::translation::translateElements('Translate ' + $rootPackagePaths + ' and its tests to Java');
 }
 
 // These functions, classes and enumerations, and all they reach: what the platform generates for a module the build does
 // not know, from the elements its PDB holds (Generation.java, which finds this function by name).
 function platform::extensions::language::java::translation::translateElementsToJava(paths: String[*]): String[1]
 {
-   $paths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::PackageableElement))->platform::extensions::language::java::translation::translateElements();
+   $paths->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::PackageableElement))->platform::extensions::language::java::translation::translateElementsAndReached();
 }
 
 // The same of the elements the files list, a path a line, the files joined by ',': a module sharing its packages with
 // others, which the build translates from what its PDBs hold.
 function platform::extensions::language::java::translation::translateListedElementsToJava(files: String[1]): String[1]
 {
-   $files->split(',')->map(f | $f->platform::pure::functions::io::readFile()->split('\n'))->filter(p | $p != '')->platform::extensions::language::java::translation::translateElementsToJava();
+   $files->split(',')->map(f | $f->platform::pure::functions::io::readFile()->split('\n'))->filter(p | $p != '')
+      ->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::PackageableElement))
+      ->platform::extensions::language::java::translation::translateElements('Translate the listed elements to Java');
 }
 
-function platform::extensions::language::java::translation::translateElements(elements: platform::pure::metamodel::PackageableElement[*]): String[1]
+// These functions, classes and enumerations, and no other: what they use of other modules they name, whose own translation
+// has it. With a `progressLabel`, a progress bar counts the files as they are written.
+function platform::extensions::language::java::translation::translateElements(elements: platform::pure::metamodel::PackageableElement[*], progressLabel: String[1]): String[1]
+{
+   let conv         = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true, progressLabel = $progressLabel);
+   let functions    = $elements->filter(e | $e->instanceOf(UserDefinedFunction))->cast(@UserDefinedFunction<Any>);
+   let types        = $elements->filter(e | ($e->instanceOf(Class) || $e->instanceOf(Enumeration)) && !$e->elementToPath()->platform::extensions::language::java::translation::platform::isPrebuiltType());
+   let enumerations = $types->filter(t | $t->instanceOf(Enumeration))->cast(@Enumeration<Any>);
+   let classes      = $types->filter(t | !$t->instanceOf(Enumeration))->cast(@Class<Any>);
+   $conv->platform::extensions::language::java::translation::unitFiles($functions)->concatenate($conv->platform::extensions::language::java::translation::typeFiles($classes, $enumerations))->joinStrings('\n')
+      ->platform::extensions::language::java::translation::withPositionTable() + $conv->platform::extensions::language::java::translation::targetTables($functions);
+}
+
+function platform::extensions::language::java::translation::translateElementsAndReached(elements: platform::pure::metamodel::PackageableElement[*]): String[1]
 {
    let conv     = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true);
    let seeds    = $elements->filter(e | $e->instanceOf(UserDefinedFunction))->cast(@UserDefinedFunction<Any>);
@@ -171,7 +185,7 @@ function platform::extensions::language::java::translation::translateNativesToJa
 {
    let conv = ^(platform::extensions::language::java::translation::defaultConventions(platform::extensions::language::java::translation::platform::platformRoot()))(metadataElements = true);
    $rootPackagePaths->split(',')->map(p | $p->pathToElement()->cast(@platform::pure::metamodel::Package)->platform::extensions::language::java::translation::nativesUnder())
-      ->map(n | $conv->platform::extensions::language::java::translation::nativeFileOrStub($n))
+      ->platform::extensions::pure::translation::progress::translateWithProgress('Translate the natives of ' + $rootPackagePaths + ' to Java', n | $n->elementToPath(), n | $conv->platform::extensions::language::java::translation::nativeFileOrStub($n))
       ->joinStrings('\n')
       ->platform::extensions::language::java::translation::withPositionTable();
 }

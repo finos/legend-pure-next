@@ -117,6 +117,18 @@ function meta::pure::bridge::loader::usesOfArgument(variance: String[1], taken: 
       | $uses->eval($taken));
 }
 
+// A class with the properties given any type arguments (ofAnyArguments()) saying so.
+function meta::pure::bridge::loader::withPropertiesOfAnyArguments(c: platform::pure::protocol::grammar::type::Class[1]): platform::pure::protocol::grammar::type::Class[1]
+{
+   let path = $c->path();
+   if(!ofAnyArguments()->exists(p | $p->startsWith($path + '.')), | $c, |
+      ^$c(properties = $c.properties->map(p | if(!ofAnyArguments()->contains($path + '.' + $p.name), | $p, |
+         ^$p(genericType = $p.genericType->match([
+            v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | ^$v(typeArguments = $v.typeArguments->map(a | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType())),
+            o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+         ]))))));
+}
+
 // A class with the marks of its parameters.
 function meta::pure::bridge::loader::withVariances(c: platform::pure::protocol::grammar::type::Class[1], context: Context[1]): platform::pure::protocol::grammar::type::Class[1]
 {

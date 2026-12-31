@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 ###Error
-Mapping my::map: Parse error in operation/failedIdUsed_E_ at line 68:16 - extraneous input '.'
+Mapping my::map: Parse error in operation/failedIdUsed_E_ at line 69:0 - mismatched input '}'
 
 ###Pure
 Class my::Person

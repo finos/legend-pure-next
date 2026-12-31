@@ -195,6 +195,24 @@ function meta::pure::functions::lang::toMultiplicity<T|z>(source: T[*], object: 
    $source->platform::pure::functions::lang::cast(@[z]);
 }
 
+// A cast to the type of a value, in place of a type: next's cast to what the value is of.
+function meta::pure::bridge::functions::castToTypeOf<T|m>(source: Any[m], object: T[1]): T[m]
+{
+   $source->platform::pure::functions::lang::cast($object->meta::pure::bridge::functions::holderOfTypeOf());
+}
+
+// What @T is, for the type of a value: it says nothing of how many there are.
+function meta::pure::bridge::functions::holderOfTypeOf<T>(object: T[1]): platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>[1]
+{
+   let holderType = ^platform::pure::metamodel::type::generics::UserDefinedGenericType(
+      type = platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder,
+      typeArguments = $object->platform::pure::functions::meta::genericType(),
+      multiplicityArguments = ^platform::pure::metamodel::multiplicity::UndefinedMultiplicity());
+   ^List<Any>(values = ^platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<Any|1>(
+         genericType = $holderType, multiplicity = platform::pure::metamodel::multiplicity::PureOne, classifierGenericType = $holderType))
+      ->cast(@List<platform::pure::metamodel::valuespecification::GenericTypeAndMultiplicityHolder<T|?>>).values->toOne();
+}
+
 // A collection under the multiplicity an expression has, given as a function of it (the loader's inlines()): its value
 // alone says how many it holds, not how many it could. The expression is evaluated, as legacy evaluates it: one of a
 // multiplicity parameter stands for how many it holds.

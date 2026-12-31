@@ -46,6 +46,7 @@ def antlr_srcjar(name, srcs, grammar_dir, package, grammars, **kwargs):
         cmd = """
             set -e
             T=$$(mktemp -d)
+            trap 'rm -rf "$$T"' EXIT
             mkdir -p $$T/src/{root} {outs}
             cp -R {grammar_dir}/. $$T/src/{root}/
             ANTLR=$$PWD/$(execpath //tools/bazel:antlr)

@@ -193,8 +193,6 @@ public final class PureNativeLib
                 .withRegistry(resolver)
                 .withNatives(org.finos.legend.pure.truffle.execution.natives.NativeRegistry.createDefault())
                 .build();
-        // Decoding needs the languages' schema, which build() installs: preload after it.
-        for (var l : loaders) l.preloadAll();
         try
         {
             Object fd = resolver.getElement(function);

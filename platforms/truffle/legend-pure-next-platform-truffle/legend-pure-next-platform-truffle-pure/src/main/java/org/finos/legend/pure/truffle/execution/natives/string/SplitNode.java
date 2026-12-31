@@ -20,8 +20,6 @@ import com.oracle.truffle.api.nodes.NodeInfo;
 import org.finos.legend.pure.truffle.execution.ast.PureNode;
 import org.finos.legend.pure.truffle.execution.types.ObjectSequence;
 
-import java.util.regex.Pattern;
-
 @NodeInfo(shortName = "split")
 public final class SplitNode extends PureNode
 {
@@ -60,8 +58,21 @@ public final class SplitNode extends PureNode
             // Split by nothing: its characters
             return new ObjectSequence(charactersOf(s));
         }
-        String[] parts = s.split(Pattern.quote(delimiter), -1);
-        return new ObjectSequence(parts);
+        int parts = 1;
+        for (int at = s.indexOf(delimiter); at >= 0; at = s.indexOf(delimiter, at + delimiter.length()))
+        {
+            parts++;
+        }
+        Object[] split = new Object[parts];
+        int start = 0;
+        for (int i = 0; i < parts - 1; i++)
+        {
+            int end = s.indexOf(delimiter, start);
+            split[i] = s.substring(start, end);
+            start = end + delimiter.length();
+        }
+        split[parts - 1] = s.substring(start);
+        return new ObjectSequence(split);
     }
 
     private static Object[] charactersOf(String s)
