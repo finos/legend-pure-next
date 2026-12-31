@@ -5061,7 +5061,7 @@ function platform::extensions::language::javascript::translation::withTheUdfsThe
 // The functions of a run call the same helpers: what each calls, and the JavaScript it is, are worked out once (memoize).
 function platform::extensions::language::javascript::translation::udfsCalledBy(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 {
-   $udf.expressionSequence->calledUdfs();
+   $udf.expressionSequence->calledUdfs()->removeDuplicates();
 }
 
 // A function the translated one calls: its declaration as it is printed, and the enumerations and classes its body needs declared.

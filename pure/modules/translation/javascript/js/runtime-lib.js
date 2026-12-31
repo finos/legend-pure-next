@@ -556,8 +556,21 @@ function __assert(c, m) {
 // message), which silently RE-RAN it. Harmless for `1 + 2`; for a PCT adapter
 // lambda it meant a second canonicalize + translate + compile + eval on every
 // PASSING assertion — 2x the work, and 2x the sources the gallery displayed.
+// An object read from a pdb holds what was asked of it so far, and reads the rest when it is asked (the platform's
+// marshal.js, Unread). What works on an object as a whole — its keys, its own properties — asks for all of it first.
+const __UNREAD = Symbol.for("pure.unread");
+function __whole(v) {
+  const unread = v[__UNREAD];
+  if (unread !== void 0) unread.all();
+  return v;
+}
+// Whether `v` holds a value of its own for `name`, read by now when it was not.
+function __holds(v, name) {
+  if (Object.hasOwn(v, name)) return true;
+  return v[__UNREAD] !== void 0 && v[name] !== void 0 && Object.hasOwn(v, name);
+}
 function __unwrapAtomicValue(v) {
-  while (v !== null && typeof v === "object" && !Array.isArray(v) && Object.prototype.hasOwnProperty.call(v, "value")) {
+  while (v !== null && typeof v === "object" && !Array.isArray(v) && __holds(v, "value")) {
     const cgt = v.classifierGenericType;
     const singleton = cgt && cgt.__purePath;
     const t = cgt && cgt.type;
@@ -850,6 +863,12 @@ function __avgColl(c) {
 }
 function __eq(a, b) {
   if (a === b) return true;
+  // What is compared most, before any other question: two strings, and two elements, which are the one their path names.
+  if (typeof a === "string" && typeof b === "string") return false;
+  if (typeof a === "object" && typeof b === "object" && a !== null && b !== null) {
+    const path = a.__purePath;
+    if (typeof path === "string" && typeof b.__purePath === "string") return path === b.__purePath;
+  }
   // An AtomicValue compares as the value it wraps (Truffle EqualNode's
   // normalizeForEquals): a ValueSpecification lifted out of an
   // expressionSequence equals the literal it holds.
@@ -943,7 +962,7 @@ function __eq(a, b) {
     // What a value is classified as is compared as what it SAYS it is (its own slot, or what its class says:
     // translateClassDecl), not as a key it may or may not own.
     if (!__eq(cgtA, cgtB)) return false;
-    const keysOf = (o) => Object.keys(o).filter((k) => !k.startsWith("_") && k !== "classifierGenericType" && o[k] !== void 0);
+    const keysOf = (o) => Object.keys(__whole(o)).filter((k) => !k.startsWith("_") && k !== "classifierGenericType" && o[k] !== void 0);
     const ka = keysOf(a);
     const kb = keysOf(b);
     if (ka.length !== kb.length) return false;
@@ -1720,6 +1739,7 @@ function __rawEvalProperty(property, object) {
   const name = __pdo(property).name;
   const o = __pdo(object);
   if (o === null || o === void 0 || typeof o !== "object") return [];
+  __holds(o, name);
   const own = Object.getOwnPropertyDescriptor(o, name);
   if (own !== void 0 && own.get !== void 0) return []; // a getter override's (see __readThroughOverride)
   if (own !== void 0) return o[name] === void 0 ? [] : __held(o[name]);
@@ -2502,7 +2522,7 @@ function __pgr_process(v, byPath, copies) {
   const proto = Object.getPrototypeOf(v);
   const clone = proto === null || proto === Object.prototype ? {} : Object.create(proto);
   copies.set(v, clone);
-  for (const k of Object.keys(v)) {
+  for (const k of Object.keys(__whole(v))) {
     if (k.startsWith("__")) {
       clone[k] = v[k];
       continue;
@@ -3984,6 +4004,7 @@ function __spreadEager(src) {
   // unaffected.
   const proto = Object.getPrototypeOf(src);
   const base = proto === null || proto === Object.prototype ? {} : Object.create(proto);
+  __whole(src);
   // The source's own arrays are held by the copy too from now on.
   for (const k of Object.keys(src)) __held(src[k]);
   const out = "__purePath" in src
@@ -4130,7 +4151,7 @@ function __heldOptional(value) {
 // A read proved to hold the only reference to a field's array: the object's own array itself.
 function __updatableInPlaceRead(object, name) {
   const o = __pdo(object);
-  if (o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, name)) {
+  if (o !== null && typeof o === "object" && __holds(o, name)) {
     const v = o[name];
     return v === void 0 || v === null ? [] : Array.isArray(v) ? v : [v];
   }
@@ -4654,7 +4675,7 @@ function __pureFormat(v, depth) {
       const typePath = cgt.type.__purePath || cgt.type.path || "";
       const className = typePath.split("::").pop() || "Object";
       const childIndent = "  ".repeat(depth + 1);
-      const keys = Object.keys(v).filter((k) => !k.startsWith("_") && k !== "classifierGenericType" && v[k] !== void 0);
+      const keys = Object.keys(__whole(v)).filter((k) => !k.startsWith("_") && k !== "classifierGenericType" && v[k] !== void 0);
       let out = className;
       for (const k of keys) {
         const valFmt = __pureFormat(v[k], depth + 1);

@@ -32,6 +32,7 @@ const FNS = {
     elementNode: "platform$pure$pdb$reader$elementNode_Binary_1__String_1__FbsNode_1_",
     rootNode: "platform$pure$pdb$reader$rootNode_Binary_1__String_1__FbsNode_1_",
     readField: "platform$pure$pdb$reader$readField_FbsSchema_1__FbsNode_1__String_1__Any_MANY_",
+    readFieldOf: "platform$pure$pdb$reader$readFieldOf_FbsSchema_1__FbsNode_1__FbsField_1__String_1__Any_MANY_",
     fieldPos: "platform$pure$pdb$reader$fieldPos_FbsNode_1__Integer_1__Integer_1_",
     unwrapValueDef: "platform$pure$pdb$reader$unwrapValueDef_FbsNode_1__Any_1_",
 };
@@ -59,11 +60,14 @@ export const isFbsNode = (v) => !!v && typeof v === "object" && typeof v.type ==
 export const isPointerRef = (v) => !!v && typeof v === "object" && v.segs !== undefined;
 export const isAncestorRef = (v) => !!v && typeof v === "object" && v.depth !== undefined && v.segs === undefined;
 
+// fbs field name -> the Pure property it holds: strip the trailing `_`, snake -> camel.
+const propertyOf = (field) => (field.endsWith("_") ? field.slice(0, -1) : field).replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+
 /**
  * Parse the .fbs schema text with the translated parser and index it for the
  * JS side: tables by name, each with its fields (name/id/type/vector) plus a
- * precomputed category ('scalar' | 'table' | 'union' | 'enum') and a by-name
- * map. `pschema` is the translated FbsSchema handed back to readField.
+ * precomputed category ('scalar' | 'table' | 'union' | 'enum'), the Pure
+ * property it holds, the translated field itself (`pfield`), and a by-name map. `pschema` is the translated FbsSchema handed back to readField.
  */
 export function parseSchema(text) {
     const pschema = fn("parseFbs")(text);
@@ -72,7 +76,7 @@ export function parseSchema(text) {
     const tables = new Map();
     for (const t of asList(pschema.tables)) {
         const fields = asList(t.fields).map((f) => ({
-            name: f.name, id: f.id, type: f.type, vector: !!f.vector,
+            name: f.name, id: f.id, type: f.type, vector: !!f.vector, pfield: f, property: propertyOf(f.name),
         }));
         tables.set(t.name, { name: t.name, fields, byName: new Map(fields.map((f) => [f.name, f])) });
     }
@@ -96,6 +100,9 @@ export const rootNode = (pureBytes, rootType) => fn("rootNode")(pureBytes, rootT
  * come back empty. PointerRef/AncestorRef surface as descriptions.
  */
 export const readField = (sx, node, fieldName) => asList(fn("readField")(sx.pschema, node, fieldName));
+
+/** The same for an indexed field def, which has nothing to search for: what reading every field of a table asks. */
+export const readFieldOf = (sx, node, f) => asList(fn("readFieldOf")(sx.pschema, node, f.pfield, f.cat));
 
 /** Present-in-vtable probe (decodes nothing) — `f` is an indexed field def. */
 export const hasField = (node, f) => Number(fn("fieldPos")(node, f.id)) !== -1;

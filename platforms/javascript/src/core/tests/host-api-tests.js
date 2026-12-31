@@ -841,6 +841,29 @@ check("an instance whose own type is another class is what that class is", () =>
     assert.equal(globalThis.__isA(gtv, "platform::pure::metamodel::type::Any"), true);
 });
 
+check("a value inside an element is read from the PDB a property at a time, when it is asked for", () => {
+    // a function of the specification, read by a host of its own: nothing of it has been asked for yet
+    const element = "platform::pure::functions::collection::head_T_MANY__T_$0_1$_";
+    const read = () => metadataHost(runtime.registry).metadataRead(element, "parameters")[0];
+    const held = (v) => Object.keys(v).sort();
+    const parameter = read();
+    assert.deepEqual(held(parameter), ["classifierGenericType"], "only what says its class");
+    assert.equal(parameter instanceof globalThis.platform$pure$metamodel$valuespecification$VariableExpression, true);
+    assert.equal(parameter.name, "set");
+    assert.deepEqual(held(parameter), ["classifierGenericType", "name"], "and what was asked for");
+    assert.equal(parameter.genericType, parameter.genericType, "read once");
+    assert.equal(parameter._name(), "set");
+
+    // what needs the whole value has it, in the order of its table whatever was read before
+    const copy = globalThis.__copy(read(), { name: "other" });
+    assert.equal(copy.name, "other");
+    const whole = Object.keys(globalThis.__whole(read()));
+    assert.ok(["name", "genericType", "multiplicity"].every((p) => whole.includes(p)), whole.join());
+    assert.deepEqual(Object.keys(globalThis.__whole(parameter)), whole);
+    assert.deepEqual(Object.keys(copy), whole);
+    assert.deepEqual(globalThis.__rawEvalProperty({ name: "name" }, read()), "set");
+});
+
 // --- summary (later tasks insert their checks above this line) ---------------
 const failures = results.filter((r) => r.error);
 for (const f of failures) console.log(`  FAIL ${f.name}\n    ${f.error.message}`);
