@@ -56,12 +56,13 @@ export function openZip(bytes) {
         if (u32(cd) !== CD_SIG) throw new Error("bad central-directory header");
         const method = u16(cd + 10);
         const compSize = u32(cd + 20);
+        const size = u32(cd + 24);
         const nameLen = u16(cd + 28);
         const extraLen = u16(cd + 30);
         const commentLen = u16(cd + 32);
         const lho = u32(cd + 42);
         const name = DECODER.decode(buf.subarray(cd + 46, cd + 46 + nameLen));
-        entries.set(name, { method, compSize, lho });
+        entries.set(name, { method, compSize, size, lho });
         cd += 46 + nameLen + extraLen + commentLen;
     }
 
@@ -74,7 +75,7 @@ export function openZip(bytes) {
         const start = e.lho + 30 + nameLen + extraLen;
         const comp = buf.subarray(start, start + e.compSize);
         if (e.method === 0) return new Uint8Array(comp);
-        if (e.method === 8) return inflateRaw(comp);
+        if (e.method === 8) return inflateRaw(comp, e.size);
         throw new Error(`unsupported compression method ${e.method}: ${name}`);
     }
 

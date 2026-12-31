@@ -17,6 +17,7 @@
 //
 // Run: node --stack-size=4000 src/core/tests/host-api-tests.js [--report <path>]
 
+import zlib from "node:zlib";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,6 +26,7 @@ import { dirname, join } from "node:path";
 import { openZip } from "../compiler/module/pdbModule/zip/zip.js";
 import { PdbModule } from "../compiler/module/pdbModule/PdbModule.js";
 import { metadataHost } from "../compiler/module/pdbModule/marshal.js";
+import { inflateRaw } from "../compiler/module/pdbModule/zip/inflate.js";
 import { InMemoryModule } from "../compiler/module/inMemoryModule/InMemoryModule.js";
 import { ModuleRegistry } from "../compiler/module/ModuleRegistry.js";
 import { loadRuntime, loadTranslatedCode } from "../runtime/load-runtime.js";
@@ -862,6 +864,56 @@ check("a value inside an element is read from the PDB a property at a time, when
     assert.deepEqual(Object.keys(globalThis.__whole(parameter)), whole);
     assert.deepEqual(Object.keys(copy), whole);
     assert.deepEqual(globalThis.__rawEvalProperty({ name: "name" }, read()), "set");
+});
+
+// --- the decompressor of the entries of a PDB (Node's own is the reference)
+const noise = (i) => (Math.imul(i ^ (i >>> 15), 0x2c1b3c6d) ^ Math.imul(i + 7, 0x297a2d39)) >>> 13 & 0xff;
+const bytesOf = (length, at) => Uint8Array.from({ length }, (_, i) => at(i));
+// each byte half as frequent as the one before it: its rarest have the longest codes there are
+const skewed = (i) => Math.clz32((Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(i, 0x85ebca6b)) >>> 0);
+
+check("every kind of compressed block is read back, whatever size is announced", () => {
+    const contents = {
+        "nothing": bytesOf(0, () => 0),
+        "one byte": bytesOf(1, () => 65),
+        "one byte repeated": bytesOf(5000, () => 7),
+        "a short period": bytesOf(5000, (i) => i % 3),
+        "the largest distance": bytesOf(70000, (i) => noise(i % 32768)),
+        "codes of every length": bytesOf(300000, skewed),
+        "noise, in several blocks": bytesOf(200001, noise),
+        "text": new TextEncoder().encode("function a::f(x: Integer[1]): Integer[1] { $x + 1 }\n".repeat(400)),
+    };
+    const ways = {
+        "stored": { level: 0 },
+        "fast": { level: 1 },
+        "best": { level: 9 },
+        "codes known in advance": { strategy: zlib.constants.Z_FIXED },
+        "codes without repeats": { strategy: zlib.constants.Z_HUFFMAN_ONLY },
+    };
+    const wrong = Object.entries(contents).flatMap(([content, bytes]) => Object.entries(ways).flatMap(([way, options]) =>
+        [undefined, bytes.length, 0, 3, bytes.length + 10]
+            .filter((size) => Buffer.compare(inflateRaw(new Uint8Array(zlib.deflateRawSync(bytes, options)), size), bytes) !== 0)
+            .map((size) => `${content}, ${way}, size ${size}`)));
+    assert.deepEqual(wrong, []);
+});
+
+check("what is decompressed holds no more memory than its bytes", () => {
+    const bytes = bytesOf(1000, (i) => i % 7);
+    const compressed = new Uint8Array(zlib.deflateRawSync(bytes));
+    assert.equal(inflateRaw(compressed, bytes.length).buffer.byteLength, 1000);
+    assert.equal(inflateRaw(compressed).buffer.byteLength, 1000);
+});
+
+check("compressed bytes that are cut or wrong are an error", () => {
+    const bytes = bytesOf(5000, (i) => noise(i) & 15);
+    const compressed = new Uint8Array(zlib.deflateRawSync(bytes));
+    [0, 1, 50, compressed.length >> 1, compressed.length - 1].forEach((length) =>
+        assert.throws(() => inflateRaw(compressed.subarray(0, length)), /invalid DEFLATE data/, `cut at ${length}`));
+    const stored = new Uint8Array(zlib.deflateRawSync(bytes, { level: 0 }));
+    assert.throws(() => inflateRaw(stored.subarray(0, 100)), /invalid DEFLATE data/);
+    assert.throws(() => inflateRaw(Uint8Array.of(0b111, 0)), /invalid DEFLATE data/, "a type of block that does not exist");
+    // a block with the codes known in advance whose first symbol repeats what was never written
+    assert.throws(() => inflateRaw(Uint8Array.of(0x03, 0x02, 0x00)), /invalid DEFLATE data/, "a repeat of nothing");
 });
 
 // --- summary (later tasks insert their checks above this line) ---------------
