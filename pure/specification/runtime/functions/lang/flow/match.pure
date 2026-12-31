@@ -386,3 +386,9 @@ function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchSe
     assertEquals('tagged', $f->eval(|[^LA_City(), ^LA_Country()]->cast(@Any)->match([t:LA_Tagged[*] | 'tagged', a:Any[*] | 'any'])));
     assertEquals('any', $f->eval(|[^LA_City(), 'a']->cast(@Any)->match([t:LA_Tagged[*] | 'tagged', a:Any[*] | 'any'])));
 }
+
+function <<PCT.test>> platform::pure::functions::lang::tests::match::testMatchABinary(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals('binary', $f->eval(|0xCAFE->cast(@Any)->match([n:LA_Named[1] | 'named', s:String[1] | 'string', b:Binary[1] | 'binary', a:Any[1] | 'any'])));
+    assertEquals('binaries', $f->eval(|[0xCAFE, 0x01]->cast(@Any)->match([n:LA_Named[*] | 'named', b:Binary[*] | 'binaries', a:Any[*] | 'any'])));
+}

@@ -1784,9 +1784,10 @@ function __match(v, arms, withArg) {
   throw __matchFailure(v);
 }
 // -- match written as statements (translation.pure, matchStatements) ---------------------------------------------------
-// Whether ONE value is an instance of the class at `path`. An instance of a generated class this program built says
-// what it is itself: its class holds the paths of the classes it specialises (`static __pureIs`, translateClassDecl).
-// Anything else (a metadata element, a function, a value of a host without the class) is asked as __matchType asks.
+// Whether ONE value is of the type at `path`. Every object is wired to its type, which is what answers: an element (or a
+// function) by its path, an instance by its class, which holds the paths of the classes it specialises (`static
+// __pureIs`, translateClassDecl). A string, a number, a date has no such class: a primitive type tests the value itself.
+// An object without a type is a mistake of what made it, and is an error rather than an answer.
 // What `value instanceof Cls` answers for a translated class: what Pure says. An instance the class itself built
 // is one at once; anything else is asked as __isA asks (an instance of a subclass, an element read from a pdb).
 // The test is written by each class for itself (translateClassDecl).
@@ -1794,22 +1795,54 @@ function __classTest(Cls, test) {
   Object.defineProperty(Cls, Symbol.hasInstance, { value: test });
 }
 function __isA(v, path) {
-  if (v !== null && typeof v === "object") {
+  if (v !== null && (typeof v === "object" || typeof v === "function")) {
     if (v.__purePath !== void 0) {
       if (path === "platform::pure::metamodel::type::Any") return true;
       if (__metadataInstanceOf(v.__purePath, path)) return true;
       // A dynamically compiled element carries a __purePath the boot registry
       // does not know; fall back to the classifier it carries itself.
-      const cgt = v.classifierGenericType && v.classifierGenericType.type;
-      const cgtPath = cgt && (cgt.__purePath !== void 0 ? cgt.__purePath : cgt.path);
-      return typeof cgtPath === "string" && __metadataSubtypeOf(cgtPath, path);
+      const typePath = __ownTypePath(v);
+      return typePath !== void 0 && __metadataSubtypeOf(typePath, path);
     }
     const is = v.constructor?.__pureIs;
-    // An own classifierGenericType overrides what the class says (a generic
-    // value may carry a more specific classifier than its JS constructor).
-    if (is !== void 0 && !Object.prototype.hasOwnProperty.call(v, "classifierGenericType")) return is.has(path);
+    // The type of its own says more than the class (its type arguments), and is the same class but for a value classified
+    // as one more specific: an enum value by its enumeration, a GenericTypeValue which is a UserDefinedGenericType.
+    const typePath = is === void 0 || Object.prototype.hasOwnProperty.call(v, "classifierGenericType") ? __ownTypePath(v) : void 0;
+    if (is !== void 0) {
+      return is.has(path) || (typePath !== void 0 && typePath !== (is.ofClass ??= is.values().next().value) && __metadataSubtypeOf(typePath, path));
+    }
+    if (typePath !== void 0) return path === "platform::pure::metamodel::type::Any" || __metadataSubtypeOf(typePath, path);
   }
-  return __matchType(v, path, 1, 1);
+  const ofPrimitive = __primitiveTests.get(path);
+  if (ofPrimitive !== void 0) return ofPrimitive(v);
+  if (v === null || typeof v !== "object" || v instanceof Date || v instanceof Big || v instanceof Uint8Array) return false;
+  throw new Error("The object {" + Object.keys(v).join(", ") + "} has no type: it cannot be matched against " + path);
+}
+// What a value is of a primitive type (or of Any), by the path of the type: these have no class to ask.
+// Integer is a bigint, Float a number, Decimal a Big: the numeric types are DISJOINT, as in Pure (3 is an Integer, 3.0
+// a Float).
+const __dateButNoTime = (v) => v instanceof Date && !__isTime(v);
+const __primitiveTests = new Map([
+  ["platform::pure::metamodel::type::Any", (v) => v !== void 0 && v !== null],
+  ...Object.entries({
+    String: (v) => typeof v === "string",
+    Integer: (v) => typeof v === "bigint",
+    Float: (v) => typeof v === "number",
+    Decimal: (v) => v instanceof Big,
+    Number: (v) => typeof v === "number" || typeof v === "bigint" || v instanceof Big,
+    Boolean: (v) => typeof v === "boolean",
+    Date: __dateButNoTime,
+    StrictDate: __dateButNoTime,
+    DateTime: __dateButNoTime,
+    StrictTime: (v) => __isTime(v),
+    Binary: (v) => v instanceof Uint8Array,
+  }).map(([name, test]) => ["platform::pure::metamodel::type::primitives::" + name, test]),
+]);
+// The path of the type a value carries, undefined when it carries none.
+function __ownTypePath(v) {
+  const type = v.classifierGenericType?.type;
+  const path = type?.__purePath ?? type?.path;
+  return typeof path === "string" ? path : void 0;
 }
 // What an arm of one value binds, when what is matched may be a collection: its value.
 function __matchedOne(v) {
@@ -1851,84 +1884,16 @@ function __matchDynamic(value, lambdas, withArg) {
   }
   throw __matchFailure(value);
 }
-function __matchType(v, typePath, lower, upper) {
+// Whether there are as many values as an arm takes, each of its type: `test` when the translator wrote the test of the
+// type (matchArmTest), the type by its path when the arms are only known at run time (__matchDynamic).
+function __each(v, lower, upper, test) {
   const isArr = Array.isArray(v);
-  const sz = isArr ? v.length : v === void 0 || v === null ? 0 : 1;
-  if (sz < lower) return false;
-  if (upper !== void 0 && sz > upper) return false;
-  const elems = isArr ? v : sz === 0 ? [] : [v];
-  // Any and the primitive types, by name: those of the metamodel only. A class elsewhere may have the same name (the Any
-  // of the grammar protocol), and is matched as any class.
-  const leaf = !typePath.includes("::") || typePath.startsWith("platform::pure::metamodel::type::") ? typePath.split("::").pop() : void 0;
-  const checkOne = (e) => {
-    switch (leaf) {
-      case "String":
-        return typeof e === "string";
-      // Integer is a bigint, Float a number, Decimal a Big (big.js) instance —
-      // the numeric types are DISJOINT, exactly as in Pure (3 is an Integer,
-      // 3.0 a Float; a Float match arm must not swallow an Integer or a match
-      // over [i: Integer, f: Float] mis-dispatches whichever arm comes first).
-      case "Integer":
-        return typeof e === "bigint";
-      case "Float":
-        return typeof e === "number";
-      case "Decimal":
-        return e instanceof Big;
-      case "Number":
-        return typeof e === "number" || typeof e === "bigint" || e instanceof Big;
-      case "Boolean":
-        return typeof e === "boolean";
-      case "Date":
-      case "StrictDate":
-      case "DateTime":
-        return e instanceof Date && !__isTime(e);
-      case "StrictTime":
-        return __isTime(e);
-      case "Any":
-        return e !== void 0 && e !== null;
-      default: {
-        if (e === void 0 || e === null) return false;
-        // A Big (Decimal) is a primitive number, not an arbitrary object — it
-        // only matches the numeric cases above, never a class type. Without this
-        // it would fall through to the permissive `return true` below and match
-        // e.g. LambdaFunction (a `3.14d` literal compiled as a Lambda).
-        if (e instanceof Big) return false;
-        // Same for a Date: a primitive, matched only by the date cases above.
-        // Without this a captured `%2014-02-01` matched the compiler's protocol
-        // LambdaFunction arm and recompiled as an empty lambda.
-        if (e instanceof Date) return false;
-        if (typeof e !== "object" && typeof e !== "function") return false;
-        // Path-addressed values ask the metadata registry; dynamically
-        // compiled elements carry a __purePath the (boot-immutable) registry
-        // doesn't know, so on a miss fall THROUGH to the classifier the value
-        // itself carries — dynamic values are self-describing by design.
-        if (e.__purePath && __metadataInstanceOf(e.__purePath, typePath)) return true;
-        const cgt = e.classifierGenericType && e.classifierGenericType.type;
-        const cgtPath = cgt && (cgt.__purePath !== void 0 ? cgt.__purePath : cgt.path);
-        if (typeof cgtPath === "string") {
-          return __metadataSubtypeOf(cgtPath, typePath);
-        }
-        if (e.__purePath) return false;
-        // No classifier, but an instance of a TRANSLATED class (named by its mangled Pure path): it is
-        // what its class is. A GenericTypeValue from __newCgt carries no classifierGenericType of its
-        // own, and the permissive answer below made it match whichever class arm came first (a
-        // GenericTypeOperation, say). Only plain objects — the lean parser host's protocol values —
-        // stay permissive.
-        // Only when a runtime is installed and its registry knows the class: one compiled at run time
-        // (compileSource, the IDE) has no PDB entry to answer for its supertypes, and keeps the
-        // permissive answer it always had.
-        const ctor = Object.getPrototypeOf(e)?.constructor;
-        const host = globalThis.__pureHost;
-        if (typeof ctor === "function" && ctor !== Object && ctor.name.includes("$")
-            && host && typeof host.metadataPathToElement === "function" && typeof host.metadataSubtypeOf === "function") {
-          const classPath = ctor.name.split("$").join("::");
-          if (host.metadataPathToElement(classPath, "::") !== null) return host.metadataSubtypeOf(classPath, typePath);
-        }
-        return true;
-      }
-    }
-  };
-  return elems.every(checkOne);
+  const size = isArr ? v.length : v === void 0 || v === null ? 0 : 1;
+  if (size < lower || (upper !== void 0 && size > upper)) return false;
+  return isArr ? v.every((e) => test(e)) : size === 0 || test(v);
+}
+function __matchType(v, typePath, lower, upper) {
+  return __each(v, lower, upper, (e) => __isA(e, typePath));
 }
 // --- Persistent maps --------------------------------------------------------
 // A Pure Map never changes: put, putAll and remove return a new map. A __PureMap shares all but one path of its

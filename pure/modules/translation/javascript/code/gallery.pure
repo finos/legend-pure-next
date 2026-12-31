@@ -90,8 +90,9 @@ function <<test.TestDependency>>
     // runtime-inlined open-variable captures — instead of re-deriving source
     // through a separate static-translation path that can diverge.
     //
-    // The buffer is empty at card entry: each card drains it here, and nothing
-    // between cards compiles TS (the Pure printer + HTML chrome do not).
+    // It is drained before the test too: the first drain starts the capture, and
+    // a card shows nothing but its own.
+    let earlier   = drainCompiledSources();
     let runResult = $test->runTestViaAdapter();
     let sources   = drainCompiledSources();
     let runtimeStatus = if ($runResult.first, | 'pass', | 'fail');

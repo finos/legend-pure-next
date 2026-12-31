@@ -66,8 +66,9 @@ native function platform::extensions::language::javascript::compileModule(
 ): Any[1];
 
 // Drains (and clears) the buffer of JS module sources that `compile` has been
-// handed since the last drain. The translation gallery calls this right after
-// running a test through the PCT adapter, so the displayed JavaScript is the
+// handed since the last drain. They are kept from the first drain on, which gives
+// nothing: a run that never drains keeps none. The translation gallery calls this right before and
+// after running a test through the PCT adapter, so the displayed JavaScript is the
 // EXACT source that was compiled + executed — keeping the gallery 100% in sync
 // with the PCT run rather than re-deriving source through a separate path.
 native function platform::extensions::language::javascript::drainCompiledSources(): String[*];

@@ -25,6 +25,13 @@ Class platform::extensions::language::javascript::metamodel::Statement extends N
 {
 }
 
+// A statement already printed, from the left margin (serializeStatement('')): one that many files share is printed once.
+// It is only text: what reads a file's nodes, the resolution of its imports for one, finds nothing in it.
+Class platform::extensions::language::javascript::metamodel::PrintedStatement extends Statement
+{
+   text : String[1];
+}
+
 // Declaration is a Statement: in JavaScript, top-level class/interface/function
 // declarations sit in the same statement list as `if`, `return`, etc.
 Class platform::extensions::language::javascript::metamodel::Declaration extends Statement

@@ -814,7 +814,8 @@ function platform::extensions::language::java::factory::j_instanceof(expression:
 {
    let class = $type->match([
       cl:platform::extensions::language::java::metamodel::Class[1]             | $cl,
-      pt:platform::extensions::language::java::metamodel::ParameterizedType[1] | $pt.rawType->cast(@platform::extensions::language::java::metamodel::Class)
+      pt:platform::extensions::language::java::metamodel::ParameterizedType[1] | $pt.rawType,
+      ar:platform::extensions::language::java::metamodel::Array[1]             | $ar
    ]);
    ^InstanceOf(expression=$expression->j_box(), class=$class, type=javaBoolean());
 }

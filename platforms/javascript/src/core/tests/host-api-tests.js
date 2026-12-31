@@ -796,12 +796,49 @@ check("a translated instance without a classifier is matched by its own class, n
     assert.equal(globalThis.__matchType(gtv, "platform::pure::metamodel::type::generics::GenericType", 1, 1), true);
 });
 
-check("a classifier-less instance of a class the registry does not know stays permissively matched", () => {
-    // A class compiled at run time (compileSource, the IDE) has a translated class but no PDB entry, so
-    // the registry cannot answer for its supertypes — it must keep matching as it did, not fail every arm.
-    // The class's NAME is what the match reads, so it is set to a mangled path the registry has never seen.
-    const Unregistered = { ["platform$probe$Unregistered"]: class {} }["platform$probe$Unregistered"];
-    assert.equal(globalThis.__matchType(new Unregistered(), "platform::pure::metamodel::type::generics::GenericType", 1, 1), true);
+check("matching an object without a type is an error, whichever class is asked", () => {
+    const untyped = { name: "Ada", age: 36n };
+    assert.throws(() => globalThis.__matchType(untyped, "platform::pure::metamodel::type::generics::GenericType", 1, 1),
+        { message: "The object {name, age} has no type: it cannot be matched against platform::pure::metamodel::type::generics::GenericType" });
+    assert.throws(() => globalThis.__matchType([untyped], "platform::pure::metamodel::type::Class", 0), /has no type/);
+    assert.equal(globalThis.__isA(untyped, "platform::pure::metamodel::type::Any"), true, "any value is an Any");
+    assert.equal(globalThis.__isA("Ada", "platform::pure::metamodel::type::Class"), false, "a primitive value is of no class");
+});
+
+check("the JavaScript compiled at run time is kept from the first drain on, for who asks for it", () => {
+    const { hostJsCompile, hostJsDrainCompiledSources } = runtime.host;
+    hostJsCompile("export const before = 1;");
+    assert.deepEqual(hostJsDrainCompiledSources(), [], "nobody had asked yet");
+    hostJsCompile("export const first = 1;");
+    hostJsCompile("export const second = 2;");
+    assert.deepEqual(hostJsDrainCompiledSources(), ["export const first = 1;", "export const second = 2;"]);
+    assert.deepEqual(hostJsDrainCompiledSources(), [], "each is given once");
+});
+
+check("an instance is what its class says, whether or not it carries a type of its own", () => {
+    // As the translator writes a class: the paths of the class and of what it specialises. The registry knows
+    // neither, as for a class compiled at run time: only the class can answer.
+    const ANY = "platform::pure::metamodel::type::Any";
+    const classOf = (path, parents) => Object.assign(
+        { [path.split("::").join("$")]: class {} }[path.split("::").join("$")], { __pureIs: new Set([path, ...parents, ANY]) });
+    const Made = classOf("probe::Made", ["probe::Parent"]);
+    const typed = (path, typeArguments) => Object.assign(new Made(), { classifierGenericType: { type: { __purePath: path }, typeArguments } });
+    const answers = (v) => ["probe::Made", "probe::Parent", "probe::Other", ANY].map((path) => globalThis.__isA(v, path));
+    assert.deepEqual(answers(new Made()), [true, true, false, true], "no type of its own");
+    assert.deepEqual(answers(typed("probe::Made")), [true, true, false, true], "the type its class has");
+    assert.deepEqual(answers(typed("probe::Made", [{ type: { __purePath: ANY } }])), [true, true, false, true], "with type arguments");
+});
+
+check("an instance whose own type is another class is what that class is", () => {
+    const generics = "platform::pure::metamodel::type::generics::";
+    const gtv = globalThis.__newCgt({
+        type: globalThis.__pureResolve("platform::pure::metamodel::type::Any"),
+        classifierGenericType: globalThis.__pureResolve(`${generics}optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType`),
+    });
+    assert.equal(globalThis.__isA(gtv, `${generics}UserDefinedGenericType`), true);
+    assert.equal(globalThis.__isA(gtv, `${generics}GenericType`), true);
+    assert.equal(globalThis.__isA(gtv, `${generics}GenericTypeOperation`), false);
+    assert.equal(globalThis.__isA(gtv, "platform::pure::metamodel::type::Any"), true);
 });
 
 // --- summary (later tasks insert their checks above this line) ---------------
