@@ -18,3 +18,4 @@ Class test::new::Holder
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 5
+candidatesRanked: 0

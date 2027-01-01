@@ -89,5 +89,5 @@ sh_test(
         "src/test/pure/interpreted-check/a.pure",
         "src/test/pure/interpreted-check/module.json",
     ],
-    tags = ["bootstrap", "job:bootstrap"],
+    tags = ["bootstrap", "job:bootstrap-junit"],
 )

@@ -65,6 +65,7 @@ function my::tree(): String[1]
 ###CompilerStats
 inferenceRollbacks: 5
 candidateEvaluations: 3
+candidatesRanked: 3
 rollbackSites:
 CANDIDATE_FAILED = 2
 PARAM_UNRESOLVED = 2

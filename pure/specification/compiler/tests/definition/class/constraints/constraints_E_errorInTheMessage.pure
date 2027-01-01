@@ -33,6 +33,7 @@ Class test::A
 ###CompilerStats
 inferenceRollbacks: 4
 candidateEvaluations: 3
+candidatesRanked: 2
 rollbackSites:
   PARAM_UNRESOLVED = 2
   CANDIDATE_FAILED = 1

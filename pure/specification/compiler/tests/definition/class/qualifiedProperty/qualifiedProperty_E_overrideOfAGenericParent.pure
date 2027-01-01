@@ -42,5 +42,6 @@ Class pack::Many extends Holder<String|1>
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 3
+candidatesRanked: 3
 rollbackSites:
   CANDIDATE_FAILED = 2

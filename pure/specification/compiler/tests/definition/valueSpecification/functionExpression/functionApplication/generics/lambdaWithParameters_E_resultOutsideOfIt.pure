@@ -28,5 +28,6 @@ function test::go(): Any[1]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 2
+candidatesRanked: 1
 rollbackSites:
   LAMBDA_DISPATCH = 1

@@ -37,6 +37,7 @@ function test::tst():String[*]
 ###CompilerStats
 inferenceRollbacks: 16
 candidateEvaluations: 8
+candidatesRanked: 5
 rollbackSites:
   PARAM_UNRESOLVED = 8
   CANDIDATE_FAILED = 5

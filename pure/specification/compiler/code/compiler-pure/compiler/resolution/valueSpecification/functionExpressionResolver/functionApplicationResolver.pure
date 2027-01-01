@@ -318,7 +318,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // ranked against its argument's, then fewer type and multiplicity parameters (mirrors Java mostSpecificFirst, which
     // sorts once the arguments are pre-resolved).
     let arguments = $preResolvedParams->map(p | $p.multiplicity->knownMultiplicity($context));
-    let ranked = $candidates->fittingKinds($preResolvedParams, $context)->sort({a, b |
+    let fitting = $candidates->fittingKinds($preResolvedParams, $context);
+    let rankedCtx = ^$preResolveCtx(candidatesRanked = $preResolveCtx.candidatesRanked + $fitting->size());
+    let ranked = $fitting->sort({a, b |
         let cmp = compareFunctionTypes($a->getFunctionType($context), $b->getFunctionType($context), $arguments, $context);
         if($cmp != 0, | $cmp,
             | let tpCmp = $a.typeParameters->size() - $b.typeParameters->size();
@@ -351,16 +353,16 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                     ^$acc(firstErrors = $savedErrors, context = $rollbackCtx);
               );
         );
-    }, ^CandidateTryAccumulator(resolved = false, context = $preResolveCtx));
+    }, ^CandidateTryAccumulator(resolved = false, context = $rankedCtx));
 
     // Step 3: Return result or restore first candidate's errors (like Java lines 127-133)
     if($tryResult.resolved,
         | // Check for equally-specific ties (ambiguity detection — matches Java lines 104-115): those the
-          // ranking cannot tell from the one resolved (Java's mostSpecificFirst, without the arguments), so
-          // that parameter types sharing a simple name are told apart by their full paths
+          // ranking cannot tell from the one resolved (Java's mostSpecificFirst, without the arguments), among those the
+          // arguments fit, so that parameter types sharing a simple name are told apart by their full paths
           let resolvedCandidate = $tryResult.resolvedCandidate->toOne();
           let resolvedFT = $resolvedCandidate->getFunctionType($context);
-          let tied = $candidates->filter(c |
+          let tied = $ranked->filter(c |
               compareFunctionTypes($resolvedFT, $c->getFunctionType($context), $context) == 0
                   && $resolvedCandidate.typeParameters->size() == $c.typeParameters->size()
                   && $resolvedCandidate.multiplicityParameters->size() == $c.multiplicityParameters->size()

@@ -23,6 +23,7 @@ function test::tst(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 12
 candidateEvaluations: 6
+candidatesRanked: 2
 rollbackSites:
 LAMBDA_DISPATCH = 6
 CANDIDATE_FAILED = 2

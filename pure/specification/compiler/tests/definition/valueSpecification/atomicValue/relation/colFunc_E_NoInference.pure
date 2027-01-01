@@ -11,6 +11,7 @@ function test():Any[1]
 ###CompilerStats
 inferenceRollbacks: 4
 candidateEvaluations: 1
+candidatesRanked: 0
 rollbackSites:
   LAMBDA_DISPATCH = 2
   PARAM_UNRESOLVED = 2

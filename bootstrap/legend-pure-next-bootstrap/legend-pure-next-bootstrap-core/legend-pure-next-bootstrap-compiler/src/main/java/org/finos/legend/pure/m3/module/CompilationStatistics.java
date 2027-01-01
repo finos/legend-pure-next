@@ -32,6 +32,7 @@ import org.eclipse.collections.impl.factory.Maps;
  * @param memoryDeltaBytes        heap memory change during compilation (approximate)
  * @param inferenceRollbackCount  number of inference rollbacks during function candidate selection
  * @param candidateEvaluationCount number of function candidates evaluated during resolution
+ * @param candidatesRankedCount   number of function candidates ordered by how specific they are, each time a call orders its own
  * @param elementStatistics       per-element timing breakdown keyed by element path
  */
 public record CompilationStatistics(
@@ -45,6 +46,7 @@ public record CompilationStatistics(
         long memoryDeltaBytes,
         int inferenceRollbackCount,
         int candidateEvaluationCount,
+        int candidatesRankedCount,
         MutableMap<String, ElementStatistics> elementStatistics,
         MutableMap<String, Integer> rollbackSites)
 {
@@ -52,7 +54,7 @@ public record CompilationStatistics(
      * An empty statistics instance for modules that don't collect stats (e.g. PdbModule).
      */
     public static final CompilationStatistics EMPTY = new CompilationStatistics(
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Maps.mutable.empty(), Maps.mutable.empty());
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Maps.mutable.empty(), Maps.mutable.empty());
 
     /**
      * Sum several compilations' statistics (e.g. one per module): durations, counts and
@@ -61,7 +63,7 @@ public record CompilationStatistics(
     public static CompilationStatistics combine(Iterable<CompilationStatistics> statistics)
     {
         long total = 0, parsing = 0, firstPass = 0, secondPass = 0, thirdPass = 0, memoryDelta = 0;
-        int elements = 0, sourceFiles = 0, rollbacks = 0, candidates = 0;
+        int elements = 0, sourceFiles = 0, rollbacks = 0, candidates = 0, ranked = 0;
         MutableMap<String, ElementStatistics> elementStatistics = Maps.mutable.empty();
         MutableMap<String, Integer> rollbackSites = Maps.mutable.empty();
         for (CompilationStatistics s : statistics)
@@ -80,11 +82,12 @@ public record CompilationStatistics(
             memoryDelta += s.memoryDeltaBytes();
             rollbacks += s.inferenceRollbackCount();
             candidates += s.candidateEvaluationCount();
+            ranked += s.candidatesRankedCount();
             elementStatistics.putAll(s.elementStatistics());
             s.rollbackSites().forEachKeyValue((site, count) -> rollbackSites.merge(site, count, Integer::sum));
         }
         return new CompilationStatistics(total, parsing, firstPass, secondPass, thirdPass, elements, sourceFiles,
-                memoryDelta, rollbacks, candidates, elementStatistics, rollbackSites);
+                memoryDelta, rollbacks, candidates, ranked, elementStatistics, rollbackSites);
     }
 
     /** The same statistics with a different total (e.g. wall-clock time around several compilations). */
@@ -92,7 +95,7 @@ public record CompilationStatistics(
     {
         return new CompilationStatistics(nanos, parsingDurationNanos, firstPassDurationNanos, secondPassDurationNanos,
                 thirdPassDurationNanos, elementCount, sourceFileCount, memoryDeltaBytes, inferenceRollbackCount,
-                candidateEvaluationCount, elementStatistics, rollbackSites);
+                candidateEvaluationCount, candidatesRankedCount, elementStatistics, rollbackSites);
     }
 
     /**
@@ -115,6 +118,7 @@ public record CompilationStatistics(
         sb.append(String.format("    Memory delta:     %8.2f KB\n", memoryDeltaBytes / 1024.0));
         sb.append(String.format("    Inference rollbacks:     %d\n", inferenceRollbackCount));
         sb.append(String.format("    Candidate evaluations:   %d\n", candidateEvaluationCount));
+        sb.append(String.format("    Candidates ranked:       %d\n", candidatesRankedCount));
         if (!elementStatistics.isEmpty())
         {
             sb.append("    Top 10 Elements by Compilation Time\n");

@@ -38,3 +38,4 @@ Class test::new::support::Yo
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 2
+candidatesRanked: 2

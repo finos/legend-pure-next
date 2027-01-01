@@ -29,3 +29,4 @@ function test::agg<U,V,K>(map: Function<{U[1]->V[0..1]}>[1], reduce: Function<{V
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 3
+candidatesRanked: 0

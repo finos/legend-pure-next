@@ -31,3 +31,4 @@ Class {Unknown.tag1 = 'value'} pack::MyClass
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

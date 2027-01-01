@@ -28,3 +28,4 @@ function test::tst<|m>(f: Function<{String[m]->Any[1]}>[1]): Any[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 2
+candidatesRanked: 1

@@ -33,3 +33,4 @@ function test::go(): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 2
+candidatesRanked: 1

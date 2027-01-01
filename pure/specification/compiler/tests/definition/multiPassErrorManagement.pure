@@ -28,6 +28,7 @@ function test():Any[1]
 ###CompilerStats
 inferenceRollbacks: 6
 candidateEvaluations: 3
+candidatesRanked: 0
 rollbackSites:
   LAMBDA_DISPATCH = 3
   PARAM_UNRESOLVED = 2

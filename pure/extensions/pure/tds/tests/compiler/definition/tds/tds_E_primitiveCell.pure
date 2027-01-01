@@ -28,3 +28,4 @@ function test::tds::primitiveCell(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

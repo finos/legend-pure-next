@@ -1,296 +1,296 @@
 // ©2026 JP Morgan Chase & Co. All rights reserved.
 //
-// What compiling each fixture without a ###CompilerStats section takes: the candidates tried for its calls, and the
-// attempts dropped, by reason. Both compilers must give these numbers, on every host. A test which fails prints the line
+// What compiling each fixture without a ###CompilerStats section takes: the candidates tried for its calls, those
+// ranked to try the best first, and the attempts dropped, by reason. Both compilers must give these numbers, on every host. A test which fails prints the line
 // to put here: fewer is better, and many more is a sign that calls are resolved again and again.
-association/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
-association/property/aggregationKind inferenceRollbacks: 0, candidateEvaluations: 0
-association/property/inheritedAssociationProperty inferenceRollbacks: 0, candidateEvaluations: 4
-association/property/inheritedAssociationPropertyDeep inferenceRollbacks: 0, candidateEvaluations: 3
-association/property/profile inferenceRollbacks: 0, candidateEvaluations: 0
-association/property/simple inferenceRollbacks: 0, candidateEvaluations: 0
-association/property/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0
-association/qualifiedProperty/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 0
-class/annotation/stereotype_aPackageOfTheSameName inferenceRollbacks: 0, candidateEvaluations: 0
-class/constraints/advanced inferenceRollbacks: 0, candidateEvaluations: 7
-class/constraints/constraintReferencingLaterFunction inferenceRollbacks: 0, candidateEvaluations: 3
-class/constraints/constraint_type inferenceRollbacks: 2, candidateEvaluations: 8, CANDIDATE_FAILED = 2
-class/constraints/simple inferenceRollbacks: 0, candidateEvaluations: 1
-class/constraints/typeParameterCast inferenceRollbacks: 2, candidateEvaluations: 5, CANDIDATE_FAILED = 2
-class/inheritance/functionTypeArgumentWithParameters inferenceRollbacks: 0, candidateEvaluations: 0
-class/inheritance/order_kept inferenceRollbacks: 0, candidateEvaluations: 0
-class/inheritance/property_inheritedTwiceOfTheSameType inferenceRollbacks: 0, candidateEvaluations: 0
-class/inheritance/property_order inferenceRollbacks: 0, candidateEvaluations: 0
-class/inheritance/qualifiedProperty_inheritedWithANarrowerType inferenceRollbacks: 0, candidateEvaluations: 0
-class/inheritance/simple inferenceRollbacks: 0, candidateEvaluations: 0
-class/inheritance/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0
-class/namedAsARootPackage inferenceRollbacks: 0, candidateEvaluations: 1
-class/noPackage inferenceRollbacks: 0, candidateEvaluations: 0
-class/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/aggregationKind inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/aggregationKind_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/defaultValue inferenceRollbacks: 0, candidateEvaluations: 1
-class/property/defaultValue_multiplicityParameter inferenceRollbacks: 3, candidateEvaluations: 8, CANDIDATE_FAILED = 3
-class/property/defaultValue_optional inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/defaultValue_subtype inferenceRollbacks: 0, candidateEvaluations: 1
-class/property/defaultValue_typeParameter inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
-class/property/profile inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/property_override inferenceRollbacks: 0, candidateEvaluations: 3
-class/property/property_overrideOfAGenericParent inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/relationProperty inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/sameShortNameInUnimportedPackage inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/simple inferenceRollbacks: 0, candidateEvaluations: 0
-class/property/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0
-class/qualifiedProperty/profile inferenceRollbacks: 0, candidateEvaluations: 1
-class/qualifiedProperty/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 1
-class/qualifiedProperty/qualifiedProperty_mostSpecificChosen inferenceRollbacks: 0, candidateEvaluations: 4
-class/qualifiedProperty/qualifiedProperty_overrideCovariantReturn inferenceRollbacks: 0, candidateEvaluations: 2
-class/qualifiedProperty/qualifiedProperty_overrideOfAGenericParent inferenceRollbacks: 3, candidateEvaluations: 5, CANDIDATE_FAILED = 3
-class/qualifiedProperty/qualifiedProperty_typeParameterCast inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
-class/qualifiedProperty/qualifiedProperty_typeParameterParameter inferenceRollbacks: 0, candidateEvaluations: 0
-class/typeAndMulParam/contravariantTypeParameter inferenceRollbacks: 0, candidateEvaluations: 0
-class/typeAndMulParam/typeAndMulParam inferenceRollbacks: 0, candidateEvaluations: 0
-class/typeAndMulParam/variance inferenceRollbacks: 0, candidateEvaluations: 0
-class/typeAndMulParam/variance_invariant inferenceRollbacks: 0, candidateEvaluations: 0
-class/typeAndMulParam/variance_multiplicity inferenceRollbacks: 0, candidateEvaluations: 0
-class/typeAndMulParam/variance_multiplicityMarks inferenceRollbacks: 0, candidateEvaluations: 1
-class/typeVariables/typeVariables inferenceRollbacks: 0, candidateEvaluations: 13
-class/typeVariables/typeVariables_inADefaultValue inferenceRollbacks: 1, candidateEvaluations: 2, LAMBDA_DISPATCH = 1
-class/typeVariables/typeVariables_valuesOnlyWhereOneIsMade inferenceRollbacks: 1, candidateEvaluations: 6, CANDIDATE_FAILED = 1
-enumeration/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
-enumeration/simple inferenceRollbacks: 0, candidateEvaluations: 0
-function/lambda/canonicalAnchor inferenceRollbacks: 0, candidateEvaluations: 3
-function/lambda/openVariables inferenceRollbacks: 0, candidateEvaluations: 2
-function/lambda/openVariables_foldMatch inferenceRollbacks: 3, candidateEvaluations: 3, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1
-function/lambda/openVariables_let inferenceRollbacks: 0, candidateEvaluations: 6
-function/native/simple inferenceRollbacks: 0, candidateEvaluations: 0
-function/userDefined/classAsParamAndReturn inferenceRollbacks: 0, candidateEvaluations: 6
-function/userDefined/constraints/constraint_type inferenceRollbacks: 1, candidateEvaluations: 3, CANDIDATE_FAILED = 1
-function/userDefined/constraints/constraints inferenceRollbacks: 0, candidateEvaluations: 4
-function/userDefined/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0
-function/userDefined/simple inferenceRollbacks: 0, candidateEvaluations: 1
-function/userDefined/typeParameterCast inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
-module/testDependencies_usedByATest inferenceRollbacks: 0, candidateEvaluations: 3
-primitive/constraints/constraints inferenceRollbacks: 0, candidateEvaluations: 2
-primitive/profile/profile inferenceRollbacks: 0, candidateEvaluations: 2
-primitive/simple inferenceRollbacks: 0, candidateEvaluations: 0
-primitive/typeVariables/typeVariable inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/element/classWithMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/atomicValue/element/classWithOnlyAMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/atomicValue/element/classWithTypeParameter inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/atomicValue/element/classWithTypeParameterThroughLambdaCall inferenceRollbacks: 1, candidateEvaluations: 5, LAMBDA_DISPATCH = 1
-valueSpecification/atomicValue/element/graphElement inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/element/graphElementGivenToAnOverloadedFunction inferenceRollbacks: 0, candidateEvaluations: 6
-valueSpecification/atomicValue/element/packageRoot inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/element/packageSimple inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/element/packageableMultiplicity inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/binary inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/boolean inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/dateUnpaddedAndHourOnly_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/date_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/decimal inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/decimalNegative inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/decimalTrailingZero inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/float inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/integer inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/shadowedByOwnClass inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/atomicValue/primitive/string inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/time inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/primitive/timeUnpadded_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/atomicValue/relation/2aggColSpec inferenceRollbacks: 12, candidateEvaluations: 6, LAMBDA_DISPATCH = 6, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 1, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/atomicValue/relation/2aggColSpecArray inferenceRollbacks: 83, candidateEvaluations: 19, LAMBDA_DISPATCH = 36, PARAM_UNRESOLVED = 34, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2, CANDIDATE_FAILED = 1
-valueSpecification/atomicValue/relation/2colFunc inferenceRollbacks: 7, candidateEvaluations: 5, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/atomicValue/relation/2colFuncArray inferenceRollbacks: 49, candidateEvaluations: 17, LAMBDA_DISPATCH = 18, PARAM_UNRESOLVED = 18, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2, CANDIDATE_FAILED = 1
-valueSpecification/atomicValue/relation/aggColSpec inferenceRollbacks: 12, candidateEvaluations: 6, LAMBDA_DISPATCH = 6, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 1, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/atomicValue/relation/aggColSpecArray inferenceRollbacks: 83, candidateEvaluations: 19, LAMBDA_DISPATCH = 36, PARAM_UNRESOLVED = 34, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2, CANDIDATE_FAILED = 1
-valueSpecification/atomicValue/relation/colFunc inferenceRollbacks: 6, candidateEvaluations: 3, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/atomicValue/relation/colFuncAnyMatch inferenceRollbacks: 6, candidateEvaluations: 3, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/atomicValue/relation/colFuncArray inferenceRollbacks: 48, candidateEvaluations: 15, LAMBDA_DISPATCH = 18, PARAM_UNRESOLVED = 18, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2
-valueSpecification/atomicValue/relation/simpleColArrayWithType inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/atomicValue/relation/simpleColArrayWithTypeAndMul inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/atomicValue/relation/simpleColWithType inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/atomicValue/relation/simpleColWithTypeAndMul_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/collection/collection inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/collection/collectionFunctionsConcatenatedParameterMultiplicity inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/collection/collectionFunctionsMatchArmsNoSharedMultiplicity inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/collection/collectionFunctionsNoCommonParameterType inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionFunctionsNoCommonResultType inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionFunctionsNoneSharedConcatenated inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/collection/collectionFunctionsParameterMultiplicityAllAccept inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionFunctionsParameterMultiplicityNoneShared inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionFunctionsParameterTypeParameterAndConcrete inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionInCollection inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionLambda inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionTypeParameterAndConcrete inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/collectionTypeParameters inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/collection/functionOfAnyParameter inferenceRollbacks: 0, candidateEvaluations: 6
-valueSpecification/functionExpression/arithmeticPrecedence inferenceRollbacks: 0, candidateEvaluations: 8
-valueSpecification/functionExpression/dot/automap inferenceRollbacks: 2, candidateEvaluations: 10, CANDIDATE_FAILED = 2
-valueSpecification/functionExpression/dot/automapAfterEval inferenceRollbacks: 0, candidateEvaluations: 7
-valueSpecification/functionExpression/dot/automapInheritedQualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 6
-valueSpecification/functionExpression/dot/automapPropertyChained inferenceRollbacks: 4, candidateEvaluations: 15, CANDIDATE_FAILED = 4
-valueSpecification/functionExpression/dot/automapWithSourceResolvedTransitively inferenceRollbacks: 0, candidateEvaluations: 8
-valueSpecification/functionExpression/dot/chainedAutomap inferenceRollbacks: 4, candidateEvaluations: 25, CANDIDATE_FAILED = 4
-valueSpecification/functionExpression/dot/enumeration inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/functionExpression/dot/enumeration_valueNamedAsAnEnumProperty inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/functionExpression/dot/inheritedQualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/inheritedQualifiedPropertyDeep inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/inheritedQualifiedPropertyNoArgs inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/dot/inheritedQualifiedPropertyWithThisAccess inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/dot/metaclassProperties inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/dot/property inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/dot/propertyGenericTypeBinding inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/propertyGenericTypeChained inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/dot/propertyGenericTypeMulParam inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/propertyGenericTypeMultiParam inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/dot/propertyGenericTypeSameParameterName inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/functionExpression/dot/propertyGenericTypeViaFunctionCall inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/propertyInheritance inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/propertyOnOneToMany inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/dot/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 7
-valueSpecification/functionExpression/dot/qualifiedPropertyChosenByArgumentType inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/dot/qualifiedPropertyLambdaArgument inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariant inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariantReturnUsed inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/dot/qualifiedProperty_automapWithArguments inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/anyAsFunctionType inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/cast inferenceRollbacks: 4, candidateEvaluations: 9, CANDIDATE_FAILED = 4
-valueSpecification/functionExpression/functionApplication/generics/classTypeParam inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/columnMultiplicity_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/contravariantMultiplicity_givenForFewer inferenceRollbacks: 5, candidateEvaluations: 9, LAMBDA_DISPATCH = 3, CANDIDATE_FAILED = 2
-valueSpecification/functionExpression/functionApplication/generics/fold inferenceRollbacks: 3, candidateEvaluations: 2, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1
-valueSpecification/functionExpression/functionApplication/generics/foldEmptyStart inferenceRollbacks: 12, candidateEvaluations: 8, LAMBDA_DISPATCH = 6, CANDIDATE_FAILED = 2, LAMBDA_TYPED_AGAIN = 2, PARAM_UNRESOLVED = 2
-valueSpecification/functionExpression/functionApplication/generics/foldSubtypeInit inferenceRollbacks: 5, candidateEvaluations: 9, LAMBDA_DISPATCH = 3, LAMBDA_TYPED_AGAIN = 1, PARAM_UNRESOLVED = 1
-valueSpecification/functionExpression/functionApplication/generics/foldWidenMul inferenceRollbacks: 1, candidateEvaluations: 8, CANDIDATE_FAILED = 1
-valueSpecification/functionExpression/functionApplication/generics/functionReferenceAsAddressableFunction inferenceRollbacks: 3, candidateEvaluations: 25, CANDIDATE_FAILED = 3
-valueSpecification/functionExpression/functionApplication/generics/functionTypeOfItsOwn_genericFunctionGiven inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAReferenceToAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_multiplicityResolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly_givenAFunctionOfMany inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly_givenALambda inferenceRollbacks: 1, candidateEvaluations: 3, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_resolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_sameNameAsTheClass inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_sameNameAsTheFunctions inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/generics/if inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/generics/ifMul inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/inferImportsLikeChain inferenceRollbacks: 15, candidateEvaluations: 51, CANDIDATE_FAILED = 10, LAMBDA_DISPATCH = 5
-valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_givenForTheSameOrUnknown inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_unknownGiven inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_unknownResolvedByEachCall inferenceRollbacks: 7, candidateEvaluations: 12, LAMBDA_DISPATCH = 5, CANDIDATE_FAILED = 2
-valueSpecification/functionExpression/functionApplication/generics/invariant_givenForTheSameOrUnknown inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/functionApplication/generics/invariant_unknownGiven inferenceRollbacks: 1, candidateEvaluations: 7, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/invariant_unknownResolvedByEachCall inferenceRollbacks: 26, candidateEvaluations: 20, LAMBDA_DISPATCH = 14, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, COLLECTION_DISPATCH = 1, MULTI_CANDIDATE_PRE_RESOLVE = 1
-valueSpecification/functionExpression/functionApplication/generics/lambda inferenceRollbacks: 1, candidateEvaluations: 2, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/lambdaCollectionAsParameters inferenceRollbacks: 3, candidateEvaluations: 3, LAMBDA_DISPATCH = 2, COLLECTION_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/lambdaReturnfunctionTypeInference inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/lambdaTypedAgain_notWhenItFits inferenceRollbacks: 7, candidateEvaluations: 4, LAMBDA_DISPATCH = 4, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1
-valueSpecification/functionExpression/functionApplication/generics/lambdaTypedAgain_widerThanTheStart inferenceRollbacks: 11, candidateEvaluations: 6, LAMBDA_DISPATCH = 6, LAMBDA_TYPED_AGAIN = 2, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1
-valueSpecification/functionExpression/functionApplication/generics/lambdaWithParamTypeAndMul inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters inferenceRollbacks: 1, candidateEvaluations: 2, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters_nested inferenceRollbacks: 2, candidateEvaluations: 3, LAMBDA_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters_nestedGivesTheOutersValue inferenceRollbacks: 2, candidateEvaluations: 3, LAMBDA_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters_ofAFunction inferenceRollbacks: 1, candidateEvaluations: 3, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/mapWithPropertyAsVariable inferenceRollbacks: 4, candidateEvaluations: 17, CANDIDATE_FAILED = 3, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/multipass inferenceRollbacks: 8, candidateEvaluations: 3, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 3
-valueSpecification/functionExpression/functionApplication/generics/multipassMultiplicity inferenceRollbacks: 8, candidateEvaluations: 3, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 3
-valueSpecification/functionExpression/functionApplication/generics/multiplicity inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/multiplicityArgument_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_givenTwiceToAnOverload inferenceRollbacks: 0, candidateEvaluations: 6
-valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_passedOn inferenceRollbacks: 0, candidateEvaluations: 10
-valueSpecification/functionExpression/functionApplication/generics/nestedTypeArgumentBinding inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/overload_argumentOfATypeParameter inferenceRollbacks: 1, candidateEvaluations: 8, CANDIDATE_FAILED = 1
-valueSpecification/functionExpression/functionApplication/generics/overload_lambdaInALambdaOfTheCallersTypeParameter inferenceRollbacks: 13, candidateEvaluations: 6, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 3, MULTI_CANDIDATE_PRE_RESOLVE = 1
-valueSpecification/functionExpression/functionApplication/generics/overload_lambdaPropertyAfterARefusedCandidate inferenceRollbacks: 6, candidateEvaluations: 2, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1
-valueSpecification/functionExpression/functionApplication/generics/pushDown inferenceRollbacks: 4, candidateEvaluations: 4, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/pushDownComplex inferenceRollbacks: 25, candidateEvaluations: 16, LAMBDA_DISPATCH = 13, PARAM_UNRESOLVED = 8, COLLECTION_DISPATCH = 2, REVERSE_MATCH_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/pushDownDeep inferenceRollbacks: 11, candidateEvaluations: 8, LAMBDA_DISPATCH = 4, PARAM_UNRESOLVED = 4, REVERSE_MATCH_DISPATCH = 3
-valueSpecification/functionExpression/functionApplication/generics/pushDownMultiplicity inferenceRollbacks: 4, candidateEvaluations: 4, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/distinct inferenceRollbacks: 1, candidateEvaluations: 3, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/dot_escapedColumnName inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/functionExpression/functionApplication/generics/relation/eval_colSpecSubset inferenceRollbacks: 2, candidateEvaluations: 3, LAMBDA_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/relation/extend inferenceRollbacks: 7, candidateEvaluations: 10, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, REVERSE_MATCH_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/relation/extend_overWindowAggregate inferenceRollbacks: 16, candidateEvaluations: 12, LAMBDA_DISPATCH = 7, PARAM_UNRESOLVED = 5, REVERSE_MATCH_DISPATCH = 4
-valueSpecification/functionExpression/functionApplication/generics/relation/extend_overloadedWindow inferenceRollbacks: 54, candidateEvaluations: 45, PARAM_UNRESOLVED = 20, REVERSE_MATCH_DISPATCH = 18, LAMBDA_DISPATCH = 9, COLLECTION_DISPATCH = 5, POST_FINISH_COLLECTION_ROLLBACK = 2
-valueSpecification/functionExpression/functionApplication/generics/relation/groupBy inferenceRollbacks: 21, candidateEvaluations: 8, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, MULTI_CANDIDATE_PRE_RESOLVE = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/groupBy_callerNamesCollide inferenceRollbacks: 21, candidateEvaluations: 8, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, MULTI_CANDIDATE_PRE_RESOLVE = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/groupBy_reduceOverAGenericClass inferenceRollbacks: 46, candidateEvaluations: 13, LAMBDA_DISPATCH = 18, PARAM_UNRESOLVED = 18, REVERSE_MATCH_DISPATCH = 5, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2
-valueSpecification/functionExpression/functionApplication/generics/relation/groupBy_reduceToAnotherType inferenceRollbacks: 12, candidateEvaluations: 6, LAMBDA_DISPATCH = 6, PARAM_UNRESOLVED = 4, REVERSE_MATCH_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/relation/if_ofAComputedRowType inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/functionApplication/generics/relation/order_listOfFunctionsNamingTheirTypeDifferently inferenceRollbacks: 13, candidateEvaluations: 21, REVERSE_MATCH_DISPATCH = 8, PARAM_UNRESOLVED = 4, COLLECTION_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/project inferenceRollbacks: 70, candidateEvaluations: 22, PARAM_UNRESOLVED = 24, LAMBDA_DISPATCH = 23, REVERSE_MATCH_DISPATCH = 12, COLLECTION_DISPATCH = 5, POST_FINISH_COLLECTION_ROLLBACK = 4, MULTI_CANDIDATE_PRE_RESOLVE = 2
-valueSpecification/functionExpression/functionApplication/generics/relation/rename inferenceRollbacks: 4, candidateEvaluations: 10, REVERSE_MATCH_DISPATCH = 4
-valueSpecification/functionExpression/functionApplication/generics/relation/select inferenceRollbacks: 1, candidateEvaluations: 3, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/select_escapedColumnName inferenceRollbacks: 1, candidateEvaluations: 3, REVERSE_MATCH_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/sort_colSpecArgument inferenceRollbacks: 4, candidateEvaluations: 7, REVERSE_MATCH_DISPATCH = 3, PARAM_UNRESOLVED = 1
-valueSpecification/functionExpression/functionApplication/generics/relation/sort_listOfColSpecArguments inferenceRollbacks: 17, candidateEvaluations: 27, REVERSE_MATCH_DISPATCH = 10, PARAM_UNRESOLVED = 6, COLLECTION_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/superTypeTaken_sameMultiplicityName inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/generics/tiebreakMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameter inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameterInheritance inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/type inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/generics/typeArgumentOfLambdaParameterInEveryArgument inferenceRollbacks: 4, candidateEvaluations: 9, CANDIDATE_FAILED = 2, LAMBDA_DISPATCH = 2
-valueSpecification/functionExpression/functionApplication/generics/typeParamBoundThroughCastToFunctionType inferenceRollbacks: 2, candidateEvaluations: 7, CANDIDATE_FAILED = 1, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/generics/typeParamNameCollision inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/generics/typeParamResolvedTransitively inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/typeParamResolvedTransitively_callerNamesCollide inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/generics/typeParameterGivenAndTaken inferenceRollbacks: 0, candidateEvaluations: 8
-valueSpecification/functionExpression/functionApplication/generics/typeParameter_passedOn inferenceRollbacks: 0, candidateEvaluations: 23
-valueSpecification/functionExpression/functionApplication/generics/withPackage inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/simple/multiplicity/multiplicity inferenceRollbacks: 2, candidateEvaluations: 7, CANDIDATE_FAILED = 2
-valueSpecification/functionExpression/functionApplication/simple/multiplicity/overload_multiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/simple/multiplicity/overload_multiplicityParameterGivenTwice inferenceRollbacks: 0, candidateEvaluations: 3
-valueSpecification/functionExpression/functionApplication/simple/operatorsAsOperands inferenceRollbacks: 0, candidateEvaluations: 35
-valueSpecification/functionExpression/functionApplication/simple/type/nil_mostSpecific inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/simple/type/none_mostSpecific inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/simple/type/overload inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/simple/type/overload_lambdaOfUnknownResult inferenceRollbacks: 1, candidateEvaluations: 4, CANDIDATE_FAILED = 1
-valueSpecification/functionExpression/functionApplication/simple/type/overload_sameSimpleName_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/simple/type/overload_sameSimpleName_sameReturn_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/simple/type/type inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/functionApplication/simple/type/type_subtypeArgument inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/functionExpression/functionApplication/special/copy/copy inferenceRollbacks: 0, candidateEvaluations: 15
-valueSpecification/functionExpression/functionApplication/special/copy/copy_expression_oneToOne inferenceRollbacks: 0, candidateEvaluations: 7
-valueSpecification/functionExpression/functionApplication/special/copy/copy_expression_zeroMany inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/special/copy/copy_expression_zeroToOne inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/special/copy/copy_parentReference inferenceRollbacks: 1, candidateEvaluations: 19, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/special/copy/copy_parentReference_selfMap inferenceRollbacks: 1, candidateEvaluations: 9, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/special/copy/copy_pointerStereotype inferenceRollbacks: 0, candidateEvaluations: 6
-valueSpecification/functionExpression/functionApplication/special/let/let inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/special/new/new inferenceRollbacks: 0, candidateEvaluations: 18
-valueSpecification/functionExpression/functionApplication/special/new/new_parentReference inferenceRollbacks: 1, candidateEvaluations: 22, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/special/new/new_parentReferenceOrder_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 5
-valueSpecification/functionExpression/functionApplication/special/new/new_parentReference_tildeInLambda inferenceRollbacks: 1, candidateEvaluations: 5, LAMBDA_DISPATCH = 1
-valueSpecification/functionExpression/functionApplication/special/new/new_pointerStereotype inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/special/new/new_rowTypeProperty inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/functionExpression/functionApplication/special/new/new_subtypePropertyValue inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/functionExpression/functionApplication/special/new/new_subtypePropertyValueInheritance inferenceRollbacks: 0, candidateEvaluations: 4
-valueSpecification/genericTypeAndMultiplicityHolder/primitive/withTypeValue inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
-valueSpecification/genericTypeAndMultiplicityHolder/relation/simpleColumn inferenceRollbacks: 1, candidateEvaluations: 2, CANDIDATE_FAILED = 1
-valueSpecification/genericTypeAndMultiplicityHolder/relation/typeHolderCollection inferenceRollbacks: 2, candidateEvaluations: 4, CANDIDATE_FAILED = 2
-valueSpecification/genericTypeAndMultiplicityHolder/typeAndMulParam inferenceRollbacks: 2, candidateEvaluations: 3, CANDIDATE_FAILED = 2
-valueSpecification/genericTypeAndMultiplicityHolder/undefined/undefinedGenericType inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/genericTypeAndMultiplicityHolder/undefined/undefinedMul inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/island/echo inferenceRollbacks: 0, candidateEvaluations: 2
-valueSpecification/island/inLambda inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/island/ref inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/island/refTarget inferenceRollbacks: 0, candidateEvaluations: 0
-valueSpecification/updatableInPlace/updatableInPlace_afterAListOfLambdas inferenceRollbacks: 0, candidateEvaluations: 1
-valueSpecification/updatableInPlace/updatableInPlace_branches inferenceRollbacks: 3, candidateEvaluations: 16, LAMBDA_DISPATCH = 3
-valueSpecification/updatableInPlace/updatableInPlace_calls inferenceRollbacks: 3, candidateEvaluations: 17, LAMBDA_DISPATCH = 3
-valueSpecification/updatableInPlace/updatableInPlace_callsLambda inferenceRollbacks: 7, candidateEvaluations: 61, LAMBDA_DISPATCH = 7
-valueSpecification/updatableInPlace/updatableInPlace_conditional inferenceRollbacks: 12, candidateEvaluations: 19, LAMBDA_DISPATCH = 7, CANDIDATE_FAILED = 3, PARAM_UNRESOLVED = 2
-valueSpecification/updatableInPlace/updatableInPlace_constraints inferenceRollbacks: 0, candidateEvaluations: 7
-valueSpecification/updatableInPlace/updatableInPlace_doesNotKeep inferenceRollbacks: 4, candidateEvaluations: 29, LAMBDA_DISPATCH = 3, CANDIDATE_FAILED = 1
-valueSpecification/updatableInPlace/updatableInPlace_elements inferenceRollbacks: 15, candidateEvaluations: 52, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 3, CANDIDATE_FAILED = 2
-valueSpecification/updatableInPlace/updatableInPlace_fields inferenceRollbacks: 11, candidateEvaluations: 83, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 1
-valueSpecification/updatableInPlace/updatableInPlace_lambdas inferenceRollbacks: 9, candidateEvaluations: 19, LAMBDA_DISPATCH = 7, CANDIDATE_FAILED = 2
-valueSpecification/updatableInPlace/updatableInPlace_lastUse inferenceRollbacks: 1, candidateEvaluations: 5, LAMBDA_DISPATCH = 1
-valueSpecification/updatableInPlace/updatableInPlace_leak inferenceRollbacks: 2, candidateEvaluations: 11, LAMBDA_DISPATCH = 2
-valueSpecification/updatableInPlace/updatableInPlace_moves inferenceRollbacks: 15, candidateEvaluations: 11, LAMBDA_DISPATCH = 9, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 2
-valueSpecification/updatableInPlace/updatableInPlace_multiplicityParameter inferenceRollbacks: 7, candidateEvaluations: 57, LAMBDA_DISPATCH = 7
-valueSpecification/updatableInPlace/updatableInPlace_notLastUse inferenceRollbacks: 1, candidateEvaluations: 10, LAMBDA_DISPATCH = 1
-valueSpecification/updatableInPlace/updatableInPlace_ofElements inferenceRollbacks: 46, candidateEvaluations: 169, LAMBDA_DISPATCH = 42, CANDIDATE_FAILED = 2, PARAM_UNRESOLVED = 2
-valueSpecification/updatableInPlace/updatableInPlace_receiverTakenLast inferenceRollbacks: 6, candidateEvaluations: 23, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 1
-valueSpecification/updatableInPlace/updatableInPlace_resultMayHold inferenceRollbacks: 3, candidateEvaluations: 38, LAMBDA_DISPATCH = 3
+association/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+association/property/aggregationKind inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+association/property/inheritedAssociationProperty inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+association/property/inheritedAssociationPropertyDeep inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 0
+association/property/profile inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+association/property/simple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+association/property/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+association/qualifiedProperty/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/annotation/stereotype_aPackageOfTheSameName inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/constraints/advanced inferenceRollbacks: 0, candidateEvaluations: 7, candidatesRanked: 9
+class/constraints/constraintReferencingLaterFunction inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 4
+class/constraints/constraint_type inferenceRollbacks: 2, candidateEvaluations: 8, candidatesRanked: 8, CANDIDATE_FAILED = 2
+class/constraints/simple inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+class/constraints/typeParameterCast inferenceRollbacks: 2, candidateEvaluations: 5, candidatesRanked: 8, CANDIDATE_FAILED = 2
+class/inheritance/functionTypeArgumentWithParameters inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/inheritance/order_kept inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/inheritance/property_inheritedTwiceOfTheSameType inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/inheritance/property_order inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/inheritance/qualifiedProperty_inheritedWithANarrowerType inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/inheritance/simple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/inheritance/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/namedAsARootPackage inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+class/noPackage inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/aggregationKind inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/aggregationKind_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/defaultValue inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+class/property/defaultValue_multiplicityParameter inferenceRollbacks: 3, candidateEvaluations: 8, candidatesRanked: 12, CANDIDATE_FAILED = 3
+class/property/defaultValue_optional inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/defaultValue_subtype inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+class/property/defaultValue_typeParameter inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 3, CANDIDATE_FAILED = 1
+class/property/profile inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/property_override inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 0
+class/property/property_overrideOfAGenericParent inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/relationProperty inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/sameShortNameInUnimportedPackage inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/simple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/property/typeArguments inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/qualifiedProperty/profile inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+class/qualifiedProperty/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+class/qualifiedProperty/qualifiedProperty_mostSpecificChosen inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 3
+class/qualifiedProperty/qualifiedProperty_overrideCovariantReturn inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 1
+class/qualifiedProperty/qualifiedProperty_overrideOfAGenericParent inferenceRollbacks: 3, candidateEvaluations: 5, candidatesRanked: 6, CANDIDATE_FAILED = 3
+class/qualifiedProperty/qualifiedProperty_typeParameterCast inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 3, CANDIDATE_FAILED = 1
+class/qualifiedProperty/qualifiedProperty_typeParameterParameter inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/typeAndMulParam/contravariantTypeParameter inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/typeAndMulParam/typeAndMulParam inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/typeAndMulParam/variance inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/typeAndMulParam/variance_invariant inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/typeAndMulParam/variance_multiplicity inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+class/typeAndMulParam/variance_multiplicityMarks inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+class/typeVariables/typeVariables inferenceRollbacks: 0, candidateEvaluations: 13, candidatesRanked: 16
+class/typeVariables/typeVariables_inADefaultValue inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 5, LAMBDA_DISPATCH = 1
+class/typeVariables/typeVariables_valuesOnlyWhereOneIsMade inferenceRollbacks: 1, candidateEvaluations: 6, candidatesRanked: 5, CANDIDATE_FAILED = 1
+enumeration/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+enumeration/simple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+function/lambda/canonicalAnchor inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 0
+function/lambda/openVariables inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 2
+function/lambda/openVariables_foldMatch inferenceRollbacks: 3, candidateEvaluations: 3, candidatesRanked: 4, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1
+function/lambda/openVariables_let inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 6
+function/native/simple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+function/userDefined/classAsParamAndReturn inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 6
+function/userDefined/constraints/constraint_type inferenceRollbacks: 1, candidateEvaluations: 3, candidatesRanked: 5, CANDIDATE_FAILED = 1
+function/userDefined/constraints/constraints inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 14
+function/userDefined/profile/profile inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+function/userDefined/simple inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+function/userDefined/typeParameterCast inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 3, CANDIDATE_FAILED = 1
+module/testDependencies_usedByATest inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 2
+primitive/constraints/constraints inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 4
+primitive/profile/profile inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 4
+primitive/simple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+primitive/typeVariables/typeVariable inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/element/classWithMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 1
+valueSpecification/atomicValue/element/classWithOnlyAMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 1
+valueSpecification/atomicValue/element/classWithTypeParameter inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 1
+valueSpecification/atomicValue/element/classWithTypeParameterThroughLambdaCall inferenceRollbacks: 1, candidateEvaluations: 5, candidatesRanked: 1, LAMBDA_DISPATCH = 1
+valueSpecification/atomicValue/element/graphElement inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/element/graphElementGivenToAnOverloadedFunction inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 7
+valueSpecification/atomicValue/element/packageRoot inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/element/packageSimple inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/element/packageableMultiplicity inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/binary inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/boolean inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/dateUnpaddedAndHourOnly_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/date_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/decimal inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/decimalNegative inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/decimalTrailingZero inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/float inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/integer inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/shadowedByOwnClass inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 5
+valueSpecification/atomicValue/primitive/string inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/time inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/primitive/timeUnpadded_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/atomicValue/relation/2aggColSpec inferenceRollbacks: 12, candidateEvaluations: 6, candidatesRanked: 3, LAMBDA_DISPATCH = 6, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 1, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/atomicValue/relation/2aggColSpecArray inferenceRollbacks: 83, candidateEvaluations: 19, candidatesRanked: 3, LAMBDA_DISPATCH = 36, PARAM_UNRESOLVED = 34, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2, CANDIDATE_FAILED = 1
+valueSpecification/atomicValue/relation/2colFunc inferenceRollbacks: 7, candidateEvaluations: 5, candidatesRanked: 3, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/atomicValue/relation/2colFuncArray inferenceRollbacks: 49, candidateEvaluations: 17, candidatesRanked: 3, LAMBDA_DISPATCH = 18, PARAM_UNRESOLVED = 18, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2, CANDIDATE_FAILED = 1
+valueSpecification/atomicValue/relation/aggColSpec inferenceRollbacks: 12, candidateEvaluations: 6, candidatesRanked: 3, LAMBDA_DISPATCH = 6, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 1, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/atomicValue/relation/aggColSpecArray inferenceRollbacks: 83, candidateEvaluations: 19, candidatesRanked: 3, LAMBDA_DISPATCH = 36, PARAM_UNRESOLVED = 34, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2, CANDIDATE_FAILED = 1
+valueSpecification/atomicValue/relation/colFunc inferenceRollbacks: 6, candidateEvaluations: 3, candidatesRanked: 0, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/atomicValue/relation/colFuncAnyMatch inferenceRollbacks: 6, candidateEvaluations: 3, candidatesRanked: 0, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/atomicValue/relation/colFuncArray inferenceRollbacks: 48, candidateEvaluations: 15, candidatesRanked: 0, LAMBDA_DISPATCH = 18, PARAM_UNRESOLVED = 18, REVERSE_MATCH_DISPATCH = 7, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2
+valueSpecification/atomicValue/relation/simpleColArrayWithType inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/atomicValue/relation/simpleColArrayWithTypeAndMul inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/atomicValue/relation/simpleColWithType inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/atomicValue/relation/simpleColWithTypeAndMul_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/collection/collection inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 6
+valueSpecification/collection/collectionFunctionsConcatenatedParameterMultiplicity inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/collection/collectionFunctionsMatchArmsNoSharedMultiplicity inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/collection/collectionFunctionsNoCommonParameterType inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionFunctionsNoCommonResultType inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionFunctionsNoneSharedConcatenated inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/collection/collectionFunctionsParameterMultiplicityAllAccept inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionFunctionsParameterMultiplicityNoneShared inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionFunctionsParameterTypeParameterAndConcrete inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionInCollection inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionLambda inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionTypeParameterAndConcrete inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/collectionTypeParameters inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/collection/functionOfAnyParameter inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 1
+valueSpecification/functionExpression/arithmeticPrecedence inferenceRollbacks: 0, candidateEvaluations: 8, candidatesRanked: 8
+valueSpecification/functionExpression/dot/automap inferenceRollbacks: 2, candidateEvaluations: 10, candidatesRanked: 12, CANDIDATE_FAILED = 2
+valueSpecification/functionExpression/dot/automapAfterEval inferenceRollbacks: 0, candidateEvaluations: 7, candidatesRanked: 5
+valueSpecification/functionExpression/dot/automapInheritedQualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 3
+valueSpecification/functionExpression/dot/automapPropertyChained inferenceRollbacks: 4, candidateEvaluations: 15, candidatesRanked: 9, CANDIDATE_FAILED = 4
+valueSpecification/functionExpression/dot/automapWithSourceResolvedTransitively inferenceRollbacks: 0, candidateEvaluations: 8, candidatesRanked: 4
+valueSpecification/functionExpression/dot/chainedAutomap inferenceRollbacks: 4, candidateEvaluations: 25, candidatesRanked: 10, CANDIDATE_FAILED = 4
+valueSpecification/functionExpression/dot/enumeration inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/functionExpression/dot/enumeration_valueNamedAsAnEnumProperty inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/functionExpression/dot/inheritedQualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 1
+valueSpecification/functionExpression/dot/inheritedQualifiedPropertyDeep inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/functionExpression/dot/inheritedQualifiedPropertyNoArgs inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/functionExpression/dot/inheritedQualifiedPropertyWithThisAccess inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 1
+valueSpecification/functionExpression/dot/metaclassProperties inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/dot/property inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 1
+valueSpecification/functionExpression/dot/propertyGenericTypeBinding inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/functionExpression/dot/propertyGenericTypeChained inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 0
+valueSpecification/functionExpression/dot/propertyGenericTypeMulParam inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/functionExpression/dot/propertyGenericTypeMultiParam inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 1
+valueSpecification/functionExpression/dot/propertyGenericTypeSameParameterName inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/functionExpression/dot/propertyGenericTypeViaFunctionCall inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 1
+valueSpecification/functionExpression/dot/propertyInheritance inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 1
+valueSpecification/functionExpression/dot/propertyOnOneToMany inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 3
+valueSpecification/functionExpression/dot/qualifiedProperty inferenceRollbacks: 0, candidateEvaluations: 7, candidatesRanked: 3
+valueSpecification/functionExpression/dot/qualifiedPropertyChosenByArgumentType inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 4
+valueSpecification/functionExpression/dot/qualifiedPropertyLambdaArgument inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariant inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 0
+valueSpecification/functionExpression/dot/qualifiedPropertyOverrideCovariantReturnUsed inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 3
+valueSpecification/functionExpression/dot/qualifiedProperty_automapWithArguments inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 3
+valueSpecification/functionExpression/functionApplication/generics/anyAsFunctionType inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/cast inferenceRollbacks: 4, candidateEvaluations: 9, candidatesRanked: 15, CANDIDATE_FAILED = 4
+valueSpecification/functionExpression/functionApplication/generics/classTypeParam inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/columnMultiplicity_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/contravariantMultiplicity_givenForFewer inferenceRollbacks: 5, candidateEvaluations: 9, candidatesRanked: 7, LAMBDA_DISPATCH = 3, CANDIDATE_FAILED = 2
+valueSpecification/functionExpression/functionApplication/generics/fold inferenceRollbacks: 3, candidateEvaluations: 2, candidatesRanked: 4, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1
+valueSpecification/functionExpression/functionApplication/generics/foldEmptyStart inferenceRollbacks: 12, candidateEvaluations: 8, candidatesRanked: 5, LAMBDA_DISPATCH = 6, CANDIDATE_FAILED = 2, LAMBDA_TYPED_AGAIN = 2, PARAM_UNRESOLVED = 2
+valueSpecification/functionExpression/functionApplication/generics/foldSubtypeInit inferenceRollbacks: 5, candidateEvaluations: 9, candidatesRanked: 3, LAMBDA_DISPATCH = 3, LAMBDA_TYPED_AGAIN = 1, PARAM_UNRESOLVED = 1
+valueSpecification/functionExpression/functionApplication/generics/foldWidenMul inferenceRollbacks: 1, candidateEvaluations: 8, candidatesRanked: 7, CANDIDATE_FAILED = 1
+valueSpecification/functionExpression/functionApplication/generics/functionReferenceAsAddressableFunction inferenceRollbacks: 3, candidateEvaluations: 25, candidatesRanked: 9, CANDIDATE_FAILED = 3
+valueSpecification/functionExpression/functionApplication/generics/functionTypeOfItsOwn_genericFunctionGiven inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_givenAReferenceToAGenericFunction inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_multiplicityResolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly_givenAFunctionOfMany inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_ofAMultiplicityOnly_givenALambda inferenceRollbacks: 1, candidateEvaluations: 3, candidatesRanked: 2, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_resolvedByEachCall inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_sameNameAsTheClass inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/functionTypeWithParameters_sameNameAsTheFunctions inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/if inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/ifMul inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/inferImportsLikeChain inferenceRollbacks: 15, candidateEvaluations: 51, candidatesRanked: 40, CANDIDATE_FAILED = 10, LAMBDA_DISPATCH = 5
+valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_givenForTheSameOrUnknown inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_unknownGiven inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/invariantMultiplicity_unknownResolvedByEachCall inferenceRollbacks: 7, candidateEvaluations: 12, candidatesRanked: 5, LAMBDA_DISPATCH = 5, CANDIDATE_FAILED = 2
+valueSpecification/functionExpression/functionApplication/generics/invariant_givenForTheSameOrUnknown inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/invariant_unknownGiven inferenceRollbacks: 1, candidateEvaluations: 7, candidatesRanked: 10, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/invariant_unknownResolvedByEachCall inferenceRollbacks: 26, candidateEvaluations: 20, candidatesRanked: 13, LAMBDA_DISPATCH = 14, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, COLLECTION_DISPATCH = 1, MULTI_CANDIDATE_PRE_RESOLVE = 1
+valueSpecification/functionExpression/functionApplication/generics/lambda inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 0, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/lambdaCollectionAsParameters inferenceRollbacks: 3, candidateEvaluations: 3, candidatesRanked: 4, LAMBDA_DISPATCH = 2, COLLECTION_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/lambdaReturnfunctionTypeInference inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 3
+valueSpecification/functionExpression/functionApplication/generics/lambdaTypedAgain_notWhenItFits inferenceRollbacks: 7, candidateEvaluations: 4, candidatesRanked: 2, LAMBDA_DISPATCH = 4, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1
+valueSpecification/functionExpression/functionApplication/generics/lambdaTypedAgain_widerThanTheStart inferenceRollbacks: 11, candidateEvaluations: 6, candidatesRanked: 2, LAMBDA_DISPATCH = 6, LAMBDA_TYPED_AGAIN = 2, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1
+valueSpecification/functionExpression/functionApplication/generics/lambdaWithParamTypeAndMul inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 1, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters_nested inferenceRollbacks: 2, candidateEvaluations: 3, candidatesRanked: 1, LAMBDA_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters_nestedGivesTheOutersValue inferenceRollbacks: 2, candidateEvaluations: 3, candidatesRanked: 1, LAMBDA_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/lambdaWithParameters_ofAFunction inferenceRollbacks: 1, candidateEvaluations: 3, candidatesRanked: 1, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/mapWithPropertyAsVariable inferenceRollbacks: 4, candidateEvaluations: 17, candidatesRanked: 7, CANDIDATE_FAILED = 3, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/multipass inferenceRollbacks: 8, candidateEvaluations: 3, candidatesRanked: 0, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 3
+valueSpecification/functionExpression/functionApplication/generics/multipassMultiplicity inferenceRollbacks: 8, candidateEvaluations: 3, candidatesRanked: 0, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 3
+valueSpecification/functionExpression/functionApplication/generics/multiplicity inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/multiplicityArgument_takenByAFunction inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_givenTwiceToAnOverload inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 6
+valueSpecification/functionExpression/functionApplication/generics/multiplicityParameter_passedOn inferenceRollbacks: 0, candidateEvaluations: 10, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/nestedTypeArgumentBinding inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/overload_argumentOfATypeParameter inferenceRollbacks: 1, candidateEvaluations: 8, candidatesRanked: 8, CANDIDATE_FAILED = 1
+valueSpecification/functionExpression/functionApplication/generics/overload_lambdaInALambdaOfTheCallersTypeParameter inferenceRollbacks: 13, candidateEvaluations: 6, candidatesRanked: 5, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 3, MULTI_CANDIDATE_PRE_RESOLVE = 1
+valueSpecification/functionExpression/functionApplication/generics/overload_lambdaPropertyAfterARefusedCandidate inferenceRollbacks: 6, candidateEvaluations: 2, candidatesRanked: 2, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, CANDIDATE_FAILED = 1
+valueSpecification/functionExpression/functionApplication/generics/pushDown inferenceRollbacks: 4, candidateEvaluations: 4, candidatesRanked: 0, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/pushDownComplex inferenceRollbacks: 25, candidateEvaluations: 16, candidatesRanked: 1, LAMBDA_DISPATCH = 13, PARAM_UNRESOLVED = 8, COLLECTION_DISPATCH = 2, REVERSE_MATCH_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/pushDownDeep inferenceRollbacks: 11, candidateEvaluations: 8, candidatesRanked: 0, LAMBDA_DISPATCH = 4, PARAM_UNRESOLVED = 4, REVERSE_MATCH_DISPATCH = 3
+valueSpecification/functionExpression/functionApplication/generics/pushDownMultiplicity inferenceRollbacks: 4, candidateEvaluations: 4, candidatesRanked: 0, LAMBDA_DISPATCH = 2, PARAM_UNRESOLVED = 1, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/distinct inferenceRollbacks: 1, candidateEvaluations: 3, candidatesRanked: 0, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/dot_escapedColumnName inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/relation/eval_colSpecSubset inferenceRollbacks: 2, candidateEvaluations: 3, candidatesRanked: 0, LAMBDA_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/relation/extend inferenceRollbacks: 7, candidateEvaluations: 10, candidatesRanked: 4, LAMBDA_DISPATCH = 3, PARAM_UNRESOLVED = 2, REVERSE_MATCH_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/relation/extend_overWindowAggregate inferenceRollbacks: 16, candidateEvaluations: 12, candidatesRanked: 4, LAMBDA_DISPATCH = 7, PARAM_UNRESOLVED = 5, REVERSE_MATCH_DISPATCH = 4
+valueSpecification/functionExpression/functionApplication/generics/relation/extend_overloadedWindow inferenceRollbacks: 54, candidateEvaluations: 45, candidatesRanked: 2, PARAM_UNRESOLVED = 20, REVERSE_MATCH_DISPATCH = 18, LAMBDA_DISPATCH = 9, COLLECTION_DISPATCH = 5, POST_FINISH_COLLECTION_ROLLBACK = 2
+valueSpecification/functionExpression/functionApplication/generics/relation/groupBy inferenceRollbacks: 21, candidateEvaluations: 8, candidatesRanked: 1, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, MULTI_CANDIDATE_PRE_RESOLVE = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/groupBy_callerNamesCollide inferenceRollbacks: 21, candidateEvaluations: 8, candidatesRanked: 1, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 8, REVERSE_MATCH_DISPATCH = 2, MULTI_CANDIDATE_PRE_RESOLVE = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/groupBy_reduceOverAGenericClass inferenceRollbacks: 46, candidateEvaluations: 13, candidatesRanked: 0, LAMBDA_DISPATCH = 18, PARAM_UNRESOLVED = 18, REVERSE_MATCH_DISPATCH = 5, COLLECTION_DISPATCH = 3, POST_FINISH_COLLECTION_ROLLBACK = 2
+valueSpecification/functionExpression/functionApplication/generics/relation/groupBy_reduceToAnotherType inferenceRollbacks: 12, candidateEvaluations: 6, candidatesRanked: 0, LAMBDA_DISPATCH = 6, PARAM_UNRESOLVED = 4, REVERSE_MATCH_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/relation/if_ofAComputedRowType inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/relation/order_listOfFunctionsNamingTheirTypeDifferently inferenceRollbacks: 13, candidateEvaluations: 21, candidatesRanked: 0, REVERSE_MATCH_DISPATCH = 8, PARAM_UNRESOLVED = 4, COLLECTION_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/project inferenceRollbacks: 70, candidateEvaluations: 22, candidatesRanked: 2, PARAM_UNRESOLVED = 24, LAMBDA_DISPATCH = 23, REVERSE_MATCH_DISPATCH = 12, COLLECTION_DISPATCH = 5, POST_FINISH_COLLECTION_ROLLBACK = 4, MULTI_CANDIDATE_PRE_RESOLVE = 2
+valueSpecification/functionExpression/functionApplication/generics/relation/rename inferenceRollbacks: 4, candidateEvaluations: 10, candidatesRanked: 0, REVERSE_MATCH_DISPATCH = 4
+valueSpecification/functionExpression/functionApplication/generics/relation/select inferenceRollbacks: 1, candidateEvaluations: 3, candidatesRanked: 0, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/select_escapedColumnName inferenceRollbacks: 1, candidateEvaluations: 3, candidatesRanked: 0, REVERSE_MATCH_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/sort_colSpecArgument inferenceRollbacks: 4, candidateEvaluations: 7, candidatesRanked: 0, REVERSE_MATCH_DISPATCH = 3, PARAM_UNRESOLVED = 1
+valueSpecification/functionExpression/functionApplication/generics/relation/sort_listOfColSpecArguments inferenceRollbacks: 17, candidateEvaluations: 27, candidatesRanked: 1, REVERSE_MATCH_DISPATCH = 10, PARAM_UNRESOLVED = 6, COLLECTION_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/superTypeTaken_sameMultiplicityName inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/tiebreakMultiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 6
+valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameter inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 6
+valueSpecification/functionExpression/functionApplication/generics/tiebreakTypeParameterInheritance inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/type inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/typeArgumentOfLambdaParameterInEveryArgument inferenceRollbacks: 4, candidateEvaluations: 9, candidatesRanked: 12, CANDIDATE_FAILED = 2, LAMBDA_DISPATCH = 2
+valueSpecification/functionExpression/functionApplication/generics/typeParamBoundThroughCastToFunctionType inferenceRollbacks: 2, candidateEvaluations: 7, candidatesRanked: 6, CANDIDATE_FAILED = 1, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/generics/typeParamNameCollision inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/generics/typeParamResolvedTransitively inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/typeParamResolvedTransitively_callerNamesCollide inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 1
+valueSpecification/functionExpression/functionApplication/generics/typeParameterGivenAndTaken inferenceRollbacks: 0, candidateEvaluations: 8, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/generics/typeParameter_passedOn inferenceRollbacks: 0, candidateEvaluations: 23, candidatesRanked: 11
+valueSpecification/functionExpression/functionApplication/generics/withPackage inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/simple/multiplicity/multiplicity inferenceRollbacks: 2, candidateEvaluations: 7, candidatesRanked: 8, CANDIDATE_FAILED = 2
+valueSpecification/functionExpression/functionApplication/simple/multiplicity/overload_multiplicityParameter inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 12
+valueSpecification/functionExpression/functionApplication/simple/multiplicity/overload_multiplicityParameterGivenTwice inferenceRollbacks: 0, candidateEvaluations: 3, candidatesRanked: 6
+valueSpecification/functionExpression/functionApplication/simple/operatorsAsOperands inferenceRollbacks: 0, candidateEvaluations: 35, candidatesRanked: 23
+valueSpecification/functionExpression/functionApplication/simple/type/nil_mostSpecific inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/simple/type/none_mostSpecific inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/simple/type/overload inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 3
+valueSpecification/functionExpression/functionApplication/simple/type/overload_lambdaOfUnknownResult inferenceRollbacks: 1, candidateEvaluations: 4, candidatesRanked: 3, CANDIDATE_FAILED = 1
+valueSpecification/functionExpression/functionApplication/simple/type/overload_sameSimpleName_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/simple/type/overload_sameSimpleName_sameReturn_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/simple/type/type inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 5
+valueSpecification/functionExpression/functionApplication/simple/type/type_subtypeArgument inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/copy/copy inferenceRollbacks: 0, candidateEvaluations: 15, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/copy/copy_expression_oneToOne inferenceRollbacks: 0, candidateEvaluations: 7, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/copy/copy_expression_zeroMany inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 3
+valueSpecification/functionExpression/functionApplication/special/copy/copy_expression_zeroToOne inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 3
+valueSpecification/functionExpression/functionApplication/special/copy/copy_parentReference inferenceRollbacks: 1, candidateEvaluations: 19, candidatesRanked: 3, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/special/copy/copy_parentReference_selfMap inferenceRollbacks: 1, candidateEvaluations: 9, candidatesRanked: 4, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/special/copy/copy_pointerStereotype inferenceRollbacks: 0, candidateEvaluations: 6, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/let/let inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/new/new inferenceRollbacks: 0, candidateEvaluations: 18, candidatesRanked: 2
+valueSpecification/functionExpression/functionApplication/special/new/new_parentReference inferenceRollbacks: 1, candidateEvaluations: 22, candidatesRanked: 3, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/special/new/new_parentReferenceOrder_noRoundtrip inferenceRollbacks: 0, candidateEvaluations: 5, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/new/new_parentReference_tildeInLambda inferenceRollbacks: 1, candidateEvaluations: 5, candidatesRanked: 3, LAMBDA_DISPATCH = 1
+valueSpecification/functionExpression/functionApplication/special/new/new_pointerStereotype inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/new/new_rowTypeProperty inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/new/new_subtypePropertyValue inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/functionExpression/functionApplication/special/new/new_subtypePropertyValueInheritance inferenceRollbacks: 0, candidateEvaluations: 4, candidatesRanked: 0
+valueSpecification/genericTypeAndMultiplicityHolder/primitive/withTypeValue inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 3, CANDIDATE_FAILED = 1
+valueSpecification/genericTypeAndMultiplicityHolder/relation/simpleColumn inferenceRollbacks: 1, candidateEvaluations: 2, candidatesRanked: 3, CANDIDATE_FAILED = 1
+valueSpecification/genericTypeAndMultiplicityHolder/relation/typeHolderCollection inferenceRollbacks: 2, candidateEvaluations: 4, candidatesRanked: 6, CANDIDATE_FAILED = 2
+valueSpecification/genericTypeAndMultiplicityHolder/typeAndMulParam inferenceRollbacks: 2, candidateEvaluations: 3, candidatesRanked: 3, CANDIDATE_FAILED = 2
+valueSpecification/genericTypeAndMultiplicityHolder/undefined/undefinedGenericType inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/genericTypeAndMultiplicityHolder/undefined/undefinedMul inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/island/echo inferenceRollbacks: 0, candidateEvaluations: 2, candidatesRanked: 0
+valueSpecification/island/inLambda inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/island/ref inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/island/refTarget inferenceRollbacks: 0, candidateEvaluations: 0, candidatesRanked: 0
+valueSpecification/updatableInPlace/updatableInPlace_afterAListOfLambdas inferenceRollbacks: 0, candidateEvaluations: 1, candidatesRanked: 0
+valueSpecification/updatableInPlace/updatableInPlace_branches inferenceRollbacks: 3, candidateEvaluations: 16, candidatesRanked: 10, LAMBDA_DISPATCH = 3
+valueSpecification/updatableInPlace/updatableInPlace_calls inferenceRollbacks: 3, candidateEvaluations: 17, candidatesRanked: 11, LAMBDA_DISPATCH = 3
+valueSpecification/updatableInPlace/updatableInPlace_callsLambda inferenceRollbacks: 7, candidateEvaluations: 61, candidatesRanked: 38, LAMBDA_DISPATCH = 7
+valueSpecification/updatableInPlace/updatableInPlace_conditional inferenceRollbacks: 12, candidateEvaluations: 19, candidatesRanked: 13, LAMBDA_DISPATCH = 7, CANDIDATE_FAILED = 3, PARAM_UNRESOLVED = 2
+valueSpecification/updatableInPlace/updatableInPlace_constraints inferenceRollbacks: 0, candidateEvaluations: 7, candidatesRanked: 10
+valueSpecification/updatableInPlace/updatableInPlace_doesNotKeep inferenceRollbacks: 4, candidateEvaluations: 29, candidatesRanked: 25, LAMBDA_DISPATCH = 3, CANDIDATE_FAILED = 1
+valueSpecification/updatableInPlace/updatableInPlace_elements inferenceRollbacks: 15, candidateEvaluations: 52, candidatesRanked: 25, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 3, CANDIDATE_FAILED = 2
+valueSpecification/updatableInPlace/updatableInPlace_fields inferenceRollbacks: 11, candidateEvaluations: 83, candidatesRanked: 35, LAMBDA_DISPATCH = 10, PARAM_UNRESOLVED = 1
+valueSpecification/updatableInPlace/updatableInPlace_lambdas inferenceRollbacks: 9, candidateEvaluations: 19, candidatesRanked: 16, LAMBDA_DISPATCH = 7, CANDIDATE_FAILED = 2
+valueSpecification/updatableInPlace/updatableInPlace_lastUse inferenceRollbacks: 1, candidateEvaluations: 5, candidatesRanked: 3, LAMBDA_DISPATCH = 1
+valueSpecification/updatableInPlace/updatableInPlace_leak inferenceRollbacks: 2, candidateEvaluations: 11, candidatesRanked: 6, LAMBDA_DISPATCH = 2
+valueSpecification/updatableInPlace/updatableInPlace_moves inferenceRollbacks: 15, candidateEvaluations: 11, candidatesRanked: 7, LAMBDA_DISPATCH = 9, PARAM_UNRESOLVED = 4, CANDIDATE_FAILED = 2
+valueSpecification/updatableInPlace/updatableInPlace_multiplicityParameter inferenceRollbacks: 7, candidateEvaluations: 57, candidatesRanked: 42, LAMBDA_DISPATCH = 7
+valueSpecification/updatableInPlace/updatableInPlace_notLastUse inferenceRollbacks: 1, candidateEvaluations: 10, candidatesRanked: 7, LAMBDA_DISPATCH = 1
+valueSpecification/updatableInPlace/updatableInPlace_ofElements inferenceRollbacks: 46, candidateEvaluations: 169, candidatesRanked: 126, LAMBDA_DISPATCH = 42, CANDIDATE_FAILED = 2, PARAM_UNRESOLVED = 2
+valueSpecification/updatableInPlace/updatableInPlace_receiverTakenLast inferenceRollbacks: 6, candidateEvaluations: 23, candidatesRanked: 18, LAMBDA_DISPATCH = 5, PARAM_UNRESOLVED = 1
+valueSpecification/updatableInPlace/updatableInPlace_resultMayHold inferenceRollbacks: 3, candidateEvaluations: 38, candidatesRanked: 12, LAMBDA_DISPATCH = 3

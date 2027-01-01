@@ -33,5 +33,6 @@ function pack::go(person: Person[1]): String[*]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 2
+candidatesRanked: 4
 rollbackSites:
   LAMBDA_DISPATCH = 1

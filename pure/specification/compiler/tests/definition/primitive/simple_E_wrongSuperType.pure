@@ -7,3 +7,4 @@ Primitive protocol::Varchar extends WrongType
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

@@ -21,3 +21,4 @@ Class test::new::parentRefError::Cycle
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 3
+candidatesRanked: 0

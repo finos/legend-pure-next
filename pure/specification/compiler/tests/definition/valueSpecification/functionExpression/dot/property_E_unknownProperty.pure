@@ -31,6 +31,7 @@ Class test::MyClass
 ###CompilerStats
 inferenceRollbacks: 7
 candidateEvaluations: 8
+candidatesRanked: 2
 rollbackSites:
   PARAM_UNRESOLVED = 4
   CANDIDATE_FAILED = 2

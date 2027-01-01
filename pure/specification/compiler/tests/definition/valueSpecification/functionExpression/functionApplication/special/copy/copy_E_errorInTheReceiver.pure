@@ -39,6 +39,7 @@ function test::tstMany(a: A[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 8
 candidateEvaluations: 7
+candidatesRanked: 3
 rollbackSites:
   PARAM_UNRESOLVED = 4
   COPY_RECEIVER = 2

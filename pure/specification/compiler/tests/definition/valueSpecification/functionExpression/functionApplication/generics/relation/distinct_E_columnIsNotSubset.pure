@@ -28,5 +28,6 @@ native function myDistinct<X,T>(rel:Relation<T>[1], columns:ColSpecArray<X⊆T>[
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 3
+candidatesRanked: 0
 rollbackSites:
   REVERSE_MATCH_DISPATCH = 1

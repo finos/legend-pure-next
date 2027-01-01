@@ -17,6 +17,7 @@
 #
 #   guard
 #   └── bootstrap                       the bootstrap, its PDBs, the field-ID registry checks
+#       ├── bootstrap-junit             its JUnit tests, which no other job waits for
 #       ├── specification-bootstrap     the specification on the bootstrap interpreter (tagged manual), in parts:
 #       │                               [grammar | compiler | functions | pdb | printers | legacy]
 #       └── truffle                     Truffle: its build
@@ -147,6 +148,38 @@ jobs:
         uses: ./.github/actions/save-bazel
         with:
           job: bootstrap
+
+  # The tests of the bootstrap itself, apart from its build, so that the jobs on it start when it is built.
+  bootstrap-junit:
+    name: Bootstrap (JUnit)
+    needs: bootstrap
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up Bazel
+        uses: ./.github/actions/bazel
+        with:
+          restore-from: bootstrap
+
+      - name: Test
+        run: bazel test --build_tests_only --test_tag_filters=job:bootstrap-junit //...
+
+      - name: Collect dashboard reports
+        if: always()
+        run: |
+          mkdir -p test-results
+          node tools/bazel/collect-reports.mjs
+          node tools/test-dashboard/build.mjs --out "$RUNNER_TEMP/dashboard.html"
+
+      - name: Upload dashboard reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-reports-bootstrap-junit
+          path: test-results/
+          if-no-files-found: ignore
 
   specification-bootstrap:
     name: "${{ matrix.part }} on Bootstrap"
@@ -749,6 +782,7 @@ jobs:
     needs:
       # The ends of the pipeline only: every other job is upstream of one of them, so has finished by then (and the
       # graph of the run stays readable). Not cancelled: it publishes when a suite failed too.
+      - bootstrap-junit
       - specification-bootstrap
       - modules-truffle
       - modules-truffle-native
@@ -878,6 +912,7 @@ jobs:
   all-green:
     name: All checks passed
     needs:
+      - bootstrap-junit
       - specification-bootstrap
       - modules-truffle
       - modules-truffle-native

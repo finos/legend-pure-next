@@ -55,3 +55,4 @@ function my::tree(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 1

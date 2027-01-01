@@ -23,5 +23,6 @@ function test::tst<K>(f: Function<{K[1]->Any[*]}>[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 1
+candidatesRanked: 1
 rollbackSites:
 CANDIDATE_FAILED = 1

@@ -30,6 +30,7 @@ function x::usesIt(): String[1]
 ###CompilerStats
 inferenceRollbacks: 10
 candidateEvaluations: 3
+candidatesRanked: 0
 rollbackSites:
   PARAM_UNRESOLVED = 5
   LAMBDA_DISPATCH = 4

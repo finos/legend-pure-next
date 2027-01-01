@@ -37,3 +37,4 @@ function pack::qualified(t: Table<?>[1]): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

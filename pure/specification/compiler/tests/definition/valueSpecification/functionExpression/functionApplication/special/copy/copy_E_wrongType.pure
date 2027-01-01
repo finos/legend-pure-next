@@ -19,3 +19,4 @@ Class test::copy::Holder
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 9
+candidatesRanked: 0

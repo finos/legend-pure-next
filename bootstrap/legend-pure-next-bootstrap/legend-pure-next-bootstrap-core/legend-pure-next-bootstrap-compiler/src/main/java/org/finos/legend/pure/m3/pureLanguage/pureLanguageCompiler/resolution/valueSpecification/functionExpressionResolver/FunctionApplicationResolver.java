@@ -204,6 +204,7 @@ public class FunctionApplicationResolver
             // ranked against its argument's), then try each with rollback.
             candidates = fittingKinds(candidates, preResolvedParams, model);
             MutableSet<String> enclosingMulParams = context.compilerContextExtensions(PureLanguageCompilerContext.class).inScopeMultiplicityParamKeys();
+            context.addCandidatesRanked(candidates.size());
             candidates.sortThis(FunctionIndexEntry.mostSpecificFirst(model, preResolvedParams.collect(p -> knownMultiplicity(p._multiplicity(), enclosingMulParams))));
             MutableList<CompilationError> bestCandidateErrors = null;
             for (FunctionIndexEntry candidateEntry : candidates)

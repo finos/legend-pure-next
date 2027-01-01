@@ -11,3 +11,4 @@ function test::new::testNew(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 2
+candidatesRanked: 0

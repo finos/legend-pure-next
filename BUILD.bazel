@@ -14,6 +14,26 @@
 
 # The repository root: repository-wide commands.
 
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+
+# Accept how much work compiling and translating the sample of tools/bazel/work_counts takes now.
+_WORK_COUNTS = ["platforms/truffle/test/jit/" + directory for directory in [
+    "specification/compiler/code/compiler-pure",
+    "modules/translation/java",
+    "modules/translation/javascript",
+]]
+
+sh_binary(
+    name = "update_work_counts",
+    srcs = ["//tools/bazel/work_counts:update.sh"],
+    args = [
+        arg
+        for package in _WORK_COUNTS
+        for arg in ["$(rootpath //%s:work_counts_now.txt)" % package, package + "/work_counts.txt"]
+    ],
+    data = ["//%s:work_counts_now.txt" % package for package in _WORK_COUNTS],
+)
+
 # Write the field-ID registries a model change needs back to the source tree (tools/bazel: update_fbs_ids__*).
 [alias(
     name = "update_fbs_ids__" + registry,

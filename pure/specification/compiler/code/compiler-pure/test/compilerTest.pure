@@ -247,7 +247,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::dumpAllCompiler
               let parsedFile = platform::pure::functions::meta::parse($name, $toCompile);
               let result = platform::pure::compiler::compile($parsedFile, false, true);
               let stats = if($result.statistics->isEmpty(),
-                  | 'inferenceRollbacks: 0\ncandidateEvaluations: 0',
+                  | 'inferenceRollbacks: 0\ncandidateEvaluations: 0\ncandidatesRanked: 0',
                   | printCompilerStatsForTest($result.statistics->toOne())
               );
               println($stats);
@@ -264,7 +264,8 @@ function <<test.TestDependency>> platform::pure::compiler::test::dumpAllCompiler
 function <<test.TestDependency>> platform::pure::compiler::test::printCompilerStatsForTest(stats:platform::pure::compiler::CompilationStatistics[1]):String[1]
 {
     let header = 'inferenceRollbacks: ' + $stats.inferenceRollbackCount->toString() + '\n'
-               + 'candidateEvaluations: ' + $stats.candidateEvaluationCount->toString();
+               + 'candidateEvaluations: ' + $stats.candidateEvaluationCount->toString() + '\n'
+               + 'candidatesRanked: ' + $stats.candidatesRankedCount->toString();
     let entries = $stats.rollbackSites->keyValues();
     if($entries->isEmpty(),
         | $header,
@@ -279,7 +280,7 @@ function <<test.TestDependency>> platform::pure::compiler::test::printCompilerSt
 
 // Assert that the resolver-telemetry section of the test file matches what the
 // compiler actually produced. Captures: total inferenceRollbacks, total
-// candidateEvaluations, and the per-call-site rollback histogram. Wall-clock
+// candidateEvaluations and candidatesRanked, and the per-call-site rollback histogram. Wall-clock
 // fields are deliberately excluded — non-deterministic across runs.
 //
 // The expected text is whatever follows the ###CompilerStats marker until EOF

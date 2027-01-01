@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 
 /**
  * What compiling each fixture of {@code pure/specification/compiler/tests/definition} takes: how many candidates are
- * tried for its calls, and how many attempts are dropped. The Pure compiler checks the same numbers on every host (see
+ * tried for its calls, how many are ranked to try the best first, and how many attempts are dropped. The Pure compiler checks the same numbers on every host (see
  * {@code assertCompilerStatsOnResult} in {@code compilerTest.pure}), so that both compilers do the same work.
  *
  * <p>They are in the {@code ###CompilerStats} section of a fixture, or for one which compiles in the line of its name in
@@ -113,7 +113,7 @@ public class CompilerStatsTest
         MutableList<String> sites = Lists.mutable.withAll(statistics.rollbackSites().entrySet())
                 .sortThis((a, b) -> a.getValue().equals(b.getValue()) ? a.getKey().compareTo(b.getKey()) : b.getValue() - a.getValue())
                 .collect(e -> e.getKey() + " = " + e.getValue());
-        return Lists.mutable.with("inferenceRollbacks: " + statistics.inferenceRollbackCount(), "candidateEvaluations: " + statistics.candidateEvaluationCount())
+        return Lists.mutable.with("inferenceRollbacks: " + statistics.inferenceRollbackCount(), "candidateEvaluations: " + statistics.candidateEvaluationCount(), "candidatesRanked: " + statistics.candidatesRankedCount())
                 .withAll(sites).makeString(", ");
     }
 }

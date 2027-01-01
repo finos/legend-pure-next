@@ -23,6 +23,7 @@ function test():Any[*]{f(['a','b'], g(t|$t + 1; true;))}
 ###CompilerStats
 inferenceRollbacks: 9
 candidateEvaluations: 8
+candidatesRanked: 5
 rollbackSites:
   CANDIDATE_FAILED = 5
   LAMBDA_DISPATCH = 2

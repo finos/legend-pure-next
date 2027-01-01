@@ -21,5 +21,6 @@ Class test::copy::parentRefError::Container
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 6
+candidatesRanked: 0
 rollbackSites:
   PARAM_UNRESOLVED = 2

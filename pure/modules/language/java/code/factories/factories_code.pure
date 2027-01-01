@@ -1210,7 +1210,7 @@ function <<access.private>> platform::extensions::language::java::factory::bestC
    let compatibilities = CastCompatibility->enumValues()->cast(@CastCompatibility);
    let i1 = $compatibilities->indexOf($c1);
    let i2 = $compatibilities->indexOf($c2);
-   $compatibilities->at(min($i1, $i2));
+   $compatibilities->at(if($i1 < $i2, |$i1, |$i2));
 }
 
 function <<access.private>> platform::extensions::language::java::factory::castCompatibility(from:platform::extensions::language::java::metamodel::Type[1], to:platform::extensions::language::java::metamodel::Type[1]):CastCompatibility[1]

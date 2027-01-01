@@ -179,7 +179,7 @@ public final class PureCompilation implements Compilation
                 millisToNanos(s.get("totalMillis")), millisToNanos(s.get("parsingMillis")),
                 millisToNanos(s.get("firstPassMillis")), millisToNanos(s.get("secondPassMillis")), millisToNanos(s.get("thirdPassMillis")),
                 intValue(s.get("elementCount")), intValue(s.get("sourceFileCount")), 0,
-                intValue(s.get("inferenceRollbackCount")), intValue(s.get("candidateEvaluationCount")),
+                intValue(s.get("inferenceRollbackCount")), intValue(s.get("candidateEvaluationCount")), intValue(s.get("candidatesRankedCount")),
                 elementStatistics, rollbackSites);
     }
 

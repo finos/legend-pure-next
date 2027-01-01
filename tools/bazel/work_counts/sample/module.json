@@ -1,0 +1,5 @@
+{
+  "name": "work",
+  "packagePattern": "(sample::work)(::.*)?",
+  "dependencies": ["core"]
+}

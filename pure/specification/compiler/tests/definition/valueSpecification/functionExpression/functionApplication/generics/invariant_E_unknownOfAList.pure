@@ -45,5 +45,6 @@ function pack::go(aggregates: pack::Aggregate<pack::Trade,?,Number>[*], trades: 
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 7
+candidatesRanked: 11
 rollbackSites:
 LAMBDA_DISPATCH = 2

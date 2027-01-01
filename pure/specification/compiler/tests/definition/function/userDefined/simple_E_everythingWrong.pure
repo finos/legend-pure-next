@@ -27,3 +27,4 @@ function <<UnknownProfile.a>> pack::f(x: UnknownFirst[1], x: UnknownSecond[1]): 
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0
