@@ -85,3 +85,20 @@ function <<test.Test>> platform::extensions::language::javascript::serialization
             ''',
             $sf);
 }
+
+// A statement printed beforehand gives the file it would have given as a node.
+function <<test.Test>> platform::extensions::language::javascript::serialization::tests::printedStatement(): Boolean[1]
+{
+   let greet   = ^FunctionDeclaration(name = 'greet', modifiers = [], parameters = jsParam('name'), body = jsBlock(jsReturn(jsId('name'))));
+   let caller  = jsExprStmt(jsCall(jsId('greet'), jsStrLit('Ada')));
+   let printed = ^PrintedStatement(text = $greet->serializeStatement(''));
+   testFile('''
+            function greet(name) {
+              return name;
+            }
+
+            greet('Ada');
+            ''',
+            jsSourceFile('printed.js', [$printed, $caller]))
+     && assertEquals(jsSourceFile('node.js', [$greet, $caller])->serialize(), jsSourceFile('printed.js', [$printed, $caller])->serialize());
+}

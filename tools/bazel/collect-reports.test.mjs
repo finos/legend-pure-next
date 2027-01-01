@@ -192,3 +192,21 @@ test("the shards of a test are one report of that test, without what an earlier 
     assert.deepEqual(report.targets, ["//a:test_pdb"]);
     assert.equal(report.manual, true);
 });
+
+test("a report has the whole time of its test, as Bazel recorded it: with its start-up, and what it compiled first", () => {
+    const logs = mkdtempSync(join(tmpdir(), "testlogs-"));
+    const repo = mkdtempSync(join(tmpdir(), "repo-"));
+    const report = (path) => JSON.parse(readFileSync(join(repo, "test-results", path), "utf8"));
+    const pure = (test, path, seconds) => {
+        write(logs, `${test}/test.outputs/${path}`, "{\"durationMs\":900,\"cases\":[]}");
+        if (seconds !== undefined) write(logs, `${test}/test.xml`, testXml(test, 0, seconds));
+    };
+    pure("a/test_pct_in_memory", "spec/pct/m.json", 25);
+    pure("a/x", "spec/a/unit/r.json", 2);
+    pure("a/y", "spec/a/unit/r.json", 3);
+    pure("a/z", "spec/z/unit/r.json");
+    collectReports(logs, repo);
+    assert.deepEqual([report("spec/pct/m.json").durationMs, report("spec/pct/m.json").wholeMs], [900, 25000]);
+    assert.equal(report("spec/a/unit/r.json").wholeMs, 5000);
+    assert.equal("wholeMs" in report("spec/z/unit/r.json"), false);
+});

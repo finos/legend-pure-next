@@ -398,3 +398,25 @@ function <<test.Test>> platform::pure::pdb::reader::tests::testUnsetVarianceOfAM
    let node  = platform::pure::pdb::reader::rootNode($bytes, 'UserDefinedMultiplicityParameterDef');
    assert(platform::pure::pdb::reader::readField($s, $node, 'variance')->isEmpty());
 }
+
+// A field at hand is read as it is by its name, whatever its category: absent or not.
+function <<test.Test>> platform::pure::pdb::reader::tests::testAFieldAtHandIsReadAsByItsName():Boolean[1]
+{
+   let s    = platform::pure::pdb::reader::tests::testSchema();
+   let node = platform::pure::pdb::reader::tests::writeTestProperty(platform::pure::pdb::reader::tests::testProperty(platform::pure::metamodel::function::property::AggregationKind.Composite));
+   let fields = platform::pure::pdb::schema::table($s, 'PropertyDef')->toOne().fields;
+   assertEquals(10, $fields->size());
+   $fields->forAll(f | assertEquals(platform::pure::pdb::reader::readField($s, $node, $f.name)->platform::pure::pdb::reader::tests::whatWasRead(),
+                                    platform::pure::pdb::reader::readFieldOf($s, $node, $f, platform::pure::pdb::schema::categorize($s, $f.type))->platform::pure::pdb::reader::tests::whatWasRead()));
+}
+
+// A table read twice is two nodes: they are the same one when they are of one type, at one place.
+function <<test.TestDependency>> platform::pure::pdb::reader::tests::whatWasRead(values:Any[*]):String[*]
+{
+   $values->map(v | $v->match([
+      n: platform::pure::pdb::reader::FbsNode[1]         | $n.type + ' at ' + $n.pos->toString(),
+      p: platform::pure::pdb::reader::ReadPointerRef[1]  | 'pointer ' + $p.segs->joinStrings('::'),
+      a: platform::pure::pdb::reader::ReadAncestorRef[1] | 'ancestor ' + $a.depth->toString(),
+      o: Any[1]                                          | $o->toString()
+   ]));
+}

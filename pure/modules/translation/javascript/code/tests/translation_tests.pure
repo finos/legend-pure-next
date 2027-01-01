@@ -160,3 +160,37 @@ function <<test.Test>> platform::extensions::language::javascript::translation::
    assert($js->contains('__updatableInPlaceRead('), | 'expected the field read to take the object\'s own array in:\n' + $js);
    assert($js->contains('__updatableInPlace('), | 'expected the grown array stored as the object\'s own in:\n' + $js);
 }
+
+// What an arm of a match asks is written for its type: a class with instanceof, a primitive with the test of its
+// values, and an arm of several values asks it of each.
+function <<test.TestDependency>> platform::extensions::language::javascript::translation::tests::matchByType(values: Any[*]): String[1]
+{
+   $values->match([
+      c: platform::extensions::language::javascript::translation::tests::Collector[1] | 'collector',
+      m: platform::extensions::language::javascript::translation::tests::Collector[*] | 'collectors',
+      s: String[1..2] | 'strings',
+      i: Integer[*] | 'integers',
+      d: Date[1] | 'date',
+      a: Any[*] | 'any'
+   ]);
+}
+
+function <<test.TestDependency>> platform::extensions::language::javascript::translation::tests::matchOneByType(value: Any[1]): String[1]
+{
+   $value->match([s: String[1] | 'string', f: Float[1] | 'float', a: Any[1] | 'any']);
+}
+
+function <<test.Test>> platform::extensions::language::javascript::translation::tests::testAMatchAsksWhatTheTypeOfTheArmNeeds(): Boolean[1]
+{
+   let many = platform::extensions::language::javascript::translation::tests::matchByType_Any_MANY__String_1_->platform::extensions::language::javascript::translation::tests::compactTs();
+   assert($many->contains('__each(values,1,1,(e)=>einstanceofplatform$extensions$language$javascript$translation$tests$Collector)'), | 'one instance in:\n' + $many);
+   assert($many->contains('__each(values,0,undefined,(e)=>einstanceofplatform$extensions$language$javascript$translation$tests$Collector)'), | 'several instances in:\n' + $many);
+   assert($many->contains('__each(values,1,2,(e)=>typeofe===\'string\')'), | 'strings in:\n' + $many);
+   assert($many->contains('__each(values,0,undefined,(e)=>typeofe===\'bigint\')'), | 'integers in:\n' + $many);
+   assert($many->contains('__each(values,1,1,(e)=>__isA(e,\'platform::pure::metamodel::type::primitives::Date\'))'), | 'a date in:\n' + $many);
+   assert(!$many->contains('__matchType'), | 'a type looked up by its name in:\n' + $many);
+   let one = platform::extensions::language::javascript::translation::tests::matchOneByType_Any_1__String_1_->platform::extensions::language::javascript::translation::tests::compactTs();
+   assert($one->contains('if(typeofvalue===\'string\')'), | 'one string in:\n' + $one);
+   assert($one->contains('if(typeofvalue===\'number\')'), | 'one float in:\n' + $one);
+   assert(!$one->contains('__matchType'), | 'a type looked up by its name in:\n' + $one);
+}

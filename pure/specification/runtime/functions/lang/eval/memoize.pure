@@ -191,3 +191,17 @@ function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoi
            memoize(holding_Any_1__List_1_, platform::pure::functions::meta::pathToElement('platform::pure::functions::lang::tests::memoize::failing_String_1__String_1_')))
     ));
 }
+
+// A long collection is compared element by element too, whichever list holds it.
+function <<PCT.test>> platform::pure::functions::lang::tests::memoize::testMemoizeOnALongCollection(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assert($f->eval(|
+        let names = integerRange(100)->map(i | 'n' + $i->toString());
+        let first = memoize(personOf_String_MANY__LA_Person_1_, $names);
+        assertIs($first, memoize(personOf_String_MANY__LA_Person_1_, $names));
+        assertIs($first, memoize(personOf_String_MANY__LA_Person_1_, integerRange(100)->map(i | 'n' + $i->toString())));
+        assertIsNot($first, memoize(personOf_String_MANY__LA_Person_1_, $names->reverse()));
+        assertIsNot($first, memoize(personOf_String_MANY__LA_Person_1_, $names->init()->add('n100')));
+        assertIsNot($first, memoize(personOf_String_MANY__LA_Person_1_, $names->add('n100')));
+    ));
+}

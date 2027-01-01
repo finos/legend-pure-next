@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         id: bazel
@@ -109,7 +109,7 @@ jobs:
 
       - name: Save the Bazel repository cache
         if: steps.bazel.outputs.repository-cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/bazel-repo
           key: ${{ steps.bazel.outputs.repository-cache-key }}
@@ -118,7 +118,7 @@ jobs:
         run: tools/bazel/check-job-coverage.sh
 
       - name: Test the report tools
-        run: node --test tools/bazel/compare-reports.test.mjs tools/bazel/collect-reports.test.mjs tools/bazel/expected-failures.test.mjs
+        run: node --test tools/bazel/compare-reports.test.mjs tools/bazel/collect-reports.test.mjs tools/bazel/collect-steps.test.mjs tools/bazel/expected-failures.test.mjs
 
       # What every later job builds on: the bootstrap, its PDBs, and the PDBs Truffle is built from.
       - name: Build the bootstrap outputs
@@ -161,7 +161,7 @@ jobs:
         part: [grammar, compiler, functions, pdb, printers, legacy]
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -192,7 +192,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -217,7 +217,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -263,7 +263,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -293,7 +293,7 @@ jobs:
         part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -331,7 +331,7 @@ jobs:
         part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -364,7 +364,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -419,7 +419,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -497,7 +497,7 @@ jobs:
         part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -535,7 +535,7 @@ jobs:
         part: [grammar, compiler, functions, pdb, printers, extensions, legacy, self-host]
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -580,7 +580,7 @@ jobs:
           - module: translation-truffle
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -626,7 +626,7 @@ jobs:
           - module: translation-truffle
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -672,7 +672,7 @@ jobs:
           - module: translation-truffle
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -718,7 +718,7 @@ jobs:
           - module: translation-truffle
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Bazel
         uses: ./.github/actions/bazel
@@ -767,7 +767,7 @@ jobs:
     steps:
       # The dashboard tool (tools/test-dashboard) and the commit it reports on.
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Download java gallery
         continue-on-error: true
@@ -808,7 +808,7 @@ jobs:
       # The published site's address, where the previous history.json and builds.json live.
       - name: Configure Pages
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Stage site
         env:
@@ -862,13 +862,13 @@ jobs:
           EOF
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Single aggregation job: branch protection only needs to require this one.
   # It needs the ends of the pipeline only, and reads the result of every job of the run from the API: a job

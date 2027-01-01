@@ -39,7 +39,7 @@ runs:
   using: composite
   steps:
     - name: Set up Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: '22'
 
@@ -50,7 +50,7 @@ runs:
 
     - name: Restore the Bazel repository cache
       id: restore-repository
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ~/.cache/bazel-repo
         key: ${{ steps.repository.outputs.key }}
@@ -60,7 +60,7 @@ runs:
     # GitHub looks for the latest on the branch, then on main.
     - name: Restore the Bazel disk cache of the last run
       if: inputs.job != ''
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ~/.cache/bazel-disk
         key: bazel-disk-${{ runner.os }}-of-${{ inputs.job }}-run-latest
@@ -69,7 +69,7 @@ runs:
 
     - name: Restore the Bazel disk cache of the job this one needs
       if: inputs.restore-from != inputs.job
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ~/.cache/bazel-disk
         key: bazel-disk-${{ runner.os }}-of-${{ inputs.restore-from }}-run-${{ github.run_id }}

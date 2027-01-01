@@ -20,7 +20,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = process.env.BUILD_WORKSPACE_DIRECTORY;
 if (!root) {
@@ -47,5 +47,12 @@ const reports = existsSync(results) ? readdirSync(results, { withFileTypes: true
 reports.forEach(f => rmSync(f, { force: true }));
 
 run("tools/bazel/collect-reports.mjs", [testlogs, root, "--targets", targets]);
+// What was built before the tests: from the profiles Bazel keeps of its last commands, and those given (that of
+// a run that wrote its own elsewhere: --profile).
+const base = execFileSync("bazel", ["info", "output_base"], { cwd: root, encoding: "utf8" }).trim();
+const rules = join(dirname(targets), "rules.txt");
+writeFileSync(rules, execFileSync("bazel", ["query", "//..."], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }));
+run("tools/bazel/collect-steps.mjs", [join(results, "preparation.json"), rules,
+    ...readdirSync(base).filter(f => /^command-.+\.profile\.gz$/.test(f)).map(f => join(base, f)), ...process.argv.slice(2)]);
 run("tools/test-dashboard/build.mjs", []);
 console.log(`  open ${join(root, "test-results", "dashboard.html")}`);

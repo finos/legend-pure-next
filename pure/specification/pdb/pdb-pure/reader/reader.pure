@@ -268,8 +268,13 @@ function platform::pure::pdb::reader::readField(s:platform::pure::pdb::schema::F
    if($tdef->isEmpty(), | fail('unknown table: ' + $node.type), | true);
    let field = $tdef->toOne().fields->filter(f | $f.name == $fbsFieldName)->head();
    if($field->isEmpty(), | fail('unknown field ' + $fbsFieldName + ' on ' + $node.type), | true);
-   let f   = $field->toOne();
-   let cat = platform::pure::pdb::schema::categorize($s, $f.type);
+   platform::pure::pdb::reader::readFieldOf($s, $node, $field->toOne(), platform::pure::pdb::schema::categorize($s, $field->toOne().type));
+}
+
+// The same for a field already at hand, with its category (categorize): what a host reading every field of a table
+// asks, which then searches for neither.
+function platform::pure::pdb::reader::readFieldOf(s:platform::pure::pdb::schema::FbsSchema[1], node:platform::pure::pdb::reader::FbsNode[1], f:platform::pure::pdb::schema::FbsField[1], cat:String[1]):Any[*]
+{
    if([pair(| $f.vector && ($cat == 'union'),     | platform::pure::pdb::reader::readUnionVector($s, $node, $f.id, $f.type)->map(n | platform::pure::pdb::reader::decodeNode($n))),
        pair(| $f.vector && ($cat == 'table'),     | platform::pure::pdb::reader::readTableVector($node, $f.id, $f.type)->map(n | platform::pure::pdb::reader::decodeNode($n))),
        pair(| $f.vector && ($f.type == 'string'), | platform::pure::pdb::reader::readStringVector($node, $f.id)),

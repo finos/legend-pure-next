@@ -313,8 +313,8 @@ function platform::extensions::language::javascript::translation::pdb::classesTe
 function platform::extensions::language::javascript::translation::pdb::classesTestedByTheArmsOf(fe: platform::pure::metamodel::valuespecification::FunctionExpression[1]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*]
 {
    let args = $fe.parametersValues->filter(a | $a->instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification))->cast(@platform::pure::metamodel::valuespecification::ValueSpecification);
-   if ($fe->isMatchCall() && ($args->size() == 2),
-      | $args->armsWrittenInPlace()->map(a | $a->classTestedBy($args->at(0))),
+   if ($fe->isMatchCall() && ($args->size() >= 2),
+      | $args->at(1)->armsOf()->map(a | $a->lambdaWrittenInPlace())->map(a | $a->classTestedBy()),
       | []->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>));
 }
 

@@ -1,4 +1,5 @@
 // Copyright 2026 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -83,6 +84,7 @@ public final class PureProfiler extends TruffleInstrument
     static final OptionKey<Boolean> ENABLED_OPT = new OptionKey<>(false);
     static final OptionKey<String> OUTPUT_FILE = new OptionKey<>("");
     static final OptionKey<Integer> TOP = new OptionKey<>(50);
+    static final OptionKey<String> CALLERS_OF = new OptionKey<>("");
 
     /**
      * Set to true when an instrument instance is enabled. Read by the
@@ -129,6 +131,10 @@ public final class PureProfiler extends TruffleInstrument
 
     private final ConcurrentHashMap<String, Stats> stats = new ConcurrentHashMap<>();
     private final ThreadLocal<Deque<Frame>> stack = ThreadLocal.withInitial(ArrayDeque::new);
+    /** The calls of the function asked for (CallersOf), by the function that makes them: a lambda run inline in a
+     *  function counts as that function. */
+    private final ConcurrentHashMap<String, AtomicLong> callers = new ConcurrentHashMap<>();
+    private String callersOf = "";
     private Env env;
 
     /**
@@ -187,6 +193,10 @@ public final class PureProfiler extends TruffleInstrument
         if (!s.isEmpty())
         {
             s.peek().childNanos += elapsed;
+            if (f.name.equals(p.callersOf))
+            {
+                p.callers.computeIfAbsent(s.peek().name, k -> new AtomicLong()).incrementAndGet();
+            }
         }
         Stats st = p.stats.computeIfAbsent(f.name, k -> new Stats());
         st.invocations.incrementAndGet();
@@ -199,6 +209,7 @@ public final class PureProfiler extends TruffleInstrument
     {
         env.registerService(this);
         this.env = env;
+        this.callersOf = env.getOptions().get(CALLERS_OF);
         if (env.getOptions().get(ENABLED_OPT))
         {
             ACTIVE = this;
@@ -243,6 +254,7 @@ public final class PureProfiler extends TruffleInstrument
             try (PrintWriter pw = new PrintWriter(w))
             {
                 writeHistogram(pw, top);
+                writeCallers(pw, top);
                 pw.flush();
             }
             finally
@@ -269,6 +281,20 @@ public final class PureProfiler extends TruffleInstrument
             {
             }
         }
+    }
+
+    private void writeCallers(PrintWriter pw, int top)
+    {
+        if (callers.isEmpty())
+        {
+            return;
+        }
+        List<Map.Entry<String, AtomicLong>> entries = new ArrayList<>(callers.entrySet());
+        entries.sort(Comparator.comparingLong((Map.Entry<String, AtomicLong> e) -> e.getValue().get()).reversed());
+        pw.println();
+        pw.println("Callers of " + callersOf);
+        pw.println("--------------------------------------------------------------------------------");
+        entries.subList(0, Math.min(top, entries.size())).forEach(e -> pw.printf("%-12d %s%n", e.getValue().get(), e.getKey()));
     }
 
     private void writeHistogram(PrintWriter pw, int top)
@@ -333,6 +359,11 @@ public final class PureProfiler extends TruffleInstrument
                 .category(OptionCategory.USER)
                 .stability(OptionStability.EXPERIMENTAL)
                 .build();
+        OptionDescriptor callersOption = OptionDescriptor.newBuilder(CALLERS_OF, ID + ".CallersOf")
+                .help("Function (by path) to count the callers of, after the histogram")
+                .category(OptionCategory.USER)
+                .stability(OptionStability.EXPERIMENTAL)
+                .build();
         return new OptionDescriptors()
         {
             @Override
@@ -341,13 +372,14 @@ public final class PureProfiler extends TruffleInstrument
                 if (ID.equals(key)) return enabled;
                 if ((ID + ".OutputFile").equals(key)) return output;
                 if ((ID + ".Top").equals(key)) return topN;
+                if ((ID + ".CallersOf").equals(key)) return callersOption;
                 return null;
             }
 
             @Override
             public java.util.Iterator<OptionDescriptor> iterator()
             {
-                return List.of(enabled, output, topN).iterator();
+                return List.of(enabled, output, topN, callersOption).iterator();
             }
         };
     }

@@ -84,7 +84,7 @@ function readReports() {
         const report = JSON.parse(readFileSync(file, "utf8"));
         if (report.schema !== 1 || !Array.isArray(report.cases)) throw new Error("expected schema 1 with a cases array");
         const recordedAt = report.recordedAt ?? statSync(file).mtime.toISOString();
-        return [{ path, suite: report.suite ?? "", durationMs: report.durationMs ?? 0, recordedAt, cases: report.cases, targets: report.targets ?? [], ...(report.manual ? { manual: true } : {}), ...(report.notApplicable ? { notApplicable: report.notApplicable } : {}) }];
+        return [{ path, suite: report.suite ?? "", durationMs: report.durationMs ?? 0, ...(report.wholeMs === undefined ? {} : { wholeMs: report.wholeMs }), recordedAt, cases: report.cases, targets: report.targets ?? [], ...(report.manual ? { manual: true } : {}), ...(report.notApplicable ? { notApplicable: report.notApplicable } : {}) }];
       } catch (e) {
         console.warn(`skipped ${relative(process.cwd(), file)}: ${e.message}`);
         return [];
@@ -175,6 +175,10 @@ try {
   // no build steps recorded yet
 }
 
+// What was built before the tests (tools/bazel/collect-steps.mjs); none on a machine that did not record it.
+const preparationFile = join(resultsDir, "preparation.json");
+const preparation = existsSync(preparationFile) ? JSON.parse(readFileSync(preparationFile, "utf8")).steps : [];
+
 const pieces = readFileSync(join(toolDir, "index.html"), "utf8").split(PLACEHOLDER);
 if (pieces.length !== 2) throw new Error(`index.html must contain ${PLACEHOLDER} exactly once`);
 // "<" is escaped so no report text (say, an error message quoting "</script>") can end the data block early.
@@ -184,7 +188,7 @@ const galleries = Object.fromEntries(GALLERIES.flatMap(([run, built, site]) => {
   const target = published ? join(dirname(outFile), site) : join(repoRoot, built);
   return existsSync(target) ? [[run, relative(dirname(outFile), target).split(sep).join("/")]] : [];
 }));
-const data = JSON.stringify({ meta, reports, notApplicable, history, builds, galleries, legacyModules: legacyModules() }).replace(/</g, "\\u003c");
+const data = JSON.stringify({ meta, reports, notApplicable, history, builds, preparation, galleries, legacyModules: legacyModules() }).replace(/</g, "\\u003c");
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, pieces[0] + data + pieces[1]);
 

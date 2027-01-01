@@ -7807,7 +7807,7 @@ function <<access.private>> platform::extensions::language::java::translation::u
 {
    if ($f->instanceOf(platform::pure::metamodel::function::UserDefinedFunction),
       | let udf = $f->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>);
-        let read = $udf.expressionSequence->platform::extensions::pure::translation::inPlaceUpdate::flagReaders($udf.parameters->map(p | $p.name));
+        let read = $udf->platform::extensions::pure::translation::inPlaceUpdate::flagReadersOfFunction();
         $udf.parameters->map(p | $p.name)->filter(n | $read->contains($n));,
       | []);
 }

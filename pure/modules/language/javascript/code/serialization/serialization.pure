@@ -180,7 +180,8 @@ function platform::extensions::language::javascript::serialization::serializeSta
       t: ThrowStatement[1]       | $indent + 'throw ' + $t.expression->serializeExpression() + ';',
       ifs: IfStatement[1]        | $ifs->serializeIf($indent),
       vs: VariableStatement[1]   | $vs->serializeVarStmt($indent),
-      es: ExpressionStatement[1] | $indent + $es.expression->serializeExpression() + ';'
+      es: ExpressionStatement[1] | $indent + $es.expression->serializeExpression() + ';',
+      ps: PrintedStatement[1]    | $ps.text
    ]);
 }
 

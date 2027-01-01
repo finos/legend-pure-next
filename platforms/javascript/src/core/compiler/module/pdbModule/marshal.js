@@ -27,12 +27,11 @@
 // thin delegates to the registry; only `__metadataRead` does real work here.
 
 import {
-    readField, hasField, unwrapValueDef, rootNode,
+    readField, readFieldOf, hasField, unwrapValueDef, rootNode,
     isFbsNode, isPointerRef, isAncestorRef, asList, POINTER_KINDS,
 } from "./pure-reader.js";
 
 const camelToSnake = (s) => s.replace(/([A-Z])/g, "_$1").toLowerCase();
-const snakeToCamel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 
 // Pure property name -> the table's fbs field def (readField wants fbs names).
 function fieldDef(sx, type, prop) {
@@ -44,8 +43,6 @@ function fieldDef(sx, type, prop) {
     }
     return null;
 }
-// schema field -> Pure property: strip trailing `_`, snake -> camel.
-const pureName = (field) => snakeToCamel(field.endsWith("_") ? field.slice(0, -1) : field);
 
 // Scalar `*ValueDef` wrappers -> the bare primitive (mirrors the write-side that
 // packs a raw AtomicValue payload into the matching def). The translated
@@ -70,8 +67,9 @@ function rehydrateEnum(fieldName, v) {
 
 // The value of a class of a language extension: its class says which properties are of an enumeration. (The metamodel's own
 // two are named above: reading its classes to find them would need them.)
+const isExtensionClass = (classPath) => typeof classPath === "string" && !classPath.startsWith("platform::pure::");
 function rehydrateExtensionEnum(classPath, property, v) {
-    if (typeof v !== "string" || typeof classPath !== "string" || classPath.startsWith("platform::pure::")) return v;
+    if (typeof v !== "string" || !isExtensionClass(classPath)) return v;
     const enumeration = globalThis.__pureHost?.metadataPropertyEnumeration?.(classPath, property);
     return enumeration ? enumValue(enumeration.split("::").join("$"), v) : v;
 }
@@ -117,16 +115,14 @@ function rehydrateAtomicEnum(raw, genericType) {
 // Marshal a decoded value into the shape the translated runtime expects:
 //   scalar         -> as-is
 //   ReadPointerRef -> element proxy (separate element)
-//   ReadAncestorRef-> the ancestor's (possibly still-filling) output object
-//   inline node    -> self-describing object (proxies for type refs within)
+//   ReadAncestorRef-> the ancestor's output object
+//   inline node    -> self-describing object (proxies for type refs within), its properties read on demand
 //
-// `stack` mirrors the writer's per-element write stack: the output objects of
-// the table chain from the element root down to the table whose fields are
-// being filled (base = the element's own proxy). An AncestorRef(depth) is a
-// back-reference depth levels up that chain — depth 0 is the containing table
-// itself — so resolving it returns the same mutable object, closing the cycle
-// exactly as the JVM wrapper's _fbParent() walk does. This is the wiring half
-// of AncestorRef; the format half (decoding depth) lives in reader.pure.
+// `holder` is what holds the value (an Unread): each knows the one that holds it, up to the element's own proxy
+// (rootHolder), which mirrors the writer's per-element write stack. An AncestorRef(depth) is a back-reference depth
+// levels up that chain — depth 0 is the containing table itself — so resolving it returns the same object, closing
+// the cycle exactly as the JVM wrapper's _fbParent() walk does. This is the wiring half of AncestorRef; the format
+// half (decoding depth) lives in reader.pure.
 // Give a decoded value the prototype of its Pure class, so a pdb-backed object answers the
 // generated `_<property>()` accessors exactly as a compiler-built instance does. The class path
 // comes from the value's own `classifierGenericType`, which is the only thing that identifies it:
@@ -134,28 +130,28 @@ function rehydrateAtomicEnum(raw, genericType) {
 // than one package (`GenericType` is both a metamodel and a protocol class), so the table name
 // cannot be mapped back to a Pure path.
 //
-// setPrototypeOf, NOT a copy: `stack` has already published this exact object for AncestorRef
-// back-references to point at, and the graph is genuinely cyclic, so swapping in a new object here
-// would leave those cycles pointing at the abandoned one.
+// setPrototypeOf, NOT a copy: this exact object is what holds its values (Unread), for AncestorRef back-references
+// to point at, and the graph is genuinely cyclic, so swapping in a new object here would leave those cycles pointing
+// at the abandoned one.
 function classify(out, tableType) {
+    const base = prototypeOf(out, tableType);
+    return base === undefined ? out : Object.setPrototypeOf(out, base);
+}
+function prototypeOf(out, tableType) {
     // An ENUM VALUE cannot be typed from its classifier, because an enum value's classifier names
     // its ENUMERATION (whose global is the generated const — an object, not a class), not the class
     // it is an instance of. The writer's table name says it exactly: every enum value is an
     // instance of platform::pure::metamodel::type::Enum.
     if (tableType === "EnumDef") {
         const E = globalThis["platform$pure$metamodel$type$Enum"];
-        if (typeof E === "function") Object.setPrototypeOf(out, E.prototype);
-        return out;
+        return typeof E === "function" ? E.prototype : undefined;
     }
     const t = out.classifierGenericType && out.classifierGenericType.type;
     const path = t && (typeof t.__purePath === "string" ? t.__purePath
                      : typeof t.path === "string" ? t.path : undefined);
-    if (typeof path !== "string") return out;
+    if (typeof path !== "string") return undefined;
     const Cls = globalThis[path.split("::").join("$")];
-    if (typeof Cls === "function") {
-        Object.setPrototypeOf(out, Cls.prototype);
-        return out;
-    }
+    if (typeof Cls === "function") return Cls.prototype;
     // The classifier names an ENUMERATION rather than a class — a generated enumeration's global is
     // a const object of its values, not a constructor — so what we are classifying is an ENUM
     // VALUE, and every enum value is an instance of platform::pure::metamodel::type::Enum.
@@ -165,14 +161,80 @@ function classify(out, tableType) {
     // looking exactly like a real property.
     if (Cls && typeof Cls === "object") {
         const E = globalThis["platform$pure$metamodel$type$Enum"];
-        if (typeof E === "function") Object.setPrototypeOf(out, E.prototype);
-        return out;
+        return typeof E === "function" ? E.prototype : undefined;
     }
     // A class this host has not loaded (the in-process PCT translates platform::pure::functions only): the generic
     // accessor prototype runtime-lib provides, so `_type()` on a decoded generic type answers as on a loaded one.
-    if (globalThis.__accessorPrototype) Object.setPrototypeOf(out, globalThis.__accessorPrototype);
-    return out;
+    return globalThis.__accessorPrototype;
 }
+
+// --- values read on demand ----------------------------------------------------
+// A table inside an element is an object of its class that holds its type and its place in the element's block of bytes
+// (its Unread); any other property is read from there the first time it is asked for, and is the object's own from then
+// on. Most are never asked for: 85 in 100 when the translator reads functions, more for a program that only runs. What
+// needs the whole of an object (a copy, a comparison, a print) asks runtime-lib's __whole for it first.
+// The JVM's LazyObject is the same thing.
+const UNREAD = Symbol.for("pure.unread");
+const CLASSIFIER = "classifierGenericType";
+const define = (object, property, value) => Object.defineProperty(object, property, { value, writable: true, enumerable: true, configurable: true });
+
+class Unread {
+    constructor(sx, node, tdef, object, up) {
+        this.sx = sx;
+        this.node = node;
+        this.tdef = tdef;
+        this.object = object;
+        this.up = up;
+        this.some = false; // whether a property was read already, one at a time
+    }
+
+    read(f) {
+        const v = marshalField(this.sx, this.node, f, this);
+        if (v === undefined) return undefined;
+        const value = rehydrateEnum(f.name, v);
+        if (f.property === "value" && this.node.type === "AtomicValueDef" && typeof value === "string") return rehydrateAtomicEnum(value, this.object.genericType);
+        if (f.property === "func") return receiversColumn(value, () => this.object.parametersValues);
+        return typeof value === "string" ? rehydrateExtensionEnum(classifierPath(this.object), f.property, value) : value;
+    }
+
+    // Everything not read yet, leaving the object as if it had been read at once: its properties in the order of its
+    // table, whatever was asked for before.
+    all() {
+        const object = this.object;
+        this.tdef.fields.forEach((f) => {
+            const own = Object.hasOwn(object, f.property);
+            const v = own ? object[f.property] : this.read(f);
+            if (own && this.some) delete object[f.property];
+            if (v !== undefined && (!own || this.some)) define(object, f.property, v);
+        });
+        object[UNREAD] = undefined;
+    }
+}
+
+// The prototype of the tables of one type whose class has the prototype `base`: a getter for each property, which gives
+// what the class says (a default) for one the table does not hold. Made once for each.
+function readingPrototype(tdef, base) {
+    tdef.prototypes ??= new Map();
+    const made = tdef.prototypes.get(base);
+    if (made !== undefined) return made;
+    const prototype = tdef.fields.filter((f) => f.property !== CLASSIFIER).reduce((proto, f) => Object.defineProperty(proto, f.property, {
+        enumerable: false, configurable: true,
+        get() {
+            const unread = this[UNREAD];
+            const v = unread === undefined ? undefined : unread.read(f);
+            if (v === undefined) return Reflect.get(base, f.property, this);
+            unread.some = true;
+            define(this, f.property, v);
+            return v;
+        },
+        set(v) { define(this, f.property, v); },
+    }), Object.create(base));
+    tdef.prototypes.set(base, prototype);
+    return prototype;
+}
+
+// What holds the properties of the element at `address`: its proxy, the runtime's identity for it.
+const rootHolder = (address) => ({ object: globalThis.__pureResolve(address), up: undefined });
 
 // The classifier of a value the reader synthesises (a pointer, an annotation): a GenericTypeValue built by the
 // runtime (__newCgt), which answers the generated accessors (`_type()`) as a decoded one does.
@@ -181,9 +243,9 @@ function typeRef(cls) {
     return typeof globalThis.__newCgt === "function" ? globalThis.__newCgt(slots) : slots;
 }
 
-export function marshal(sx, v, stack = []) {
+export function marshal(sx, v, holder = undefined) {
     if (v === undefined || v === null) return undefined;
-    if (Array.isArray(v)) return v.map((x) => marshal(sx, x, stack));
+    if (Array.isArray(v)) return v.map((x) => marshal(sx, x, holder));
     if (isPointerRef(v)) {
         const arr = asList(v.segs);
         const kind = POINTER_KINDS[Number(v.kind)] ?? "Element";
@@ -247,47 +309,37 @@ export function marshal(sx, v, stack = []) {
         return globalThis.__pureResolve(p);
     }
     if (isAncestorRef(v)) {
-        const depth = Number(v.depth);
-        const idx = stack.length - 1 - depth;
-        if (idx < 0) throw new Error(`AncestorRef depth ${depth} exceeds marshal chain (${stack.length} deep)`);
-        return stack[idx];
+        const ancestor = Array.from({ length: Number(v.depth) }).reduce((h) => h?.up, holder);
+        if (ancestor === undefined) throw new Error(`AncestorRef depth ${v.depth} exceeds what holds it`);
+        return ancestor.object;
     }
     if (isFbsNode(v)) {
         // A language extension's value (an expression island compiled to its own class): its blob is a finished
         // FlatBuffer rooted at the extension's table, declared by the fragment its language registered. Written
-        // with a fresh stack, so nothing in it reaches back up this one.
+        // on its own, so nothing in it reaches back up to what holds it.
         if (v.type === "ExtensionValueDef") {
             const root = rootNode(readField(sx, v, "blob")[0], readField(sx, v, "kind")[0]);
             if (!sx.tables.has(root.type)) throw new Error(`no schema for ${root.type} — is the language that defines it registered?`);
-            return marshal(sx, root, []);
+            return marshal(sx, root);
         }
         // A scalar `*ValueDef` wraps a single primitive in `val` (the FlatBuffer
         // encoding of an AtomicValue's raw payload). Unwrap it back to the bare
         // scalar the runtime holds in memory. (ValueDefs are not write-stack
-        // levels — the writer emits them via encode helpers, not writeX — so no
-        // stack push here.)
+        // levels — the writer emits them via encode helpers, not writeX — so they hold nothing.)
         if (VALUE_DEFS.has(v.type)) {
             const raw = unwrapValueDef(v);
             return v.type === "DecimalValueDef" ? globalThis.__dec(raw) : raw;
         }
+        const tdef = sx.tables.get(v.type);
         const out = {};
-        stack.push(out); // on the write path this table was pushed before its fields
-        try {
-            const tdef = sx.tables.get(v.type);
-            for (const f of (tdef ? tdef.fields : [])) {
-                const val = marshalField(sx, v, f, stack);
-                if (val !== undefined) out[pureName(f.name)] = rehydrateEnum(f.name, val);
-            }
-            if (v.type === "AtomicValueDef" && typeof out.value === "string") {
-                out.value = rehydrateAtomicEnum(out.value, out.genericType);
-            }
-            if (out.func !== undefined) out.func = receiversColumn(out);
-            const classPath = classifierPath(out);
-            Object.keys(out).forEach((property) => { out[property] = rehydrateExtensionEnum(classPath, property, out[property]); });
-        } finally {
-            stack.pop();
-        }
-        return classify(out, v.type);
+        if (!tdef) return classify(out, v.type);
+        const unread = new Unread(sx, v, tdef, out, holder);
+        out[UNREAD] = unread;
+        // its type first: what its class is, and all that is known of it until it is asked
+        const classifier = tdef.classifier ??= tdef.fields.find((f) => f.property === CLASSIFIER) ?? null;
+        const cgt = classifier === null ? undefined : marshalField(sx, v, classifier, unread);
+        if (cgt !== undefined) out[CLASSIFIER] = cgt;
+        return Object.setPrototypeOf(out, readingPrototype(tdef, prototypeOf(out, v.type) ?? Object.prototype));
     }
     return v;
 }
@@ -300,10 +352,9 @@ function classifierPath(value) {
     const t = value && value.classifierGenericType && value.classifierGenericType.type;
     return t && (typeof t.__purePath === "string" ? t.__purePath : typeof t.path === "string" ? t.path : undefined);
 }
-function receiversColumn(read) {
-    const func = read.func;
+function receiversColumn(func, parametersValues) {
     if (classifierPath(func) !== COLUMN) return func;
-    const receiver = [].concat(read.parametersValues ?? [])[0];
+    const receiver = asList(parametersValues())[0];
     const type = receiver && receiver.genericType && receiver.genericType.type;
     const column = (type ? [].concat(type.columns ?? []) : []).find((c) => c && c.name === func.name);
     if (!column) throw new Error(`PDB reader: the column read '${func.name}' has no column of that name in its receiver's relation type`);
@@ -314,18 +365,17 @@ function receiversColumn(read) {
 // strings/tables/unions/vectors stay absent (undefined); elided scalars surface
 // their FlatBuffer default (so e.g. a 0-valued multiplicity bound isn't dropped
 // from the self-describing object) — readField's present-or-default does that.
-function marshalField(sx, node, f, stack) {
+function marshalField(sx, node, f, holder) {
     if (f.vector) {
-        const raw = readField(sx, node, f.name);
-        if (!raw.length && !hasField(node, f)) return undefined;
-        return marshal(sx, raw, stack);
+        // most lists of a table are not there: asked first, and only that
+        return hasField(node, f) ? marshal(sx, readFieldOf(sx, node, f), holder) : undefined;
     }
     if (f.cat === "table" || f.cat === "union" || f.type === "string") {
-        const raw = readField(sx, node, f.name);
-        return raw.length ? marshal(sx, raw[0], stack) : undefined;
+        const raw = readFieldOf(sx, node, f);
+        return raw.length ? marshal(sx, raw[0], holder) : undefined;
     }
-    if (f.cat === "enum") return hasField(node, f) ? readField(sx, node, f.name)[0] : undefined;
-    return readField(sx, node, f.name)[0]; // scalar: present-or-default
+    if (f.cat === "enum") return hasField(node, f) ? readFieldOf(sx, node, f)[0] : undefined;
+    return readFieldOf(sx, node, f)[0]; // scalar: present-or-default
 }
 
 // __metadataRead(address, prop): read one property off the element at `address`.
@@ -357,15 +407,18 @@ function synthOptGenericType(address, prop) {
 const LAMBDA_SEP = "$lambda/";
 const COLLECT_LAMBDAS =
     "platform$extensions$language$javascript$translation$collectLambdasInOrder_ValueSpecification_MANY__LambdaFunction_MANY_";
-function resolveLambdaAst(store, address) {
+// `lambdasOf` keeps the lambdas of each element already walked (metadataHost, which evicts them with its reads): five
+// properties are read of a lambda, and an element holds several.
+function resolveLambdaAst(store, address, lambdasOf) {
     const at = address.indexOf(LAMBDA_SEP);
     const basePath = address.slice(0, at);
     const idx = Number(address.slice(at + LAMBDA_SEP.length));
     const collect = globalThis[COLLECT_LAMBDAS];
     if (typeof collect !== "function" || !Number.isInteger(idx) || !store.hasElement(basePath)) return undefined;
-    const exprSeq = globalThis.__pureHost.metadataRead(basePath, "expressionSequence");
-    const lambdas = collect(exprSeq ?? []);
-    return (Array.isArray(lambdas) ? lambdas : [lambdas])[idx];
+    if (!lambdasOf.has(basePath)) {
+        lambdasOf.set(basePath, asList(collect(globalThis.__pureHost.metadataRead(basePath, "expressionSequence") ?? [])));
+    }
+    return lambdasOf.get(basePath)[idx];
 }
 
 // The ROOT package ('::') isn't a stored element — synthesize it: its
@@ -390,13 +443,13 @@ function synthRoot(store, prop) {
     return undefined;
 }
 
-function readProp(store, address, prop) {
+function readProp(store, address, prop, lambdasOf) {
     if (address === "::") return synthRoot(store, prop);
     const node = store.resolve(address);
     if (!node) {
         if (address.startsWith(OPT_PREFIX)) return synthOptGenericType(address, prop);
         if (address.includes(LAMBDA_SEP)) {
-            const lam = resolveLambdaAst(store, address);
+            const lam = resolveLambdaAst(store, address, lambdasOf);
             if (lam !== undefined && lam !== null) {
                 // A captured lambda VALUE is a translated closure: its AST lives
                 // at its own address, not on the function object.
@@ -431,10 +484,9 @@ function readProp(store, address, prop) {
     }
     const f = fieldDef(sx, node.type, prop);
     if (!f) return undefined;
-    // The marshal chain starts at the element itself: an AncestorRef reaching
-    // all the way up resolves to the element's proxy (the runtime's identity
-    // for it), as the JVM wrapper walk terminates at the element wrapper.
-    const stack = [globalThis.__pureResolve(address)];
+    // What holds its values is the element itself: an AncestorRef reaching all the way up resolves to the element's
+    // proxy (the runtime's identity for it), as the JVM wrapper walk terminates at the element wrapper.
+    const holder = rootHolder(address);
     // Package children are the UNION over every archive that stores this
     // package (each PDB's Package element lists only its own compile's
     // children), deduped by pointer path — the same merged-package view the
@@ -447,7 +499,7 @@ function readProp(store, address, prop) {
                 const key = isPointerRef(c) ? asList(c.segs).join("::") : c;
                 if (seen.has(key)) continue;
                 seen.add(key);
-                merged.push(marshal(sx, c, stack));
+                merged.push(marshal(sx, c, holder));
             }
         }
         return merged;
@@ -455,9 +507,9 @@ function readProp(store, address, prop) {
     const raw = readField(sx, node, f.name);
     // An absent vector ([*]) field is [], not undefined ([*]=array convention);
     // absent strings/tables/unions are undefined; elided scalars are their default.
-    if (f.vector) return marshal(sx, raw, stack);
+    if (f.vector) return marshal(sx, raw, holder);
     if (!raw.length) return undefined;
-    return rehydrateExtensionEnum(store.classifierPath(address), prop, rehydrateEnum(f.name, marshal(sx, raw[0], stack)));
+    return rehydrateExtensionEnum(store.classifierPath(address), prop, rehydrateEnum(f.name, marshal(sx, raw[0], holder)));
 }
 
 // The metadata services the PureRuntime puts on its host object (runtime-lib's `__metadataRead`,
@@ -500,15 +552,17 @@ export function metadataHost(store, opts = {}) {
     // `<path>$lambda/<n>` sub-addresses, which resolve through that element.
     const readCache = new Map();
     const lambdaAddresses = new Map(); // element path -> its cached `$lambda/` addresses
+    const lambdasOf = new Map(); // element path -> the lambdas of its body, in order (resolveLambdaAst)
     const elementOf = (address) => {
         const i = address.indexOf(LAMBDA_SEP);
         return i < 0 ? address : address.slice(0, i);
     };
     const evictReads = (path) => {
-        if (path === undefined) { readCache.clear(); lambdaAddresses.clear(); return; }
+        if (path === undefined) { readCache.clear(); lambdaAddresses.clear(); lambdasOf.clear(); return; }
         readCache.delete(path);
         for (const a of lambdaAddresses.get(path) ?? []) readCache.delete(a);
         lambdaAddresses.delete(path);
+        lambdasOf.delete(path);
     };
     if (store.addInvalidationListener) store.addInvalidationListener(evictReads);
     const metadataRead = (address, prop) => {
@@ -518,7 +572,7 @@ export function metadataHost(store, opts = {}) {
             if (hit !== undefined || props.has(prop)) return hit;
         }
         rec({ fn: "read", address, prop });
-        const v = readProp(store, address, prop);
+        const v = readProp(store, address, prop, lambdasOf);
         if (props === undefined) {
             readCache.set(address, props = new Map());
             const element = elementOf(address);
@@ -539,7 +593,13 @@ export function metadataHost(store, opts = {}) {
 
     // Metadata-enumeration natives, answered by reading the PDB. Results are
     // element proxies (lazy property access routes back through __metadataRead).
-    const findAllTypes = () => store.allTypes().map((p) => globalThis.__pureResolve(p));
+    // The same list, frozen, as long as the store's is the same.
+    let listed = { paths: undefined, types: undefined };
+    const findAllTypes = () => {
+        const paths = store.allTypes();
+        if (listed.paths !== paths) listed = { paths, types: Object.freeze(paths.map((p) => globalThis.__pureResolve(p))) };
+        return listed.types;
+    };
     const findFunctionsByNameAndArity = (name, arity) =>
         store.functionsByNameAndArity(name, arity).map((p) => globalThis.__pureResolve(p));
     const findFunctionsByName = (name) => store.functionsByName(name).map((p) => globalThis.__pureResolve(p));

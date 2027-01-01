@@ -448,24 +448,27 @@ function platform::extensions::language::javascript::translation::withoutCoder(n
 
 function platform::extensions::language::javascript::translation::defaultConvention(): Convention[1]
 {
-   // Each helper returns ~30 pair entries; the concatenated newMap is built
-   // outside the AST literal, so no single function's bytecode trips Graal's
-   // branch-offset limit. Previously a single 147-pair literal hit
-   // BranchTargetOutOfBoundsException at Tier 2 — defaultConvention stayed
-   // interpreted, costing ~15s on its first call (gallery-visible as "stuck").
    ^Convention(
-      functionCoders = newMap(
-         arithmeticCoders()
-            ->concatenate(collectionCoders())
-            ->concatenate(stringCoders())
-            ->concatenate(mathCoders())
-            ->concatenate(assertionAndTypeCoders())
-            ->concatenate(mapDateAndOtherCoders())
-            ->concatenate(variantCoders())
-            ->concatenate(antlrCoders())
-      ),
+      // Each group is a function of its own: one literal of them all is too large for Graal to compile.
+      functionCoders = memoize(platform::extensions::language::javascript::translation::codersOf_Function_MANY__Map_1_, [
+         platform::extensions::language::javascript::translation::arithmeticCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::collectionCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::stringCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::mathCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::assertionAndTypeCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::mapDateAndOtherCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::variantCoders__Pair_MANY_,
+         platform::extensions::language::javascript::translation::antlrCoders__Pair_MANY_
+      ]),
       lambdaIndex = []->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
    );
+}
+
+// The coders of these groups, by the path of the function each is for. Every convention has the same ones: the table is
+// made once per execution (memoize).
+function platform::extensions::language::javascript::translation::codersOf(groups: platform::pure::metamodel::function::Function<{->Pair<String, platform::pure::metamodel::function::Function<{ValueSpecification[*], Convention[1] -> Expression[1]}>>[*]}>[*]): Map<String, platform::pure::metamodel::function::Function<{ValueSpecification[*], Convention[1] -> Expression[1]}>>[1]
+{
+   newMap($groups->map(g | $g->eval()));
 }
 
 
@@ -1025,7 +1028,7 @@ function platform::extensions::language::javascript::translation::translateExpre
                        let udfName = $udf->jsCallName($conv, []);
                        // Its updatability mask (updatableInPlaceSignature) when the callee reads a flag and an argument for it may be
                        // updatable in place; nothing otherwise, which is no argument updatable in place.
-                       let read = $udf.expressionSequence->platform::extensions::pure::translation::inPlaceUpdate::flagReaders($udf.parameters->map(p | $p.name));
+                       let read = $udf->platform::extensions::pure::translation::inPlaceUpdate::flagReadersOfFunction();
                        let mask = if ($read->isEmpty(), | [],
                           | $conv->updatableInPlaceMask(integerRange($udf.parameters->size())
                                ->filter(i | $read->contains($udf.parameters->at($i).name) && ($i < $fe.parametersValues->size()))
@@ -3770,7 +3773,7 @@ function platform::extensions::language::javascript::translation::tryEvalCoder(a
 // (single param for the 2-arg form; (value, with) for the 3-arg form). We
 // inspect each arm's first parameter at translation time to extract the
 // type name + multiplicity bounds, and emit a runtime-dispatched table:
-//   __match(value, [{ check: (v) => __matchType(v, "String", 1, 1), run: arm1 }, ...], withOrUndefined)
+//   __match(value, [{ check: (v) => __each(v, 1, 1, (e) => typeof e === 'string'), run: arm1 }, ...], withOrUndefined)
 function platform::extensions::language::javascript::translation::matchCoder(args: ValueSpecification[*], conv: Convention[1]): Expression[1]
 {
    assert($args->size() >= 2, | 'matchCoder expects at least 2 args (value, arms)');
@@ -3803,8 +3806,8 @@ function platform::extensions::language::javascript::translation::matchCoder(arg
 // `$s->match([c: Circle[1] | ..., q: Square[1] | ...])` with its arms written in place is what a developer writes as
 // a run of `if`: test, bind, return. No table of arms, no closure per arm:
 //
-//    if (__isA(s, 'my::Circle')) { const c = s; return ...; }
-//    if (__isA(s, 'my::Square')) { const q = s; return ...; }
+//    if (s instanceof my$Circle) { const c = s; return ...; }
+//    if (s instanceof my$Square) { const q = s; return ...; }
 //    throw __matchFailure(s);
 //
 // As the last expression of a body these ARE its statements; anywhere else they are the body of a function called
@@ -3818,15 +3821,20 @@ function platform::extensions::language::javascript::translation::isMatchCall(vs
             && $f->cast(@platform::pure::metamodel::PackageableElement)->elementToPath()->startsWith('platform::pure::functions::lang::match_'));
 }
 
+// The arms as they are written, none when they are held in a variable.
+function platform::extensions::language::javascript::translation::armsOf(arms: ValueSpecification[1]): ValueSpecification[*]
+{
+   $arms->match([
+      v: platform::pure::metamodel::valuespecification::VariableExpression[1] | []->cast(@ValueSpecification),
+      c: platform::pure::metamodel::valuespecification::Collection[1] | $c.values,
+      o: ValueSpecification[1] | $o
+   ]);
+}
+
 // The arms of a match when every one is a lambda of one parameter written in place; none otherwise.
 function platform::extensions::language::javascript::translation::armsWrittenInPlace(args: ValueSpecification[*]): LambdaFunction<Any>[*]
 {
-   let specs = if (($args->size() != 2) || $args->at(1)->instanceOf(platform::pure::metamodel::valuespecification::VariableExpression),
-      | []->cast(@ValueSpecification),
-      | $args->at(1)->match([
-           c: platform::pure::metamodel::valuespecification::Collection[1] | $c.values,
-           o: ValueSpecification[1] | $o
-        ]));
+   let specs = if ($args->size() != 2, | []->cast(@ValueSpecification), | $args->at(1)->armsOf());
    let lambdas = $specs->map(s | $s->lambdaWrittenInPlace());
    if ($specs->isNotEmpty() && ($lambdas->size() == $specs->size())
          && $lambdas->forAll(l | ($l.parameters->size() == 1) && $l.parameters->at(0).multiplicity->instanceOf(platform::pure::metamodel::multiplicity::ConcreteMultiplicity)),
@@ -3862,36 +3870,46 @@ function platform::extensions::language::javascript::translation::matchStatement
            ->concatenate(jsThrow(jsCall(jsId('__matchFailure'), [jsId($name)])->withSourceInformation($conv.callSite))->cast(@platform::extensions::language::javascript::metamodel::Statement)));
 }
 
-// The class an arm tests what is matched against with `instanceof`, when it does: one value against a class that
-// is not Any and whose values are not JS functions. A module imports it when another gives it (classesTestedBy).
-function platform::extensions::language::javascript::translation::classTestedBy(arm: LambdaFunction<Any>[1], matched: ValueSpecification[1]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[0..1]
+// The class an arm tests what is matched against with `instanceof`, when it does: one that is not Any and whose values
+// are not JS functions. A module imports it when another gives it (classesTestedBy).
+function platform::extensions::language::javascript::translation::classTestedBy(arm: LambdaFunction<Any>[1]): platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[0..1]
 {
-   let param = $arm.parameters->at(0);
-   let type  = $param.genericType->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
-   $type->filter(c | $matched.multiplicity->isExactlyOneMult() && $param.multiplicity->isExactlyOneMult()
-                        && ($c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath() != 'platform::pure::metamodel::type::Any')
-                        && !$c->isFunctionValuedClass())->head();
+   let type = $arm.parameters->at(0).genericType->rawType()->filter(t | $t->instanceOf(platform::pure::metamodel::type::Class))->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>);
+   $type->filter(c | ($c->cast(@platform::pure::metamodel::PackageableElement)->elementToPath() != 'platform::pure::metamodel::type::Any') && !$c->isFunctionValuedClass())->head();
+}
+
+// Whether `value`, one value, is of the type of an arm. The type says what to write: `s instanceof Circle` for a class, as
+// written by hand (a translated class answers it as Pure does, classTest: for an instance of a subclass too, and for an
+// element read from a pdb), `typeof s === 'string'` for a primitive JavaScript names, and __isA for the others.
+function platform::extensions::language::javascript::translation::valueIsOfTheArm(value: Expression[1], arm: LambdaFunction<Any>[1], typePath: String[1]): Expression[1]
+{
+   let named = [pair('String', 'string'), pair('Boolean', 'boolean'), pair('Integer', 'bigint'), pair('Float', 'number')]
+                  ->filter(p | $typePath == ('platform::pure::metamodel::type::primitives::' + $p.first));
+   if ([pair(| $arm->classTestedBy()->isNotEmpty(), | jsBinary($value, 'instanceof', jsId(safeJsName($typePath->split('::')->joinStrings('$'))))->cast(@Expression)),
+        pair(| $named->isNotEmpty(),                | jsBinary(jsTypeof($value), '===', jsStrLit($named->at(0).second))->cast(@Expression))],
+       | jsCall(jsId('__isA'), [$value, jsStrLit($typePath)])->cast(@Expression));
+}
+
+// Whether what is matched, named `name`, is what an arm takes: the one value is of its type, or there are as many values
+// as it takes and each is.
+function platform::extensions::language::javascript::translation::matchArmTest(arm: LambdaFunction<Any>[1], isOneValue: Boolean[1], name: String[1]): Expression[1]
+{
+   let param    = $arm.parameters->at(0);
+   let type     = $param.genericType->rawType();
+   let typePath = if ($type->isEmpty(), | 'platform::pure::metamodel::type::Any', | $type->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath());
+   let mult     = $param.multiplicity->cast(@platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
+   if ($isOneValue && $param.multiplicity->isExactlyOneMult(),
+      | jsId($name)->valueIsOfTheArm($arm, $typePath),
+      | jsCall(jsId('__each'), [jsId($name), jsNumLit($mult.lowerBound.value->toOne()->toString()),
+             if ($mult.upperBound->isEmpty(), | jsId('undefined'), | jsNumLit($mult.upperBound->toOne().value->toOne()->toString())),
+             jsArrowExpr([jsParam('e')], jsId('e')->valueIsOfTheArm($arm, $typePath))]));
 }
 
 // One arm: `if (<the value is of the arm's type>) { const <parameter> = <the value>; <the arm's body, returning> }`.
 function platform::extensions::language::javascript::translation::matchArmStatement(conv: Convention[1], arm: LambdaFunction<Any>[1], matched: ValueSpecification[1], name: String[1]): platform::extensions::language::javascript::metamodel::IfStatement[1]
 {
    let param    = $arm.parameters->at(0);
-   let type     = $param.genericType->rawType();
-   let typePath = if ($type->isEmpty(), | 'platform::pure::metamodel::type::Any', | $type->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath());
-   let mult     = $param.multiplicity->cast(@platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
-   // one value against a class: the value says what it is (__isA); anything else is counted and looked at
-   let ofAClass = $matched.multiplicity->isExactlyOneMult() && $param.multiplicity->isExactlyOneMult()
-                     && $type->isNotEmpty() && $type->toOne()->instanceOf(platform::pure::metamodel::type::Class)
-                     && ($typePath != 'platform::pure::metamodel::type::Any');
-   // `s instanceof Circle`, as written by hand. A translated class answers it as Pure does (classTest): for an
-   // instance of a subclass too, and for a value that is of the class without being built by it (an element read
-   // from a pdb). A class whose values are JS functions has no such answer to give.
-   let tested   = $arm->classTestedBy($matched)->isNotEmpty();
-   let test     = if ([pair(| $tested,   | jsBinary(jsId($name), 'instanceof', jsId(safeJsName($typePath->split('::')->joinStrings('$'))))),
-                       pair(| $ofAClass, | jsCall(jsId('__isA'), [jsId($name), jsStrLit($typePath)]))],
-                      | jsCall(jsId('__matchType'), [jsId($name), jsStrLit($typePath), jsNumLit($mult.lowerBound.value->toOne()->toString()),
-                           if ($mult.upperBound->isEmpty(), | jsId('undefined'), | jsNumLit($mult.upperBound->toOne().value->toOne()->toString()))]));
+   let test     = $arm->matchArmTest($matched.multiplicity->isExactlyOneMult(), $name);
    let asItIs   = $arm->armTakesItAsItIs($matched);
    let bound    = safeJsName($param.name);
    let binding  = if ($asItIs && ($bound == $name),
@@ -3913,30 +3931,14 @@ function platform::extensions::language::javascript::translation::matchArmEntry(
    let lam = $arm->extractMatchArmLambda();
    assert($lam.parameters->size() >= 1, | 'match arm needs at least one parameter');
    let param = $lam.parameters->at(0);
-   let paramType = $param.genericType->rawType();
-   // Emit the FULL classifier path (not just the last segment). `__matchType`
-   // switches on the trailing segment for primitives and delegates to
-   // `__pureHost.instanceOf` for user classes — the host needs the full
-   // path to look up the class, so we pass both pieces in one string.
-   let typePath = if ($paramType->isEmpty(),
-                       | 'platform::pure::metamodel::type::Any',
-                       | $paramType->toOne()->cast(@platform::pure::metamodel::PackageableElement)->elementToPath());
    let mult = $param.multiplicity;
    // Multiplicity bounds live on ConcreteMultiplicity (a subtype of
    // Multiplicity). PackageableMultiplicities (PureOne, ZeroMany, …) also
    // extend ConcreteMultiplicity, so the cast holds for every multiplicity
    // we expect to see in a typed lambda parameter.
    let concMult = $mult->cast(@platform::pure::metamodel::multiplicity::ConcreteMultiplicity);
-   let lower = $concMult.lowerBound.value->toOne()->toString();
-   let upperExpr = if ($concMult.upperBound->isEmpty(),
-                       | jsId('undefined'),
-                       | jsNumLit($concMult.upperBound->toOne().value->toOne()->toString()));
    let armArrow = $arm->calledFunction($conv);
-   let check = jsArrowExpr(
-      [jsParam('__v')],
-      jsCall(jsId('__matchType'),
-             [jsId('__v'), jsStrLit($typePath), jsNumLit($lower), $upperExpr])
-   );
+   let check = jsArrowExpr([jsParam('__v')], $lam->matchArmTest(false, '__v'));
    // Scalar arm — `n:T[1]` or `n:T[0..1]` — binds `n` to the unwrapped element,
    // not the surrounding sequence. Without this flag, an arm body like
    // `n:M_Node[1]|$n` receives the singleton ARRAY and downstream `node.name`
@@ -5002,9 +5004,8 @@ function platform::extensions::language::javascript::translation::buildSourceFil
    // Collect every UserDefinedFunction transitively referenced from the
    // body, translate each to a top-level TS function declaration, and
    // prepend them so the `execute` function can call them by name.
-   let udfs = $f.expressionSequence->collectReferencedUdfs(
-      []->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>));
-   let udfDecls = $udfs->map(u | $u->translateUdf($conv));
+   let udfs = $f.expressionSequence->collectReferencedUdfs();
+   let helpers = $udfs->map(u | memoize(platform::extensions::language::javascript::translation::translateHelper_UserDefinedFunction_1__TranslatedHelper_1_, $u));
 
    // Generate a `const <pkg$Name> = { VALUE: {...}, ... }` declaration for
    // each Enumeration whose values are referenced. Enum-value references
@@ -5012,12 +5013,10 @@ function platform::extensions::language::javascript::translation::buildSourceFil
    // (name + classifierGenericType) so reflection — `type()`, `instanceOf`,
    // `.name` — works on them. Enum *operations* (`enumValues`, `properties`)
    // stay reflective UDFs/natives over the metaobject `__pureResolve(path)`.
-   // Walk the collected UDF bodies too, not just the entry body — an enum
+   // Those of the helpers too, not just of the entry body — an enum
    // value referenced only inside a helper UDF (e.g. `AggregationKind.None`
    // in `newEnumeration`) still needs its `const` emitted.
-   let enumScanExprs = $f.expressionSequence->concatenate($udfs->map(u | $u.expressionSequence));
-   let enums = $enumScanExprs->collectReferencedEnumerations(
-      []->cast(@platform::pure::metamodel::type::Enumeration<platform::pure::metamodel::type::Any>));
+   let enums = $helpers.enumerations->fold({e, acc | $acc->addEnum($e)}, $f.expressionSequence->collectReferencedEnumerations([]->cast(@platform::pure::metamodel::type::Enumeration<platform::pure::metamodel::type::Any>)));
    let enumDecls = $enums->map(e | $e->translateEnumerationDecl($conv));
 
    // Collect user Classes whose `.properties` / `.qualifiedProperties` are
@@ -5028,62 +5027,78 @@ function platform::extensions::language::javascript::translation::buildSourceFil
    // `<Class>.properties->filter(...)->toOne()->eval(instance)` chains resolve
    // in pure JS, without routing through the `__metadataInvoke`
    // global.
-   let classes = $enumScanExprs->collectReferencedClasses(
-      []->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>));
+   let classes = $helpers.classes->fold({c, acc | $acc->addClass($c)}, $f.expressionSequence->collectReferencedClasses([]->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)));
    let classDecls = $classes->map(c | $c->translateClassDecl($conv));
 
-   jsSourceFile('translated.ts', $enumDecls->concatenate($classDecls)->concatenate($udfDecls)->concatenate($fn));
+   jsSourceFile('translated.ts', $enumDecls->concatenate($classDecls)->concatenate($helpers.declaration)->concatenate($fn));
 }
 
 // Walk an expression tree collecting every UserDefinedFunction reached via
-// FunctionExpression.func, recursing into each UDF's body. `seen` carries
-// the transitive closure to break cycles (a recursive UDF would otherwise
-// loop forever).
-function platform::extensions::language::javascript::translation::collectReferencedUdfs(
-   exprs: ValueSpecification[*],
-   seen: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
-): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+// FunctionExpression.func, and by the bodies of those.
+function platform::extensions::language::javascript::translation::collectReferencedUdfs(exprs: ValueSpecification[*]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 {
-   $exprs->fold({e, acc | $e->collectReferencedUdfsOne($acc)}, $seen);
+   $exprs->calledUdfs()->removeDuplicates()->map(udf | memoize(platform::extensions::language::javascript::translation::reachedFrom_UserDefinedFunction_1__UserDefinedFunction_MANY_, $udf))->removeDuplicates();
 }
 
-function platform::extensions::language::javascript::translation::collectReferencedUdfsOne(
-   vs: ValueSpecification[1],
+// The function and all it leads to, each before the ones it calls. What one function reaches is worked out once: the
+// list of several is theirs put together, in the order a walk through them all would meet them.
+function platform::extensions::language::javascript::translation::reachedFrom(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $udf->withTheUdfsTheyCall([]);
+}
+
+// `seen` holds those met so far, which are not walked again: a recursive UDF would otherwise loop forever.
+function platform::extensions::language::javascript::translation::withTheUdfsTheyCall(
+   udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*],
    seen: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 ): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 {
+   $udfs->fold({udf, acc |
+      if ($acc->contains($udf),
+          | $acc,
+          | memoize(platform::extensions::language::javascript::translation::udfsCalledBy_UserDefinedFunction_1__UserDefinedFunction_MANY_, $udf)->withTheUdfsTheyCall($acc->concatenate($udf)))
+   }, $seen);
+}
+
+// The functions of a run call the same helpers: what each calls, and the JavaScript it is, are worked out once (memoize).
+function platform::extensions::language::javascript::translation::udfsCalledBy(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $udf.expressionSequence->calledUdfs()->removeDuplicates();
+}
+
+// A function the translated one calls: its declaration as it is printed, and the enumerations and classes its body needs declared.
+Class platform::extensions::language::javascript::translation::TranslatedHelper
+{
+   declaration  : PrintedStatement[1];
+   enumerations : platform::pure::metamodel::type::Enumeration<platform::pure::metamodel::type::Any>[*];
+   classes      : platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>[*];
+}
+
+// Its lambdas have no address (wrapLambdaWithAst: the root's alone do), so it is written the same whatever calls it.
+function platform::extensions::language::javascript::translation::translateHelper(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): TranslatedHelper[1]
+{
+   ^TranslatedHelper(
+      declaration  = ^PrintedStatement(text = $udf->translateUdf(defaultConvention())->platform::extensions::language::javascript::serialization::serializeStatement('')),
+      enumerations = $udf.expressionSequence->collectReferencedEnumerations([]->cast(@platform::pure::metamodel::type::Enumeration<platform::pure::metamodel::type::Any>)),
+      classes      = $udf.expressionSequence->collectReferencedClasses([]->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)));
+}
+
+// The functions these expressions call, in the order they are met, each as often as it is called.
+function platform::extensions::language::javascript::translation::calledUdfs(exprs: ValueSpecification[*]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $exprs->map(e | $e->calledUdfsOne());
+}
+
+function platform::extensions::language::javascript::translation::calledUdfsOne(vs: ValueSpecification[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
    $vs->match([
-      {fe: FunctionExpression[1] |
-         // Recurse into the args first, then check if this FE calls a UDF.
-         let acc1 = $fe.parametersValues->collectReferencedUdfs($seen);
-         let udfOpt = $fe->resolveUdf();
-         if ($udfOpt->isEmpty(),
-             | $acc1,
-             | let udf = $udfOpt->toOne();
-               if ($acc1->contains($udf),
-                   | $acc1,
-                   | $udf.expressionSequence->collectReferencedUdfs($acc1->concatenate($udf)));
-         );
-      },
-      {av: AtomicValue[1] |
-         // AtomicValues sometimes wrap LambdaFunctions whose body we need to
-         // walk (e.g. match arms). Other values have no UDF refs of interest.
-         if ($av.value->isNotEmpty()
-             && $av.value->toOne()->instanceOf(platform::pure::metamodel::function::LambdaFunction),
-             | $av.value->toOne()
-                ->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>)
-                .expressionSequence
-                ->collectReferencedUdfs($seen),
-             | $seen
-         );
-      },
-      {lf: platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1] |
-         $lf.expressionSequence->collectReferencedUdfs($seen);
-      },
-      {col: platform::pure::metamodel::valuespecification::Collection[1] |
-         $col.values->collectReferencedUdfs($seen);
-      },
-      other: ValueSpecification[1] | $seen
+      fe:  FunctionExpression[1] | $fe.parametersValues->calledUdfs()->concatenate($fe->resolveUdf()),
+      // An AtomicValue may hold a lambda (a match arm). No other value calls a function.
+      av:  AtomicValue[1]        | $av.value->filter(v | $v->instanceOf(platform::pure::metamodel::function::LambdaFunction))
+                                       ->map(v | $v->cast(@platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>).expressionSequence->calledUdfs()),
+      lf:  platform::pure::metamodel::function::LambdaFunction<platform::pure::metamodel::type::Any>[1] | $lf.expressionSequence->calledUdfs(),
+      col: platform::pure::metamodel::valuespecification::Collection[1] | $col.values->calledUdfs(),
+      other: ValueSpecification[1] | []->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>)
    ]);
 }
 
@@ -5619,15 +5634,12 @@ function platform::extensions::language::javascript::translation::translateClass
            initializer = jsArrayLit($qpEntries))
         ->cast(@platform::extensions::language::javascript::metamodel::ClassMember));
    // What an instance is, said by its class: the paths of the class and of every class it specialises, which a match
-   // asks (__isA) instead of the registry. Not for Enum, whose instances are classified by their enumeration.
-   let chain = $cls->classChain()->removeDuplicates();
-   let whatItIs = if ($chain->contains('platform::pure::metamodel::type::Enum'),
-      | []->cast(@platform::extensions::language::javascript::metamodel::ClassMember),
-      | ^platform::extensions::language::javascript::metamodel::PropertyDeclaration(
+   // asks (__isA) instead of the registry.
+   let whatItIs = ^platform::extensions::language::javascript::metamodel::PropertyDeclaration(
            name = '__pureIs',
            modifiers = [platform::extensions::language::javascript::metamodel::ModifierFlag.Static],
-           initializer = jsNew(jsId('Set'), [jsArrayLit($chain->map(c | jsStrLit($c)))]))
-        ->cast(@platform::extensions::language::javascript::metamodel::ClassMember));
+           initializer = jsNew(jsId('Set'), [jsArrayLit($cls->classChain()->removeDuplicates()->map(c | jsStrLit($c)))]))
+        ->cast(@platform::extensions::language::javascript::metamodel::ClassMember);
    // What an instance is classified as, said by its class too: every instance of a class without type arguments has
    // the same classifier, so it is a getter on the prototype, built on first read and kept on the class, and a
    // construction does not set it. An instance that has one of its own (type arguments, an enum value, a decoded

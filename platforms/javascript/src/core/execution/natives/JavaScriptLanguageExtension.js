@@ -65,9 +65,9 @@ function hostJsNatives(runtime) {
 const LOCAL_ROOT = "__local::root";
 
 function createHostJsNatives(evalJs, memModule = null) {
-    // Sources handed to `compile` since the last drain. The gallery drains this
-    // per card to show the EXACT JavaScript that ran.
-    const compiledSources = [];
+    // Sources handed to `compile` since the last drain, none before the first: they are kept for who asks for
+    // them (the gallery, per card, to show the EXACT JavaScript that ran), and a run that never does keeps none.
+    let compiledSources = null;
     // Each compiled module gets its own file name, so a Pure stack trace maps a
     // frame back to the source that actually ran (runtime-lib __pureStackFrames).
     let compiledCount = 0;
@@ -79,7 +79,7 @@ function createHostJsNatives(evalJs, memModule = null) {
     const EXPORT = /^export\s+(?:\/\*@[^*]*\*\/)?(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
     const compileModule = (source) => {
         const src = String(source ?? "");
-        compiledSources.push(src);
+        compiledSources?.push(src);
         const names = [...src.matchAll(EXPORT)].map((m) => m[1]);
         const body = src.replace(/^export\s+/gm, "");
         const exports = evalJs(`(function () {\n${body}\nreturn { ${names.join(", ")} };\n})()`,
@@ -87,8 +87,11 @@ function createHostJsNatives(evalJs, memModule = null) {
         return { __jsCompiled: true, source: src, exports };
     };
 
-    const drainCompiledSources = () =>
-        compiledSources.splice(0, compiledSources.length).map((src) => src.replace(POSITION_MARKER, ""));
+    const drainCompiledSources = () => {
+        const drained = compiledSources ?? [];
+        compiledSources = [];
+        return drained.map((src) => src.replace(POSITION_MARKER, ""));
+    };
 
     // Run a function definition built at run time from an AST
     // (`^LambdaFunction(expressionSequence = ...)->evaluate([])`): runtime-lib

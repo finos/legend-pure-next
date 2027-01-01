@@ -17,6 +17,7 @@
 //
 // Run: node --stack-size=4000 src/core/tests/host-api-tests.js [--report <path>]
 
+import zlib from "node:zlib";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,6 +26,7 @@ import { dirname, join } from "node:path";
 import { openZip } from "../compiler/module/pdbModule/zip/zip.js";
 import { PdbModule } from "../compiler/module/pdbModule/PdbModule.js";
 import { metadataHost } from "../compiler/module/pdbModule/marshal.js";
+import { inflateRaw } from "../compiler/module/pdbModule/zip/inflate.js";
 import { InMemoryModule } from "../compiler/module/inMemoryModule/InMemoryModule.js";
 import { ModuleRegistry } from "../compiler/module/ModuleRegistry.js";
 import { loadRuntime, loadTranslatedCode } from "../runtime/load-runtime.js";
@@ -796,12 +798,140 @@ check("a translated instance without a classifier is matched by its own class, n
     assert.equal(globalThis.__matchType(gtv, "platform::pure::metamodel::type::generics::GenericType", 1, 1), true);
 });
 
-check("a classifier-less instance of a class the registry does not know stays permissively matched", () => {
-    // A class compiled at run time (compileSource, the IDE) has a translated class but no PDB entry, so
-    // the registry cannot answer for its supertypes — it must keep matching as it did, not fail every arm.
-    // The class's NAME is what the match reads, so it is set to a mangled path the registry has never seen.
-    const Unregistered = { ["platform$probe$Unregistered"]: class {} }["platform$probe$Unregistered"];
-    assert.equal(globalThis.__matchType(new Unregistered(), "platform::pure::metamodel::type::generics::GenericType", 1, 1), true);
+check("matching an object without a type is an error, whichever class is asked", () => {
+    const untyped = { name: "Ada", age: 36n };
+    assert.throws(() => globalThis.__matchType(untyped, "platform::pure::metamodel::type::generics::GenericType", 1, 1),
+        { message: "The object {name, age} has no type: it cannot be matched against platform::pure::metamodel::type::generics::GenericType" });
+    assert.throws(() => globalThis.__matchType([untyped], "platform::pure::metamodel::type::Class", 0), /has no type/);
+    assert.equal(globalThis.__isA(untyped, "platform::pure::metamodel::type::Any"), true, "any value is an Any");
+    assert.equal(globalThis.__isA("Ada", "platform::pure::metamodel::type::Class"), false, "a primitive value is of no class");
+});
+
+check("the JavaScript compiled at run time is kept from the first drain on, for who asks for it", () => {
+    const { hostJsCompile, hostJsDrainCompiledSources } = runtime.host;
+    hostJsCompile("export const before = 1;");
+    assert.deepEqual(hostJsDrainCompiledSources(), [], "nobody had asked yet");
+    hostJsCompile("export const first = 1;");
+    hostJsCompile("export const second = 2;");
+    assert.deepEqual(hostJsDrainCompiledSources(), ["export const first = 1;", "export const second = 2;"]);
+    assert.deepEqual(hostJsDrainCompiledSources(), [], "each is given once");
+});
+
+check("an instance is what its class says, whether or not it carries a type of its own", () => {
+    // As the translator writes a class: the paths of the class and of what it specialises. The registry knows
+    // neither, as for a class compiled at run time: only the class can answer.
+    const ANY = "platform::pure::metamodel::type::Any";
+    const classOf = (path, parents) => Object.assign(
+        { [path.split("::").join("$")]: class {} }[path.split("::").join("$")], { __pureIs: new Set([path, ...parents, ANY]) });
+    const Made = classOf("probe::Made", ["probe::Parent"]);
+    const typed = (path, typeArguments) => Object.assign(new Made(), { classifierGenericType: { type: { __purePath: path }, typeArguments } });
+    const answers = (v) => ["probe::Made", "probe::Parent", "probe::Other", ANY].map((path) => globalThis.__isA(v, path));
+    assert.deepEqual(answers(new Made()), [true, true, false, true], "no type of its own");
+    assert.deepEqual(answers(typed("probe::Made")), [true, true, false, true], "the type its class has");
+    assert.deepEqual(answers(typed("probe::Made", [{ type: { __purePath: ANY } }])), [true, true, false, true], "with type arguments");
+});
+
+check("an instance whose own type is another class is what that class is", () => {
+    const generics = "platform::pure::metamodel::type::generics::";
+    const gtv = globalThis.__newCgt({
+        type: globalThis.__pureResolve("platform::pure::metamodel::type::Any"),
+        classifierGenericType: globalThis.__pureResolve(`${generics}optimization::GenericType_platform_pure_metamodel_type_generics_UserDefinedGenericType`),
+    });
+    assert.equal(globalThis.__isA(gtv, `${generics}UserDefinedGenericType`), true);
+    assert.equal(globalThis.__isA(gtv, `${generics}GenericType`), true);
+    assert.equal(globalThis.__isA(gtv, `${generics}GenericTypeOperation`), false);
+    assert.equal(globalThis.__isA(gtv, "platform::pure::metamodel::type::Any"), true);
+});
+
+check("a value inside an element is read from the PDB a property at a time, when it is asked for", () => {
+    // a function of the specification, read by a host of its own: nothing of it has been asked for yet
+    const element = "platform::pure::functions::collection::head_T_MANY__T_$0_1$_";
+    const read = () => metadataHost(runtime.registry).metadataRead(element, "parameters")[0];
+    const held = (v) => Object.keys(v).sort();
+    const parameter = read();
+    assert.deepEqual(held(parameter), ["classifierGenericType"], "only what says its class");
+    assert.equal(parameter instanceof globalThis.platform$pure$metamodel$valuespecification$VariableExpression, true);
+    assert.equal(parameter.name, "set");
+    assert.deepEqual(held(parameter), ["classifierGenericType", "name"], "and what was asked for");
+    assert.equal(parameter.genericType, parameter.genericType, "read once");
+    assert.equal(parameter._name(), "set");
+
+    // what needs the whole value has it, in the order of its table whatever was read before
+    const copy = globalThis.__copy(read(), { name: "other" });
+    assert.equal(copy.name, "other");
+    const whole = Object.keys(globalThis.__whole(read()));
+    assert.ok(["name", "genericType", "multiplicity"].every((p) => whole.includes(p)), whole.join());
+    assert.deepEqual(Object.keys(globalThis.__whole(parameter)), whole);
+    assert.deepEqual(Object.keys(copy), whole);
+    assert.deepEqual(globalThis.__rawEvalProperty({ name: "name" }, read()), "set");
+});
+
+check("the types are listed from the indexes of the archives, not by reading every element", () => {
+    const read = [];
+    const archives = ["core.pdb", "compiler.pdb"].map((name) => openZip(readFileSync(join(SHARED, name))));
+    const registry = new ModuleRegistry().useLanguages(CORE);
+    archives.forEach((archive) => registry.register(
+        new PdbModule({ ...archive, read: (entry) => { read.push(entry); return archive.read(entry); } })));
+    const TYPE = "platform::pure::metamodel::type::Type";
+    const elements = registry.modules.flatMap((module) => [...module.elementPaths()]);
+    read.length = 0;
+    const types = registry.allTypes();
+    assert.ok(read.length < elements.length / 10, `${read.length} entries read for ${elements.length} elements`);
+    assert.deepEqual(types, elements.filter((path) => registry.subtypeOf(registry.classifierPath(path), TYPE)));
+
+    const host = metadataHost(registry);
+    assert.equal(host.findAllTypes(), host.findAllTypes(), "the same list while the modules are the same");
+    assert.ok(Object.isFrozen(host.findAllTypes()));
+});
+
+// --- the decompressor of the entries of a PDB (Node's own is the reference)
+const noise = (i) => (Math.imul(i ^ (i >>> 15), 0x2c1b3c6d) ^ Math.imul(i + 7, 0x297a2d39)) >>> 13 & 0xff;
+const bytesOf = (length, at) => Uint8Array.from({ length }, (_, i) => at(i));
+// each byte half as frequent as the one before it: its rarest have the longest codes there are
+const skewed = (i) => Math.clz32((Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(i, 0x85ebca6b)) >>> 0);
+
+check("every kind of compressed block is read back, whatever size is announced", () => {
+    const contents = {
+        "nothing": bytesOf(0, () => 0),
+        "one byte": bytesOf(1, () => 65),
+        "one byte repeated": bytesOf(5000, () => 7),
+        "a short period": bytesOf(5000, (i) => i % 3),
+        "the largest distance": bytesOf(70000, (i) => noise(i % 32768)),
+        "codes of every length": bytesOf(300000, skewed),
+        "noise, in several blocks": bytesOf(200001, noise),
+        "text": new TextEncoder().encode("function a::f(x: Integer[1]): Integer[1] { $x + 1 }\n".repeat(400)),
+    };
+    const ways = {
+        "stored": { level: 0 },
+        "fast": { level: 1 },
+        "best": { level: 9 },
+        "codes known in advance": { strategy: zlib.constants.Z_FIXED },
+        "codes without repeats": { strategy: zlib.constants.Z_HUFFMAN_ONLY },
+    };
+    const wrong = Object.entries(contents).flatMap(([content, bytes]) => Object.entries(ways).flatMap(([way, options]) =>
+        [undefined, bytes.length, 0, 3, bytes.length + 10]
+            .filter((size) => Buffer.compare(inflateRaw(new Uint8Array(zlib.deflateRawSync(bytes, options)), size), bytes) !== 0)
+            .map((size) => `${content}, ${way}, size ${size}`)));
+    assert.deepEqual(wrong, []);
+});
+
+check("what is decompressed holds no more memory than its bytes", () => {
+    const bytes = bytesOf(1000, (i) => i % 7);
+    const compressed = new Uint8Array(zlib.deflateRawSync(bytes));
+    assert.equal(inflateRaw(compressed, bytes.length).buffer.byteLength, 1000);
+    assert.equal(inflateRaw(compressed).buffer.byteLength, 1000);
+});
+
+check("compressed bytes that are cut or wrong are an error", () => {
+    const bytes = bytesOf(5000, (i) => noise(i) & 15);
+    const compressed = new Uint8Array(zlib.deflateRawSync(bytes));
+    [0, 1, 50, compressed.length >> 1, compressed.length - 1].forEach((length) =>
+        assert.throws(() => inflateRaw(compressed.subarray(0, length)), /invalid DEFLATE data/, `cut at ${length}`));
+    const stored = new Uint8Array(zlib.deflateRawSync(bytes, { level: 0 }));
+    assert.throws(() => inflateRaw(stored.subarray(0, 100)), /invalid DEFLATE data/);
+    assert.throws(() => inflateRaw(Uint8Array.of(0b111, 0)), /invalid DEFLATE data/, "a type of block that does not exist");
+    // a block with the codes known in advance whose first symbol repeats what was never written
+    assert.throws(() => inflateRaw(Uint8Array.of(0x03, 0x02, 0x00)), /invalid DEFLATE data/, "a repeat of nothing");
 });
 
 // --- summary (later tasks insert their checks above this line) ---------------

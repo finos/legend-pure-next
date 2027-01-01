@@ -415,3 +415,8 @@ function <<test.Test>> platform::extensions::language::java::factory::tests::cla
    assertCode('x', $deep, j_variable(javaClass('a.b.c.d.e.f.g.h.i.j.k.L'), 'x')->j_cast($deep));
    true;
 }
+
+function <<test.Test>> platform::extensions::language::java::factory::tests::instanceOfAnArray():Boolean[1]
+{
+   assertCode('"Hello" instanceof byte[]', javaBoolean(), j_string('Hello')->j_instanceof(javaArray(javaByte())));
+}

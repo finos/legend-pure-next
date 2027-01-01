@@ -34,7 +34,7 @@ runs:
         du -sh ~/.cache/bazel-disk
 
     - name: Save the Bazel disk cache
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ~/.cache/bazel-disk
         key: bazel-disk-${{ runner.os }}-of-${{ inputs.job }}-run-${{ github.run_id }}

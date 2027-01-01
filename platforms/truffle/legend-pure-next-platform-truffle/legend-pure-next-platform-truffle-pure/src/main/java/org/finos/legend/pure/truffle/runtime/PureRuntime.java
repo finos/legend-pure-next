@@ -104,11 +104,14 @@ public final class PureRuntime
                     .option("engine.TraceCompilation", "true")
                     .option("engine.WarnInterpreterOnly", "false")
                     .option("engine.CompilationFailureAction", "Silent")
-                    // Lambda-body inlining makes some parent FDs into large
-                    // compilation units; default budgets cause PermanentBailout
-                    // ("Too deep inlining") on hot paths. Bump.
-                    .option("compiler.InliningExpansionBudget", "100000")
-                    .option("compiler.InliningInliningBudget", "100000")
+                    // Functions that call each other in a chain, as those the
+                    // parser builds an expression with do (one per priority of
+                    // the operators), are inlined into each other: with a large
+                    // budget every one of them held all the others, and took
+                    // 5 s or more to compile. At 100000 these six took 37 of
+                    // the 62 s Graal spent on an in-memory run of the PCT.
+                    .option("compiler.InliningExpansionBudget", "12000")
+                    .option("compiler.InliningInliningBudget", "12000")
                     // Big enough that lambda-heavy parent FDs don't hit
                     // "Too deep inlining" PermanentBailouts or GraphTooBig
                     // bailouts. NOTE: this cannot double as a code-size guard

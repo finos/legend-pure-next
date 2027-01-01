@@ -60,12 +60,11 @@ Class platform::pure::compiler::CompilerContext
     // of self-host time before this index existed). Empty during pass 1/2; the
     // unfiltered lookup falls back to walking elementMap.values() when empty.
     localFunctionIndex : Map<String, List<PackageableFunction<Any>>>[1];
-    // C3 linearization cache keyed by PackageableElement path. Built once between
-    // pass 2 and pass 3 by {@link buildLinearizationCache} from elementMap +
-    // ancestors reachable through generalizations. Looked up by {@code linearize}
-    // — non-PE types and any path not in the cache fall back to walking, with the
-    // miss reported via println so coverage gaps are visible.
+    // The C3 linearizations, as paths, by the path of the type: of the types being compiled, once their super types are
+    // known (between pass 2 and pass 3), and of those of the loaded modules. Looked up by {@code linearize}, which walks
+    // the super types of a type in neither.
     linearizationCache : Map<String, List<String>>[1];
+    loadedLinearizations : Map<String, List<String>>[1];
     // Language extensions this compile runs with. Empty for an ordinary compile, in which
     // case every pass behaves exactly as it did before extensions existed. Handed in by the
     // host (see compile(files, extensions)) and read only by the catch-all arms, so
@@ -192,6 +191,7 @@ function platform::pure::compiler::newPlainCompilerContext():CompilerContext[1]
         elementMap=newMap([]->cast(@Pair<String, PackageableElement>)),
         localFunctionIndex=newMap([]->cast(@Pair<String, List<PackageableFunction<Any>>>)),
         linearizationCache=newMap([]->cast(@Pair<String, List<String>>)),
+        loadedLinearizations=newMap([]->cast(@Pair<String, List<String>>)),
         lambdaResolutionCache=newMap([]->cast(@Pair<String, CachedLambdaOutcome>)),
         lambdaFailureCache=newMap([]->cast(@Pair<String, Boolean>)),
         unresolvedCalls=newMap([]->cast(@Pair<String, List<UnresolvedCall>>)),
@@ -436,7 +436,7 @@ native function platform::pure::compiler::findFunctionsByName(name:String[1]):Pa
 
 // Enumerates every Type-typed PackageableElement across all loaded modules.
 // Backed by a native that walks {@code MetadataAccess.elementPaths()},
-// the union of every module's path index. Used by {@link buildLinearizationCache}
+// the union of every module's path index. Used by {@link linearizationsOfLoadedTypes}
 // to populate the universe-side of the cache without relying on package-tree
 // traversal (which is split per module — walking {@code Package.children}
 // from a single Root only reaches one module's contributions).
@@ -447,9 +447,7 @@ function platform::pure::compiler::isElementVisible(context:CompilerContext[1], 
     if(!$elementPath->contains('::'),
         | true,
         | // Extract package path: everything before the last '::'
-          let parts = $elementPath->split('::');
-          let pkgPath = $parts->init()->joinStrings('::');
-          $context.imports->exists(imp | $imp == $pkgPath);
+          $context.imports->contains($elementPath->substring(0, $elementPath->lastIndexOf('::')));
     );
 }
 
@@ -468,25 +466,10 @@ function platform::pure::compiler::findAllFunctionsByNameAndArity(context:Compil
 }
 
 /**
- * Walk elementMap once and group {@link PackageableFunction}s by
- * {@code functionName}. Call between pass 2 and pass 3 (elementMap is
- * read-only across pass 3, so the index stays valid for all
- * {@link findAllFunctionsByNameAndArityUnfiltered} lookups in that
- * pass).
- */
-/**
- * Walk every Type-typed element reachable from {@code elementMap} (source
- * types) and from the universe Root (built-ins like {@code Any}, {@code Number},
- * {@code Function} that live in the base PDB). For each PackageableElement Type,
- * compute its C3 linearization once and store the path list in
- * {@code linearizationCache}. Call between pass 2 and pass 3 — elementMap is
- * read-only across pass 3, so the cached lists stay valid for every
- * {@code linearize(t, ctx)} lookup that pass makes.
- *
- * Source types built during pass 1 use FRESH {@code Package} instances that
- * aren't connected to the universe Root, so we can't reach the built-ins by
- * walking up from a source type. We anchor the universe walk via
- * {@code lenientPathToElement} on a known canonical element.
+ * The C3 linearizations of the types a compile meets, as paths, by the path of the type: those of the loaded modules
+ * ({@code loadedLinearizations}) and of the ones being compiled ({@code linearizationCache}). Call between pass 2 and
+ * pass 3 — elementMap is read-only across pass 3, so the lists stay valid for every {@code linearize(t, ctx)} lookup
+ * that pass makes.
  */
 function platform::pure::compiler::buildLinearizationCache(context:CompilerContext[1]):CompilerContext[1]
 {
@@ -494,42 +477,63 @@ function platform::pure::compiler::buildLinearizationCache(context:CompilerConte
         ->filter(e | $e->instanceOf(Type))
         ->cast(@Type)
         ->filter(t | $t->instanceOf(PackageableElement));
-    $context->cacheLinearizations($sourceTypes->concatenate($context->typesOfOtherModules()));
+    let loaded = $context->linearizationsOfLoadedTypes();
+    ^$context(linearizationCache = $sourceTypes->linearizations($loaded, $context), loadedLinearizations = $loaded);
 }
 
 function platform::pure::compiler::buildLinearizationCacheOfOtherModules(context:CompilerContext[1]):CompilerContext[1]
 {
-    $context->cacheLinearizations($context->typesOfOtherModules());
+    ^$context(loadedLinearizations = $context->linearizationsOfLoadedTypes());
 }
 
-// The types this compile does not define: one it does hides that of another module at the same path.
-function platform::pure::compiler::typesOfOtherModules(context:CompilerContext[1]):Type[*]
+// Those of every type of the loaded modules. They depend on nothing this compile does, and are made once for all the
+// compiles of an execution (the translators compile a function per lambda), unless this compile defines a type at the
+// path of a loaded one: that one is left out, and the types which extend it follow its new definition.
+//
+// {@link findAllTypes} lists them whatever the module: walking the package tree would only reach one module's children.
+function platform::pure::compiler::linearizationsOfLoadedTypes(context:CompilerContext[1]):Map<String, List<String>>[1]
 {
-    // Universe types come from every loaded module via {@link findAllTypes} —
-    //   the native enumerates {@code elementPaths()} across all modules and
-    //   resolves each through the composite resolver. Bypasses package-tree
-    //   traversal (which would only reach one module's children at a time;
-    //   tried it with a {@code MergedPackage} resolver overlay and it still
-    //   missed cross-module entries on the Java bootstrap path because that
-    //   side has no merge step).
-    let universeTypes = findAllTypes()->filter(t | $t->instanceOf(PackageableElement));
-    $universeTypes->filter(t | $context.elementMap->get($t->cast(@PackageableElement)->elementToPath())->isEmpty());
+    let loaded = findAllTypes();
+    let paths = memoize(platform::pure::compiler::typesByPath_Type_MANY__Map_1_, $loaded);
+    if($context.elementMap->keys()->exists(path | $paths->get($path)->isNotEmpty()),
+        | $loaded->filter(t | $t->instanceOf(PackageableElement) && $context.elementMap->get($t->cast(@PackageableElement)->elementToPath())->isEmpty())
+                 ->linearizations(newMap([]->cast(@Pair<String, List<String>>)), $context),
+        | memoize(platform::pure::compiler::linearizationsOfTypes_Type_MANY__Map_1_, $loaded));
 }
 
-function platform::pure::compiler::cacheLinearizations(context:CompilerContext[1], types:Type[*]):CompilerContext[1]
+function platform::pure::compiler::typesByPath(types:Type[*]):Map<String, Type>[1]
 {
-    // Compute each type's linearization via the no-cache walk
-    //   ({@code linearize(t, resolve, ctx)} with identity resolve), then store
-    //   it as paths. The 1-arg overload is what hot callers use; it consults
-    //   this map.
-    let entries = $types->map(t |
-        let path = $t->cast(@PackageableElement)->elementToPath();
-        let lin = $t->platform::pure::compiler::helper::type::linearizeWalk($context);
-        pair($path, ^List<String>(values = $lin));
-    );
-    ^$context(linearizationCache = newMap($entries));
+    newMap($types->filter(t | $t->instanceOf(PackageableElement))->map(t | pair($t->cast(@PackageableElement)->elementToPath(), $t)));
 }
 
+function platform::pure::compiler::linearizationsOfTypes(types:Type[*]):Map<String, List<String>>[1]
+{
+    $types->filter(t | $t->instanceOf(PackageableElement))->linearizations(newMap([]->cast(@Pair<String, List<String>>)), newCompilerContext(false));
+}
+
+// Each is made once, from those of its super types: the ones in `known`, or made here before it. Only those of `types`
+// are given: a super type that is being compiled again has one that holds for now only.
+function platform::pure::compiler::linearizations(types:Type[*], known:Map<String, List<String>>[1], context:CompilerContext[1]):Map<String, List<String>>[1]
+{
+    let made = $types->fold({t, made | $t->platform::pure::compiler::helper::type::withItsLinearization($made, $known, $context)}, newMap([]->cast(@Pair<String, List<String>>)));
+    newMap($types->map(t | let path = $t->cast(@PackageableElement)->elementToPath();
+                           pair($path, $made->get($path)->toOne());));
+}
+
+// That of the type at `path`, when it is known.
+function platform::pure::compiler::knownLinearization(context:CompilerContext[1], path:String[1]):List<String>[0..1]
+{
+    let compiled = $context.linearizationCache->get($path);
+    if($compiled->isNotEmpty(), | $compiled, | $context.loadedLinearizations->get($path));
+}
+
+/**
+ * Walk elementMap once and group {@link PackageableFunction}s by
+ * {@code functionName}. Call between pass 2 and pass 3 (elementMap is
+ * read-only across pass 3, so the index stays valid for all
+ * {@link findAllFunctionsByNameAndArityUnfiltered} lookups in that
+ * pass).
+ */
 function platform::pure::compiler::buildLocalFunctionIndex(context:CompilerContext[1]):CompilerContext[1]
 {
     let funcs = $context.elementMap->values()
@@ -575,7 +579,8 @@ function platform::pure::compiler::localFunctions(context:CompilerContext[1], na
 function platform::pure::compiler::withLocalFunctions(context:CompilerContext[1], loaded:PackageableFunction<Any>[*], local:PackageableFunction<Any>[*]):PackageableFunction<Any>[*]
 {
     let localPaths = $local->map(f | $f->elementToPath());
-    $loaded->filter(f | !$localPaths->contains($f->elementToPath()))->concatenate($local)->removeDuplicatesBy(f | $f->elementToPath());
+    let others = if($local->isEmpty(), | $loaded, | $loaded->filter(f | !$localPaths->contains($f->elementToPath())));
+    $others->concatenate($local)->removeDuplicatesBy(f | $f->elementToPath());
 }
 
 // Path → element using the freshest known version. The native

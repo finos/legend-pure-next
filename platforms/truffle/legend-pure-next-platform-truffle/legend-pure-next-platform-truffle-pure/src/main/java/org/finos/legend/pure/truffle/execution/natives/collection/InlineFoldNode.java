@@ -126,11 +126,7 @@ public final class InlineFoldNode extends PureNode implements org.finos.legend.p
                 sub.setObject(accFlagSlot, updatableInPlace);
                 updatableInPlace = stepResultUpdatableInPlace || stepResultUpdatableInPlaceIfAccumulator && updatableInPlace;
             }
-            Object result = null;
-            for (int b = 0; b < body.length; b++)
-            {
-                result = body[b].executeGeneric(sub);
-            }
+            Object result = CollectionHelper.executeBody(body, sub);
             acc = result;
         }
         return acc;

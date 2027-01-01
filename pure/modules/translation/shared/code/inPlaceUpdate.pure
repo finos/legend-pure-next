@@ -53,6 +53,17 @@ function platform::extensions::pure::translation::inPlaceUpdate::flagReadersOf(v
    ]);
 }
 
+// Those of a user function, by name. Each call to it asks, and its whole body is read to tell: once for each function.
+function platform::extensions::pure::translation::inPlaceUpdate::flagReadersOfFunction(udf: platform::pure::metamodel::function::UserDefinedFunction<Any>[1]): String[*]
+{
+   memoize(platform::extensions::pure::translation::inPlaceUpdate::flagReadersInBody_UserDefinedFunction_1__String_MANY_, $udf);
+}
+
+function platform::extensions::pure::translation::inPlaceUpdate::flagReadersInBody(udf: platform::pure::metamodel::function::UserDefinedFunction<Any>[1]): String[*]
+{
+   $udf.expressionSequence->flagReaders($udf.parameters->map(p | $p.name));
+}
+
 // The positions of a call whose argument's updatability flag the translated call reads.
 function platform::extensions::pure::translation::inPlaceUpdate::flagReadingArguments(fe: FunctionExpression[1]): Integer[*]
 {

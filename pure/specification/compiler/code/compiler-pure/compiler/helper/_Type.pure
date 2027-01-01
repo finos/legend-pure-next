@@ -108,15 +108,14 @@ function platform::pure::compiler::helper::type::derefTypeIfPointer(t:Type[0..1]
 // identity equality on non-PE types should short-circuit via {@link typeEquals}
 // before consulting linearize.
 //
-// PE-typed inputs hit the {@code linearizationCache} on {@code context} — a map
-// from path to the precomputed linearization. The types of the module being
+// PE-typed inputs hit the linearizations {@code context} knows (knownLinearization), by path. The types of the module being
 // compiled are in it once their super types are known (after pass 2); before
 // that, and for a class made during pass 3, the super types are walked.
 function platform::pure::compiler::helper::type::linearize(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
     if(!$t->instanceOf(PackageableElement),
         | [],
-        | let cached = $context.linearizationCache->get($t->cast(@PackageableElement)->elementToPath());
+        | let cached = $context->platform::pure::compiler::knownLinearization($t->cast(@PackageableElement)->elementToPath());
           if($cached->isNotEmpty(),
               | $cached->toOne().values,
               | $t->derefTypeIfPointer($context)->map(type | $type->linearizeWalk($context)));
@@ -126,7 +125,7 @@ function platform::pure::compiler::helper::type::linearize(t:Type[1], context:pl
 // The linearization of the type at `path`.
 function platform::pure::compiler::helper::type::linearizePath(path:String[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
-    let cached = $context.linearizationCache->get($path);
+    let cached = $context->platform::pure::compiler::knownLinearization($path);
     if($cached->isNotEmpty(),
         | $cached->toOne().values,
         | $context->platform::pure::compiler::pathToElementInContext($path)->filter(e | $e->instanceOf(Type))->map(e | $e->cast(@Type)->linearizeWalk($context)));
@@ -142,30 +141,47 @@ function platform::pure::compiler::helper::type::linearize(t:Type[1], resolve:Fu
     $resolve->eval($t)->linearize($context)
 }
 
-// Actual C3 walk — used to populate the cache and as the cache-miss fallback.
-// Recurses into itself for ancestors (rather than {@code linearize}) so that
-// during cache build we don't trigger spurious miss prints on every ancestor:
-// the cache is empty during the build, and entries are only inserted in bulk
-// at the end.
+// The linearization of a type that is not known: made from those of its super types, known or not.
 function platform::pure::compiler::helper::type::linearizeWalk(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):String[*]
 {
     if(!$t->instanceOf(PackageableElement),
         | [],
-        | let resolvedPath = $t->cast(@PackageableElement)->elementToPath();
-          // Pointers have empty `.generalizations` — deref each parent before
-          // recursing so the linearization captures the full ancestor chain
-          // (otherwise CodeParameter's linearization would stop at Code
-          // without picking up Code's ancestors).
-          let parents = $t->directSupertypes($context)->map(p | $p->derefTypeIfPointer($context))->filter(p | $p->isNotEmpty())->map(p | $p->toOne());
-          if($parents->isEmpty(),
-              | $resolvedPath,
-              | let parentLins = $parents->map(p | $p->linearizeWalk($context)->list());
-                // The super types are one more list to merge: the order they are given in is kept
-                let parentPaths = $parents->filter(p | $p->instanceOf(PackageableElement))->map(p | $p->cast(@PackageableElement)->elementToPath());
-                let listsToMerge = $parentLins->concatenate($parentPaths->list());
-                $resolvedPath->concatenate($listsToMerge->c3merge());
+        | let parents = $t->superTypes($context);
+          $t->linearizationOver($parents, $parents->map(p | $p->linearize($context)->list()));
+    );
+}
+
+// `made` with the linearization of `t`, and before it those of its super types, unless they are in it or in `known`.
+function platform::pure::compiler::helper::type::withItsLinearization(t:Type[1], made:Map<String, List<String>>[1], known:Map<String, List<String>>[1], context:platform::pure::compiler::CompilerContext[1]):Map<String, List<String>>[1]
+{
+    if(!$t->instanceOf(PackageableElement),
+        | $made,
+        | let path = $t->cast(@PackageableElement)->elementToPath();
+          if($made->get($path)->isNotEmpty() || $known->get($path)->isNotEmpty(),
+              | $made,
+              | let parents = $t->superTypes($context);
+                let withParents = $parents->fold({p, m | $p->withItsLinearization($m, $known, $context)}, $made);
+                let ofParents = $parents->filter(p | $p->instanceOf(PackageableElement))
+                                        ->map(p | let parent = $p->cast(@PackageableElement)->elementToPath();
+                                                  let compiled = $withParents->get($parent);
+                                                  if($compiled->isNotEmpty(), | $compiled, | $known->get($parent)););
+                $withParents->put($path, ^List<String>(values = $t->linearizationOver($parents, $ofParents)));
           );
     );
+}
+
+// The super types of a type, each the element itself: a pointer to one has no super types.
+function platform::pure::compiler::helper::type::superTypes(t:Type[1], context:platform::pure::compiler::CompilerContext[1]):Type[*]
+{
+    $t->directSupertypes($context)->map(p | $p->derefTypeIfPointer($context));
+}
+
+// The C3 linearization of a type, from those of its super types. The super types are one more list to merge: the order
+// they are given in is kept.
+function platform::pure::compiler::helper::type::linearizationOver(t:Type[1], parents:Type[*], ofParents:List<String>[*]):String[*]
+{
+    let paths = $parents->filter(p | $p->instanceOf(PackageableElement))->map(p | $p->cast(@PackageableElement)->elementToPath());
+    $t->cast(@PackageableElement)->elementToPath()->concatenate($ofParents->concatenate($paths->list())->c3merge());
 }
 
 function platform::pure::compiler::helper::type::c3merge(lists:List<String>[*]):String[*]
