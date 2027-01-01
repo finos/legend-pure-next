@@ -63,11 +63,7 @@ public final class InlineGroupByNode extends PureNode implements org.finos.legen
             Object item = CollectionHelper.at(col, i);
             items[i] = item;
             sub.setObject(elemSlot, item);
-            Object key = null;
-            for (int b = 0; b < body.length; b++)
-            {
-                key = body[b].executeGeneric(sub);
-            }
+            Object key = CollectionHelper.executeBody(body, sub);
             keys[i] = key;
         }
         return GroupByNode.buildFromKeys(items, keys, sz, getResolver());

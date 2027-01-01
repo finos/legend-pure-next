@@ -26,6 +26,12 @@ public interface MetadataAccess
 {
     Object getElement(String path);
 
+    /** The type {@code Any}, null before the module that has it is registered: asked for by every subtype check. */
+    default Object topType()
+    {
+        return getElement("platform::pure::metamodel::type::Any");
+    }
+
     boolean hasElement(String path);
 
     Set<String> elementPaths();

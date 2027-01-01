@@ -593,7 +593,13 @@ export function metadataHost(store, opts = {}) {
 
     // Metadata-enumeration natives, answered by reading the PDB. Results are
     // element proxies (lazy property access routes back through __metadataRead).
-    const findAllTypes = () => store.allTypes().map((p) => globalThis.__pureResolve(p));
+    // The same list, frozen, as long as the store's is the same.
+    let listed = { paths: undefined, types: undefined };
+    const findAllTypes = () => {
+        const paths = store.allTypes();
+        if (listed.paths !== paths) listed = { paths, types: Object.freeze(paths.map((p) => globalThis.__pureResolve(p))) };
+        return listed.types;
+    };
     const findFunctionsByNameAndArity = (name, arity) =>
         store.functionsByNameAndArity(name, arity).map((p) => globalThis.__pureResolve(p));
     const findFunctionsByName = (name) => store.functionsByName(name).map((p) => globalThis.__pureResolve(p));

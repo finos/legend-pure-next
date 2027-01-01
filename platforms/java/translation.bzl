@@ -18,9 +18,8 @@ load("//tools/bazel:target_genrule.bzl", "target_genrule")
 
 _TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle"
 
-# Every '//// FILE <path>' line starts a file below $$OUT_DIR, which the following lines fill; a file named twice in one
-# run is appended to. With KEEP set, only the files below that prefix are written.
-_SPLIT = """awk -v root="$$OUT_DIR" -v keep="$$KEEP" '/^\\/\\/\\/\\/ FILE /{ if (file != "") close(file); if (keep == "" || index($$3, keep) == 1) { file = root "/" $$3; dir = file; sub(/\\/[^\\/]*$$/, "", dir); if (!(dir in made)) { system("mkdir -p \\"" dir "\\""); made[dir] = 1 } } else { file = "" } next } file != "" { if (file in seen) print >> file; else { print > file; seen[file] = 1 } }'"""
+# Writes the files the steps print to the jars.
+_PRINTED_FILES = "//tools/bazel/printed:printed_files"
 
 def java_translation_srcjar(name, steps, without = []):
     """'<name>.srcjar', the Java the steps print, and '<name>-positions.jar', the source position tables (.pos) the
@@ -66,32 +65,18 @@ def java_translation_srcjar(name, steps, without = []):
             cpus = 2,
             tools = [_TRUFFLE_CLI],
         )
-    writes = "\n".join([
-        "KEEP=\"%s\"; %s $(execpath %s)" % (steps[index][3], _SPLIT, printed[index])
-        for index in range(len(steps))
-    ])
     target_genrule(
         name = name,
         srcs = printed + held,
         outs = [name + ".srcjar", name + "-positions.jar"],
-        cmd = """
-            set -eo pipefail
-            T=$$(mktemp -d)
-            OUT_DIR=$$T/out
-            mkdir -p $$OUT_DIR
-            ZIPPER=$$PWD/$(execpath @bazel_tools//tools/zip:zipper)
-            SRCJAR=$$PWD/$(execpath %s.srcjar)
-            POSITIONS=$$PWD/$(execpath %s-positions.jar)
-            %s
-            for jar in %s; do unzip -Z1 $$jar | grep -v '/$$' | (cd $$OUT_DIR && xargs rm -f); done
-            cd $$OUT_DIR
-            $$ZIPPER c $$SRCJAR $$(find . -name '*.java' | sed 's|^\\./||' | sort)
-            # by an argument file: one small file for each function is more than a command line holds
-            find . -name '*.pos' -o -name '*.target' | sed 's|^\\./||' | sort > $$T/positions.txt
-            if [ ! -s $$T/positions.txt ]; then mkdir -p META-INF; echo "Manifest-Version: 1.0" > META-INF/MANIFEST.MF; echo META-INF/MANIFEST.MF > $$T/positions.txt; fi
-            $$ZIPPER c $$POSITIONS @$$T/positions.txt
-        """ % (name, name, writes, " ".join(["$(execpath %s)" % jar for jar in held])),
+        cmd = "$(execpath %s) $(execpath %s.srcjar) $(execpath %s-positions.jar) %s %s" % (
+            _PRINTED_FILES,
+            name,
+            name,
+            " ".join(["--held $(execpath %s)" % jar for jar in held]),
+            " ".join(["--printed '%s' $(execpath %s)" % (steps[index][3], printed[index]) for index in range(len(steps))]),
+        ),
         cpus = 1,
-        exec_tools = ["@bazel_tools//tools/zip:zipper"],
+        tools = [_PRINTED_FILES],
         visibility = ["//platforms/java:__subpackages__"],
     )

@@ -15,6 +15,9 @@
 
 package org.finos.legend.pure.truffle.execution.natives.collection;
 
+import com.oracle.truffle.api.frame.VirtualFrame;
+import com.oracle.truffle.api.nodes.ExplodeLoop;
+import org.finos.legend.pure.truffle.execution.ast.PureNode;
 import org.finos.legend.pure.truffle.execution.types.ObjectSequence;
 import org.finos.legend.pure.truffle.execution.types.PureSequence;
 
@@ -30,6 +33,21 @@ public final class CollectionHelper
 {
     private CollectionHelper()
     {
+    }
+
+    /**
+     * What the last expression of a lambda run in place gives, in the frame made for it. Unrolled for the JIT to know
+     * each expression it runs: it refuses to hand the frame to one it does not know.
+     */
+    @ExplodeLoop
+    static Object executeBody(PureNode[] body, VirtualFrame frame)
+    {
+        Object result = null;
+        for (int i = 0; i < body.length; i++)
+        {
+            result = body[i].executeGeneric(frame);
+        }
+        return result;
     }
 
     public static int size(Object v)

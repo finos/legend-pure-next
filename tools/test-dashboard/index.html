@@ -410,7 +410,7 @@ function toRun(report) {
   const failed = cases.filter(c => c.status === "failed").length;
   const todo = cases.filter(c => c.status === "todo").length;
   const known = cases.filter(c => c.status === "known").length;
-  return { kind: parts[0], group: parts.slice(1, -1).join("/") || run, run, suite: report.suite, file: `${report.path}.json`, cases, passed, failed, todo, known, skipped: cases.length - passed - failed - todo - known, durationMs: report.durationMs, recordedAt: report.recordedAt, manual: report.manual === true, targets: report.targets ?? [] };
+  return { kind: parts[0], group: parts.slice(1, -1).join("/") || run, run, suite: report.suite, file: `${report.path}.json`, cases, passed, failed, todo, known, skipped: cases.length - passed - failed - todo - known, durationMs: report.durationMs, wholeMs: report.wholeMs, recordedAt: report.recordedAt, manual: report.manual === true, targets: report.targets ?? [] };
 }
 const MANUAL = "Manual: bazel test //... leaves it out; it runs when named, and in CI";
 const ALL = DATA.reports.map(toRun);
@@ -431,6 +431,11 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 const fmtMs = ms => ms >= 60000 ? `${(ms / 60000).toFixed(1)} min` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
+// What a cell says of the time of a run: that of its tests, and the whole one (Bazel's, in whole seconds) when well
+// above. The rest is starting the platform, and compiling the sources when the run does.
+const timeOf = r => r.wholeMs !== undefined && r.wholeMs - r.durationMs >= 2000 && r.wholeMs >= 1.5 * r.durationMs
+  ? `${fmtMs(r.durationMs)} of ${r.wholeMs < 60000 ? `${Math.round(r.wholeMs / 1000)} s` : fmtMs(r.wholeMs)}` : fmtMs(r.durationMs);
+const WHOLE = "With the start-up of the platform, and what the run compiles before its tests";
 const fmtN = n => n.toLocaleString("en-US");
 function runParts(run) {
   const [impl, rest] = run.split("@");
@@ -572,9 +577,9 @@ const SCOPE = new Map(TECHS.flatMap(t => t.columns.map(([run, , applies, why]) =
 const NOTES = {
   "compiler/java": "4 fewer than the other columns: the valueSpecification/island fixtures. They compile to classes of the test package that only the Pure compiler can produce, so the JUnit tests leave them out.",
   "pdb/java": "4 fewer than the other columns: the valueSpecification/island fixtures. Their archives are written by the Pure writer, so the JUnit tests leave them out.",
-  "functions/pure@cli-truffle+inMemory": "The same 143 tests as the Platform column beside it. There, the functions and their tests are loaded from PDBs compiled beforehand; here, the Pure compiler compiles them from their sources, in memory, before running them.",
-  "pct/pure@cli-truffle+inMemory": "The same 931 tests as the Platform column beside it. There, the functions and their tests are loaded from PDBs compiled beforehand; here, the Pure compiler compiles them from their sources, in memory, before running them.",
-  "pct/javascript-translation@cli-javascript": "The same 931 tests as the Platform column beside it. There, each test was translated to JavaScript when the platform was built; here, the code each test checks is translated to JavaScript during the run, then executed. It is slower because every test is translated and compiled first.",
+  "functions/pure@cli-truffle+inMemory": "The same tests as the Platform column beside it. There, the functions and their tests are loaded from PDBs compiled beforehand; here, the Pure compiler compiles them from their sources, in memory, before running them.",
+  "pct/pure@cli-truffle+inMemory": "The same tests as the Platform column beside it. There, the functions and their tests are loaded from PDBs compiled beforehand; here, the Pure compiler compiles them from their sources, in memory, before running them.",
+  "pct/javascript-translation@cli-javascript": "The same tests as the Platform column beside it. There, each test was translated to JavaScript when the platform was built; here, the code each test checks is translated to JavaScript during the run, then executed. It is slower because every test is translated and compiled first.",
   "pct/java": "From TestPCT (JUnit): the PCT tests on the Java interpreter, which they verify. 2 more than the other columns: the rawType tests, which are outside the functions package the others run.",
   "pct/pure@cli-bootstrap": "The same interpreter and the same Pure compiler as the Java column, but the parse function is the parser written in Pure here, and the Java parser there."
 };
@@ -762,7 +767,7 @@ function board() {
     const ratio = ran ? run.passed / ran : 1;
     // A PCT run with a translation gallery links to it from inside its cell.
     const gallery = kind === "spec" && g === "pct" ? DATA.galleries?.[c] : null;
-    const title = `${label} on ${c}: ${run.passed} passed, ${run.failed} failed, ${run.todo} to do, ${run.known} known, ${run.skipped} skipped ${DOT} ${run.file} ${DOT} recorded ${fmtAt(run.recordedAt)}${isOlder(run) ? ", older than the newest report" : ""}${run.manual ? ` ${DOT} ${MANUAL}` : ""}`;
+    const title = `${label} on ${c}: ${run.passed} passed, ${run.failed} failed, ${run.todo} to do, ${run.known} known, ${run.skipped} skipped${run.wholeMs === undefined ? "" : ` ${DOT} ${fmtMs(run.durationMs)} in the tests, ${fmtMs(run.wholeMs)} in all`} ${DOT} ${run.file} ${DOT} recorded ${fmtAt(run.recordedAt)}${isOlder(run) ? ", older than the newest report" : ""}${run.manual ? ` ${DOT} ${MANUAL}` : ""}`;
     const counts = `${fmtN(run.passed)}/${fmtN(ran)}`;
     return h("td", td, h("div", { class: `cell run${run.failed ? " fail" : run.todo || run.known ? " expected" : ""}`, style: `--r:${(ratio * 100).toFixed(1)}%;--t:${(ran ? 100 * (run.passed + run.todo) / ran : 100).toFixed(1)}%` },
       h("button", { class: "hit", title, "aria-label": title,
@@ -772,7 +777,7 @@ function board() {
         run.failed ? [`${fmtN(run.failed)} fail`, h("small", {}, counts)] : counts,
         run.todo ? h("small", { class: "todo" }, `${fmtN(run.todo)} to do`) : null,
         run.known ? h("small", { class: "known" }, `${fmtN(run.known)} known`) : null,
-        h("small", { class: "dur" }, fmtMs(run.durationMs)),
+        h("small", { class: "dur" }, timeOf(run)),
         gallery ? h("a", { class: "gallery-link", href: gallery, title: `The ${c} gallery: each PCT test and what it becomes` }, "gallery \u2197") : null),
       h("span", { class: "ratio" }),
       run.manual ? h("span", { class: "manual" }, "manual") : null,
@@ -819,7 +824,26 @@ function board() {
     section("Legacy bridge", BRIDGE, techsOf(BRIDGE)),
     section("Legacy modules", LEGACY, techsOf(LEGACY)),
     h("h2", { class: "part" }, "Modules", h("small", {}, "the modules of pure/modules on each platform: what the module jobs run")),
-    h("section", {}, h("h3", { class: "section" }, "Modules on each host"), h("div", { class: "scroll" }, grid("pure", MODULE_TREE, moduleTechs))))];
+    h("section", {}, h("h3", { class: "section" }, "Modules on each host"), h("div", { class: "scroll" }, grid("pure", MODULE_TREE, moduleTechs))),
+    DATA.preparation?.length ? [h("h2", { class: "part" }, "Before the tests", h("small", {}, "what the build prepares for them: no time above has it")), preparation(DATA.preparation)] : null)];
+}
+
+// What is built before the tests, by platform and by what the step does: no time of a run above has it.
+const PREPARED = [["pure", "Pure modules"], ["java", "Java"], ["truffle", "Truffle"], ["javascript", "JavaScript"], ["bootstrap", "Bootstrap"]];
+const STEP_KINDS = [["compile", "Compile Pure"], ["generate", "Generate code"], ["javac", "Compile Java"], ["native", "Native image"]];
+function preparation(steps = []) {
+  if (!steps.length) return null;
+  const sum = of => of.reduce((a, s) => a + s.ms, 0);
+  const slowestFirst = of => [...of].sort((a, b) => b.ms - a.ms);
+  const shortName = s => s.step.split("/").filter(Boolean).slice(-2).join("/").replaceAll("legend-pure-next-platform-", "");
+  const cell = of => of.length ? h("td", { class: "r num", style: "white-space:nowrap", title: slowestFirst(of).slice(0, 8).map(s => `${fmtMs(s.ms)}  ${s.step}`).join("\n") }, fmtMs(sum(of)), " ", h("span", { class: "agg" }, `(${of.length})`)) : h("td", { class: "r" }, DASH);
+  const rows = PREPARED.map(([platform, label]) => [label, steps.filter(s => s.platform === platform)]).filter(([, of]) => of.length);
+  return h("section", {}, h("h3", { class: "section" }, "Time of each kind of step"),
+    h("div", { class: "scroll" }, h("table", { class: "list" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Platform"), STEP_KINDS.map(([, label]) => h("th", { class: "r" }, label)), h("th", { class: "r" }, "All"), h("th", {}, "Slowest step"))),
+      h("tbody", {}, rows.map(([label, of]) => h("tr", {}, h("td", { style: "white-space:nowrap" }, h("b", {}, label)), STEP_KINDS.map(([kind]) => cell(of.filter(s => s.kind === kind))), cell(of),
+        h("td", { class: "via" }, fmtMs(slowestFirst(of)[0].ms), " ", h("span", { class: "mono", title: slowestFirst(of)[0].step }, shortName(slowestFirst(of)[0])))))))),
+    h("div", { class: "more" }, `Added up over the steps (their number in brackets), each as its program last ran, its wait for a processor left out ${DOT} Bazel runs many at once, and only those whose inputs changed ${DOT} hover a time for its slowest steps`));
 }
 
 function specMatrix() {
@@ -875,12 +899,13 @@ function suites() {
   return [h("div", { class: "suites" }, sections.map(([k, label]) => {
     const runs = ALL.filter(r => r.kind === k).sort((a, b) => TECHS.indexOf(techOfRun(a)) - TECHS.indexOf(techOfRun(b)) || a.group.localeCompare(b.group));
     return h("section", {}, h("h3", { class: "section" }, label), h("div", { class: "scroll" }, h("table", { class: "list" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Technology"), h("th", {}, k === "spec" ? "Specification" : k === "pure" ? "Pure code" : "Module"), h("th", {}, "Run"), h("th", {}, "Status"), h("th", { class: "r" }, "Passed"), h("th", { class: "r" }, "Failed"), h("th", { class: "r" }, "To do"), h("th", { class: "r" }, "Known"), h("th", { class: "r" }, "Skipped"), h("th", {}, "Duration"), h("th", {}, "Report"))),
-      h("tbody", {}, runs.length ? null : h("tr", {}, h("td", { colspan: 11, class: "via" }, "No reports yet.")), runs.map(r => h("tr", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Technology"), h("th", {}, k === "spec" ? "Specification" : k === "pure" ? "Pure code" : "Module"), h("th", {}, "Run"), h("th", {}, "Status"), h("th", { class: "r" }, "Passed"), h("th", { class: "r" }, "Failed"), h("th", { class: "r" }, "To do"), h("th", { class: "r" }, "Known"), h("th", { class: "r" }, "Skipped"), h("th", {}, "Duration"), h("th", { class: "r", title: WHOLE }, "In all"), h("th", {}, "Report"))),
+      h("tbody", {}, runs.length ? null : h("tr", {}, h("td", { colspan: 12, class: "via" }, "No reports yet.")), runs.map(r => h("tr", {},
         h("td", {}, h("span", { class: "techname", style: "font-size:13px" }, techOfRun(r).label)), h("td", {}, r.group), h("td", {}, runLabel(r.run), commandButton(r)),
         h("td", {}, h("span", { class: "pill " + (r.failed ? "bad" : "ok") }, r.failed ? "failing" : "passing"), isOlder(r) ? [" ", h("span", { class: "pill", title: `Recorded ${fmtAt(r.recordedAt)}` }, "older run")] : null, r.manual ? [" ", h("span", { class: "manual", title: MANUAL }, "manual")] : null),
         h("td", { class: "r num" }, fmtN(r.passed)), h("td", { class: "r num" }, r.failed ? fmtN(r.failed) : DASH), h("td", { class: "r num" }, r.todo ? fmtN(r.todo) : DASH), h("td", { class: "r num" }, r.known ? fmtN(r.known) : DASH), h("td", { class: "r num" }, r.skipped ? fmtN(r.skipped) : DASH),
         h("td", { class: "num" }, h("span", { class: "bar", style: `width:${Math.max(2, 90 * Math.sqrt(r.durationMs / max)).toFixed(0)}px` }), " ", fmtMs(r.durationMs)),
+        h("td", { class: "r num", title: WHOLE }, r.wholeMs === undefined ? DASH : fmtMs(r.wholeMs)),
         h("td", { class: "via" }, h("span", { class: "mono" }, r.file), r.suite ? ` ${DOT} ${r.suite}` : "", r.recordedAt ? ` ${DOT} ${fmtAt(r.recordedAt)}` : "")))))));
   }))];
 }

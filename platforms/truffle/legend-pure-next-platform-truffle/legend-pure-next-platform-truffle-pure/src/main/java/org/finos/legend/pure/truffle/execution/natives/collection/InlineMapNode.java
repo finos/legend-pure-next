@@ -71,11 +71,7 @@ public final class InlineMapNode extends PureNode implements org.finos.legend.pu
             {
                 sub.setObject(elementFlagSlot, Boolean.TRUE);
             }
-            Object result = null;
-            for (int b = 0; b < body.length; b++)
-            {
-                result = body[b].executeGeneric(sub);
-            }
+            Object result = CollectionHelper.executeBody(body, sub);
             // Here rather than before the loop: the JIT copies the body at each place that runs it.
             if (isOneValue) return result;
             if (result == null) continue;

@@ -23,7 +23,7 @@ import platform::pure::metamodel::*;
 // The kinds are those the mapping was compiled with. Every name is a full path.
 function platform::extensions::pure::mapping::printer::printMapping(mapping: Mapping[1], kinds: MappingKind[*]): String[1]
 {
-   printMapping($mapping, $kinds, ^PrintContext(mode = PrintMode.FullFQN, imports = [], shortenable = []));
+   printMapping($mapping, $kinds, ^PrintContext(mode = PrintMode.FullFQN, imports = []));
 }
 
 // The context gives how the expressions print, those of other extensions included.

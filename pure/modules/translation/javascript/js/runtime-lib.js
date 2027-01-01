@@ -1669,7 +1669,24 @@ function __endExecution() {
     __executionDepth = 0;
     __memo.clear();
     __memoizing.clear();
+    __memoLongKeys.clear();
+    __memoFrozenKeys = new WeakMap();
   }
+}
+// The key of an argument. That of a long collection is a number for what it holds, and a frozen one, which nothing
+// changes, is looked at once: the compiler gives every loaded type.
+const __memoLongKeys = new Map();
+let __memoFrozenKeys = new WeakMap();
+function __memoArgumentKey(argument) {
+  const values = __asArr(argument);
+  if (values.length <= 16) return values.map(__memoElementKey);
+  const known = __memoFrozenKeys.get(values);
+  if (known !== void 0) return known;
+  const content = JSON.stringify(values.map(__memoElementKey));
+  if (!__memoLongKeys.has(content)) __memoLongKeys.set(content, __memoLongKeys.size);
+  const key = __memoLongKeys.get(content);
+  if (Object.isFrozen(values)) __memoFrozenKeys.set(values, key);
+  return key;
 }
 function __memoElementKey(v) {
   if (v === null || v === void 0) return "u";
@@ -1692,7 +1709,7 @@ function __memoElementKey(v) {
 }
 function __memoize(fn, ...args) {
   const address = __metadataInvoke("platform::pure::functions::meta::address_AddressableElement_1__String_1_", [fn]);
-  const key = JSON.stringify([address, args.map((a) => __asArr(a).map(__memoElementKey))]);
+  const key = JSON.stringify([address, args.map(__memoArgumentKey)]);
   if (__memo.has(key)) return __memo.get(key);
   if (__memoizing.has(key)) throw new Error("memoize cycle: " + address + " is already being computed for these arguments");
   __memoizing.add(key);

@@ -99,11 +99,9 @@ public final class _Type
     }
 
     /**
-     * Identity-compare against the resolver's canonical "Any" element. The
-     * resolver's {@code getElement} is itself a {@link
-     * java.util.concurrent.ConcurrentHashMap} lookup (see {@code
-     * ModuleRegistry.elementCache}), so the cost is one hash + reference
-     * compare per call. Avoid static caching here: each test/process can run
+     * Identity-compare against the resolver's canonical "Any" element, which
+     * the resolver keeps ({@link MetadataAccess#topType}). Avoid static
+     * caching here: each test/process can run
      * against a different registry instance, and a JVM-static Any reference
      * would identity-mismatch the new registry's Any and break the {@code
      * subtypeOf(_, Any)} fast path silently.
@@ -113,7 +111,7 @@ public final class _Type
         if (type == null) return false;
         if (resolver != null)
         {
-            Object resolved = resolver.getElement("platform::pure::metamodel::type::Any");
+            Object resolved = resolver.topType();
             if (resolved != null)
             {
                 return type == resolved;

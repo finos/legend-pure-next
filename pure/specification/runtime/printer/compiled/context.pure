@@ -40,14 +40,14 @@ Enum platform::pure::functions::printer::compiled::PrintMode
 // PrintContext is threaded through every printer function. The two slots
 // drive the shortening decision at every leaf reference emission:
 //   imports     — packages to emit as `import pkg::*;` at the top.
-//   shortenable — set of FQNs that may be safely emitted as their short name
-//                 (because the short name is unambiguous given `imports`).
+//   shortNames  — the FQNs that may be safely emitted as their short name
+//                 (because it is unambiguous given `imports`), each with it.
 // A FullFQN context has both slots empty, so every leaf emits the full path.
 Class platform::pure::functions::printer::compiled::PrintContext
 {
     mode: PrintMode[1];
     imports: String[*];
-    shortenable: String[*];
+    shortNames: Map<String, String>[0..1];
     // How a language extension's values (expression islands compiled to its own classes) print back:
     // each answers for the values it knows, empty otherwise. Supplied by whoever compiled with the
     // extension (the printer cannot know one).
@@ -61,12 +61,14 @@ Class platform::pure::functions::printer::compiled::PrintContext
 function platform::pure::functions::printer::compiled::buildPrintContext(elements: PackageableElement[*], mode: PrintMode[1]): PrintContext[1]
 {
     if ($mode == PrintMode.FullFQN,
-        | ^PrintContext(mode = $mode, imports = [], shortenable = []),
+        | ^PrintContext(mode = $mode, imports = []),
         | let collected = $elements->map(e | collectElementRefs($e));
           let allRefs = $collected->removeDuplicates();
+          let byShortName = $allRefs->groupBy(fqn: String[1] | shortNameOf($fqn));
+          let byPackage = $allRefs->groupBy(fqn: String[1] | packagePartOf($fqn));
           // Step 1: candidate-shortenable = refs whose short name is unique
           // among ALL collected refs.
-          let candidates = $allRefs->filter(fqn: String[1] | hasUniqueShortName($fqn, $allRefs));
+          let candidates = $allRefs->filter(fqn: String[1] | hasUniqueShortName($fqn, $byShortName));
           // Step 2: candidate user packages — packages we'd add an `import`
           // line for. Skip packages that are already in the parser's
           // DEFAULT_IMPORTS list (the import would be redundant).
@@ -76,11 +78,12 @@ function platform::pure::functions::printer::compiled::buildPrintContext(element
           // Step 3: a package is import-safe only if every collected ref from
           // it has a unique short name AND that short name doesn't collide
           // with a same-named PE in any auto-imported package.
-          let imports = $candidatePkgs->filter(p: String[1] | packageIsImportSafe($p, $allRefs))->sort();
-          // Step 4: shortenable = candidate refs whose package is either in
+          let imports = $candidatePkgs->filter(p: String[1] | packageIsImportSafe($byPackage->get($p)->toOne().values, $byShortName))->sort();
+          // Step 4: shortNames = those of the candidate refs whose package is either in
           // DEFAULT_IMPORTS (auto-imported) or in our `imports` list.
-          let shortenable = $candidates->filter(fqn: String[1] | isPackageShortenable($fqn, $imports));
-          ^PrintContext(mode = $mode, imports = $imports, shortenable = $shortenable);
+          let shortNames = $candidates->filter(fqn: String[1] | isPackageShortenable($fqn, $imports))
+                                      ->map(fqn: String[1] | pair($fqn, shortNameOf($fqn)));
+          ^PrintContext(mode = $mode, imports = $imports, shortNames = newMap($shortNames));
     );
 }
 
@@ -112,10 +115,9 @@ function platform::pure::functions::printer::compiled::defaultImports(): String[
     ];
 }
 
-function platform::pure::functions::printer::compiled::hasUniqueShortName(fqn: String[1], allRefs: String[*]): Boolean[1]
+function platform::pure::functions::printer::compiled::hasUniqueShortName(fqn: String[1], byShortName: Map<String, List<String>>[1]): Boolean[1]
 {
-    let short = shortNameOf($fqn);
-    $allRefs->filter(other: String[1] | shortNameOf($other) == $short)->size() == 1;
+    $byShortName->get(shortNameOf($fqn))->toOne().values->size() == 1;
 }
 
 function platform::pure::functions::printer::compiled::isPackageShortenable(fqn: String[1], imports: String[*]): Boolean[1]
@@ -124,13 +126,12 @@ function platform::pure::functions::printer::compiled::isPackageShortenable(fqn:
     defaultImports()->contains($pkg) || $imports->contains($pkg);
 }
 
-// A package `pkg` is import-safe iff every collected ref from `pkg` has a
-// unique short name — otherwise `import pkg::*;` would let the resolver see
+// A package `pkg` is import-safe iff every collected ref from it (`pkgRefs`) has
+// a unique short name — otherwise `import pkg::*;` would let the resolver see
 // the non-unique short names as ambiguous candidates.
-function platform::pure::functions::printer::compiled::packageIsImportSafe(pkg: String[1], allRefs: String[*]): Boolean[1]
+function platform::pure::functions::printer::compiled::packageIsImportSafe(pkgRefs: String[*], byShortName: Map<String, List<String>>[1]): Boolean[1]
 {
-    let pkgRefs = $allRefs->filter(fqn: String[1] | packagePartOf($fqn) == $pkg);
-    $pkgRefs->forAll(fqn: String[1] | hasUniqueShortName($fqn, $allRefs) && !shortNameClashesWithAutoImport(shortNameOf($fqn)));
+    $pkgRefs->forAll(fqn: String[1] | hasUniqueShortName($fqn, $byShortName) && !shortNameClashesWithAutoImport(shortNameOf($fqn)));
 }
 
 // Short names that are present in the parser's auto-imported `platform::pure::*`
@@ -152,10 +153,8 @@ function platform::pure::functions::printer::compiled::shortNameClashesWithAutoI
 // Lookup: does this context want this FQN emitted as its short name?
 function platform::pure::functions::printer::compiled::ctxShortenIfPossible(fqn: String[1], ctx: PrintContext[1]): String[1]
 {
-    if ($ctx.shortenable->contains($fqn),
-        | shortNameOf($fqn),
-        | $fqn
-    );
+    let short = $ctx.shortNames->map(names | $names->get($fqn));
+    if ($short->isEmpty(), | $fqn, | $short->toOne());
 }
 
 function platform::pure::functions::printer::compiled::shortNameOf(path: String[1]): String[1]

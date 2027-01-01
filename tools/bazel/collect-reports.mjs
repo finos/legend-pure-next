@@ -25,7 +25,8 @@
 //
 // Every report says which tests wrote it ("targets": their labels, an attribute of the testsuite in a JUnit one), for the
 // dashboard to give the command that runs them, and whether they are manual ("manual": true): `bazel test //...` leaves
-// those out.
+// those out. A Pure report also has the whole time of its tests ("wholeMs", from Bazel, in whole seconds): "durationMs" is that
+// of its cases alone, without the start-up, or the compilation of sources before them.
 //
 //   node tools/bazel/collect-reports.mjs [<testlogs>] [<repository root>] [--targets <file>]
 //
@@ -124,12 +125,19 @@ const logTail = (dir) => {
     return lines.slice(-20).join("\n") || "Failed without a message";
 };
 
+/** The whole time of a test, as its test.xml records it; undefined without one. */
+const wholeMsOf = (dir) => {
+    const xml = join(dir, "test.xml");
+    const seconds = existsSync(xml) ? attr(readFileSync(xml, "utf8"), "time") : undefined;
+    return seconds === undefined ? undefined : Math.round(Number(seconds) * 1000);
+};
+
 /** The report of a check: one case, the test, as its test.xml records it. */
 const checkReport = (testlogs, dir) => {
     const xml = readFileSync(join(dir, "test.xml"), "utf8");
     const label = labelOf(testlogs, dir);
     const failed = Number(attr(xml, "failures") ?? 0) + Number(attr(xml, "errors") ?? 0) > 0;
-    const durationMs = Math.round(Number(attr(xml, "time") ?? 0) * 1000);
+    const durationMs = wholeMsOf(dir) ?? 0;
     const testCase = failed
         ? { id: label, status: "failed", durationMs, error: { message: logTail(dir), stack: [] } }
         : { id: label, status: "passed", durationMs };
@@ -140,12 +148,13 @@ const checkReport = (testlogs, dir) => {
 const merged = (texts) => {
     if (texts.length === 1) return texts[0];
     const reports = texts.map((text) => JSON.parse(text));
-    const { manual, ...first } = reports[0];
+    const { manual, wholeMs, ...first } = reports[0];
     return JSON.stringify({
         ...first,
         targets: [...new Set(reports.flatMap((r) => r.targets))].sort(),
         ...(reports.every((r) => r.manual) ? { manual: true } : {}),
         durationMs: reports.reduce((sum, r) => sum + (r.durationMs ?? 0), 0),
+        ...(reports.every((r) => r.wholeMs !== undefined) ? { wholeMs: reports.reduce((sum, r) => sum + r.wholeMs, 0) } : {}),
         recordedAt: reports.map((r) => r.recordedAt ?? "").sort().at(-1),
         cases: reports.flatMap((r) => r.cases ?? []),
     });
@@ -177,7 +186,7 @@ function collectInto(testlogs, root, live, manual, record) {
     };
     const stamped = (dir, text) => {
         const label = labelOf(testlogs, dir);
-        return JSON.stringify({ ...JSON.parse(text), targets: [label], ...(manual.has(label) ? { manual: true } : {}) });
+        return JSON.stringify({ ...JSON.parse(text), targets: [label], wholeMs: wholeMsOf(dir), ...(manual.has(label) ? { manual: true } : {}) });
     };
     const pure = outputs.filter((f) => f.endsWith(".json") && !relativeToOutputs(f).startsWith("junit/"));
     const byPath = pure.reduce((acc, f) => {

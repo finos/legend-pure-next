@@ -68,6 +68,7 @@ function createRegistryState() {
     const ancestorsMemo = new Map(); // path -> Set of itself and every supertype path
     let typesCache = null;
     let fnEntries = null;
+    let fnByName = null; // the same entries by name
     const invalidationListeners = [];
     /**
      * Drop the caches for ONE path. A live module adding or removing a single
@@ -96,7 +97,7 @@ function createRegistryState() {
 
     function invalidate() {
         nodeCache.clear(); supersMemo.clear(); classifierMemo.clear(); enumerationMemo.clear(); ancestorsMemo.clear();
-        typesCache = null; fnEntries = null;
+        typesCache = null; fnEntries = null; fnByName = null;
         globalThis.__forgetMetadataReads?.();
         for (const l of invalidationListeners) l(undefined);
     }
@@ -289,11 +290,17 @@ function createRegistryState() {
     }
     function allTypes() {
         if (typesCache) return typesCache;
-        typesCache = [];
-        for (const path of allPaths()) {
+        const isType = (path) => {
             const cp = classifierPath(path);
-            if (cp && (cp === TYPE || subtypeOf(cp, TYPE))) typesCache.push(path);
-        }
+            return Boolean(cp) && (cp === TYPE || subtypeOf(cp, TYPE));
+        };
+        // The elements of one kind (the archive's index says it) have the same classifier: one of them is read for all.
+        const kinds = new Map();
+        const isKindOfType = (kind, path) => {
+            if (!kinds.has(kind)) kinds.set(kind, isType(path));
+            return kinds.get(kind);
+        };
+        typesCache = allElementKinds().filter(([path, kind]) => kind === "" ? isType(path) : isKindOfType(kind, path)).map(([path]) => path);
         return typesCache;
     }
 
@@ -317,12 +324,17 @@ function createRegistryState() {
         }
         return fnEntries;
     }
+    // The entries of the functions named `name`, in the order of the index.
+    function functionsNamed(name) {
+        fnByName ??= Map.groupBy(functionIndexEntries(), (e) => e.name);
+        return fnByName.get(name) ?? [];
+    }
     function functionsByNameAndArity(name, arity) {
         const n = Number(arity);
-        return functionIndexEntries().filter((e) => e.name === name && e.arity === n).map((e) => e.path);
+        return functionsNamed(name).filter((e) => e.arity === n).map((e) => e.path);
     }
     function functionsByName(name) {
-        return functionIndexEntries().filter((e) => e.name === name).map((e) => e.path);
+        return functionsNamed(name).map((e) => e.path);
     }
 
     // Invoke a metadata-addressed function: first module that can, answers.

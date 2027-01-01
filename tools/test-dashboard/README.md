@@ -33,6 +33,7 @@ translation adapters and Truffle JIT (the Truffle AST gallery). Locally the link
 built under `pure/modules/translation/*/build/` (when they exist); `--published` points them at `java.html`,
 `javascript.html` and `truffle.html` next to the page, as on GitHub Pages.
 
+- `tools/bazel/collect-steps.mjs` records what was built before the tests (see Before the tests below).
 - `index.html` is the page: styles, markup and the script that draws the views.
 - `build.mjs` collects the reports, inlines them into the page and keeps `test-results/history.json`.
 - `merge-builds.mjs` merges `builds.json` files (see Build time below).
@@ -106,13 +107,23 @@ never overwrites a report another producer wrote.
   Truffle, JavaScript). The column list lives in `TECHS` in `index.html`; a run it doesn't list still gets a column, under
   the technology its host implies.
   A column can list the specifications it applies to (a translation adapter runs only PCT); the grid shows the rest as "n/a" unless a report exists anyway.
-  Each cell shows the result, passed over run, and how long the run took.
+  Each cell shows the result, passed over run, and how long its tests took, "of" how long it all took when that is well
+  above (by 2 s, and by half): a run also starts its platform, and the in-memory ones compile the sources first. The collector
+  takes that time from Bazel (`wholeMs`, in whole seconds).
 - **Failures** are grouped by cause: the first line of the error message with element paths,
   resource locations, quoted values and numbers blanked out. The failures to do come after, then the known ones, by reason.
 - **Trends** start with **Build time** (the steps recorded before Bazel): one stacked bar per command that ran heavy build steps, then a table giving each step
   a sparkline, its latest and median duration, and the latest against the median of earlier runs (coloured beyond 10% and 200 ms).
   Below, the kind cards and **Test execution time** chart `history.json`, one snapshot per build whose results differ from the last.
   Each snapshot keeps per-kind totals and every report's duration, test and failure counts.
+
+## Before the tests
+
+The end of the Board gives what the build prepares for the tests, which no run's time has: compiling Pure, generating code,
+compiling Java, the native image, by platform. `collect-steps.mjs` reads it from the profiles Bazel keeps of its last
+commands, into `test-results/preparation.json`: each step with the time its program last ran, without its wait for a
+processor. A step taken from a cache keeps the time recorded before. Give the profile of a run that wrote its own elsewhere:
+`bazel run //:dashboard -- <file>`. GitHub does not record it: the published page has no such part.
 
 ## Build time
 

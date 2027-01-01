@@ -1028,7 +1028,7 @@ function platform::extensions::language::javascript::translation::translateExpre
                        let udfName = $udf->jsCallName($conv, []);
                        // Its updatability mask (updatableInPlaceSignature) when the callee reads a flag and an argument for it may be
                        // updatable in place; nothing otherwise, which is no argument updatable in place.
-                       let read = $udf.expressionSequence->platform::extensions::pure::translation::inPlaceUpdate::flagReaders($udf.parameters->map(p | $p.name));
+                       let read = $udf->platform::extensions::pure::translation::inPlaceUpdate::flagReadersOfFunction();
                        let mask = if ($read->isEmpty(), | [],
                           | $conv->updatableInPlaceMask(integerRange($udf.parameters->size())
                                ->filter(i | $read->contains($udf.parameters->at($i).name) && ($i < $fe.parametersValues->size()))
@@ -5004,8 +5004,7 @@ function platform::extensions::language::javascript::translation::buildSourceFil
    // Collect every UserDefinedFunction transitively referenced from the
    // body, translate each to a top-level TS function declaration, and
    // prepend them so the `execute` function can call them by name.
-   let udfs = $f.expressionSequence->collectReferencedUdfs(
-      []->cast(@platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>));
+   let udfs = $f.expressionSequence->collectReferencedUdfs();
    let helpers = $udfs->map(u | memoize(platform::extensions::language::javascript::translation::translateHelper_UserDefinedFunction_1__TranslatedHelper_1_, $u));
 
    // Generate a `const <pkg$Name> = { VALUE: {...}, ... }` declaration for
@@ -5035,17 +5034,20 @@ function platform::extensions::language::javascript::translation::buildSourceFil
 }
 
 // Walk an expression tree collecting every UserDefinedFunction reached via
-// FunctionExpression.func, recursing into each UDF's body. `seen` carries
-// the transitive closure to break cycles (a recursive UDF would otherwise
-// loop forever).
-function platform::extensions::language::javascript::translation::collectReferencedUdfs(
-   exprs: ValueSpecification[*],
-   seen: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
-): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+// FunctionExpression.func, and by the bodies of those.
+function platform::extensions::language::javascript::translation::collectReferencedUdfs(exprs: ValueSpecification[*]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
 {
-   $exprs->calledUdfs()->withTheUdfsTheyCall($seen);
+   $exprs->calledUdfs()->removeDuplicates()->map(udf | memoize(platform::extensions::language::javascript::translation::reachedFrom_UserDefinedFunction_1__UserDefinedFunction_MANY_, $udf))->removeDuplicates();
 }
 
+// The function and all it leads to, each before the ones it calls. What one function reaches is worked out once: the
+// list of several is theirs put together, in the order a walk through them all would meet them.
+function platform::extensions::language::javascript::translation::reachedFrom(udf: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[1]): platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]
+{
+   $udf->withTheUdfsTheyCall([]);
+}
+
+// `seen` holds those met so far, which are not walked again: a recursive UDF would otherwise loop forever.
 function platform::extensions::language::javascript::translation::withTheUdfsTheyCall(
    udfs: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*],
    seen: platform::pure::metamodel::function::UserDefinedFunction<platform::pure::metamodel::type::Any>[*]

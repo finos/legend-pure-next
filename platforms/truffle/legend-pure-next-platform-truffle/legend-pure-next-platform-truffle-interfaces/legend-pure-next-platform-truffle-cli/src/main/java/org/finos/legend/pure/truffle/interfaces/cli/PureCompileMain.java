@@ -103,6 +103,7 @@ public final class PureCompileMain
         System.err.println("                                  unlike --cpu-sampler — uses Truffle instrumentation)");
         System.err.println("  --pure-profiler-output-file <p> Write Pure profiler histogram to <p> instead of stdout");
         System.err.println("  --pure-profiler-top <n>         Show top <n> entries (default: 50)");
+        System.err.println("  --pure-profiler-callers-of <f>  Count the callers of function <f> too");
         System.err.println();
         System.err.println("Runs the Pure compiler / executor through the GraalVM Truffle interpreter.");
     }
@@ -192,6 +193,11 @@ public final class PureCompileMain
                 {
                     opts.polyglotOptions.put("pureprofiler", "true");
                     opts.polyglotOptions.put("pureprofiler.Top", args[++i]);
+                }
+                case "--pure-profiler-callers-of" ->
+                {
+                    opts.polyglotOptions.put("pureprofiler", "true");
+                    opts.polyglotOptions.put("pureprofiler.CallersOf", args[++i]);
                 }
                 default -> rest.add(a);
             }

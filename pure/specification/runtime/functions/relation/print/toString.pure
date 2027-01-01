@@ -39,7 +39,7 @@ function platform::pure::functions::relation::printColumn(c:Column<Nil, Any|*>[1
   let name = $c.name->toOne();
   let printed = if($name->matches('^[a-zA-Z0-9_]+$'), | $name, | '\'' + $name->escapeStringLiteral() + '\'');
   if($typeAndMul,
-     | $printed + ':' + $c.genericType->printGenericType(^PrintContext(mode = PrintMode.FullFQN, imports = [], shortenable = [])) + $c.multiplicity->printMultiplicity(),
+     | $printed + ':' + $c.genericType->printGenericType(^PrintContext(mode = PrintMode.FullFQN, imports = [])) + $c.multiplicity->printMultiplicity(),
      | $printed);
 }
 

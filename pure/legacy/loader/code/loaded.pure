@@ -124,7 +124,7 @@ function meta::pure::bridge::loader::declarations(elements: platform::pure::meta
 function meta::pure::bridge::loader::declaration(e: platform::pure::metamodel::PackageableElement[1]): String[0..1]
 {
    let path = $e->platform::pure::functions::meta::elementToPath();
-   let full = ^PrintContext(mode = PrintMode.FullFQN, imports = [], shortenable = []);
+   let full = ^PrintContext(mode = PrintMode.FullFQN, imports = []);
    $e->match([
       f: platform::pure::metamodel::function::PackageableFunction<Any>[1] |
          'native function ' + $f.package->printPackagePrefix() + $f.functionName->toOne() + printCompiledTypeAndMulParams($f.typeParameters, $f.multiplicityParameters)

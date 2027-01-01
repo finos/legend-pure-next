@@ -866,6 +866,24 @@ check("a value inside an element is read from the PDB a property at a time, when
     assert.deepEqual(globalThis.__rawEvalProperty({ name: "name" }, read()), "set");
 });
 
+check("the types are listed from the indexes of the archives, not by reading every element", () => {
+    const read = [];
+    const archives = ["core.pdb", "compiler.pdb"].map((name) => openZip(readFileSync(join(SHARED, name))));
+    const registry = new ModuleRegistry().useLanguages(CORE);
+    archives.forEach((archive) => registry.register(
+        new PdbModule({ ...archive, read: (entry) => { read.push(entry); return archive.read(entry); } })));
+    const TYPE = "platform::pure::metamodel::type::Type";
+    const elements = registry.modules.flatMap((module) => [...module.elementPaths()]);
+    read.length = 0;
+    const types = registry.allTypes();
+    assert.ok(read.length < elements.length / 10, `${read.length} entries read for ${elements.length} elements`);
+    assert.deepEqual(types, elements.filter((path) => registry.subtypeOf(registry.classifierPath(path), TYPE)));
+
+    const host = metadataHost(registry);
+    assert.equal(host.findAllTypes(), host.findAllTypes(), "the same list while the modules are the same");
+    assert.ok(Object.isFrozen(host.findAllTypes()));
+});
+
 // --- the decompressor of the entries of a PDB (Node's own is the reference)
 const noise = (i) => (Math.imul(i ^ (i >>> 15), 0x2c1b3c6d) ^ Math.imul(i + 7, 0x297a2d39)) >>> 13 & 0xff;
 const bytesOf = (length, at) => Uint8Array.from({ length }, (_, i) => at(i));

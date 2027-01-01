@@ -169,6 +169,7 @@ public final class ModuleRegistry implements MetadataAccess
         // its compile, so this staleness manifests as silent class-info
         // population failures (writeProperty: ... has no property ...).
         elementCache.clear();
+        topType = null;
         return this;
     }
 
@@ -302,6 +303,7 @@ public final class ModuleRegistry implements MetadataAccess
         for (String path : removed.elementPaths())
         {
             elementCache.remove(path);
+            topType = null;
         }
         functionsByNameArity = null;
         reverseAssocIndex = null;
@@ -496,6 +498,21 @@ public final class ModuleRegistry implements MetadataAccess
             }
         }
         return null;
+    }
+
+    // Goes with elementCache: dropped wherever an entry of it is.
+    private volatile Object topType;
+
+    @Override
+    public Object topType()
+    {
+        Object known = topType;
+        if (known == null)
+        {
+            known = MetadataAccess.super.topType();
+            topType = known;
+        }
+        return known;
     }
 
     @Override

@@ -181,19 +181,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                debug($deepCtx, | '1 candidate');
                let singleBumpedCtx = ^$deepCtx(candidateEvaluations = $deepCtx.candidateEvaluations + 1);
                resolveFunctionApplicationUsingTemplateFunction($fi, $candidates->at(0), $scope, $singleBumpedCtx);)],
-       | // Multiple candidates — sort most-specific-first, pre-resolve non-lambda params, then try each candidate
-         // Sort most-specific-first: by parameter specificity, then fewer type/multiplicity params = more specific (mirrors Java mostSpecificFirst)
-         let sorted = $candidates->sort({a, b |
-             let cmp = compareFunctionTypes($a->getFunctionType($context), $b->getFunctionType($context), $context);
-             if($cmp != 0, | $cmp,
-                 | let tpCmp = $a.typeParameters->size() - $b.typeParameters->size();
-                   if($tpCmp != 0, | $tpCmp,
-                       | $a.multiplicityParameters->size() - $b.multiplicityParameters->size()
-                   );
-             );
-         });
-         debug($deepCtx, | $sorted->size()->toString() + ' candidates, pre-resolving non-lambda params');
-         resolveWithMultipleCandidates($fi, $sorted, $scope, $deepCtx, $context);
+       | // Multiple candidates — pre-resolve non-lambda params, sort most-specific-first, then try each candidate
+         debug($deepCtx, | $candidates->size()->toString() + ' candidates, pre-resolving non-lambda params');
+         resolveWithMultipleCandidates($fi, $candidates, $scope, $deepCtx, $context);
     );
 }
 
@@ -324,8 +314,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     // Each try starts from the errors the arguments left, with what the tries before it learned: a lambda body resolved
     // for candidate A is the same body when exploring candidate B (the cache key already gates that), and the counts
     // are those of all the tries.
-    // Re-sorted against the arguments now resolved: a parameter's multiplicity ranked against its argument's
-    // (mirrors Java, which sorts once the arguments are pre-resolved).
+    // Sorted most-specific-first against the arguments now resolved: by parameter specificity, a parameter's multiplicity
+    // ranked against its argument's, then fewer type and multiplicity parameters (mirrors Java mostSpecificFirst, which
+    // sorts once the arguments are pre-resolved).
     let arguments = $preResolvedParams->map(p | $p.multiplicity->knownMultiplicity($context));
     let ranked = $candidates->fittingKinds($preResolvedParams, $context)->sort({a, b |
         let cmp = compareFunctionTypes($a->getFunctionType($context), $b->getFunctionType($context), $arguments, $context);
