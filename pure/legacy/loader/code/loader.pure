@@ -489,6 +489,25 @@ function meta::pure::bridge::loader::withRenamedProperty(f: platform::pure::prot
            | $f));
 }
 
+// A copy given another generic type (^$x(classifierGenericType = g)), which legacy has of its own: as next's, of what is copied.
+function meta::pure::bridge::loader::withLegacyClassifier(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
+{
+   let classified = {v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $v->match([
+      k: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] |
+         let property = if($k.functionName == 'keyExpression', | $k.parametersValues->at(0)->match([a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $a.value, o: Any[1] | []]), | []);
+         if($property != 'classifierGenericType', | $k,
+            | ^$k(parametersValues = [$k.parametersValues->at(0),
+                 ^platform::pure::protocol::grammar::valuespecification::FunctionInvocation(functionName = 'meta::pure::bridge::functions::classifierOf', parametersValues = [$f.parametersValues->at(0), $k.parametersValues->at(1)],
+                    p_sourceInformation = $k.p_sourceInformation)]->concatenate($k.parametersValues->drop(2))));,
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ])};
+   if($f.functionName != 'copy' || $f->instanceOf(platform::pure::protocol::grammar::valuespecification::DotApplication), | $f,
+      | ^$f(parametersValues = $f.parametersValues->at(0)->concatenate($f.parametersValues->drop(1)->map(v | $v->match([
+           c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(k | $classified->eval($k))),
+           k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $classified->eval($k)
+        ])))));
+}
+
 // A read of the text of a TDS ($t.csv), as the bridge's: legacy has the quotes of the column names in it, next has not.
 function meta::pure::bridge::loader::withLegacyCsv(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
 {
@@ -1134,7 +1153,7 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          a: Any[1] | $a
       ]),
       post = x: Any[1] | $x->match([
-         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withFunctionsSeenAsLegacys($context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context),
+         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withLegacyClassifier()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withFunctionsSeenAsLegacys($context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context),
          v: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $v->declaredByNoSource(),
          p: platform::pure::protocol::grammar::function::property::Property[1] | ^$p(name = $context.renamedProperties->get($p.name)->orElse($p.name), genericType = $p.genericType->ofAnyArgument($context)),
          v: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | ^$v(genericType = $v.genericType->map(g | $g->ofAnyArgument($context))),
@@ -1142,7 +1161,9 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(v | $v->asLegacyValue($imports, $context))),
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->placedIsland($imports, $context),
          k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),
-         l: platform::pure::protocol::grammar::function::LambdaFunction[1] | ^$l(expressionSequence = $l.expressionSequence->endingWithAValue()),
+         l: platform::pure::protocol::grammar::function::LambdaFunction[1] | let block = $l.expressionSequence->endingWithAValue();
+            // what it gives is held by legacy code, as what a call is given
+            ^$l(expressionSequence = $block->init()->concatenate($block->last()->map(v | $v->asLegacyValue($imports, $context))));,
          u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$u(expressionSequence = $u.expressionSequence->endingWithAValue(), returnGenericType = $u.returnGenericType->ofAnyArgument($context))->givenAnAdapterOfAnyType()->withUnknownArgumentsOfMany($context),
          q: platform::pure::protocol::grammar::function::property::QualifiedProperty[1] | ^$q(expressionSequence = $q.expressionSequence->endingWithAValue(), genericType = $q.genericType->ofAnyArgument($context)),
          a: Any[1] | $a

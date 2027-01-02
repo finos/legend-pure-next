@@ -141,9 +141,35 @@ function meta::pure::bridge::functions::nextGenericType(genericType: meta::pure:
 {
    if($genericType._next->isNotEmpty(),
       | $genericType._next->toOne()->cast(@platform::pure::metamodel::type::generics::GenericType),
-      | meta::pure::bridge::m3::unwrap($genericType.rawType->toOne())->cast(@platform::pure::metamodel::type::Type)->meta::pure::bridge::functions::genericTypeOf(
+      | $genericType.rawType->toOne()->meta::pure::bridge::functions::nextType()->meta::pure::bridge::functions::genericTypeOf(
            $genericType.typeArguments->map(a | $a->meta::pure::bridge::functions::nextGenericType()),
            $genericType.multiplicityArguments->map(m | meta::pure::bridge::m3::unwrap($m))->cast(@platform::pure::metamodel::multiplicity::Multiplicity)))
+}
+
+// Next's type for legacy's, a function type legacy code built too.
+function meta::pure::bridge::functions::nextType(type: meta::pure::metamodel::type::Type[1]): platform::pure::metamodel::type::Type[1]
+{
+   meta::pure::bridge::m3::unwrap($type)->match([
+      t: platform::pure::metamodel::type::Type[1] | $t,
+      f: meta::pure::metamodel::type::FunctionType[1] | ^platform::pure::metamodel::type::FunctionType(
+         parameters = $f.parameters->map(p | ^platform::pure::metamodel::valuespecification::VariableExpression(
+            name = $p.name,
+            genericType = $p.genericType->meta::pure::bridge::functions::nextGenericType(),
+            multiplicity = meta::pure::bridge::m3::unwrap($p.multiplicity)->cast(@platform::pure::metamodel::multiplicity::Multiplicity))),
+         returnType = $f.returnType->meta::pure::bridge::functions::nextGenericType(),
+         returnMultiplicity = meta::pure::bridge::m3::unwrap($f.returnMultiplicity)->cast(@platform::pure::metamodel::multiplicity::Multiplicity))
+   ])
+}
+
+// The generic type a copy of `x` has when legacy code gives it one: next's. A wrapper is still of its legacy class, with the
+// arguments given: meta::pure::bridge::m3::classifierGenericType reads them.
+function meta::pure::bridge::functions::classifierOf(x: Any[1], genericType: meta::pure::metamodel::type::generics::GenericType[0..1]): platform::pure::metamodel::type::generics::GenericTypeValue[1]
+{
+   let own = $x.classifierGenericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue)->toOne();
+   let given = $genericType->map(g | $g->meta::pure::bridge::functions::nextGenericType())->cast(@platform::pure::metamodel::type::generics::GenericTypeValue);
+   if([pair(| $given->isEmpty(), | $own),
+       pair(| $x->instanceOf(meta::pure::bridge::Wrapper), | ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = $own.type, typeArguments = $given.typeArguments, multiplicityArguments = $given.multiplicityArguments))],
+      | $given->toOne());
 }
 
 // The generic type of a type and its arguments. Legacy makes instances of a class without saying its arguments, which next

@@ -230,3 +230,24 @@ function <<test.Test>> meta::pure::bridge::tests::testCoreImport(): Boolean[1]
    assertEquals($paths->size(), $paths->removeDuplicates()->size());
    assertEquals('coreImport', meta::pure::bridge::functions::systemImports().children->at(0).name);
 }
+
+// A function legacy code copies with another generic type: still legacy's, and what it was given is what it reads. So does a copy of it.
+function <<test.Test>> meta::pure::bridge::tests::testACopyGivenAGenericType(): Boolean[1]
+{
+   let one = meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::PureOne)->cast(@meta::pure::metamodel::multiplicity::Multiplicity);
+   let string = ^meta::pure::metamodel::type::generics::GenericType(rawType = meta::pure::bridge::m3::adapt(String)->cast(@meta::pure::metamodel::type::Type));
+   let genericType = ^meta::pure::metamodel::type::generics::GenericType(
+      rawType = meta::pure::bridge::m3::adapt(platform::pure::metamodel::function::LambdaFunction)->cast(@meta::pure::metamodel::type::Type),
+      typeArguments = ^meta::pure::metamodel::type::generics::GenericType(rawType = ^meta::pure::metamodel::type::FunctionType(
+         parameters = ^meta::pure::metamodel::valuespecification::VariableExpression(name = 'that', genericType = $string, multiplicity = $one),
+         returnType = $string, returnMultiplicity = $one)));
+   let lambda = meta::pure::bridge::m3::adapt({|1})->cast(@meta::pure::metamodel::function::LambdaFunction<Any>);
+   let copy = ^$lambda(classifierGenericType = meta::pure::bridge::functions::classifierOf($lambda, $genericType));
+   let again = ^$copy(classifierGenericType = meta::pure::bridge::functions::classifierOf($copy, []));
+   let typeOf = {f: Any[1] | $f->meta::pure::bridge::m3::classifierGenericType().typeArguments->toOne().rawType->toOne()->cast(@meta::pure::metamodel::type::FunctionType)};
+   assert($copy->instanceOf(meta::pure::metamodel::function::LambdaFunction), | 'the copy is a legacy function');
+   assertEquals(1, $copy.expressionSequence->size());
+   assertEquals([], $typeOf->eval($lambda).parameters.name);
+   assertEquals(['that', 'that'], [$copy, $again]->map(f | $typeOf->eval($f).parameters.name));
+   assertEquals('String', $typeOf->eval($copy).returnType.rawType->toOne().name);
+}

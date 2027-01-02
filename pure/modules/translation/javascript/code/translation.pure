@@ -4892,6 +4892,7 @@ function platform::extensions::language::javascript::translation::classInstanceT
         // An instance of the metamodel (a generic type a program built) has all of its properties, its classifier told below;
         // the owner of a parameter is what declares it, not a value of its own.
         let ofMetamodel = $cls->elementToPath()->startsWith('platform::pure::metamodel::');
+        if (!$ofMetamodel && $v->isLinked(), | $v->linkedObjects([])->linkedObjectsToTs($conv), |
         let isParameter = $v->instanceOf(platform::pure::metamodel::type::generics::TypeParameter) || $v->instanceOf(platform::pure::metamodel::multiplicity::MultiplicityParameter);
         let properties  = if ($ofMetamodel,
            | $cls->allMetamodelProperties()->filter(p | $p.name != 'classifierGenericType' && !($isParameter && $p.name == 'owner') && $p->evaluate(list($v))->isNotEmpty()),
@@ -4918,13 +4919,78 @@ function platform::extensions::language::javascript::translation::classInstanceT
         //
         // The class is known right here (`$cls`), so it is named directly; the chained setters are the
         // same shape `^X(...)` emits.
-        let allEntries = $entries->concatenate($cgtEntry);
-        $allEntries->fold({e, acc | jsCall(jsAccess($acc, '_' + $e.name), [$e.initializer])},
-                          ^platform::extensions::language::javascript::metamodel::NewExpression(
-                             expression = jsId(safeJsName($cls->cast(@platform::pure::metamodel::PackageableElement)
-                                                              ->elementToPath()->split('::')->joinStrings('$'))),
-                             arguments = [])->cast(@Expression));
+        $cls->builtWith($entries->concatenate($cgtEntry)););
    ))))))));
+}
+
+// new C()._a(...)._b(...): an object of a class, each of its properties set.
+function platform::extensions::language::javascript::translation::builtWith(cls: Class<Any>[1], entries: platform::extensions::language::javascript::metamodel::PropertyAssignment[*]): Expression[1]
+{
+   $entries->fold({e, acc | jsCall(jsAccess($acc, '_' + $e.name), [$e.initializer])},
+      ^platform::extensions::language::javascript::metamodel::NewExpression(
+         expression = jsId(safeJsName($cls->elementToPath()->split('::')->joinStrings('$'))),
+         arguments = [])->cast(@Expression));
+}
+
+// The ends associations give a class, its own and those it inherits, as the associations declare them.
+function platform::extensions::language::javascript::translation::associationEnds(cls: Class<Any>[1]): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*]
+{
+   $cls->withItsSuperClasses().propertiesFromAssociations
+      ->map(p | $p.owner->filter(o | $o->instanceOf(platform::pure::metamodel::relationship::Association))
+                   ->map(o | $o->cast(@platform::pure::metamodel::relationship::Association).properties->filter(end | $end.name == $p.name)))
+      ->removeDuplicatesBy(p | $p.name->toOne());
+}
+
+// An object of a class of the user: what is written as `new C()`, with its properties.
+function platform::extensions::language::javascript::translation::isUserObject(v: Any[1]): Boolean[1]
+{
+   let type = $v->genericType().type->toOne();
+   $type->instanceOf(Class) && !$type->elementToPath()->startsWith('platform::pure::metamodel::')
+      && !$v->instanceOf(platform::pure::metamodel::PackageableElement) && !$v->instanceOf(Function);
+}
+
+// An object associations link to others. They link back to it: it is written with all those it is linked to.
+function platform::extensions::language::javascript::translation::isLinked(v: Any[1]): Boolean[1]
+{
+   $v->genericType().type->toOne()->cast(@Class<Any>)->associationEnds()->exists(p | $p->evaluate(list($v))->isNotEmpty());
+}
+
+// An object and all it leads to, each once.
+function platform::extensions::language::javascript::translation::linkedObjects(v: Any[1], found: Any[*]): Any[*]
+{
+   if ($found->exists(o | $o->platform::pure::functions::boolean::is($v)),
+      | $found,
+      | $v->userPropertiesOf()->map(p | $p->evaluate(list($v)))->filter(o | $o->isUserObject())
+           ->fold({o, all | $o->linkedObjects($all)}, $found->concatenate($v)));
+}
+
+function platform::extensions::language::javascript::translation::userPropertiesOf(v: Any[1]): platform::pure::metamodel::function::property::Property<platform::pure::metamodel::type::Nil, platform::pure::metamodel::type::Any|*>[*]
+{
+   let cls = $v->genericType().type->toOne()->cast(@Class<Any>);
+   $cls->allUserProperties()->concatenate($cls->associationEnds());
+}
+
+// (() => { const __o0 = new A()..., __o1 = new B()...; __o0._b(__o1); __o1._a(__o0); return __o0; })(): each object with its own
+// values, then what it has of the others, which may be it. The first is the one they are written for.
+function platform::extensions::language::javascript::translation::linkedObjectsToTs(objects: Any[*], conv: Convention[1]): Expression[1]
+{
+   let named = integerRange(0, $objects->size())->map(i | pair('__o' + $i->toString(), $objects->at($i)));
+   let built = $named->map(n |
+      let values = $n.second->userPropertiesOf()->map(p | pair($p.name->toOne(), $p->evaluate(list($n.second))->list()))->filter(e | !$e.second.values->exists(o | $o->isUserObject()));
+      jsConst($n.first, $n.second->genericType().type->toOne()->cast(@Class<Any>)->builtWith(
+         $values->map(e | jsEntry($e.first, $e.second.values->translatePureValuesToTs($conv)))
+            ->concatenate(jsEntry('classifierGenericType', $n.second->genericType()->genericTypeToCgtObject()))))->cast(@platform::extensions::language::javascript::metamodel::Statement);
+   );
+   let links = $named->map(n | $n.second->userPropertiesOf()->map(p |
+      let values = $p->evaluate(list($n.second));
+      let expressions = $values->map(o | $named->filter(k | $k.second->platform::pure::functions::boolean::is($o))->head()->map(k | jsId($k.first)->cast(@Expression))->concatenate(
+         if ($o->isUserObject(), | [], | $o->translatePureValueToTs($conv))));
+      if (!$values->exists(o | $o->isUserObject()),
+         | []->cast(@platform::extensions::language::javascript::metamodel::Statement),
+         | jsExprStmt(jsCall(jsAccess(jsId($n.first), '_' + $p.name->toOne()),
+              [if ($expressions->size() == 1, | $expressions->toOne(), | jsArrayLit($expressions))]))->cast(@platform::extensions::language::javascript::metamodel::Statement));
+   ));
+   jsCall(jsArrowBlock([], jsBlock($built->concatenate($links)->concatenate(jsReturn(jsId('__o0'))->cast(@platform::extensions::language::javascript::metamodel::Statement)))), []);
 }
 
 // Multi-valued sibling of translatePureValueToTs: handles property values
@@ -5215,8 +5281,9 @@ function platform::extensions::language::javascript::translation::collectEnumFro
            // encodePeRef) to avoid recursing into the metamodel graph.
            | if ($rawType->instanceOf(platform::pure::metamodel::type::Class)
                   && !$v->instanceOf(platform::pure::metamodel::PackageableElement),
-                | $rawType->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->allUserProperties()
-                     ->fold({p, acc | $p->evaluate(list($v))->fold({pv, a | $pv->collectEnumFromValue($a)}, $acc)}, $seen),
+                | let objects = if ($v->isUserObject() && $v->isLinked(), | $v->linkedObjects([]), | $v);
+                  $objects->fold({o, all | $o->genericType().type->toOne()->cast(@Class<Any>)->allUserProperties()
+                     ->fold({p, acc | $p->evaluate(list($o))->filter(pv | $objects->size() == 1 || !$pv->isUserObject())->fold({pv, a | $pv->collectEnumFromValue($a)}, $acc)}, $all)}, $seen);,
                 | $seen));
         );
 }

@@ -13,6 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import platform::pure::test::pct::*;
+
 function <<test.Test>> platform::pure::functions::tests::openVariables::testClosedVariablePropagatedThroughMap():Boolean[1]
 {
     let suffix = '_ok';
@@ -131,4 +133,53 @@ function <<test.Test>> platform::pure::functions::tests::openVariables::testLetU
         ]);
     }, '');
     assertEquals('item:item:item::1:2:3', $result);
+}
+
+Enum <<test.TestDependency>> platform::pure::functions::tests::openVariables::Level
+{
+    JUNIOR, SENIOR
+}
+
+Class <<test.TestDependency>> platform::pure::functions::tests::openVariables::Team
+{
+    name : String[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::tests::openVariables::Member
+{
+    name : String[1];
+    level : platform::pure::functions::tests::openVariables::Level[1];
+}
+
+Association <<test.TestDependency>> platform::pure::functions::tests::openVariables::Membership
+{
+    members : platform::pure::functions::tests::openVariables::Member[*];
+    team : platform::pure::functions::tests::openVariables::Team[0..1];
+}
+
+Association <<test.TestDependency>> platform::pure::functions::tests::openVariables::Mentoring
+{
+    mentor : platform::pure::functions::tests::openVariables::Member[0..1];
+    mentored : platform::pure::functions::tests::openVariables::Member[*];
+}
+
+// An object held has what its associations give it, both ways.
+function <<PCT.test>> platform::pure::functions::tests::openVariables::testAnObjectWithAssociations(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let team = ^platform::pure::functions::tests::openVariables::Team(name = 'Blue', members = [^platform::pure::functions::tests::openVariables::Member(name = 'Ann', level = platform::pure::functions::tests::openVariables::Level.SENIOR), ^platform::pure::functions::tests::openVariables::Member(name = 'Bob', level = platform::pure::functions::tests::openVariables::Level.JUNIOR)]);
+    assertEquals(['Ann', 'Bob'], $f->eval(|$team.members.name));
+    assertEquals(['Blue', 'Blue'], $f->eval(|$team.members.team.name));
+    assertEquals('Ann', $f->eval(|$team.members->filter(m | $m.level == platform::pure::functions::tests::openVariables::Level.SENIOR).name));
+    let bob = $team.members->at(1);
+    assertEquals(['Ann', 'Bob'], $f->eval(|$bob.team.members.name));
+}
+
+// Two of them linked to each other, and held by an object without associations.
+function <<PCT.test>> platform::pure::functions::tests::openVariables::testObjectsLinkedToEachOther(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let ann = ^platform::pure::functions::tests::openVariables::Member(name = 'Ann', level = platform::pure::functions::tests::openVariables::Level.SENIOR, mentored = [^platform::pure::functions::tests::openVariables::Member(name = 'Bob', level = platform::pure::functions::tests::openVariables::Level.JUNIOR), ^platform::pure::functions::tests::openVariables::Member(name = 'Cid', level = platform::pure::functions::tests::openVariables::Level.JUNIOR)]);
+    let both = ^Pair<String, platform::pure::functions::tests::openVariables::Member>(first = 'mentor', second = $ann);
+    assertEquals(['Bob', 'Cid'], $f->eval(|$both.second.mentored.name));
+    assertEquals(['Ann', 'Ann'], $f->eval(|$both.second.mentored.mentor.name));
+    assertEquals(['Bob', 'Cid'], $f->eval(|$ann.mentored->at(0).mentor->toOne().mentored.name));
 }

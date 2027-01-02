@@ -830,3 +830,19 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionReadWhere
    assert($printed->contains('pair(\'other\', a::g__Integer_1_)'), | $printed);
    assert($printed->contains('meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::Function<Any>)->cast(@meta::pure::metamodel::function::Function<Any>)'), | $printed);
 }
+
+// Legacy gives a copy a generic type of its own: next's is made of it. Another property is as it was.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACopyGivenAGenericType(): Boolean[1]
+{
+   let printed = placed('function a::f(x: Any[1], g: Any[1]): Any[*]\n{\n  [^$x(classifierGenericType = $g), ^$x(other = 1)]\n}\n');
+   assert($printed->contains('^$x(classifierGenericType=meta::pure::bridge::functions::classifierOf($x, $g))'), | $printed);
+   assert($printed->contains('^$x(other=1)'), | $printed);
+}
+
+// An element a lambda gives is legacy's, as one a call is given: the two sides of an if are of one type. What it does before is as it was.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnElementALambdaGives(): Boolean[1]
+{
+   let printed = placed('function a::f(x: Any[1]): Any[*]\n{\n  if(true, |$x, |meta::pure::metamodel::multiplicity::PureOne)\n}\n');
+   assert($printed->contains('|meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::PureOne)->cast(@meta::pure::metamodel::multiplicity::PackageableMultiplicity)'), | $printed);
+   assert(!placed('function a::f(x: Any[1]): Any[*]\n{\n  if(true, |$x, |1)\n}\n')->contains('adapt'), | $printed);
+}

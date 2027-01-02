@@ -36,6 +36,15 @@ Class <<test.TestDependency>> platform::pure::functions::tests::associationFunct
 {
 }
 
+// It looks for workers twice as old.
+Class <<test.TestDependency>> platform::pure::functions::tests::associationFunctions::Studio extends Workshop
+{
+    workersOver(age:Integer[1])
+    {
+        $this.workers->filter(w | $w.age > ($age * 2))
+    }:Worker[*];
+}
+
 Association <<test.TestDependency>> platform::pure::functions::tests::associationFunctions::Employment
 {
     workers : Worker[*];
@@ -74,4 +83,15 @@ function <<PCT.test>> platform::pure::functions::tests::associationFunctions::te
         $forge.workersOver(1).name->concatenate([$forge, $workshop]->map(w | $w.workersOver(50).name));
     );
     assertEquals(['Bob', 'Cid', 'Cid', 'Dee'], $older);
+}
+
+// A class extending it may have its own: it is the one called, whatever the class the object is known as.
+function <<PCT.test>> platform::pure::functions::tests::associationFunctions::testOverriddenByASubclass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let older = $f->eval(|
+        let studio = ^Studio(limit = 25, workers = [^Worker(name = 'Bob', age = 40), ^Worker(name = 'Cid', age = 60)]);
+        let workshop = ^Workshop(limit = 1, workers = ^Worker(name = 'Dee', age = 30));
+        $studio.overLimit().name->concatenate([$studio, $workshop]->map(w | $w.workersOver(25).name));
+    );
+    assertEquals(['Cid', 'Cid', 'Dee'], $older);
 }

@@ -1,0 +1,43 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// What an association gives a class, a class extending it inherits: it may give less, not something else.
+###Error
+Qualified property override variance mismatch for 'staff' in class 'Bank'. Return type is not covariant. Overridden property has return type 'test::Person', but overriding property has return type 'String'. (at association/qualifiedProperty/qualifiedProperty_E_overriddenWithAnotherType:25c3-25c27)
+
+###Pure
+Class test::Person {}
+
+Class test::Firm {}
+
+Class test::Bank extends test::Firm
+{
+  staff() {'x'}: String[1];
+}
+
+Class test::Shop extends test::Firm
+{
+  staff() {$this.employees->at(0)}: test::Person[1];
+}
+
+Association test::Employment
+{
+  employees: test::Person[*];
+  employer: test::Firm[1];
+  staff() {$this.employees}: test::Person[*];
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 1
+candidatesRanked: 0
