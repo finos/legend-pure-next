@@ -297,3 +297,20 @@ function meta::pure::functions::meta::canReactivateDynamically(vs: meta::pure::m
 {
    meta::pure::bridge::m3::unwrap($vs)->platform::pure::functions::meta::instanceOf(platform::pure::metamodel::valuespecification::ValueSpecification)
 }
+
+// Legacy's default imports, which its m3 declares. Code finds in them the functions a text may name without a path: each package has
+// next's of the same name after it, where those routed to next's are.
+function meta::pure::bridge::functions::coreImport(): meta::pure::metamodel::import::ImportGroup[1]
+{
+   let paths = meta::pure::bridge::m3::planConstants()->filter(l | $l->startsWith('import '))->map(l | $l->substring('import '->length(), $l->length()));
+   ^meta::pure::metamodel::import::ImportGroup(
+      name = 'coreImport',
+      imports = $paths->map(p | [$p, $p->meta::pure::bridge::loader::asNext()])->removeDuplicates()->map(p | ^meta::pure::metamodel::import::Import(path = $p))
+   );
+}
+
+// The package they are in.
+function meta::pure::bridge::functions::systemImports(): meta::pure::metamodel::Package[1]
+{
+   ^meta::pure::metamodel::Package(name = 'imports', children = meta::pure::bridge::functions::coreImport());
+}

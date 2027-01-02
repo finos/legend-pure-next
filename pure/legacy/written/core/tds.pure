@@ -1,0 +1,76 @@
+// Copyright 2020 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Functions of core/pure/tds/tds.pure written in next's types. Each aggregate of many has its own type of mapped values, which
+// next says as '?': it is known where one aggregate is evaluated, in aggregated().
+
+import meta::pure::metamodel::path::*;
+import meta::pure::tds::extensions::*;
+
+// The value of one aggregate over rows, a TDSNull when it has none.
+function meta::pure::bridge::tds::aggregated<T,U>(aggregate: meta::pure::tds::AggregateValue<T,U>[1], rows: TDSRow[*]): Any[1]
+{
+   let value = $aggregate.aggregateFn->eval($rows->map(row | $aggregate.mapFn->eval($row)));
+   if($value->isEmpty(), | ^TDSNull(), | $value->toOne());
+}
+
+// The same over objects: of no mapped value, it is a TDSNull without asking the aggregate.
+function meta::pure::bridge::tds::aggregated<K,V,U>(aggregate: meta::pure::functions::collection::AggregateValue<K,V,U>[1], objects: K[*]): Any[*]
+{
+   let values = $objects->map(o | $aggregate.mapFn->eval($o));
+   if($values->isEmpty(), | ^TDSNull(), | $aggregate.aggregateFn->eval($values));
+}
+
+function <<access.private>> meta::pure::tds::aggRows<Y>(rows : TDSRow[*], columnNames : String[*], aggValues:meta::pure::tds::AggregateValue<?,Y>[*], parent:TabularDataSet[1]) : TDSRow[*]
+{
+   if ($columnNames->isEmpty(), {|
+         let values = $aggValues->map(aggValue|$aggValue->meta::pure::bridge::tds::aggregated($rows));
+         ^TDSRow(values = $values, parent=$parent);
+      }, {|
+         let col = $columnNames->at(0);
+
+         let distinctColValues = $rows->map(row|$row.get($col))->distinct();
+
+         $distinctColValues->map(colValue|
+            $rows->filter(row|$row.get($col) == $colValue)->aggRows($columnNames->tail(), $aggValues, $parent)
+            );
+      });
+}
+
+function meta::pure::tds::groupBy<K,U>(set:K[*], functions:meta::pure::metamodel::function::Function<{K[1]->Any[*]}>[*], aggValues:meta::pure::functions::collection::AggregateValue<K,?,U>[*], ids:String[*]):TabularDataSet[1]
+{
+   let grouped = $set->fold({value,map|let key = ^List<Any>(values=$functions->map(f | let val = $f->eval($value);
+                                                                                       if($val->isEmpty(), | ^TDSNull(), | $val);
+                                                                                ));
+                         let currentList = $map->get($key);
+                         $map->put($key, ^List<K>(values=if($currentList->isEmpty(), |$value, |$currentList->toOne().values->concatenate($value))));
+              },^Map<List<Any>,List<K>>());
+
+   let columnInfo = $ids->zip($functions->concatenate($aggValues.aggregateFn));
+
+   let columns = $columnInfo->map(info | ^TDSColumn(
+      name = $info.first,
+      offset = $columnInfo->indexOf($info),
+      type = $info.second->functionReturnType().rawType->toOne()));
+
+   let tds = ^TabularDataSet(columns=$columns);
+
+   let rows = $grouped->keys()->map({key |  let listObjs = $grouped->get($key);
+                                   let aggResults = $aggValues->map(a | $a->meta::pure::bridge::tds::aggregated($listObjs.values));
+                                   ^TDSRow(values=$key.values->concatenate($aggResults), parent=$tds);
+                        });
+   $tds->mutateAdd('rows', $rows);
+   $tds;
+}

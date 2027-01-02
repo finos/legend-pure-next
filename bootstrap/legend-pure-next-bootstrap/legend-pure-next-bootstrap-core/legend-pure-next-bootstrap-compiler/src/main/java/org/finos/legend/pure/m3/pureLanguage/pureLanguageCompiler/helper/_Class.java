@@ -164,7 +164,14 @@ public final class _Class
     {
         return _Type.linearize(cls, model)
                 .selectInstancesOf(Class.class)
-                .select(c -> c._qualifiedProperties() != null)
-                .flatCollect(c -> c._qualifiedProperties().collect(qp -> (QualifiedProperty) qp));
+                .flatCollect(_Class::ownQualifiedProperties);
+    }
+
+    /** What a class declares, then what associations give it, as {@link #ownProperties}. */
+    private static LazyIterable<QualifiedProperty> ownQualifiedProperties(Class cls)
+    {
+        return Lists.immutable.with(cls._qualifiedProperties(), cls._qualifiedPropertiesFromAssociations()).asLazy()
+                .select(Objects::nonNull)
+                .flatCollect(qps -> qps.collect(qp -> (QualifiedProperty) qp));
     }
 }

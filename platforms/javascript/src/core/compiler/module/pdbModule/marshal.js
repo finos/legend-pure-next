@@ -290,8 +290,10 @@ export function marshal(sx, v, holder = undefined) {
             Object.defineProperty(ptr, "name", { get: () => (qualified ? resolved()?.name ?? member : member) });
             if (qualified) Object.defineProperty(ptr, "id", { get: () => member });
             Object.defineProperty(ptr, "owner", { get: () => globalThis.__pureResolve(ownerPath) });
-            Object.defineProperty(ptr, "multiplicity", { get: () => resolved()?.multiplicity });
-            Object.defineProperty(ptr, "genericType", { get: () => resolved()?.genericType });
+            // What a class holds of an association is such a pointer: a call to a qualified property needs its
+            // parameters, and running or translating it its body.
+            ["multiplicity", "genericType", ...(qualified ? ["parameters", "expressionSequence"] : [])]
+                .forEach((slot) => Object.defineProperty(ptr, slot, { get: () => resolved()?.[slot] }));
             return ptr;
         }
         const p = arr.join("::");

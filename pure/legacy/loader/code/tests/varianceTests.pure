@@ -102,3 +102,27 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertyGivenSubt
    assert($printed->contains('externalFormatToPureDescriptor: a::Descriptor<?>[0..1]'), | $printed);
    assert($printed->contains('other: a::Descriptor<a::Config>[0..1]'), | $printed);
 }
+
+function <<test.TestDependency>> meta::pure::bridge::loader::tests::placedWithAggregates(function: String[1]): String[1]
+{
+   let classes = 'Class a::Aggregate<T,V,U>\n{\n  map: Function<{T[1]->V[1]}>[1];\n  aggregate: Function<{V[*]->U[1]}>[1];\n}\n';
+   placed(platform::pure::functions::meta::parse('test', $function), $classes->knowingClassesOf())->platform::pure::functions::printer::protocol::printProtocolFile();
+}
+
+// Each aggregate of many has its own V: the function knows none.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnInvariantParameterOfManyValuesIsUnknown(): Boolean[1]
+{
+   let printed = 'function a::groupBy<T,V,U>(set: T[*], all: a::Aggregate<T,V,U>[*]): U[*]\n{\n  []\n}\n'->placedWithAggregates();
+   assert($printed->contains('a::groupBy<T,U>(set: T[*], all: a::Aggregate<T, ?, U>[*]): U[*]'), | $printed);
+}
+
+// One aggregate has one V; and one the signature uses twice, or the body names, is the same for all.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnInvariantParameterOfOneValueOrUsedAgainIsKept(): Boolean[1]
+{
+   let one = 'function a::run<T,V,U>(set: T[*], one: a::Aggregate<T,V,U>[1]): U[*]\n{\n  []\n}\n'->placedWithAggregates();
+   assert($one->contains('one: a::Aggregate<T, V, U>[1]'), | $one);
+   let given = 'function a::values<T,V,U>(all: a::Aggregate<T,V,U>[*]): V[*]\n{\n  []\n}\n'->placedWithAggregates();
+   assert($given->contains('all: a::Aggregate<T, V, U>[*]'), | $given);
+   let named = 'function a::first<T,V,U>(all: a::Aggregate<T,V,U>[*]): Any[*]\n{\n  $all->cast(@a::Aggregate<T,V,U>)\n}\n'->placedWithAggregates();
+   assert($named->contains('all: a::Aggregate<T, V, U>[*]'), | $named);
+}

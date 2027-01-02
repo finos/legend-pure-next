@@ -100,18 +100,28 @@ function platform::pure::compiler::helper::class::allPropertyNames(cls:Class<Any
 // its linearization. Mirrors Java _Class.allQualifiedProperties.
 function platform::pure::compiler::helper::class::allQualifiedProperties(cls:Class<Any>[1], context:CompilerContext[1]):QualifiedProperty<Any>[*]
 {
-    $cls.qualifiedProperties->concatenate(
+    $cls->ownQualifiedProperties()->concatenate(
         $cls->superTypePaths($context)
             ->map(path | $context->pathToElementInContext($path)->toOne())
             ->filter(superType | $superType->instanceOf(Class))
-            ->map(superType | $superType->cast(@Class<Any>).qualifiedProperties)
+            ->map(superType | $superType->cast(@Class<Any>)->ownQualifiedProperties())
     );
 }
 
-// Those of an id (name and parameters, 'get_String_1_').
-function platform::pure::compiler::helper::class::findQualifiedPropertiesById(cls:Class<Any>[1], id:String[1], context:CompilerContext[1]):QualifiedProperty<Any>[*]
+// What a class declares, then what associations give it, as ownProperties().
+function platform::pure::compiler::helper::class::ownQualifiedProperties(cls:Class<Any>[1]):QualifiedProperty<Any>[*]
 {
-    $cls->allQualifiedProperties($context)->filter(qp | $qp.id == $id);
+    $cls.qualifiedProperties->concatenate($cls.qualifiedPropertiesFromAssociations);
+}
+
+// Those of an id (name and parameters, 'get_String_1_'), of a class or of the association declaring them.
+function platform::pure::compiler::helper::class::findQualifiedPropertiesById(owner:Any[1], id:String[1], context:CompilerContext[1]):QualifiedProperty<Any>[*]
+{
+    $owner->match([
+        cls : Class<Any>[1] | $cls->allQualifiedProperties($context),
+        assoc : platform::pure::metamodel::relationship::Association[1] | $assoc.qualifiedProperties,
+        a : Any[1] | []
+    ])->filter(qp | $qp.id == $id);
 }
 
 // Those of a name.

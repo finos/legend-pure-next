@@ -232,7 +232,7 @@ public final class PdbModule implements Module
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private Object deserialize(String typeName, byte[] data)
     {
-        // Counted with the Pure functions: platforms/truffle/test/work holds how many a fixed piece of work reads.
+        // Counted with the Pure functions: each test_work_counts holds how many a fixed piece of work reads.
         PureProfiler.enter(ELEMENT_READ);
         try
         {

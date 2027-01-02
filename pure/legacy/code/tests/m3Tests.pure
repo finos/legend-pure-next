@@ -217,3 +217,16 @@ function <<test.Test>> meta::pure::bridge::tests::testAMultiplicityIsThePackaged
    let expression = meta::pure::bridge::m3::adapt({|['a']->toOne()})->cast(@meta::pure::metamodel::function::LambdaFunction<Any>).expressionSequence->at(0);
    assertIs(meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::PureOne), $expression.multiplicity);
 }
+
+// Legacy's default imports, each package they name once; next's of the same name is there too, for what is routed to it.
+function <<test.Test>> meta::pure::bridge::tests::testCoreImport(): Boolean[1]
+{
+   let coreImport = meta::pure::bridge::functions::coreImport();
+   let paths = $coreImport.imports.path;
+   assertEquals('coreImport', $coreImport.name);
+   assertEquals('meta::pure::metamodel', $paths->at(0));
+   assert($paths->contains('meta::pure::functions::collection'));
+   assert($paths->contains('platform::pure::functions::collection'));
+   assertEquals($paths->size(), $paths->removeDuplicates()->size());
+   assertEquals('coreImport', meta::pure::bridge::functions::systemImports().children->at(0).name);
+}

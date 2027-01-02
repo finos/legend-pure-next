@@ -5624,8 +5624,9 @@ function platform::extensions::language::javascript::translation::translateClass
    // The QUALIFIED PROPERTIES live on the class, as a static. They are the one thing a pdb cannot
    // supply — `eval` is a translated body — and they used to sit in a path-keyed side registry
    // (`__registerClass`) that also carried a `properties` list nothing ever read. A static keeps them
-   // where the class is, and `__qp` dispatches on the receiver's runtime class to find them.
-   let qpEntries = $cls.qualifiedProperties->map(q | translateQpEntry($q, $conv));
+   // where the class is, and `__qp` dispatches on the receiver's runtime class to find them: those the class declares,
+   // then those associations give it.
+   let qpEntries = $cls.qualifiedProperties->concatenate($cls.qualifiedPropertiesFromAssociations)->map(q | translateQpEntry($q, $conv));
    let statics = if ($qpEntries->isEmpty(),
       | []->cast(@platform::extensions::language::javascript::metamodel::ClassMember),
       | ^platform::extensions::language::javascript::metamodel::PropertyDeclaration(

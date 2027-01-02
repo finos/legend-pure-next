@@ -336,6 +336,36 @@ function meta::pure::bridge::loader::withLegacyFunctionArguments(f: platform::pu
    );
 }
 
+// A call with each function named in it that it also reads a property from (pair(f.name, f)), or that it casts to a legacy class,
+// adapted: legacy code holds it as a legacy object there.
+function meta::pure::bridge::loader::withFunctionsSeenAsLegacys(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1], context: Context[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
+{
+   let read = $f.parametersValues->filter(v | $v->elementNamed()->isEmpty())->map(v | $v->elementReadFrom());
+   let castToLegacy = $f.functionName->split('::')->last() == 'cast' && $f.parametersValues->last()->match([
+      h: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1] | $h.genericType->match([
+         g: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$g->isFunctionType() && $g.type->match([
+            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $context.wraps->get($t.value)->isNotEmpty(),
+            o: Any[1] | false
+         ]),
+         o: Any[*] | false
+      ]),
+      o: Any[*] | false
+   ]);
+   if($read->isEmpty() && !$castToLegacy, | $f,
+      | ^$f(parametersValues = $f.parametersValues->map(v |
+           if($v->elementNamed()->exists(n | ($castToLegacy || $read->contains($n)) && $n->namesFunction($context)), | $v->adapted('meta::pure::metamodel::function::Function<Any>[1]'), | $v))));
+}
+
+// The path of the element a value is read from, through the calls made on it: that of f in f.name->toOne().
+function meta::pure::bridge::loader::elementReadFrom(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): String[0..1]
+{
+   $v->match([
+      d: platform::pure::protocol::grammar::valuespecification::DotApplication[1] | let from = $d.parametersValues->at(0); if($from->elementNamed()->isNotEmpty(), | $from->elementNamed(), | $from->elementReadFrom());,
+      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f.parametersValues->take(1)->map(p | $p->elementReadFrom())->head(),
+      o: Any[1] | []
+   ]);
+}
+
 // A function returning a legacy metamodel class (Function<Any>, Class<T>, Type, ...) with its result adapted:
 // what it returns may be next's — a function reference, a lambda, a class named as a value; adapt leaves a
 // legacy object as it is.
@@ -791,6 +821,13 @@ function meta::pure::bridge::loader::namesLegacyMetamodelClass(v: platform::pure
    $v->elementNamed()->exists(p | $context.wraps->get($p)->isNotEmpty());
 }
 
+// An element no source declares, by its expression (values()).
+function meta::pure::bridge::loader::declaredByNoSource(v: platform::pure::protocol::grammar::valuespecification::AtomicValue[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let value = $v->elementNamed()->map(n | values()->filter(p | $p.first == $n).second)->head();
+   if($value->isEmpty(), | $v, | expression($value->toOne()));
+}
+
 // An expression from its source.
 function meta::pure::bridge::loader::expression(source: String[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
@@ -1097,7 +1134,8 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          a: Any[1] | $a
       ]),
       post = x: Any[1] | $x->match([
-         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context),
+         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withFunctionsSeenAsLegacys($context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context),
+         v: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $v->declaredByNoSource(),
          p: platform::pure::protocol::grammar::function::property::Property[1] | ^$p(name = $context.renamedProperties->get($p.name)->orElse($p.name), genericType = $p.genericType->ofAnyArgument($context)),
          v: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | ^$v(genericType = $v.genericType->map(g | $g->ofAnyArgument($context))),
          t: platform::pure::protocol::grammar::type::Class[1] | $t->withVariances($context)->withPropertiesOfAnyArguments(),
@@ -1105,7 +1143,7 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->placedIsland($imports, $context),
          k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),
          l: platform::pure::protocol::grammar::function::LambdaFunction[1] | ^$l(expressionSequence = $l.expressionSequence->endingWithAValue()),
-         u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$u(expressionSequence = $u.expressionSequence->endingWithAValue(), returnGenericType = $u.returnGenericType->ofAnyArgument($context))->givenAnAdapterOfAnyType(),
+         u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$u(expressionSequence = $u.expressionSequence->endingWithAValue(), returnGenericType = $u.returnGenericType->ofAnyArgument($context))->givenAnAdapterOfAnyType()->withUnknownArgumentsOfMany($context),
          q: platform::pure::protocol::grammar::function::property::QualifiedProperty[1] | ^$q(expressionSequence = $q.expressionSequence->endingWithAValue(), genericType = $q.genericType->ofAnyArgument($context)),
          a: Any[1] | $a
       ])
@@ -1834,6 +1872,7 @@ function meta::pure::bridge::loader::stubbed(native: platform::pure::protocol::g
 //   next <directory>       sources of what next has
 //   bridge <directory>     sources of what the bridge has
 //   module <name> <sources directory> <output directory>
+//   written <name> <sources directory> <output directory>  functions written for a module, in place of its own (replacedBy())
 //   adapters <name>        a module whose adapters are written with it (writeAdapters())
 //   wraps <legacy> <next>  a legacy metamodel class and the next class it wraps
 //   nextElement <path> <kind>  one of next's bootstrap elements (m3.ttl): a PrimitiveType, a PackageableMultiplicity
@@ -1848,7 +1887,8 @@ function meta::pure::bridge::loader::load(plan: String[1]): String[1]
    let languages = $lines->planned('sections')->map(f | $f->platform::pure::functions::meta::pathToElement()->cast(@Function<{->Language[1]}>)->eval());
    let islands = $lines->planned('islands')->map(f | $f->platform::pure::functions::meta::pathToElement()->cast(@Function<{->IslandLanguage[1]}>)->eval());
    let modules = $lines->planned('module');
-   let read = $modules->map(m | $m->sourcesOf($languages))->milestoned($lines->planned('import'));
+   let written = $lines->planned('written')->map(w | $w->sourcesOf($languages));
+   let read = $modules->map(m | $m->sourcesOf($languages)->replacedBy($written->filter(w | $w.module == $m->split(' ')->at(0))))->milestoned($lines->planned('import'));
    let refused = $languages->map(l | $l.refused->eval($read.file.sections->filter(s | $s.parserName == $l.name)));
    let sources = $read->map(s | $s->without($refused.first, $languages));
    // parsed once: every context places its sources among them
@@ -2027,6 +2067,31 @@ function meta::pure::bridge::loader::sourcesOf(entry: String[1], languages: Lang
 {
    let m = $entry->split(' ');
    $m->at(1)->parsedUnder(text: String[1] | $text->asNextSyntax($languages.name))->map(p | ^SourceFile(module = $m->at(0), from = $m->at(1), to = $m->at(2), path = $p.path, file = $p.file, setAside = $p.setAside));
+}
+
+// A module's sources with the functions written for it, in next's types, in place of its own of the same signature. What they need
+// beside them is in meta::pure::bridge. One the module no longer has stops the load: legacy changed, and what it does now is to look at.
+function meta::pure::bridge::loader::replacedBy(sources: SourceFile[*], written: SourceFile[*]): SourceFile[*]
+{
+   let replacing = $written->functionIds()->filter(i | !$i->startsWith('meta::pure::bridge::'));
+   let own = if($replacing->isEmpty(), | [], | $sources->functionIds());
+   let unknown = $replacing->filter(i | !$own->contains($i));
+   assert($unknown->isEmpty(), | 'Written for a module that has no such function: ' + $unknown->joinStrings(', '));
+   if($replacing->isEmpty(), | $sources, | $sources->map(s | ^$s(file = $s.file->map(f | ^$f(sections = $f.sections->map(x | ^$x(elements = $x.elements->filter(e | !$e->functionId()->exists(i | $replacing->contains($i))))))))))->concatenate($written);
+}
+
+function meta::pure::bridge::loader::functionIds(sources: SourceFile[*]): String[*]
+{
+   $sources.file->map(f | $f->declared())->map(e | $e->functionId());
+}
+
+// A function's path, with its signature.
+function meta::pure::bridge::loader::functionId(e: platform::pure::protocol::grammar::PackageableElement[1]): String[0..1]
+{
+   $e->match([
+      f: platform::pure::protocol::grammar::function::PackageableFunction[1] | $f.package->map(p | $p.value + '::')->joinStrings('') + $f.name,
+      a: platform::pure::protocol::grammar::PackageableElement[1] | []
+   ]);
 }
 
 // A source without the elements of the paths, in its sections of the languages.

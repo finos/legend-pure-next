@@ -1,0 +1,77 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::pct::*;
+import platform::pure::functions::tests::associationFunctions::*;
+
+// A function an association declares: the class at the other end of its first property has it.
+
+Class <<test.TestDependency>> platform::pure::functions::tests::associationFunctions::Worker
+{
+    name : String[1];
+    age : Integer[1];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::tests::associationFunctions::Workshop
+{
+    limit : Integer[1];
+    overLimit()
+    {
+        $this.workersOver($this.limit)
+    }:Worker[*];
+}
+
+Class <<test.TestDependency>> platform::pure::functions::tests::associationFunctions::Forge extends Workshop
+{
+}
+
+Association <<test.TestDependency>> platform::pure::functions::tests::associationFunctions::Employment
+{
+    workers : Worker[*];
+    workshop : Workshop[0..1];
+    workersOver(age:Integer[1])
+    {
+        $this.workers->filter(w | $w.age > $age)
+    }:Worker[*];
+}
+
+function <<PCT.test>> platform::pure::functions::tests::associationFunctions::testCalledOnItsClass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let older = $f->eval(|
+        let workshop = ^Workshop(limit = 30, workers = [^Worker(name = 'Ann', age = 20), ^Worker(name = 'Bob', age = 40), ^Worker(name = 'Cid', age = 60)]);
+        [$workshop.workersOver(30).name->joinStrings(','), $workshop.workersOver(50).name->joinStrings(','), $workshop.workersOver(60).name->joinStrings(',')];
+    );
+    assertEquals(['Bob,Cid', 'Cid', ''], $older);
+}
+
+// By a function of the class itself.
+function <<PCT.test>> platform::pure::functions::tests::associationFunctions::testCalledByItsClass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let older = $f->eval(|
+        let workshop = ^Workshop(limit = 50, workers = [^Worker(name = 'Bob', age = 40), ^Worker(name = 'Cid', age = 60)]);
+        $workshop.overLimit().name;
+    );
+    assertEquals('Cid', $older);
+}
+
+// On an object of a class extending it, and on each of several.
+function <<PCT.test>> platform::pure::functions::tests::associationFunctions::testCalledOnASubclass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let older = $f->eval(|
+        let forge = ^Forge(limit = 50, workers = [^Worker(name = 'Bob', age = 40), ^Worker(name = 'Cid', age = 60)]);
+        let workshop = ^Workshop(limit = 1, workers = ^Worker(name = 'Dee', age = 70));
+        $forge.workersOver(1).name->concatenate([$forge, $workshop]->map(w | $w.workersOver(50).name));
+    );
+    assertEquals(['Bob', 'Cid', 'Cid', 'Dee'], $older);
+}

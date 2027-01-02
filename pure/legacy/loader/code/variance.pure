@@ -201,3 +201,42 @@ function meta::pure::bridge::loader::castingToAnyArgument(v: platform::pure::pro
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
    ]);
 }
+
+// Of many values of a class, each has its own type where the class both takes and gives it: a function declaring one for all,
+// and using it nowhere else, knows none of them, and says so with '?'.
+function meta::pure::bridge::loader::withUnknownArgumentsOfMany(f: platform::pure::protocol::grammar::function::UserDefinedFunction[1], context: Context[1]): platform::pure::protocol::grammar::function::UserDefinedFunction[1]
+{
+   let names = $f.typeParameters.name;
+   let covariant = {n: String[1] | []->cast(@String)};
+   let uses = $f.parameters->map(p | $p->usesOfVariable(false, $names, $covariant))->concatenate($f.returnGenericType->usesIn(false, $names, $covariant)).name;
+   let unknown = $f.parameters->map(p | $p->invariantArgumentsOfMany($context))->filter(n | $uses->filter(u | $u == $n)->size() == 1);
+   let named = if($unknown->isEmpty(), | [], | ^$f(typeParameters = [], parameters = [])->printProtocolUserDefinedFunction()->platform::pure::functions::string::regexpExtract('[A-Za-z_][A-Za-z0-9_]*', true));
+   let replaced = $unknown->filter(n | !$named->contains($n));
+   if($replaced->isEmpty(), | $f, |
+      ^$f(typeParameters = $f.typeParameters->filter(t | !$replaced->contains($t.name)),
+          parameters = $f.parameters->map(p | ^$p(genericType = $p.genericType->map(g | $g->withUnknownArguments($replaced))))));
+}
+
+// The arguments of the class a parameter of many values is typed by that are names alone, where the class marks its parameter invariant.
+function meta::pure::bridge::loader::invariantArgumentsOfMany(p: platform::pure::protocol::grammar::valuespecification::VariableExpression[1], context: Context[1]): String[*]
+{
+   if(!$p.multiplicity->exists(m | $m->printMultiplicity()->endsWith('*]')), | [], |
+      $p.genericType->map(g | $g->match([
+         v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+            t: platform::pure::protocol::grammar::type::Type_Pointer[1] |
+               let marks = $t.value->variancesAt($context.variances, $context.nextImports);
+               integerRange(0, $v.typeArguments->size())->filter(i | $marks->markAt($i) == 'Invariant')->map(i | $v.typeArguments->at($i)->printGenericType());,
+            a: Any[1] | []
+         ]),
+         o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | []
+      ])));
+}
+
+function meta::pure::bridge::loader::withUnknownArguments(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1], names: String[*]): platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] |
+         ^$v(typeArguments = $v.typeArguments->map(a | if($names->contains($a->printGenericType()), | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType(), | $a))),
+      o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+   ]);
+}

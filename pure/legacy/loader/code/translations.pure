@@ -16,6 +16,7 @@
 // preference, a legacy function next has no equal of is:
 //   - routed to next's, when next's of another path or a wider signature answers the same (routes());
 //   - inlined where it is called, when it takes its argument unevaluated or is a short expression (inlines());
+//     an element no source declares is such an expression too (values());
 //   - written in code/functions, at its legacy path: a call reaches it with nothing to declare here.
 // A native with none of these compiles to a function failing when called ('not bridged: <path>'), and the load
 // reports it; it stops when next has a function of the same name with another signature, unless it is pending().
@@ -101,6 +102,16 @@ function meta::pure::bridge::loader::inlines(): Pair<String, String>[*]
       pair('meta::pure::functions::lang::toMultiplicity#2', 'meta::pure::bridge::functions::toMultiplicityOf($__value, {|$__other})'),
       // to the type of a value: next casts to a type (one given a type stays next's)
       pair('meta::pure::functions::lang::cast#2', 'meta::pure::bridge::functions::castToTypeOf($__value, $__other)')
+   ];
+}
+
+// Elements legacy has without a source declaring them, as an expression: a legacy path to it.
+function meta::pure::bridge::loader::values(): Pair<String, String>[*]
+{
+   [
+      // declared by legacy's m3: its default imports, and the package they are in
+      pair('system::imports::coreImport', 'meta::pure::bridge::functions::coreImport()'),
+      pair('system::imports', 'meta::pure::bridge::functions::systemImports()')
    ];
 }
 

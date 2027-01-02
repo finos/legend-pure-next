@@ -39,6 +39,7 @@ filegroup(
         "tools/load.mjs",
         "tools/m3-mapping.json",
         "tools/planConstants.mjs",
+        "written/**/*.pure",
     ]),
     visibility = ["//pure/legacy:__subpackages__"],
 )
