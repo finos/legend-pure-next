@@ -332,7 +332,11 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
 
     ^FunctionType(
         parameters = $commonParams,
-        returnType = if($commonReturnType->isEmpty(), | ^UndefinedGenericType(), | $commonReturnType->toOne()),
+        // A result which is not known, the body of its function being in error, leaves theirs not known. Otherwise they share
+        // none (the T of each of two generic functions): undefined.
+        returnType = if([pair(| $commonReturnType->isNotEmpty(), | $commonReturnType->toOne()),
+                         pair(| $returnTypes->exists(t | $t->instanceOf(CompilerNotSetGenericType)), | ^CompilerNotSetGenericType())],
+                        | ^UndefinedGenericType()),
         returnMultiplicity = if($commonReturnMul->isEmpty(), | PureOne, | $commonReturnMul->toOne())
     );
 }

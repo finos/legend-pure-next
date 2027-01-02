@@ -162,3 +162,28 @@ function <<test.Test>> usecases::functionValues::testAFunctionHeldCastToAClassOf
   assertEquals(1, $held.expressionSequence->size());
   assertEquals('ax', $step.operation->cast(@FunctionDefinition<{String[1]->Any[*]}>)->eval('a'));
 }
+
+// Functions held by an object whose type says nothing of them, put back in a copy of it.
+Class usecases::functionValues::Aggregated<T, V, U>
+{
+  mapFn: FunctionDefinition<{T[1]->V[*]}>[1];
+  aggregateFn: FunctionDefinition<{V[*]->U[0..1]}>[1];
+}
+
+function usecases::functionValues::putBack(value: Any[1], mapFn: FunctionDefinition<Any>[1]): Any[1]
+{
+  $value->match([
+    a: usecases::functionValues::Aggregated<Any, Any, Any>[1] | let aggregateFn = $a.aggregateFn->evaluateAndDeactivate();
+      ^$a(mapFn = $mapFn->cast($a.mapFn), aggregateFn = $aggregateFn->cast($a.aggregateFn));,
+    o: Any[1] | $o
+  ])
+}
+
+function <<test.Test>> usecases::functionValues::testFunctionsPutBackInACopy(): Boolean[1]
+{
+  let aggregated = ^usecases::functionValues::Aggregated<String, Integer, Integer>(mapFn = {s: String[1] | $s->length()}, aggregateFn = {i: Integer[*] | $i->size()});
+  let copy = $aggregated->usecases::functionValues::putBack({s: String[1] | $s->length() * 2})->cast(@usecases::functionValues::Aggregated<String, Integer, Integer>);
+  assertEquals(6, $copy.mapFn->eval('abc'));
+  assertEquals(2, $copy.aggregateFn->eval([1, 2]));
+  assertEquals(1, $copy.mapFn.expressionSequence->size());
+}

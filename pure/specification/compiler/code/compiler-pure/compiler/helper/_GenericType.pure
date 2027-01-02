@@ -1291,7 +1291,9 @@ function platform::pure::compiler::helper::genericType::isConcreteInContext(gt:G
     if($gt->isEmpty() || $mul->isEmpty(),
         | false,
         | let gtConcrete = $gt->toOne()->isConcreteGenericType();
-          let mulConcrete = $mul->toOne()->isConcreteMultiplicity();
+          // A multiplicity which is not known, the body of a function of a list being in error, is all there is to know of it
+          // once the type is: trying again would only lose the errors — mirrors Java _Multiplicity.isConcreteInContext
+          let mulConcrete = !$mul->toOne()->instanceOf(MultiplicityParameter);
           if($gtConcrete && $mulConcrete,
               | true,
               | // by scope key (scopeKey): a callee's T is not taken for the enclosing owner's

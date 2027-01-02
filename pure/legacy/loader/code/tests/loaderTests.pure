@@ -45,6 +45,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       legacyFunctionIds = set(['meta::pure::metamodel::type::genericType_Any_MANY__GenericType_1_', 'a::g__Integer_1_']),
       legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)),
       variances = newMap([]->cast(@Pair<String, List<String>>)),
+      functionsDeclared = newMap([]->cast(@Pair<String, FunctionDeclared>)),
       nextPackages = set(['platform::pure::test::pct', 'platform::pure::profiles', 'platform::pure::metamodel::type', 'platform::pure::metamodel::function', 'platform::pure::metamodel',
          'platform::pure::functions::lang', 'platform::pure::functions::date', 'platform::pure::functions::meta', 'platform::pure::functions::asserts', 'platform::pure::functions::collection', 'platform::pure::functions::relation']),
       legacySignatures = newMap([pair('meta::pure::metamodel::type::genericType#1', ^List<String>(values = '(Any[*])')),
@@ -975,4 +976,22 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAValueCastToALegac
    assert($printed->contains('meta::pure::bridge::m3::views($x)->cast(@meta::pure::metamodel::function::Function<Any>)'), | $printed);
    assert($printed->contains('  $x->cast(@meta::pure::metamodel::type::Class<Any>)'), | $printed);
    assert($printed->contains('meta::pure::bridge::m3::nexts($x)->cast('), | $printed);
+}
+
+// A function put back in a copy of an object, cast to the type of a value, is cast to the one its property takes: where the object says
+// nothing of a type argument, next asks for one fitting any.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionPutBackInACopyIsOfTheTypeItsPropertyTakes(): Boolean[1]
+{
+   let base = context();
+   let aggregate = platform::pure::functions::meta::parse('test', 'Class a::Aggregate<-T, =V, U>\n{\n  mapFn: Function<{T[1]->V[*]}>[1];\n  aggregateFn: Function<{V[*]->U[0..1]}>[1];\n  name: String[1];\n}\n')
+      ->declared()->cast(@platform::pure::protocol::grammar::type::Class);
+   let known = ^$base(functionsDeclared = newMap($aggregate->functionsDeclared(^LegacyClasses(byPath = newMap($aggregate->map(c | pair($c->path(), $c))), imports = newMap(pair('a::Aggregate', list('meta::pure::metamodel::function')))))),
+      variances = newMap(pair('a::Aggregate', list(['Contravariant', 'Invariant', 'Covariant']))));
+   let printed = {source: String[1] | placed(platform::pure::functions::meta::parse('test', 'import meta::pure::functions::lang::*;\n' + $source), $known)->platform::pure::functions::printer::protocol::printProtocolFile()};
+   let unknown = $printed->eval('function a::f(a: Any[1], g: Any[1]): Any[*]\n{\n  {x: a::Aggregate<Any, Any, Any>[1]|^$x(mapFn = $g->cast($x.mapFn), aggregateFn = $g->cast($x.aggregateFn), name = $g->cast($x.name))}\n}\n');
+   assert($unknown->contains('mapFn=meta::pure::bridge::m3::nexts($g)->platform::pure::functions::lang::cast(@platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Nil[1]->platform::pure::metamodel::type::Nil[*]}>)'), | $unknown);
+   assert($unknown->contains('aggregateFn=meta::pure::bridge::m3::nexts($g)->platform::pure::functions::lang::cast(@platform::pure::metamodel::function::Function<{platform::pure::metamodel::type::Any[*]->Any[0..1]}>)'), | $unknown);
+   assert($unknown->contains('name=meta::pure::bridge::functions::castToTypeOf($g, $x.name)'), | $unknown);
+   let said = $printed->eval('function a::f(x: a::Aggregate<String, Integer, Any>[1], g: Any[1]): Any[*]\n{\n  ^$x(mapFn = $g->cast($x.mapFn))\n}\n');
+   assert($said->contains('mapFn=meta::pure::bridge::m3::nexts($g)->platform::pure::functions::lang::cast(@platform::pure::metamodel::function::Function<{String[1]->Integer[*]}>)'), | $said);
 }
