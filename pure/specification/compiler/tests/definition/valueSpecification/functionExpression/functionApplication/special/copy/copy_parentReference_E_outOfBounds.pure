@@ -20,5 +20,6 @@ Class test::copy::parentRefError::Node
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 5
+candidatesRanked: 0
 rollbackSites:
   PARAM_UNRESOLVED = 2

@@ -27,6 +27,7 @@ function test::tst():Any[*]
 ###CompilerStats
 inferenceRollbacks: 7
 candidateEvaluations: 4
+candidatesRanked: 6
 rollbackSites:
   PARAM_UNRESOLVED = 4
   CANDIDATE_FAILED = 2

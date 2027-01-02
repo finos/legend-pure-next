@@ -32,6 +32,7 @@ function test::tst(a: A[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 45
 candidateEvaluations: 11
+candidatesRanked: 2
 rollbackSites:
   PARAM_UNRESOLVED = 17
   LAMBDA_DISPATCH = 12

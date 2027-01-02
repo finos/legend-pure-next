@@ -23,3 +23,4 @@ function test::tst<K>(c: Boolean[1], k: K[1]): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

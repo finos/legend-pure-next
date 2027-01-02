@@ -30,3 +30,4 @@ function pack::f(color: Color[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

@@ -1,0 +1,3 @@
+candidates compared           175
+paths computed               8155
+elements read from PDBs      3148

@@ -27,3 +27,4 @@ Primitive pack::NamedCode extends Code('x')
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

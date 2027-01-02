@@ -54,3 +54,4 @@ function platform::pure::compiler::test::leanRefsTest::anotherNonTest(a:Any[1]):
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 5
+candidatesRanked: 0

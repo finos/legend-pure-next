@@ -372,7 +372,7 @@ function <<access.private>> platform::extensions::language::java::serialization:
          // Using replace->split as split is unreliable on these Strings
          let parts          = $s->replace($levelSplit, '\n')->split('\n')->map(p| $p->applyFolds($level+1, 60));
          // Measured without markers: see withoutMarkers.
-         let unfoldedLength = $parts->map(p| $p->replace('\n', '')->withoutMarkers()->length())->sum();
+         let unfoldedLength = $parts->map(p| $p->replace('\n', '')->withoutMarkers()->length())->fold({length:Integer[1], total:Integer[1]|$total + $length}, 0);
          if($unfoldedLength <= $maxLength,
             | $parts->map(p| $p->replace('\n', ''))->joinStrings(''),
             {|

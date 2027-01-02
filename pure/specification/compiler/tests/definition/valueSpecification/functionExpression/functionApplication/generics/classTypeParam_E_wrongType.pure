@@ -34,5 +34,6 @@ function test():Any[*]
 ###CompilerStats
 inferenceRollbacks: 5
 candidateEvaluations: 8
+candidatesRanked: 5
 rollbackSites:
   CANDIDATE_FAILED = 5

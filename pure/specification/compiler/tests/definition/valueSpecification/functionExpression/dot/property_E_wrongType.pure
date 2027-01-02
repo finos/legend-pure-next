@@ -31,5 +31,6 @@ Class test::MyClass
 ###CompilerStats
 inferenceRollbacks: 5
 candidateEvaluations: 7
+candidatesRanked: 5
 rollbackSites:
   CANDIDATE_FAILED = 5

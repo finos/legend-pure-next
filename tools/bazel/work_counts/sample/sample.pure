@@ -1,0 +1,106 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Work of a fixed size: what the compiler and the translators are counted on (../work.sh). It calls functions with many
+// candidates, in chains and inside each other, with lambdas whose types are inferred.
+
+import sample::work::*;
+
+Enum sample::work::Side
+{
+   BUY, SELL
+}
+
+Class <<doc.deprecated>> sample::work::Party
+{
+   name : String[1];
+   aliases : String[*];
+
+   label(prefix: String[1]) { $prefix + ':' + $this.name }: String[1];
+}
+
+Class sample::work::Broker extends Party
+{
+   rate : Float[0..1];
+}
+
+Class sample::work::Trade
+[
+   positive: $this.quantity > 0
+]
+{
+   id : Integer[1];
+   side : Side[1];
+   quantity : Integer[1];
+   price : Float[1];
+   tags : String[*];
+
+   notional() { $this.quantity * $this.price }: Number[1];
+}
+
+Association sample::work::TradeParty
+{
+   party : Party[1];
+   trades : Trade[*];
+}
+
+function sample::work::ids(trades: Trade[*]): Integer[*]
+{
+   $trades->filter(t | $t.quantity > 10 && $t.side == Side.BUY)->map(t | $t.id)->sort()->concatenate([1, 2, 3])->removeDuplicates();
+}
+
+function sample::work::tags(trades: Trade[*], prefix: String[0..1]): String[1]
+{
+   let all = $trades.tags->map(t | if($prefix->isEmpty(), | $t, | $prefix->toOne() + $t))->sort({a, b | $a->compare($b)});
+   $all->filter(t | $t->startsWith('x') || $t->contains('y'))->joinStrings('[', ', ', ']');
+}
+
+function sample::work::total(trades: Trade[*]): Number[1]
+{
+   $trades->fold({t, sum | $sum + $t.notional()}, 0.0->cast(@Number));
+}
+
+function sample::work::describe(party: Party[1]): String[1]
+{
+   $party->match([
+      b: Broker[1] | $b.label('broker') + if($b.rate->isEmpty(), | '', | ' at ' + $b.rate->toOne()->toString()),
+      p: Party[1] | $p.label('party') + ' ' + $p.trades->size()->toString()
+   ]);
+}
+
+function sample::work::largest<T|m>(values: T[m], size: Function<{T[1]->Integer[1]}>[1]): T[0..1]
+{
+   $values->sort({a, b | $size->eval($b) - $size->eval($a)})->last();
+}
+
+function sample::work::sample(): Trade[*]
+{
+   let broker = ^Broker(name = 'b', aliases = ['b1', 'b2'], rate = 0.5);
+   [1, 2, 3, 4]->map(i | ^Trade(id = $i, side = if($i > 2, | Side.BUY, | Side.SELL), quantity = $i * 10, price = 1.5, tags = ['x' + $i->toString()], party = $broker));
+}
+
+function sample::work::run(): String[1]
+{
+   let trades = sample();
+   let first = $trades->at(0);
+   let changed = ^$first(quantity = 25);
+   let found = $trades->concatenate($changed)->largest(t | $t.quantity);
+   [
+      $trades->ids()->map(i | $i->toString())->joinStrings(','),
+      $trades->tags('y'),
+      $trades->total()->toString(),
+      $first.party->describe(),
+      $found->map(t | $t.id->toString())->joinStrings('')
+   ]->joinStrings('\n');
+}

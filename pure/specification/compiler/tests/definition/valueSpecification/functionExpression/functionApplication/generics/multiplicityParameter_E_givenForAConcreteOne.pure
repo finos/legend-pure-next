@@ -28,3 +28,4 @@ function test::tst<T|m>(s: T[m]): Any[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

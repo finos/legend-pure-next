@@ -21,6 +21,7 @@ import org.finos.legend.pure.truffle.compiler.module.ModuleManifest;
 import org.finos.legend.pure.truffle.compiler.module.pdbModule.archive.CompressedArchiveReader;
 import org.finos.legend.pure.truffle.compiler.module.TruffleTypeCache;
 import org.finos.legend.pure.truffle.compiler.module.TypeCache;
+import org.finos.legend.pure.truffle.execution.profiler.PureProfiler;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -39,6 +40,8 @@ import java.util.Set;
  */
 public final class PdbModule implements Module
 {
+    private static final String ELEMENT_READ = "element read from a PDB";
+
     private final String name;
     private final java.util.List<String> dependencies;
     private final String packagePattern;
@@ -229,9 +232,11 @@ public final class PdbModule implements Module
     @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
     private Object deserialize(String typeName, byte[] data)
     {
-        String purePath = GenericFbDecoder.purePathForDef(typeName + "Def", resolver);
+        // Counted with the Pure functions: platforms/truffle/test/work holds how many a fixed piece of work reads.
+        PureProfiler.enter(ELEMENT_READ);
         try
         {
+            String purePath = GenericFbDecoder.purePathForDef(typeName + "Def", resolver);
             // The TRANSLATED reader (platform::pure::pdb::reader) roots the
             // buffer; no flatc class, so no bootstrap-compiler jar. The node is a
             // position in the bytes, so this stays lazy: the PDO decodes one
@@ -245,6 +250,10 @@ public final class PdbModule implements Module
         catch (Exception e)
         {
             throw new RuntimeException("Failed to deserialize element type=" + typeName + ": " + e.getMessage(), e);
+        }
+        finally
+        {
+            PureProfiler.exit();
         }
     }
 

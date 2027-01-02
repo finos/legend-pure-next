@@ -46,6 +46,7 @@ public class CompilationContext
     private final MutableList<CompilationError> currentErrors = Lists.mutable.empty();
     private int inferenceRollbackCount;
     private int candidateEvaluationCount;
+    private int candidatesRankedCount;
     // Diagnostic: per-call-site rollback counts. Bucketed by stable semantic
     // tags (see {@link RollbackSite}) so resolver shape can be diffed against
     // the Pure compiler without coupling to Java source-line numbers.
@@ -309,6 +310,14 @@ public class CompilationContext
     }
 
     /**
+     * Count the candidates of a call as ranked: called each time they are ordered, with how many there are.
+     */
+    public void addCandidatesRanked(int count)
+    {
+        this.candidatesRankedCount += count;
+    }
+
+    /**
      * Return the number of inference rollbacks that occurred.
      */
     public int inferenceRollbackCount()
@@ -322,6 +331,14 @@ public class CompilationContext
     public int candidateEvaluationCount()
     {
         return this.candidateEvaluationCount;
+    }
+
+    /**
+     * Return the number of function candidates ranked.
+     */
+    public int candidatesRankedCount()
+    {
+        return this.candidatesRankedCount;
     }
 
     // ========================================================================

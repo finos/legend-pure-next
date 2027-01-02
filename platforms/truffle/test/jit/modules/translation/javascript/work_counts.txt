@@ -1,0 +1,4 @@
+functions translated            7
+expressions translated        185
+paths computed                519
+elements read from PDBs       842

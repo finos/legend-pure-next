@@ -1,0 +1,51 @@
+# ©2026 JP Morgan Chase & Co. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# How much work our tools do on a fixed sample (work_counts.bzl), which the times, too different from run to run, would not
+# show. Each count is a test beside what it measures: the compiler, the translator to Java, the translator to JavaScript.
+# To accept new counts: bazel run //:update_work_counts.
+
+load("//tools/bazel:target_genrule.bzl", "target_genrule")
+load(":work_counts.bzl", "BASE_PDBS")
+
+_TRUFFLE_CLI = "//platforms/truffle/legend-pure-next-platform-truffle/legend-pure-next-platform-truffle-interfaces/legend-pure-next-platform-truffle-cli:pure-truffle"
+
+exports_files(
+    [
+        "count.sh",
+        "up-to-date.sh",
+        "update.sh",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "sample",
+    srcs = glob(["sample/**"]),
+    visibility = ["//visibility:public"],
+)
+
+# The sample, compiled: what the translators are given.
+target_genrule(
+    name = "compile_sample",
+    srcs = [":sample"] + BASE_PDBS,
+    outs = ["sample.pdb"],
+    cmd = "T=$$(mktemp -d); $(execpath %s) compile %s --source %s/sample --output-dir $$T > $$T/log 2>&1 || { cat $$T/log >&2; exit 1; }; cp $$T/work.pdb $@" % (
+        _TRUFFLE_CLI,
+        " ".join(["--base-pdb $(execpath %s)" % pdb for pdb in BASE_PDBS]),
+        package_name(),
+    ),
+    tools = [_TRUFFLE_CLI],
+    visibility = ["//visibility:public"],
+)

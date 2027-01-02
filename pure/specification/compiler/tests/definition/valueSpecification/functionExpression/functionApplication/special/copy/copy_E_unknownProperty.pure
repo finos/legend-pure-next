@@ -17,3 +17,4 @@ Class test::copy::Holder
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 6
+candidatesRanked: 0

@@ -347,6 +347,7 @@ public class SourceModule implements Module
                 memAfter - memBefore,
                 compilationContext.inferenceRollbackCount(),
                 compilationContext.candidateEvaluationCount(),
+                compilationContext.candidatesRankedCount(),
                 elementStats,
                 compilationContext.rollbackSites());
 

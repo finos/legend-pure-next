@@ -23,5 +23,6 @@ function test::tst(a: Function<{Integer[1]->Any[*]}>[1], b: Function<{String[1]-
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 2
+candidatesRanked: 1
 rollbackSites:
 CANDIDATE_FAILED = 1

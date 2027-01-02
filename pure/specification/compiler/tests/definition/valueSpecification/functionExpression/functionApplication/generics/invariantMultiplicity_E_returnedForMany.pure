@@ -29,3 +29,4 @@ function pack::go(s: pack::Step<|1>[1]): pack::Step<|*>[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

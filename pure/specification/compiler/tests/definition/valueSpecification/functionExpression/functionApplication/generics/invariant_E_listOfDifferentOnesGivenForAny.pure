@@ -34,3 +34,4 @@ function pack::go(a: pack::Aggregate<Integer>[1], b: pack::Aggregate<String>[1])
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

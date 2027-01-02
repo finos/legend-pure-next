@@ -28,3 +28,4 @@ function test::tst<K>(k: K[1]): test::Named[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 2
+candidatesRanked: 0

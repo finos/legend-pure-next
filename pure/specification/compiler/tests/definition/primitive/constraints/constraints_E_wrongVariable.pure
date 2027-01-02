@@ -26,6 +26,7 @@ native function _length(str:String[1]):Integer[1];
 ###CompilerStats
 inferenceRollbacks: 16
 candidateEvaluations: 6
+candidatesRanked: 5
 rollbackSites:
   PARAM_UNRESOLVED = 10
   CANDIDATE_FAILED = 5

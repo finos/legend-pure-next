@@ -70,6 +70,7 @@ native function pick<X,T>(rel:Relation<T>[1], column:ColSpec<X⊆T>[1]):Relation
 ###CompilerStats
 inferenceRollbacks: 15
 candidateEvaluations: 27
+candidatesRanked: 0
 rollbackSites:
   REVERSE_MATCH_DISPATCH = 8
   PARAM_UNRESOLVED = 7

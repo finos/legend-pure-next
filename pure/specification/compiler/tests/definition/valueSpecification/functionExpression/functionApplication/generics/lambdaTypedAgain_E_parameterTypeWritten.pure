@@ -23,5 +23,6 @@ function test::tst(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 2
+candidatesRanked: 2
 rollbackSites:
 CANDIDATE_FAILED = 2

@@ -35,3 +35,4 @@ function test::tst(f: Function<{Relation<(a:Integer[1])>[1]->Any[1]}>[1]): Any[1
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

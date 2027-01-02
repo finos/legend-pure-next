@@ -86,6 +86,9 @@ Class platform::pure::compiler::CompilerContext
     // counts diverge from the Java compiler.
     inferenceRollbacks : Integer[1];
     candidateEvaluations : Integer[1];
+    // The candidates of the calls which had several, counted each time a call orders its own: ordering them again for the
+    // same call is work added, which candidateEvaluations does not show.
+    candidatesRanked : Integer[1];
 
     // Diagnostic: per-call-site rollback counts, keyed by tag matching Java's
     // FunctionApplicationResolver.<method>:<line> form so a Java-vs-Pure histogram
@@ -197,6 +200,7 @@ function platform::pure::compiler::newPlainCompilerContext():CompilerContext[1]
         unresolvedCalls=newMap([]->cast(@Pair<String, List<UnresolvedCall>>)),
         inferenceRollbacks=0,
         candidateEvaluations=0,
+        candidatesRanked=0,
         rollbackSites=newMap([]->cast(@Pair<String, Integer>)),
         referencedBy=newMap([]->cast(@Pair<String, List<String>>)),
         referenceLogSize=0
@@ -303,6 +307,7 @@ function platform::pure::compiler::withLearnedFrom(context:CompilerContext[1], t
               lambdaFailureCache = $tried.lambdaFailureCache,
               unresolvedCalls = $tried.unresolvedCalls,
               candidateEvaluations = $tried.candidateEvaluations,
+              candidatesRanked = $tried.candidatesRanked,
               inferenceRollbacks = $tried.inferenceRollbacks,
               rollbackSites = $tried.rollbackSites);
 }
@@ -401,6 +406,7 @@ Class platform::pure::compiler::CompilationStatistics
     sourceFileCount : Integer[1];
     inferenceRollbackCount : Integer[1];
     candidateEvaluationCount : Integer[1];
+    candidatesRankedCount : Integer[1];
     elementStatistics : ElementStatistics[*];
     rollbackSites : Map<String, Integer>[1];
 }

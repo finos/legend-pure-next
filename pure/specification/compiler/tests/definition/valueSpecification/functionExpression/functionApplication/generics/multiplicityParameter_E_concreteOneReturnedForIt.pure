@@ -23,3 +23,4 @@ function test::tst<T|m>(s: T[1]): T[m]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

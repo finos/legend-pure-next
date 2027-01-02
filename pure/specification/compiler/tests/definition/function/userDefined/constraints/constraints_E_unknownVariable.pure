@@ -27,6 +27,7 @@ function pack::constrained(x: Integer[1]): Integer[1]
 ###CompilerStats
 inferenceRollbacks: 13
 candidateEvaluations: 5
+candidatesRanked: 6
 rollbackSites:
   PARAM_UNRESOLVED = 8
   CANDIDATE_FAILED = 4

@@ -33,3 +33,4 @@ Class pack::Small extends Grid(1, 2)
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

@@ -23,3 +23,4 @@ function test::tst(f: Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]): Boolean[
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 1

@@ -13,5 +13,11 @@
 # limitations under the License.
 
 load("//tools/bazel:hosts.bzl", "platform_module")
+load("//tools/bazel/work_counts:work_counts.bzl", "compile_work_counts")
 
 platform_module()
+
+compile_work_counts(
+    counts = {"candidates compared": "platform::pure::compiler::helper::functionType::compareFunctionTypes"},
+    job = "specification/truffle/compiler",
+)

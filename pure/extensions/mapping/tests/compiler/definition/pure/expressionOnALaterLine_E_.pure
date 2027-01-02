@@ -64,6 +64,7 @@ Mapping my::map
 ###CompilerStats
 inferenceRollbacks: 4
 candidateEvaluations: 1
+candidatesRanked: 1
 rollbackSites:
   PARAM_UNRESOLVED = 2
   CANDIDATE_FAILED = 1

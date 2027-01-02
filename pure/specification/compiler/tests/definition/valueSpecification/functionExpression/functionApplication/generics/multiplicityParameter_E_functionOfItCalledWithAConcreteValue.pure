@@ -23,5 +23,6 @@ function test::tst<|m>(f: Function<{String[m]->Any[1]}>[1]): Any[1]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 1
+candidatesRanked: 1
 rollbackSites:
   CANDIDATE_FAILED = 1

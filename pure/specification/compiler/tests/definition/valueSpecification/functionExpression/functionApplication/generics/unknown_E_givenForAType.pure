@@ -35,3 +35,4 @@ function pack::f(t: Table<?>[1]): Any[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

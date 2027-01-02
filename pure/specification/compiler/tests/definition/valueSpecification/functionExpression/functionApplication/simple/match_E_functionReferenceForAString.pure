@@ -30,3 +30,4 @@ function x::usesIt(): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

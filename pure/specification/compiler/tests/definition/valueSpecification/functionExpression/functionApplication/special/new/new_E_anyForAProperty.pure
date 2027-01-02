@@ -28,3 +28,4 @@ function x::person(value: Any[1]): x::Person[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 2
+candidatesRanked: 0

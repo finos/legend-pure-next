@@ -171,7 +171,8 @@ function platform::pure::compiler::printCompilationStatisticsSummary(s:Compilati
         '    Elements:         ' + padLeft($s.elementCount->toString(), 8),
         '    Source files:     ' + padLeft($s.sourceFileCount->toString(), 8),
         '    Inference rollbacks:     ' + $s.inferenceRollbackCount->toString(),
-        '    Candidate evaluations:   ' + $s.candidateEvaluationCount->toString()
+        '    Candidate evaluations:   ' + $s.candidateEvaluationCount->toString(),
+        '    Candidates ranked:       ' + $s.candidatesRankedCount->toString()
     ]->joinStrings('\n');
     let topHeader = if($s.elementStatistics->isEmpty(), | '', | '\n    Top 10 Elements by Compilation Time');
     let sortedElements = $s.elementStatistics->sort({a, b | $b.totalMillis - $a.totalMillis});
@@ -281,6 +282,7 @@ function platform::pure::compiler::newCompilerContext(debugMode:Boolean[1]):Comp
         unresolvedCalls = newMap([]->cast(@Pair<String, List<UnresolvedCall>>)),
         inferenceRollbacks = 0,
         candidateEvaluations = 0,
+        candidatesRanked = 0,
         rollbackSites = newMap([]->cast(@Pair<String, Integer>)),
         referencedBy = newMap([]->cast(@Pair<String, List<String>>)),
         referenceLogSize = 0,
@@ -754,6 +756,7 @@ function platform::pure::compiler::compile(files:platform::pure::protocol::PureF
         // over-counting bug that motivated this.
         inferenceRollbackCount = $pass3Ctx.inferenceRollbacks - $inputCtx.inferenceRollbacks,
         candidateEvaluationCount = $pass3Ctx.candidateEvaluations - $inputCtx.candidateEvaluations,
+        candidatesRankedCount = $pass3Ctx.candidatesRanked - $inputCtx.candidatesRanked,
         // Pass 2 and pass 3 each append a per-element ElementStatistics entry
         // so the raw list has the same elementPath twice. Aggregate per path
         // so the final stats and every downstream consumer (CLI summary, IDE

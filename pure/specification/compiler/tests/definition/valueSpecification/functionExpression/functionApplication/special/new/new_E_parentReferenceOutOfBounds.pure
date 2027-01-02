@@ -30,5 +30,6 @@ function pack::f(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 2
+candidatesRanked: 0
 rollbackSites:
   PARAM_UNRESOLVED = 2

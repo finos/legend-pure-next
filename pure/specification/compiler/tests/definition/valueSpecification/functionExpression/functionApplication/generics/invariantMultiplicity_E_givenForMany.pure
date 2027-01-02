@@ -34,3 +34,4 @@ function pack::go(s: pack::Step<|1>[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

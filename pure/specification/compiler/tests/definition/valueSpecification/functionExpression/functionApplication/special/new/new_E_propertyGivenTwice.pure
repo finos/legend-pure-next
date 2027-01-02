@@ -32,3 +32,4 @@ function pack::f(a: A[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 6
+candidatesRanked: 0

@@ -40,6 +40,7 @@ function pack::go(a: pack::Aggregate<pack::Trade,?,Number>[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 5
+candidatesRanked: 9
 rollbackSites:
 CANDIDATE_FAILED = 1
 LAMBDA_DISPATCH = 1

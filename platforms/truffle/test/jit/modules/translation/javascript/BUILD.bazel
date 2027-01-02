@@ -13,5 +13,20 @@
 # limitations under the License.
 
 load("//tools/bazel:hosts.bzl", "platform_module")
+load("//tools/bazel/work_counts:work_counts.bzl", "translation_work_counts")
 
 platform_module()
+
+translation_work_counts(
+    counts = {
+        "functions translated": "platform::extensions::language::javascript::translation::pdb::translateUdfElement",
+        "expressions translated": "platform::extensions::language::javascript::translation::translateExpression",
+    },
+    function = "platform::extensions::language::javascript::translation::pdb::translatePackageToJs_String_1__String_1_",
+    job = "modules-truffle/translation-javascript",
+    pdbs = [
+        "//pure/modules/language/javascript:build/javascript.pdb",
+        "//pure/modules/translation/shared:build/translation-shared.pdb",
+        "//pure/modules/translation/javascript:build/javascript-translation.pdb",
+    ],
+)

@@ -37,3 +37,4 @@ module.json
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 3
+candidatesRanked: 2

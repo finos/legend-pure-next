@@ -27,5 +27,6 @@ Class test::new::parentRefError::Node
 ###CompilerStats
 inferenceRollbacks: 2
 candidateEvaluations: 3
+candidatesRanked: 0
 rollbackSites:
   PARAM_UNRESOLVED = 2

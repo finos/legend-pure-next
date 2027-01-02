@@ -40,3 +40,4 @@ x::aggColSpecArray_String_1__Integer_1__String_1_:
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 1

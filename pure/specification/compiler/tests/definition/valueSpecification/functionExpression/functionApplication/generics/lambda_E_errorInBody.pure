@@ -15,5 +15,6 @@ function test::tst():Any[*]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 2
+candidatesRanked: 0
 rollbackSites:
   LAMBDA_DISPATCH = 1

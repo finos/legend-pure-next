@@ -23,3 +23,4 @@ function test():Any[*]{f(1)->pl('ok')}
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 3
+candidatesRanked: 1

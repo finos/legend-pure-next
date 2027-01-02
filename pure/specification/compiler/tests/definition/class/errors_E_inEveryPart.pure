@@ -27,3 +27,4 @@ Class <<UnknownProfile.a>> pack::A extends UnknownParent
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

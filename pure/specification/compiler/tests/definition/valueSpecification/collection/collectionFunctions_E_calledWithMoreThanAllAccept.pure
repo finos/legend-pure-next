@@ -24,5 +24,6 @@ function test::tst(a: Function<{String[1]->String[1]}>[1], b: Function<{String[*
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 2
+candidatesRanked: 1
 rollbackSites:
   CANDIDATE_FAILED = 1

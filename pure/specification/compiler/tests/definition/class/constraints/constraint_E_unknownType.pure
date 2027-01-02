@@ -26,3 +26,4 @@ Class pack::A
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

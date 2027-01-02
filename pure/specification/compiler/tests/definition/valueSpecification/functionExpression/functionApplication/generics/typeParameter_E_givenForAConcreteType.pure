@@ -28,3 +28,4 @@ function test::tst<K>(k: K[1]): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 0

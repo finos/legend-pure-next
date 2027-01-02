@@ -23,5 +23,6 @@ function test::tst(f: Function<{Nil[!]->Any[*]}>[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 1
+candidatesRanked: 1
 rollbackSites:
   CANDIDATE_FAILED = 1

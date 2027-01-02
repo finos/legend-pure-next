@@ -35,3 +35,4 @@ function pack::test(): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 3
+candidatesRanked: 1

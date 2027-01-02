@@ -10,3 +10,4 @@ function test():Relation<(name:String[1])>[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 0
+candidatesRanked: 0

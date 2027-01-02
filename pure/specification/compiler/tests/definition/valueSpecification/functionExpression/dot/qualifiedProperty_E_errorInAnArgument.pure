@@ -33,3 +33,4 @@ function test::tst(a: A[1]): String[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 1
+candidatesRanked: 1

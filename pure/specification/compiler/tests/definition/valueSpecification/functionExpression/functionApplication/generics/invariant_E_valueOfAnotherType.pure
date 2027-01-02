@@ -45,5 +45,6 @@ function pack::go(a: pack::Aggregate<pack::Trade,Integer,Number>[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 1
 candidateEvaluations: 6
+candidatesRanked: 9
 rollbackSites:
 LAMBDA_DISPATCH = 1

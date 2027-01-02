@@ -41,3 +41,4 @@ function pack::tooMany(): Grid[1]
 ###CompilerStats
 inferenceRollbacks: 0
 candidateEvaluations: 3
+candidatesRanked: 3

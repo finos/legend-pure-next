@@ -21,6 +21,7 @@ function a(k:FunctionExpression[1]):Any[*]
 ###CompilerStats
 inferenceRollbacks: 10
 candidateEvaluations: 1
+candidatesRanked: 0
 rollbackSites:
   LAMBDA_DISPATCH = 4
   COLLECTION_DISPATCH = 2

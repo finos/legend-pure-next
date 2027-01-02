@@ -29,6 +29,7 @@ function test::go(r: Relation<(val:Integer[1], str:String[1])>[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 9
 candidateEvaluations: 4
+candidatesRanked: 0
 rollbackSites:
 PARAM_UNRESOLVED = 4
 LAMBDA_DISPATCH = 3

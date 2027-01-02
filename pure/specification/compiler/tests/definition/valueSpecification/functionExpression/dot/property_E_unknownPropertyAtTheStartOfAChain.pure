@@ -32,6 +32,7 @@ function test::chain(a: A[1]): Any[*]
 ###CompilerStats
 inferenceRollbacks: 77
 candidateEvaluations: 24
+candidatesRanked: 15
 rollbackSites:
   PARAM_UNRESOLVED = 39
   REVERSE_MATCH_DISPATCH = 18

@@ -28,6 +28,7 @@ function test::go(): Any[*]
 ###CompilerStats
 inferenceRollbacks: 6
 candidateEvaluations: 7
+candidatesRanked: 6
 rollbackSites:
   CANDIDATE_FAILED = 5
   LAMBDA_DISPATCH = 1
