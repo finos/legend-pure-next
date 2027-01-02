@@ -1,0 +1,62 @@
+// Copyright 2020 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A function of core/pure/mapping/modelToModel.pure written in next's types.
+
+import meta::core::runtime::*;
+import meta::external::store::model::*;
+import meta::pure::dataQuality::*;
+import meta::pure::executionPlan::*;
+import meta::pure::executionPlan::toString::*;
+import meta::pure::extension::*;
+import meta::pure::graphFetch::*;
+import meta::pure::graphFetch::execution::*;
+import meta::pure::graphFetch::executionPlan::*;
+import meta::pure::graphFetch::routing::*;
+import meta::pure::mapping::*;
+import meta::pure::mapping::modelToModel::graphFetch::executionPlan::*;
+import meta::pure::mapping::xStore::*;
+import meta::pure::milestoning::*;
+import meta::pure::router::clustering::*;
+import meta::pure::router::metamodel::clustering::*;
+import meta::pure::router::platform::metamodel::clustering::*;
+import meta::pure::router::routing::*;
+import meta::pure::router::store::metamodel::*;
+import meta::pure::router::store::metamodel::clustering::*;
+import meta::pure::store::*;
+
+// The variables in scope are a Map of lists of Any, which a Map of lists of trees is not in next: a Map takes its values too. What gives the
+// instances is a function of next, whose expressions are read from legacy's view of it.
+function <<access.private>> meta::pure::mapping::modelToModel::graphFetch::executionPlan::planModelQueryConnectionGraphFetchExecution(mc: ModelQueryConnection[1], store:Store[1], sourceTree: RootGraphFetchTree<Any>[1], exeCtx: meta::pure::runtime::ExecutionContext[1], inScopeVars: Map<String, List<Any>>[1], enableConstraints: Boolean[1], checked: Boolean[1], extensions: Extension[*], debug: DebugContext[1]): ExecutionNode[1]
+{
+   let instancesProvider          = $mc.instancesProvider->get($sourceTree.class)->evaluateAndDeactivate();
+   let varName                    = $instancesProvider.classifierGenericType.typeArguments.rawType->cast(@FunctionType).parameters.name->toOne();
+   let expressionWithTreeInjected = meta::pure::bridge::m3::reflected($instancesProvider).expressionSequence->toOne()->meta::pure::functions::meta::reprocessVSWithInScopeVars(newMap(pair($varName, list($sourceTree->cast(@Any)))));
+   let expressionWithChecked      = if($checked,
+                                      | ^SimpleFunctionExpression
+                                        (
+                                          func = checked_T_MANY__Checked_MANY_,
+                                          functionName = 'checked',
+                                          genericType = ^GenericType(rawType = Checked, typeArguments = $expressionWithTreeInjected.genericType),
+                                          multiplicity = ZeroMany,
+                                          importGroup = system::imports::coreImport,
+                                          resolvedTypeParameters = ^GenericType(rawType = $expressionWithTreeInjected.genericType.rawType->orElse(Any)),
+                                          parametersValues = $expressionWithTreeInjected
+                                        )->evaluateAndDeactivate(),
+                                      | $expressionWithTreeInjected);
+   let fd                         = ^LambdaFunction<{->Any[*]}>(expressionSequence = $expressionWithChecked);
+
+   meta::pure::executionPlan::executionPlan($fd, $exeCtx, $extensions, $debug).rootExecutionNode;
+}

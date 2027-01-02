@@ -74,3 +74,13 @@ function meta::pure::tds::groupBy<K,U>(set:K[*], functions:meta::pure::metamodel
    $tds->mutateAdd('rows', $rows);
    $tds;
 }
+
+// Legacy takes a function giving any value where the aggregation declares one giving a number.
+function meta::pure::tds::func<T>(map:FunctionDefinition<{T[1]->Any[1]}>[1], agg:FunctionDefinition<{Number[*]->Number[0..1]}>[1]):OlapAggregation<T>[1]
+{
+   ^OlapAggregation<T>
+   (
+      mapFn= $map->cast(@FunctionDefinition<{T[1]->Number[1]}>),
+      aggregateFn= $agg
+   )
+}

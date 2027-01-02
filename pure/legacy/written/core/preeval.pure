@@ -1,0 +1,40 @@
+// Copyright 2020 Goldman Sachs
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A class of core/pure/router/preeval/preeval.pure written in next's types.
+
+import meta::pure::extension::*;
+import meta::pure::metamodel::path::*;
+import meta::pure::metamodel::relation::*;
+import meta::pure::router::extension::*;
+import meta::pure::router::preeval::*;
+import meta::pure::router::utils::*;
+
+// Legacy makes the default DebugContext without its mandatory properties, which fails once they are read: it is the one of no debug.
+Class meta::pure::router::preeval::State
+{
+  inScopeVars        : Map<String, List<Any>>[1] = ^Map<String, List<Any>>();
+  rollingInScopeVars : Map<String, List<Any>>[1] = ^Map<String, List<Any>>();
+  inScopeTypeParams  : Map<String, GenericType>[1] = ^Map<String, GenericType>();
+
+  debug              : DebugContext[1] = noDebug();
+  depth              : Integer[0..1];
+  path               : FunctionDefinition<Any>[*];
+
+  shouldInlineFxn    : FunctionDefinition<{Function<Any>[1] -> Boolean[1]}>[1];
+  stopPreeval        : Function<{Any[*] -> Boolean[1]}>[1];
+
+  toString() { $this->simpleToString() }:String[1];
+}

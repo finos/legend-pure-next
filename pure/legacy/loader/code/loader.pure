@@ -2367,7 +2367,7 @@ function meta::pure::bridge::loader::stubbed(native: platform::pure::protocol::g
 //   next <directory>       sources of what next has
 //   bridge <directory>     sources of what the bridge has
 //   module <name> <sources directory> <output directory>
-//   written <name> <sources directory> <output directory>  functions written for a module, in place of its own (replacedBy())
+//   written <name> <sources directory> <output directory>  functions and classes written for a module, in place of its own (replacedBy())
 //   adapters <name>        a module whose adapters are written with it (writeAdapters())
 //   wraps <legacy> <next>  a legacy metamodel class and the next class it wraps
 //   nextElement <path> <kind>  one of next's bootstrap elements (m3.ttl): a PrimitiveType, a PackageableMultiplicity
@@ -2568,27 +2568,29 @@ function meta::pure::bridge::loader::sourcesOf(entry: String[1], languages: Lang
    $m->at(1)->parsedUnder(text: String[1] | $text->asNextSyntax($languages.name))->map(p | ^SourceFile(module = $m->at(0), from = $m->at(1), to = $m->at(2), path = $p.path, file = $p.file, setAside = $p.setAside));
 }
 
-// A module's sources with the functions written for it, in next's types, in place of its own of the same signature. What they need
-// beside them is in meta::pure::bridge. One the module no longer has stops the load: legacy changed, and what it does now is to look at.
+// A module's sources with the functions and the classes written for it, in next's types, in place of its own of the same signature, or
+// path. What they need beside them is in meta::pure::bridge. One the module no longer has stops the load: legacy changed, and what it
+// does now is to look at.
 function meta::pure::bridge::loader::replacedBy(sources: SourceFile[*], written: SourceFile[*]): SourceFile[*]
 {
-   let replacing = $written->functionIds()->filter(i | !$i->startsWith('meta::pure::bridge::'));
-   let own = if($replacing->isEmpty(), | [], | $sources->functionIds());
+   let replacing = $written->elementIds()->filter(i | !$i->startsWith('meta::pure::bridge::'));
+   let own = if($replacing->isEmpty(), | [], | $sources->elementIds());
    let unknown = $replacing->filter(i | !$own->contains($i));
-   assert($unknown->isEmpty(), | 'Written for a module that has no such function: ' + $unknown->joinStrings(', '));
-   if($replacing->isEmpty(), | $sources, | $sources->map(s | ^$s(file = $s.file->map(f | ^$f(sections = $f.sections->map(x | ^$x(elements = $x.elements->filter(e | !$e->functionId()->exists(i | $replacing->contains($i))))))))))->concatenate($written);
+   assert($unknown->isEmpty(), | 'Written for a module that has no such element: ' + $unknown->joinStrings(', '));
+   if($replacing->isEmpty(), | $sources, | $sources->map(s | ^$s(file = $s.file->map(f | ^$f(sections = $f.sections->map(x | ^$x(elements = $x.elements->filter(e | !$e->elementId()->exists(i | $replacing->contains($i))))))))))->concatenate($written);
 }
 
-function meta::pure::bridge::loader::functionIds(sources: SourceFile[*]): String[*]
+function meta::pure::bridge::loader::elementIds(sources: SourceFile[*]): String[*]
 {
-   $sources.file->map(f | $f->declared())->map(e | $e->functionId());
+   $sources.file->map(f | $f->declared())->map(e | $e->elementId());
 }
 
-// A function's path, with its signature.
-function meta::pure::bridge::loader::functionId(e: platform::pure::protocol::grammar::PackageableElement[1]): String[0..1]
+// A function's path, with its signature, or a class's path.
+function meta::pure::bridge::loader::elementId(e: platform::pure::protocol::grammar::PackageableElement[1]): String[0..1]
 {
    $e->match([
       f: platform::pure::protocol::grammar::function::PackageableFunction[1] | $f.package->map(p | $p.value + '::')->joinStrings('') + $f.name,
+      c: platform::pure::protocol::grammar::type::Class[1] | $c->path(),
       a: platform::pure::protocol::grammar::PackageableElement[1] | []
    ]);
 }

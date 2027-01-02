@@ -815,7 +815,7 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionWrittenFo
 {
    let legacy = 'legacy'->sourceOf('function a::run(x: Integer[1]): Integer[1]\n{\n  $x\n}\n');
    let written = 'written'->sourceOf('function a::run(x: String[1]): String[1]\n{\n  $x\n}\n');
-   assertEquals('Written for a module that has no such function: a::run_String_1__String_1_', tryEval(| $legacy->replacedBy($written)).failure.message);
+   assertEquals('Written for a module that has no such element: a::run_String_1__String_1_', tryEval(| $legacy->replacedBy($written)).failure.message);
 }
 
 // An element legacy has without a source declaring it (values()) is the bridge's, as a value and as what is read from.
@@ -1056,4 +1056,13 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testOneOfTwoFunctionsN
    let printed = platform::pure::functions::printer::protocol::printValueSpec($chosen);
    assert($printed->contains('|meta::pure::bridge::m3::adapt(a::g__Any_1_)->cast(@meta::pure::metamodel::function::Function<Any>)'), | $printed);
    assert($printed->contains('|$d'), | $printed);
+}
+
+// A class written for a module takes the place of legacy's of the same path.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAClassWrittenForAModuleReplacesIts(): Boolean[1]
+{
+   let legacy = 'legacy'->sourceOf('Class a::C\n{\n  x: String[1];\n}\nClass a::D\n{\n  x: String[1];\n}\n');
+   let written = 'written'->sourceOf('Class a::C\n{\n  y: String[1];\n}\n');
+   assertEquals(['D', 'C'], $legacy->replacedBy($written).file->map(f | $f->declared()).name);
+   assertEquals('Written for a module that has no such element: a::C', tryEval(| 'legacy'->sourceOf('Class a::D\n{\n}\n')->replacedBy($written)).failure.message);
 }

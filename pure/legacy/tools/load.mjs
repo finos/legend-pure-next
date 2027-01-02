@@ -135,7 +135,7 @@ for (const m of order)
       `${JSON.stringify({ name: m.name, packagePattern: m.pattern, dependencies: ['core', 'compiler', 'tds', 'graph', 'mapping-interface', 'mapping', 'legacy', ...m.dependencies],
          testDependencies: ['core-tests', ...m.dependencies.map((d) => `${d}-tests`)] }, null, 2)}\n`);
    plan.push(`module ${m.name} ${staged} ${path.join(dir, 'code')}`);
-   // functions written for it in place of its own (pure/legacy/written/<module>)
+   // functions and classes written for it in place of its own (pure/legacy/written/<module>)
    const written = path.join(root, 'written', m.name);
    if (fs.existsSync(written)) plan.push(`written ${m.name} ${written} ${path.join(dir, 'code/written')}`);
    plan.push(`visible ${visible(m.name).join(' ')}`);
