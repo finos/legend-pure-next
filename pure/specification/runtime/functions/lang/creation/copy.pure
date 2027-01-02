@@ -745,3 +745,26 @@ function <<PCT.test>> platform::pure::functions::lang::tests::copy::testTwoAddsT
     assertEquals($names->concatenate('left'), $persons->at(1).otherNames);
     assertEquals($names->concatenate(['right', 'last']), $persons->at(2).otherNames);
 }
+
+// A copy given other type arguments has them, the object copied keeps its own, and a copy of the copy has those of the copy.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyGivenTypeArguments(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let list = ^LA_List<Any>(values = ['a', 'b']);
+    let copies = $f->eval(|
+        let copy = ^$list(classifierGenericType = ^UserDefinedGenericType(type = LA_List, typeArguments = ^UserDefinedGenericType(type = String)));
+        [$list, $copy, ^$copy(values = 'c')];
+    );
+    assertEquals([Any, String, String], $copies->map(c | $c.classifierGenericType->cast(@GenericTypeValue).typeArguments->cast(@GenericTypeValue).type));
+    assertEquals(['a', 'b', 'a', 'b', 'c'], $copies->map(c | $c.values));
+}
+
+// As an object made by new, a copy cannot be given the type of another class: nor one changing the object copied, which nothing else
+// holds, nor one which refers to itself.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCantGiveACopyTheTypeOfAnotherClass(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    let refused = 'Cannot change classifierGenericType.type from \'platform::pure::functions::lang::tests::model::LA_List\' to \'platform::pure::metamodel::type::Any\'. The classifier\'s raw type is system-managed (derived from the instance\'s metaclass) — only typeArguments, multiplicityArguments and typeVariableValues are user-customizable. Use platform::pure::functions::lang::new(GenericType[1]) to construct an instance with a different metaclass.';
+    let list = ^LA_List<Any>(values = 'a');
+    assertError(|$f->eval(|^$list(classifierGenericType = ^UserDefinedGenericType(type = Any))), $refused);
+    assertError(|$f->eval(|let own = ^LA_List<Any>(values = 'a'); ^$own(classifierGenericType = ^UserDefinedGenericType(type = Any));), $refused);
+    assertError(|$f->eval(|^$list(values = ~, classifierGenericType = ^UserDefinedGenericType(type = Any))), $refused);
+}

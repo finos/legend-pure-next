@@ -125,6 +125,10 @@ public final class CopyWithKeysNode extends PureNode
         {
             values[i] = assignments[i].evaluateValue(frame);
             updatableInPlace[i] = assignments[i].valueUpdatableInPlace(frame);
+            if ("classifierGenericType".equals(assignments[i].propertyName()))
+            {
+                NewWithKeysNode.validateClassifierOverride(values[i], object, getResolver());
+            }
         }
         object.forgetKeptDefaults();
         for (int i = 0; i < assignments.length; i++)
@@ -362,6 +366,13 @@ public final class CopyWithKeysNode extends PureNode
                     {
                         keyValues.add(java.util.Map.entry(propName, propValue));
                     }
+                }
+                else if ("classifierGenericType".equals(propName))
+                {
+                    // Checked before it is written, as in a new.
+                    Object propValue = assignments[i].evaluateValue(frame);
+                    NewWithKeysNode.validateClassifierOverride(propValue, copy, eval.resolver());
+                    assignments[i].executeWithValue(propValue, copy);
                 }
                 else
                 {

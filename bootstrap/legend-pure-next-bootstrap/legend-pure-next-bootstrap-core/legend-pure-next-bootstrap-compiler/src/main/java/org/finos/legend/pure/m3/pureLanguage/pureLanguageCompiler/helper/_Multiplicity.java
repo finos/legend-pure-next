@@ -491,7 +491,8 @@ public final class _Multiplicity
     /**
      * Find the common (widest) multiplicity for a list of multiplicities.
      * Takes the minimum lower bound and maximum upper bound across all inputs. The same multiplicity parameter
-     * given several times is what they have in common. {@code [!]} adds nothing to the others.
+     * given several times is what they have in common. {@code [!]} adds nothing to the others. One not known yet leaves
+     * the answer not known.
      *
      * @param multiplicities the multiplicities to unify
      * @return the common multiplicity
@@ -505,6 +506,11 @@ public final class _Multiplicity
         if (multiplicities.size() == 1)
         {
             return multiplicities.getFirst();
+        }
+        Multiplicity notSet = multiplicities.detect(m -> m instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity);
+        if (notSet != null)
+        {
+            return notSet;
         }
         if (multiplicities.anySatisfy(m -> m instanceof platform.pure.metamodel.multiplicity.NilMultiplicity))
         {
@@ -532,6 +538,31 @@ public final class _Multiplicity
             result._upperBound(new MultiplicityValueImpl(model)._value(maxUpper));
         }
         return result;
+    }
+
+    /**
+     * As {@link #findCommonMultiplicity(MutableList, MetadataAccess)} where parameters are in scope: one of a function
+     * being called is not worked out yet, and leaves the answer not known.
+     *
+     * @param inScope the scope keys of the parameters of the function or class being compiled
+     */
+    public static Multiplicity findCommonMultiplicity(MutableList<Multiplicity> multiplicities, MutableSet<String> inScope, MetadataAccess model)
+    {
+        Multiplicity common = findCommonMultiplicity(multiplicities, model);
+        return common instanceof ConcreteMultiplicity && multiplicities.anySatisfy(m -> isParameterOfACall(m, inScope))
+                ? new platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicityImpl()
+                : common;
+    }
+
+    /**
+     * Whether it is a parameter of a function (or class) other than the one being compiled. One of a function type, or of
+     * a lambda, is not: each call of a value of that type resolves it.
+     */
+    private static boolean isParameterOfACall(Multiplicity multiplicity, MutableSet<String> inScope)
+    {
+        return multiplicity instanceof MultiplicityParameter parameter
+                && parameter._owner() instanceof platform.pure.metamodel.PackageableElement
+                && !inScope.contains(scopeKey(parameter));
     }
 
     /**

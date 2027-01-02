@@ -363,7 +363,7 @@ public class _GenericType
         {
             return unknown;
         }
-        return contravariant != (declared != null && _Variance.isContravariant(declared)) ? _Multiplicity.findSharedMultiplicity(arguments, model) : _Multiplicity.findCommonMultiplicity(arguments, model);
+        return contravariant != (declared != null && _Variance.isContravariant(declared)) ? _Multiplicity.findSharedMultiplicity(arguments, model) : _Multiplicity.findCommonMultiplicity(arguments, inScope, model);
     }
 
     /**

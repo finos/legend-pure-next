@@ -117,14 +117,19 @@ function meta::pure::bridge::loader::usesOfArgument(variance: String[1], taken: 
       | $uses->eval($taken));
 }
 
-// A class with the properties given any type arguments (ofAnyArguments()) saying so.
+// A class with the properties given any type arguments (ofAnyArguments()) saying so: '?', or Any for a function type,
+// which a function class only gives.
 function meta::pure::bridge::loader::withPropertiesOfAnyArguments(c: platform::pure::protocol::grammar::type::Class[1]): platform::pure::protocol::grammar::type::Class[1]
 {
    let path = $c->path();
    if(!ofAnyArguments()->exists(p | $p->startsWith($path + '.')), | $c, |
       ^$c(properties = $c.properties->map(p | if(!ofAnyArguments()->contains($path + '.' + $p.name), | $p, |
          ^$p(genericType = $p.genericType->match([
-            v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | ^$v(typeArguments = $v.typeArguments->map(a | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType())),
+            v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] |
+               let any = if($v->isFunctionType(),
+                            | ^$v(type = ^platform::pure::protocol::grammar::type::Type_Pointer(value = 'Any'), typeArguments = [], multiplicityArguments = []),
+                            | ^platform::pure::protocol::grammar::type::generics::UndefinedGenericType());
+               ^$v(typeArguments = $v.typeArguments->map(a | $any));,
             o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
          ]))))));
 }

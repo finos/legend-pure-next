@@ -4130,7 +4130,13 @@ function __copy(base, overrides) {
   // A copy of an instance an association may point at (its construction tagged it) is one too, built now: a copy
   // written without a scope of its own (constructionNeedsItsScope) is tagged here.
   if (base.__epoch !== void 0) __tagEpoch(self, __epochDepth === 0 ? __nextEpoch++ : __currentEpoch);
-  return __readThroughOverride(Object.assign(self, __storedOverrides(overrides)));
+  return __readThroughOverride(Object.assign(self, __givenTypeChecked(self, __storedOverrides(overrides))));
+}
+// What a copy is given, where its type is the one of the class of the object copied: only its arguments may change, as in a new.
+function __givenTypeChecked(self, given) {
+  const type = self.classifierGenericType?.type;
+  if (given.classifierGenericType !== void 0 && type && given.classifierGenericType?.type !== type) __validateCgt(given.classifierGenericType, __typePath(type));
+  return given;
 }
 // -- a field's own array (pure/specification/IN_PLACE_UPDATE_ANALYSIS.md, Fields) ------------------------------------------
 // An array an object holds that is not frozen is referenced by nothing but that object: it was stored updatable in place
@@ -4185,8 +4191,9 @@ function __storedOverrides(overrides) {
 function __copyInPlace(base, overrides) {
   if (base === null || typeof base !== "object" || Array.isArray(base) || Object.isFrozen(base)
       || ("__purePath" in base && !base.__isCopy)) return __copy(base, overrides);
+  __givenTypeChecked(base, __storedOverrides(overrides));
   __keptDefaults.delete(base);
-  return Object.assign(base, __storedOverrides(overrides));
+  return Object.assign(base, overrides);
 }
 // Whether `base` can be written: what __copyInPlace asks before it writes. A copy written as field writes
 // (translation.pure, copyStatements) asks it, then writes.
@@ -4200,12 +4207,14 @@ function __copyIfUpdatableInPlace(base, overrides, updatableInPlace) { return up
 function __copyCtx(src, fill) {
   if (Array.isArray(src) && src.length === 1) src = src[0];
   const self = __markCopy(__spreadEager(src));
+  const copied = { classifierGenericType: self.classifierGenericType };
   __ctorStack.push(self);
   try {
     fill(self);
   } finally {
     __ctorStack.pop();
   }
+  __givenTypeChecked(copied, self);
   return __readThroughOverride(self);
 }
 function __genericType(v) {

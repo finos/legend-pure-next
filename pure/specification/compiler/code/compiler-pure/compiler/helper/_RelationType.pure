@@ -175,7 +175,7 @@ function platform::pure::compiler::helper::relationType::findCommonRelationType_
                   $rt.columns->cast(@Column<Any,Any|*>)->filter(c | $c.name == $colName)->map(c | $c.multiplicity)
               );
               let commonMul = if($colMuls->isNotEmpty(),
-                  | findCommonMultiplicity($colMuls),
+                  | findCommonMultiplicity($colMuls, $context),
                   | []
               );
               // Java: _Column.build(colName, ownerGT, commonType, commonMul, false)

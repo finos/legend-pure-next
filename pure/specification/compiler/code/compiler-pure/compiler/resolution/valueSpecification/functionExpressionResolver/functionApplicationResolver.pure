@@ -77,6 +77,8 @@ Class platform::pure::compiler::resolution::valueSpecification::functionExpressi
 {
     result : CompilerResult<ValueSpecification>[1];
     toTypeAgain : LambdasToTypeAgain[1];
+    // Whether the arguments, whatever the errors inside them, are all ones the candidate takes
+    fits : Boolean[1];
 }
 
 Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::CandidateTryAccumulator
@@ -86,7 +88,8 @@ Class platform::pure::compiler::resolution::valueSpecification::functionExpressi
     resolvedCandidate : PackageableFunction<Any>[0..1];
     tiedCandidates : PackageableFunction<Any>[*];
     context : CompilerContext[1];
-    firstErrors : String[*];
+    bestErrors : String[*];
+    bestFits : Boolean[1];
 }
 
 Class platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::ResolveOneParamResult
@@ -180,7 +183,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                // single-candidate branch).
                debug($deepCtx, | '1 candidate');
                let singleBumpedCtx = ^$deepCtx(candidateEvaluations = $deepCtx.candidateEvaluations + 1);
-               resolveFunctionApplicationUsingTemplateFunction($fi, $candidates->at(0), $scope, $singleBumpedCtx);)],
+               resolveFunctionApplicationUsingTemplateFunction($fi, $candidates->at(0), $scope, $singleBumpedCtx).result;)],
        | // Multiple candidates — pre-resolve non-lambda params, sort most-specific-first, then try each candidate
          debug($deepCtx, | $candidates->size()->toString() + ' candidates, pre-resolving non-lambda params');
          resolveWithMultipleCandidates($fi, $candidates, $scope, $deepCtx, $context);
@@ -298,10 +301,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                     && isConcreteInContext($fe.genericType, $fe.multiplicity, $context),
             a  : Any[1]                | false
         ]);
+        // No candidate tries again an argument which is complete (a list of functions, an error being in the body of one): its
+        // errors are reported now or never.
+        let isReported = $isSurfaceResolved || $resolvedValue->isComplete();
         // What is resolved here (an element given as a value, be it inside a call which is not resolved yet) is resolved
         // once and for all: no candidate resolves it again, so the references recorded are kept with it. Mirrors Java,
         // which rolls back the errors only.
-        let nextCtx = if($isSurfaceResolved || $pvRes.context.errors->size() == $acc.context.errors->size(),
+        let nextCtx = if($isReported || $pvRes.context.errors->size() == $acc.context.errors->size(),
             | $pvRes.context,
             | $acc.context->droppingTrial($pvRes.context)->bumpRollbackSite('MULTI_CANDIDATE_PRE_RESOLVE'));
         ^$acc(values = $acc.values->concatenate($resolvedValue), context = $nextCtx);
@@ -339,23 +345,26 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
               // a trial-rollback).
               let checkpoint = $preResolveCtx->errorCheckpoint();
               let candidateCtx = $preResolveCtx->withLearnedFrom($bumpedAccCtx);
-              let result = resolveFunctionApplicationUsingTemplateFunction($preResolvedFI, $candidate, $scope, $candidateCtx);
+              let attempt = resolveFunctionApplicationUsingTemplateFunction($preResolvedFI, $candidate, $scope, $candidateCtx);
+              let result = $attempt.result;
               let resultCtx = $result.context;
               if($resultCtx->errorCheckpoint() == $checkpoint,
                   | debug($deepCtx, | 'candidate resolved cleanly');
                     ^$acc(resolved = true, result = $result, resolvedCandidate = $candidate, context = $bumpedAccCtx);,
                   | // Resolution produced errors — backtrack. Bump rollback counter,
-                    // save first candidate's errors, try next. Carry the cache state
+                    // keep the errors of the best candidate, try next. Carry the cache state
                     // from the failed attempt forward.
                     debug($deepCtx, | 'candidate produced errors, trying next');
                     let rollbackCtx = $bumpedAccCtx->withLearnedFrom($resultCtx)->bumpRollbackSite('CANDIDATE_FAILED');
-                    let savedErrors = if($acc.firstErrors->isEmpty(), | $resultCtx->snapshotErrors($checkpoint), | $acc.firstErrors);
-                    ^$acc(firstErrors = $savedErrors, context = $rollbackCtx);
+                    // The errors of a candidate the arguments fit are inside them.
+                    if($acc.bestErrors->isEmpty() || $attempt.fits && !$acc.bestFits,
+                        | ^$acc(bestErrors = $resultCtx->snapshotErrors($checkpoint), bestFits = $attempt.fits, context = $rollbackCtx),
+                        | ^$acc(context = $rollbackCtx));
               );
         );
-    }, ^CandidateTryAccumulator(resolved = false, context = $rankedCtx));
+    }, ^CandidateTryAccumulator(resolved = false, bestFits = false, context = $rankedCtx));
 
-    // Step 3: Return result or restore first candidate's errors (like Java lines 127-133)
+    // Step 3: Return result or report the errors of the best candidate (like Java lines 127-133)
     if($tryResult.resolved,
         | // Check for equally-specific ties (ambiguity detection — matches Java lines 104-115): those the
           // ranking cannot tell from the one resolved (Java's mostSpecificFirst, without the arguments), among those the
@@ -386,12 +395,12 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                     context = ^$resolvedCtx(errors += 'Ambiguous function call: multiple equally-specific matches found [' + $signatures + ']' + $siCtx));,
               | $tryResult.result->toOne()
           );,
-        | // No candidate resolved cleanly — restore first candidate's errors.
+        | // No candidate resolved cleanly — report the errors of the first one the arguments fit, or of the first tried.
           // Use $tryResult.context (which carries the accumulated counter bumps
           // from every failed candidate try) so the rollback/candidate counters
           // aren't lost on the failure path.
           let failedCtx = $preResolveCtx->withLearnedFrom($tryResult.context);
-          ^CompilerResult<ValueSpecification>(value = $fi, context = ^$failedCtx(errors += $tryResult.firstErrors));
+          ^CompilerResult<ValueSpecification>(value = $fi, context = ^$failedCtx(errors += $tryResult.bestErrors));
     );
 }
 
@@ -399,20 +408,20 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 // Template function resolution with fixpoint
 // ============================================================================
 
-function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::resolveFunctionApplicationUsingTemplateFunction(fi:FunctionApplication[1], entry:PackageableFunction<Any>[1], scope:VariableExpression[*], context:CompilerContext[1]):CompilerResult<ValueSpecification>[1]
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::resolveFunctionApplicationUsingTemplateFunction(fi:FunctionApplication[1], entry:PackageableFunction<Any>[1], scope:VariableExpression[*], context:CompilerContext[1]):ArgumentsResult[1]
 {
     let checkpoint = $context->errorCheckpoint();
     let first = resolveArguments($fi, $entry, []->cast(@Pair<TypeParameter, GenericType>), false, $scope, $context);
     let toTypeAgain = $first.toTypeAgain;
     if($toTypeAgain.bindings->isEmpty(),
-        | $first.result,
+        | $first,
         | debug($context, | 'typing again the lambdas ' + $toTypeAgain.indices->map(i | $i->toString())->joinStrings(', '));
           // The other arguments are as they were resolved, unless there are errors in them to report again.
           let clean = $first.result.context->errorCheckpoint() == $checkpoint;
           let resolved = $first.result.value->toOne()->cast(@FunctionApplication).parametersValues;
           let values = integerRange($fi.parametersValues->size())->map(i |
               if($clean && !$toTypeAgain.indices->contains($i), | $resolved->at($i), | $fi.parametersValues->at($i)));
-          resolveArguments(^$fi(parametersValues = $values), $entry, $toTypeAgain.bindings, true, $scope, $first.result.context->rollbackErrors($checkpoint, 'LAMBDA_TYPED_AGAIN')).result;
+          resolveArguments(^$fi(parametersValues = $values), $entry, $toTypeAgain.bindings, true, $scope, $first.result.context->rollbackErrors($checkpoint, 'LAMBDA_TYPED_AGAIN'));
     );
 }
 
@@ -552,10 +561,10 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let entryPointer = $entry->toPackageableFunctionPointer();
     let toTypeAgain = if($hasUnresolved || $typedAgain, | ^LambdasToTypeAgain(), | $fi->lambdasToTypeAgain($resolvedParams, $ft, $bindings, $context));
 
-    let result = if($hasUnresolved || $toTypeAgain.bindings->isNotEmpty(),
-        | ^CompilerResult<ValueSpecification>(
+    if($hasUnresolved || $toTypeAgain.bindings->isNotEmpty(),
+        | ^ArgumentsResult(toTypeAgain = $toTypeAgain, fits = false, result = ^CompilerResult<ValueSpecification>(
               value = ^$cleanFI(func = $entryPointer, parametersValues = if($hasUnresolved, | $enrichedParams, | $resolvedParams)),
-              context = $enrichedCtx),
+              context = $enrichedCtx)),
         | // All resolved — validate arg types against param types. Mirrors Java
           // FunctionApplicationResolver.resolveFunctionApplicationUsingTemplateFunctionForInference
           // (lines 178-186): when all unresolved params have been processed, Java
@@ -575,9 +584,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
           let validatedBindings = $validationResult.bindings;
           if($validationCtx.errors->size() > $enrichedCtx.errors->size(),
               | // Preserve func on validation failure
-                ^CompilerResult<ValueSpecification>(
+                ^ArgumentsResult(toTypeAgain = $toTypeAgain, fits = false, result = ^CompilerResult<ValueSpecification>(
                     value = ^$cleanFI(func = $entryPointer, parametersValues = $validatedParams->cast(@ValueSpecification)),
-                    context = $validationCtx);,
+                    context = $validationCtx));,
               |
           // Build return type using validated bindings (includes reconciled inferred values)
           let returnGT = makeAsConcreteAsPossible($ft.returnType->toOne(), $validatedBindings, $context);
@@ -608,7 +617,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
 
           // Function-reference recording is deferred to the post-compile AST
           // walk in {@link extractFunctionRefsInto}.
-          ^CompilerResult<ValueSpecification>(
+          ^ArgumentsResult(toTypeAgain = $toTypeAgain, fits = true, result = ^CompilerResult<ValueSpecification>(
               value = ^$cleanFI(
                   func = $entryPointer,
                   parametersValues = $validatedParams->cast(@ValueSpecification),
@@ -618,10 +627,9 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                   resolvedMultiplicityParameters = $resolvedMulParams
               ),
               context = $validationCtx
-          );
+          ));
           ); // end validation check
     );
-    ^ArgumentsResult(result = $result, toTypeAgain = $toTypeAgain);
 }
 
 // Mirrors Java validateParameterValuesToFunctionType
@@ -863,10 +871,7 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
     let checkpoint = $context->errorCheckpoint();
 
     // If the arg already carries a concrete type and multiplicity, skip VSR (Java lines 422-425)
-    let alreadyConcrete = $parameterValue.genericType->isNotEmpty()
-        && $parameterValue.genericType->toOne()->isConcreteGenericType()
-        && $parameterValue.multiplicity->isNotEmpty() && $parameterValue.multiplicity->toOne()->isConcreteMultiplicity();
-    let r = if($alreadyConcrete,
+    let r = if($parameterValue->isComplete(),
         | ^CompilerResult<ValueSpecification>(value = $parameterValue, context = $context),
         | resolveValueSpecification($parameterValue, $scope, $context)
     );
@@ -947,6 +952,13 @@ function platform::pure::compiler::resolution::valueSpecification::functionExpre
                   ^ResolveOneParamResult(resolved = false, newParam = $processed, bindings = $bindings, context = $ctx1, savedErrors = []);
           ]);
     );
+}
+
+// Whether the type and the multiplicity of an argument are known: it is not resolved again.
+function platform::pure::compiler::resolution::valueSpecification::functionExpressionResolver::functionApplicationResolver::isComplete(argument:ValueSpecification[1]):Boolean[1]
+{
+    $argument.genericType->isNotEmpty() && $argument.genericType->toOne()->isConcreteGenericType()
+        && $argument.multiplicity->isNotEmpty() && $argument.multiplicity->toOne()->isConcreteMultiplicity()
 }
 
 // Mirrors Java setMissingLambdaParameterInformation (lines 523-556)

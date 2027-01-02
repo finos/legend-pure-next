@@ -2970,6 +2970,7 @@ function platform::extensions::language::javascript::translation::canBeWrittenIn
       && ($keys->size() == $args->at(1)->cast(@platform::pure::metamodel::valuespecification::Collection).values->size())
       && ($args->at(0)->markedUpdatableInPlace() || $conv->updatableInPlaceFlagOfValue($args->at(0))->isNotEmpty())
       && !$keys->containsParentRef()
+      && !$keys->exists(k | $k->copyKeyName() == 'classifierGenericType') // checked by the call
       && $srcType->exists(t | $t->instanceOf(platform::pure::metamodel::type::Class) && $t->cast(@platform::pure::metamodel::type::Class<platform::pure::metamodel::type::Any>)->allAssociationProperties()->isEmpty())
       && !$srcType->constructionNeedsItsScope($keys)
       && $keys->platform::extensions::pure::translation::inPlaceUpdate::writtenInOrder($args->at(0)->cast(@VariableExpression).name);

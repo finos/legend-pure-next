@@ -326,7 +326,7 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
     );
     let returnMuls = $functionTypes->filter(ft | $ft.returnMultiplicity->isNotEmpty())->map(ft | $ft.returnMultiplicity->toOne());
     let commonReturnMul = if($returnMuls->isNotEmpty(),
-        | findCommonMultiplicity($returnMuls),
+        | findCommonMultiplicity($returnMuls, $context),
         | []
     );
 

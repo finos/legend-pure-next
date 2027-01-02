@@ -1813,24 +1813,7 @@ public class MetaNatives
             {
                 if ("classifierGenericType".equals(key))
                 {
-                    // Allow override only when the proposed classifier wraps the
-                    // same raw type as the system-derived one — this preserves
-                    // spec test `testCantSetClassifierGenericType` while letting
-                    // legitimate self-classifier wiring through (e.g. setting
-                    // `RelationType.classifierGenericType.typeArguments[0]` to
-                    // `~` so it points back at the instance).
-                    validateClassifierOverride(rawExpr, instance);
-                    if (rawExpr instanceof platform.pure.metamodel.type.generics.GenericTypeValue gtv)
-                    {
-                        if (instance instanceof platform.pure.metamodel.type.Any any)
-                        {
-                            any._classifierGenericType(gtv);
-                        }
-                        else if (instance instanceof DynamicInstance dynInstance)
-                        {
-                            dynInstance.setClassifierGenericType(gtv);
-                        }
-                    }
+                    setClassifierGenericType(instance, rawExpr);
                     return;
                 }
                 // For DynamicInstance targets with [0..1] properties, pass the raw
@@ -1840,6 +1823,28 @@ public class MetaNatives
                 {
                     keyValues.add(Map.entry(key, value));
                 }
+            }
+        }
+    }
+
+    /**
+     * Gives an object being made, by {@code new} or {@code copy}, the generic type it is given. Allowed only when it
+     * wraps the same raw type as the system-derived one: this preserves spec test {@code testCantSetClassifierGenericType}
+     * while letting legitimate self-classifier wiring through (e.g. setting
+     * {@code RelationType.classifierGenericType.typeArguments[0]} to {@code ~} so it points back at the instance).
+     */
+    private static void setClassifierGenericType(Object instance, Object given)
+    {
+        validateClassifierOverride(given, instance);
+        if (given instanceof GenericTypeValue genericType)
+        {
+            if (instance instanceof Any any)
+            {
+                any._classifierGenericType(genericType);
+            }
+            else if (instance instanceof DynamicInstance dynamicInstance)
+            {
+                dynamicInstance.setClassifierGenericType(genericType);
             }
         }
     }
@@ -1870,6 +1875,11 @@ public class MetaNatives
             throw new RuntimeException("Deep-path copy keys (e.g. '" + fullKey
                     + "') are not supported. Instantiate the nested value inline: `"
                     + fullKey.substring(0, fullKey.indexOf('.')) + " = ^Type(...)`.");
+        }
+        if ("classifierGenericType".equals(fullKey))
+        {
+            setClassifierGenericType(copy, keyExpr.get("expression"));
+            return;
         }
         Object addVS = keyExpr.get("add");
         if (own != null && copy instanceof DynamicInstance target)

@@ -61,6 +61,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       nextReturns = newMap([pair('genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'), pair('platform::pure::functions::meta::genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'),
          pair('generalizationsOf#1', 'meta::pure::metamodel::type::Class<Any>[*]')]),
       functionProperties = set(['operation']),
+      legacyFunctionHolders = set(['func']),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('meta::pure::metamodel::type::Class.name', 'String[0..1]'), pair('a::Sub.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('a::Tree.class', 'meta::pure::metamodel::type::Class<{0}>[1]'), pair('a::Result.values', 'T[|0]'), pair('a::Result.first', 'T[1]')]),
@@ -845,4 +846,44 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAnElementALambdaGi
    let printed = placed('function a::f(x: Any[1]): Any[*]\n{\n  if(true, |$x, |meta::pure::metamodel::multiplicity::PureOne)\n}\n');
    assert($printed->contains('|meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::PureOne)->cast(@meta::pure::metamodel::multiplicity::PackageableMultiplicity)'), | $printed);
    assert(!placed('function a::f(x: Any[1]): Any[*]\n{\n  if(true, |$x, |1)\n}\n')->contains('adapt'), | $printed);
+}
+
+// A function type is next's for a class next names otherwise too: what legacy calls a ConcreteFunctionDefinition.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionTypeOfAClassNextNamesOtherwise(): Boolean[1]
+{
+   let printed = placed('Class a::Suite\n{\n  tests: ConcreteFunctionDefinition<{->Integer[1]}>[*];\n  test: meta::pure::metamodel::function::ConcreteFunctionDefinition<{->Integer[1]}>[1];\n  any: meta::pure::metamodel::function::ConcreteFunctionDefinition<Any>[1];\n}\n');
+   assert($printed->contains('tests: platform::pure::metamodel::function::UserDefinedFunction<{->Integer[1]}>[*]'), | $printed);
+   assert($printed->contains('test: platform::pure::metamodel::function::UserDefinedFunction<{->Integer[1]}>[1]'), | $printed);
+   assert($printed->contains('any: meta::pure::metamodel::function::ConcreteFunctionDefinition<Any>[1]'), | $printed);
+}
+
+// Legacy does not compare how many values function types take and give: a property it gives others than it declares is of any.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertyGivenFunctionsOfOtherMultiplicitiesIsOfAnyFunctionType(): Boolean[1]
+{
+   let printed = placed('Class meta::pure::test::mft::Test\n{\n  tests: ConcreteFunctionDefinition<{->Function<{->Any[1]}>[1]}>[*];\n}\n');
+   assert($printed->contains('tests: platform::pure::metamodel::function::UserDefinedFunction<Any>[*]'), | $printed);
+}
+
+// A function given to an object whose type arguments say it holds legacy functions is legacy's view of it.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivenToAnObjectHoldingLegacyFunctions(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[*]\n{\n  [^a::Holder<Function<Any>>(first = a::g__Integer_1_, second = 1), ^a::Holder<Any>(first = a::g__Integer_1_)]\n}\n');
+   assert($printed->contains('(first=meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::Function<Any>), second=1)'), | $printed);
+   assert($printed->contains('^a::Holder<Any>(first=a::g__Integer_1_)'), | $printed);
+}
+
+// So is one given to a copy, for a property legacy classes declare as a legacy function: the class copied is not known.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivenToACopy(): Boolean[1]
+{
+   let printed = placed('function a::f(x: Any[1]): Any[*]\n{\n  [^$x(func = a::g__Integer_1_, name = \'n\'), ^$x(other = a::g__Integer_1_)]\n}\n');
+   assert($printed->contains('^$x(func=meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::Function<Any>), name=\'n\')'), | $printed);
+   assert($printed->contains('^$x(other=a::g__Integer_1_)'), | $printed);
+}
+
+// Legacy functions have a name, next's have not: a legacy class that is a function of its own has it itself.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAClassThatIsAFunctionHasAName(): Boolean[1]
+{
+   let printed = placed('Class a::Path<U,V|m> extends Function<{U[1]->V[m]}>\n{\n  start: Integer[1];\n}\nClass a::Other extends a::Person\n{\n  start: Integer[1];\n}\n');
+   assert($printed->contains('{\n  name: String[0..1];\n  start: Integer[1];'), | $printed);
+   assertEquals(2, $printed->split('name: String')->size());
 }

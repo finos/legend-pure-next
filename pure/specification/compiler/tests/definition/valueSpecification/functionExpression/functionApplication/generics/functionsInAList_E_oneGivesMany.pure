@@ -1,0 +1,29 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Error
+Return multiplicity error in function 'tst_Any_1__String_1_': expected [1], got [*] (at valueSpecification/functionExpression/functionApplication/generics/functionsInAList_E_oneGivesMany:23c7-23c61)
+
+###Pure
+native function test::match<T|m>(var:Any[*], functions:Function<{Nil[!]->T[m]}>[1..*]):T[m];
+native function test::many():String[*];
+
+function test::tst(v:Any[1]):String[1]
+{
+    $v->test::match([a:String[1]|'x', b:Any[1]|test::many()]);
+}
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2
+candidatesRanked: 0

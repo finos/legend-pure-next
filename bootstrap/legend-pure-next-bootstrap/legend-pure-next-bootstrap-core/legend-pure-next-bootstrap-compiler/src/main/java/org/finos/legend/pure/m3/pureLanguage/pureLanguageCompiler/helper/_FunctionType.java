@@ -212,7 +212,7 @@ public final class _FunctionType
                 .collect(FunctionType::_returnMultiplicity);
         if (returnMuls.notEmpty())
         {
-            result._returnMultiplicity(_Multiplicity.findCommonMultiplicity(returnMuls, model));
+            result._returnMultiplicity(_Multiplicity.findCommonMultiplicity(returnMuls, inScope, model));
         }
 
         return result;

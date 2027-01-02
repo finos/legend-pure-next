@@ -465,7 +465,7 @@ function platform::pure::compiler::helper::parametersBinding::unify_step6_finalR
 
     fold($st1.multiplicityBindings->keyValues(), {kv, b |
         if($kv.second.values->size() > 1,
-            | let common = findCommonMultiplicity($kv.second.values);
+            | let common = findCommonMultiplicity($kv.second.values, $context);
               if($common->isEmpty(),
                   | $b,
                   | ^$b(multiplicityBindings = $b.multiplicityBindings->put($kv.first, ^List<Multiplicity>(values=$common->toOne())))

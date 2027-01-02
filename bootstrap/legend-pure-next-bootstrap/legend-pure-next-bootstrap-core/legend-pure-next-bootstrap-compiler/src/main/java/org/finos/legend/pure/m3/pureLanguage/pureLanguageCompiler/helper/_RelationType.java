@@ -206,7 +206,7 @@ public class _RelationType
                 }
             }
             GenericType commonType = colTypes.notEmpty() ? _GenericType.findCommonGenericType(colTypes, false, inScope, model) : null;
-            Multiplicity commonMul = colMuls.notEmpty() ? _Multiplicity.findCommonMultiplicity(colMuls, model) : null;
+            Multiplicity commonMul = colMuls.notEmpty() ? _Multiplicity.findCommonMultiplicity(colMuls, inScope, model) : null;
             commonColumns.add(_Column.build(colName, ownerGT, commonType, commonMul, false, model));
         }
 

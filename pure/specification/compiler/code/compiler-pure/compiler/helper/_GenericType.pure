@@ -912,7 +912,7 @@ function platform::pure::compiler::helper::genericType::commonMultiplicityArgume
                                                          if($same->isEmpty(), | ^CompilerNotSetMultiplicity(), | $same);),
         pair(| $unknown->isNotEmpty(), | $unknown->at(0)),
         pair(| $contravariant != $declared->exists(d | $d->isContravariant()), | $arguments->findSharedMultiplicity())],
-       | $arguments->findCommonMultiplicity());
+       | $arguments->findCommonMultiplicity($context));
 }
 
 function platform::pure::compiler::helper::genericType::findCommonGenericType(genericTypes:GenericType[*], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]

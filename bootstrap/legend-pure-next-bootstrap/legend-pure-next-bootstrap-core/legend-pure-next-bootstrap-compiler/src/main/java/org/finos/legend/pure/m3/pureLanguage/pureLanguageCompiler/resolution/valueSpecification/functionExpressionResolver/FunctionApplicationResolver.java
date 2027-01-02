@@ -129,7 +129,7 @@ public class FunctionApplicationResolver
             // Single candidate — resolve directly, errors are legitimate
             FunctionIndexEntry entry = candidates.getFirst();
             context.incrementCandidateEvaluationCount();
-            FunctionApplication singleCandidateResult = (FunctionApplication) resolveFunctionApplicationUsingTemplateFunctionForInference(expr, entry, model, context);
+            FunctionApplication singleCandidateResult = (FunctionApplication) resolveFunctionApplicationUsingTemplateFunctionForInference(expr, entry, model, context).call();
             // Function-reference recording is deferred to the post-compile AST
             // walk in {@link FunctionRefExtractor} — see the class doc for why.
             return singleCandidateResult;
@@ -190,7 +190,9 @@ public class FunctionApplicationResolver
                     boolean isSurfaceResolved = (resolved instanceof FunctionExpression fe)
                             && fe._func() != null
                             && isConcreteInContext(fe._genericType(), fe._multiplicity(), preResolveScopeTypeParams, preResolveScopeMulParams);
-                    if (!isSurfaceResolved)
+                    // No candidate tries again an argument which is complete (a list of functions, an error being in the
+                    // body of one): its errors are reported now or never.
+                    if (!isSurfaceResolved && !isComplete(resolved))
                     {
                         context.rollbackErrorsTo(paramCheckpoint, RollbackSite.MULTI_CANDIDATE_PRE_RESOLVE);
                     }
@@ -207,11 +209,13 @@ public class FunctionApplicationResolver
             context.addCandidatesRanked(candidates.size());
             candidates.sortThis(FunctionIndexEntry.mostSpecificFirst(model, preResolvedParams.collect(p -> knownMultiplicity(p._multiplicity(), enclosingMulParams))));
             MutableList<CompilationError> bestCandidateErrors = null;
+            boolean bestCandidateFits = false;
             for (FunctionIndexEntry candidateEntry : candidates)
             {
                 int errorCheckpoint = context.currentErrorCount();
                 context.incrementCandidateEvaluationCount();
-                FunctionApplication resolved = (FunctionApplication) resolveFunctionApplicationUsingTemplateFunctionForInference(preResolvedExpr, candidateEntry, model, context);
+                Attempt attempt = resolveFunctionApplicationUsingTemplateFunctionForInference(preResolvedExpr, candidateEntry, model, context);
+                FunctionApplication resolved = (FunctionApplication) attempt.call();
 
                 if (context.currentErrorCount() == errorCheckpoint)
                 {
@@ -242,12 +246,14 @@ public class FunctionApplicationResolver
                 // trial did — a tiny residual that's within parity tolerance.
                 MutableList<CompilationError> candidateErrors = context.snapshotErrorsFrom(errorCheckpoint);
                 context.rollbackErrorsTo(errorCheckpoint, RollbackSite.CANDIDATE_FAILED);
-                if (bestCandidateErrors == null)
+                // The errors of a candidate the arguments fit are inside them.
+                if (bestCandidateErrors == null || attempt.fits() && !bestCandidateFits)
                 {
+                    bestCandidateFits = attempt.fits();
                     bestCandidateErrors = candidateErrors;
                 }
             }
-            // No candidate resolved cleanly — restore the best candidate's errors
+            // No candidate resolved cleanly — report the errors of the first one the arguments fit, or of the first tried
             if (bestCandidateErrors != null)
             {
                 context.addErrors(bestCandidateErrors);
@@ -312,7 +318,7 @@ public class FunctionApplicationResolver
      * Resolve args, collect type/multiplicity bindings, apply bindings to
      * lambdas, validate, and populate resolved parameters on the expression.
      */
-    private static FunctionExpression resolveFunctionApplicationUsingTemplateFunctionForInference(
+    private static Attempt resolveFunctionApplicationUsingTemplateFunctionForInference(
             FunctionExpression expr,
             FunctionIndexEntry entry,
             MetadataAccess model,
@@ -320,7 +326,7 @@ public class FunctionApplicationResolver
     {
         int checkpoint = context.currentErrorCount();
         LambdasToTypeAgain toTypeAgain = new LambdasToTypeAgain();
-        FunctionExpression result = resolveArguments(expr, entry, Lists.mutable.empty(), toTypeAgain, model, context);
+        Attempt result = resolveArguments(expr, entry, Lists.mutable.empty(), toTypeAgain, model, context);
         if (toTypeAgain.bindings.isEmpty())
         {
             return result;
@@ -330,7 +336,7 @@ public class FunctionApplicationResolver
         boolean clean = context.currentErrorCount() == checkpoint;
         context.rollbackErrorsTo(checkpoint, RollbackSite.LAMBDA_TYPED_AGAIN);
         MutableList<ValueSpecification> values = Lists.mutable.<ValueSpecification>withAll(expr._parametersValues()).collectWithIndex((value, i) ->
-                clean && !toTypeAgain.indices.contains(i) ? result._parametersValues().get(i) : value);
+                clean && !toTypeAgain.indices.contains(i) ? result.call()._parametersValues().get(i) : value);
         return resolveArguments(((FunctionExpression) expr._copy())._parametersValues(values), entry, toTypeAgain.bindings, null, model, context);
     }
 
@@ -343,6 +349,11 @@ public class FunctionApplicationResolver
     {
         private final MutableSet<Integer> indices = Sets.mutable.empty();
         private final MutableList<Pair<TypeParameter, GenericType>> bindings = Lists.mutable.empty();
+    }
+
+    /** A call resolved to a candidate, and whether its arguments, whatever the errors inside them, are all ones the candidate takes. */
+    private record Attempt(FunctionExpression call, boolean fits)
+    {
     }
 
     private static void collectLambdasToTypeAgain(
@@ -389,7 +400,7 @@ public class FunctionApplicationResolver
     }
 
     /** Resolves the arguments, some type parameters being known; {@code toTypeAgain} is null the second time. */
-    private static FunctionExpression resolveArguments(
+    private static Attempt resolveArguments(
             FunctionExpression expr,
             FunctionIndexEntry entry,
             MutableList<Pair<TypeParameter, GenericType>> known,
@@ -443,7 +454,7 @@ public class FunctionApplicationResolver
             {
                 context.addError(noMatchingFunction(result));
             }
-            return result;
+            return new Attempt(result, false);
         }
         finally
         {
@@ -539,7 +550,7 @@ public class FunctionApplicationResolver
      * Validate binding consistency, check arg types against params,
      * and populate resolved parameters on the expression.
      */
-    private static FunctionExpression validateAndPopulate(
+    private static Attempt validateAndPopulate(
             FunctionExpression given,
             FunctionExpression expr,
             FunctionIndexEntry entry,
@@ -565,14 +576,14 @@ public class FunctionApplicationResolver
             collectLambdasToTypeAgain(toTypeAgain, given, expr, functionType, functionCallParametersBinding, model);
             if (toTypeAgain.bindings.notEmpty())
             {
-                return expr;
+                return new Attempt(expr, false);
             }
         }
 
         if (functionCallParametersBinding.resolvesToAParameterOfAnArgument())
         {
             context.addError(noMatchingFunction(expr));
-            return expr;
+            return new Attempt(expr, false);
         }
 
         int checkpoint = context.currentErrorCount();
@@ -582,9 +593,9 @@ public class FunctionApplicationResolver
 
         if (context.currentErrorCount() == checkpoint)
         {
-            return _FunctionExpression.populateResolvedParameters(validated, functionCallParametersBinding, functionCallParametersBinding.ownTypeParamNames(), functionCallParametersBinding.ownMulParamNames(), model);
+            return new Attempt(_FunctionExpression.populateResolvedParameters(validated, functionCallParametersBinding, functionCallParametersBinding.ownTypeParamNames(), functionCallParametersBinding.ownMulParamNames(), model), true);
         }
-        return validated;
+        return new Attempt(validated, false);
     }
 
     private static FunctionExpression validateParameterValuesToFunctionType(FunctionExpression expr, FunctionType functionType, ParametersBinding bindings, MetadataAccess model, CompilationContext context)
@@ -719,8 +730,7 @@ public class FunctionApplicationResolver
         // (e.g. pre-resolved before the candidate loop), skip the expensive
         // recursive ValueSpecificationResolver.resolve() and proceed directly
         // to binding collection.
-        ValueSpecification processed = (arg._genericType() != null && _GenericType.isConcrete(arg._genericType())
-                && arg._multiplicity() != null && _Multiplicity.isConcrete(arg._multiplicity()))
+        ValueSpecification processed = isComplete(arg)
                 ? arg
                 : ValueSpecificationResolver.resolve(arg, model, context);
 
@@ -794,6 +804,13 @@ public class FunctionApplicationResolver
         }
         context.debug("resolveArg: NO_MATCH class=%s gt=%s", arg.getClass().getSimpleName(), lazy(() -> _GenericType.print(arg._genericType())));
         return processed;
+    }
+
+    /** Whether the type and the multiplicity of an argument are known: it is not resolved again. */
+    private static boolean isComplete(ValueSpecification arg)
+    {
+        return arg._genericType() != null && _GenericType.isConcrete(arg._genericType())
+                && arg._multiplicity() != null && _Multiplicity.isConcrete(arg._multiplicity());
     }
 
     private static ValueSpecification finishProcessing(GenericType paramGT, Multiplicity paramMul, ParametersBinding bindings, MetadataAccess model, CompilationContext context, ValueSpecification vs)

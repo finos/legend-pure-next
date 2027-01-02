@@ -450,7 +450,7 @@ public final class NewWithKeysNode extends PureNode
      * matches the system one is allowed (this is what the
      * {@code RelationTypeCompiler} self-classifier wiring relies on).
      */
-    private static void validateClassifierOverride(Object proposed, Object instance, MetadataAccess resolver)
+    static void validateClassifierOverride(Object proposed, Object instance, MetadataAccess resolver)
     {
         Object currentCgt = instance != null
                 ? org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(instance, SLOT_CLASSIFIER_GENERIC_TYPE) : null;

@@ -355,7 +355,7 @@ public class FunctionCallParametersBinding extends ParametersBinding
             if (entry.getValue().size() > 1)
             {
                 Multiplicity common = _Multiplicity.findCommonMultiplicity(
-                        Lists.mutable.withAll(entry.getValue()), model);
+                        Lists.mutable.withAll(entry.getValue()), inScopeParamKeys(), model);
                 entry.getValue().clear();
                 entry.getValue().add(common);
             }

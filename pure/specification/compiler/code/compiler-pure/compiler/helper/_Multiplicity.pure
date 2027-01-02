@@ -200,11 +200,13 @@ function platform::pure::compiler::helper::multiplicity::sameMultiplicityArgumen
 
 
 // Find common (widest) multiplicity. The same multiplicity parameter given several times is what they have in common.
+// One not known yet leaves the answer not known.
 
 function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(multiplicities:Multiplicity[*]):Multiplicity[0..1]
 {
     if([pair(| $multiplicities->isEmpty(), | []),
         pair(| $multiplicities->size() == 1, | $multiplicities->at(0)),
+        pair(| $multiplicities->exists(m | $m->instanceOf(CompilerNotSetMultiplicity)), | $multiplicities->filter(m | $m->instanceOf(CompilerNotSetMultiplicity))->at(0)),
         // `[!]` adds nothing to the others
         pair(| $multiplicities->exists(m | $m->instanceOf(NilMultiplicity)),
              | let others = $multiplicities->filter(m | !$m->instanceOf(NilMultiplicity));
@@ -225,6 +227,27 @@ function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(
              | buildInferredAdHocMultiplicity($minLower, $maxUpper)
          );
     )
+}
+
+
+// The same where parameters are in scope, those of the function or class being compiled: one of a function being called is
+// not worked out yet, and leaves the answer not known — mirrors Java.
+function platform::pure::compiler::helper::multiplicity::findCommonMultiplicity(multiplicities:Multiplicity[*], context:platform::pure::compiler::CompilerContext[1]):Multiplicity[0..1]
+{
+    let common = $multiplicities->findCommonMultiplicity();
+    if($common->exists(c | $c->instanceOf(ConcreteMultiplicity)) && $multiplicities->exists(m | $m->isMultiplicityParameterOfACall($context)),
+        | ^CompilerNotSetMultiplicity(),
+        | $common);
+}
+
+// Whether it is a parameter of a function (or class) other than the one being compiled. One of a function type, or of a
+// lambda, is not: each call of a value of that type resolves it.
+function platform::pure::compiler::helper::multiplicity::isMultiplicityParameterOfACall(m:Multiplicity[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $m->match([
+        p : MultiplicityParameter[1] | $p.owner->exists(o | $o->instanceOf(PackageableElement)) && !$p->isMultiplicityParameterInScope($context),
+        o : Multiplicity[1]          | false
+    ])
 }
 
 
