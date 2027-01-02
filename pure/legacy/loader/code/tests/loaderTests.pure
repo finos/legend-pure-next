@@ -61,7 +61,8 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       nextReturns = newMap([pair('genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'), pair('platform::pure::functions::meta::genericTypeOf#1', 'meta::pure::metamodel::type::generics::GenericType[1]'),
          pair('generalizationsOf#1', 'meta::pure::metamodel::type::Class<Any>[*]')]),
       functionProperties = set(['operation']),
-      legacyFunctionHolders = set(['func']),
+      legacyFunctionHolders = newMap(pair('func', list([^HolderOfFunctions(legacy = true, properties = ['func', 'functionName', 'genericType']),
+         ^HolderOfFunctions(legacy = false, properties = ['func', 'name'])]))),
       legacyProperties = newMap([pair('meta::pure::metamodel::type::Class.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('meta::pure::metamodel::type::Class.name', 'String[0..1]'), pair('a::Sub.generalizations', 'meta::pure::metamodel::type::Class<Any>[*]'),
          pair('a::Tree.class', 'meta::pure::metamodel::type::Class<{0}>[1]'), pair('a::Result.values', 'T[|0]'), pair('a::Result.first', 'T[1]')]),
@@ -583,7 +584,7 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionTypeIsNot
 {
    let f = platform::pure::functions::meta::parse('test', 'function a::f(g: meta::pure::metamodel::function::Function<{String[1]->String[1]}>[1], h: Function<Any>[1], l: meta::pure::metamodel::function::LambdaFunction<Any>[*], s: String[1]): Any[*]\n{\n  []\n}\n')
       ->declared()->cast(@platform::pure::protocol::grammar::function::PackageableFunction)->toOne();
-   assertEquals('(-, legacy:Function[1], legacy:LambdaFunction[*], -)', $f->functionClassSignature(context()));
+   assertEquals('(next, legacy:Function[1], legacy:LambdaFunction[*], -)', $f->functionClassSignature(context()));
 }
 
 function <<test.Test>> meta::pure::bridge::loader::tests::testAnImportOfAPackageOnlyNextsTestsHaveBringsInNoCounterpart(): Boolean[1]
@@ -875,9 +876,17 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivenToAn
 // So is one given to a copy, for a property legacy classes declare as a legacy function: the class copied is not known.
 function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivenToACopy(): Boolean[1]
 {
-   let printed = placed('function a::f(x: Any[1]): Any[*]\n{\n  [^$x(func = a::g__Integer_1_, name = \'n\'), ^$x(other = a::g__Integer_1_)]\n}\n');
-   assert($printed->contains('^$x(func=meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::Function<Any>), name=\'n\')'), | $printed);
+   let printed = placed('function a::f(x: Any[1]): Any[*]\n{\n  [^$x(func = a::g__Integer_1_, functionName = \'n\'), ^$x(other = a::g__Integer_1_)]\n}\n');
+   assert($printed->contains('^$x(func=meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::Function<Any>), functionName=\'n\')'), | $printed);
    assert($printed->contains('^$x(other=a::g__Integer_1_)'), | $printed);
+}
+
+// Where other classes declare that property as a function type, which is next's, what else the copy is given tells which class it is of.
+// Nothing telling, it is given as it is.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivenToACopyOfAClassWithAFunctionType(): Boolean[1]
+{
+   let printed = placed('function a::f(x: Any[1]): Any[*]\n{\n  [^$x(func = a::g__Integer_1_, name = \'n\'), ^$x(func = a::g__Integer_1_)]\n}\n');
+   assert($printed->contains('[^$x(func=a::g__Integer_1_, name=\'n\'), ^$x(func=a::g__Integer_1_)]'), | $printed);
 }
 
 // Legacy functions have a name, next's have not: a legacy class that is a function of its own has it itself.
@@ -933,4 +942,28 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testACopyGivenOtherExp
    let printed = placed('function a::f(x: a::Lambda[1], g: a::Type[1]): Any[*]\n{\n  ^$x(name = \'a\');\n  ^$x(classifierGenericType = $g, expressionSequence = a::other($x));\n}\n');
    assert($printed->contains('^$x(name=\'a\');'), | $printed);
    assert($printed->contains('meta::pure::bridge::m3::copied($x)->platform::pure::functions::collection::map(copied_x|^$copied_x(classifierGenericType=meta::pure::bridge::functions::classifierOf($copied_x, $g), expressionSequence=a::other($x)))->platform::pure::functions::lang::toOne()'), | $printed);
+}
+
+// A value given where one overload takes a legacy function and another something else is legacy's view when it is a function, which
+// its type tells; not where an overload takes next's, nor an empty list, which is of every type.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAValueGivenToAFunctionOverloadedForLegacyFunctions(): Boolean[1]
+{
+   let base = context();
+   let overloaded = ^$base(legacyFunctionParameters = newMap([pair('a::shown#1', ^List<String>(values = ['(legacy:Function[1])', '(-)'])), pair('a::run#1', ^List<String>(values = ['(legacy:Function[1])', '(next)']))]));
+   let printed = placed(platform::pure::functions::meta::parse('test',
+         'function a::use(x: Any[1]): String[1]\n{\n  $x->a::shown() + a::shown($x) + $x->a::run() + a::shown([])\n}\n'), $overloaded)
+      ->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('meta::pure::bridge::m3::reflected($x)->a::shown() + a::shown(meta::pure::bridge::m3::reflected($x)) + $x->a::run() + a::shown([])'), | $printed);
+}
+
+// A function named where a legacy PackageableElement is declared is legacy's view of it; what else is given there is as it is.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionNamedWhereAnElementIsDeclaredIsAdapted(): Boolean[1]
+{
+   let base = context();
+   let included = ^$base(legacyFunctionParameters = newMap([pair('a::include#1', ^List<String>(values = '(element)'))]));
+   let printed = placed(platform::pure::functions::meta::parse('test',
+         'function a::use(x: Any[1]): Any[*]\n{\n  a::g__Integer_1_->a::include();\n  $x->a::include();\n}\n'), $included)
+      ->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::ConcreteFunctionDefinition<Any>)->a::include()'), | $printed);
+   assert($printed->contains('$x->a::include()'), | $printed);
 }

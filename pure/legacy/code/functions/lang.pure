@@ -43,6 +43,39 @@ function meta::pure::functions::lang::eval<T,U,V|m>(func: platform::pure::metamo
       | $func->cast(@platform::pure::metamodel::function::Function<{T[*],U[*]->V[m]}>)->platform::pure::functions::lang::eval($first, $second));
 }
 
+// A function of more values: each is looked at by itself too, and given as a list of its own.
+function meta::pure::functions::lang::eval<T,U,W,V|m>(func: platform::pure::metamodel::function::Function<{T[1],U[1],W[1]->V[m]}>[1], first: T[*], second: U[*], third: W[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third)])->cast(@V|m);
+}
+
+function meta::pure::functions::lang::eval<T,U,W,X,V|m>(func: platform::pure::metamodel::function::Function<{T[1],U[1],W[1],X[1]->V[m]}>[1], first: T[*], second: U[*], third: W[*], fourth: X[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third), ^List<Any>(values = $fourth)])->cast(@V|m);
+}
+
+function meta::pure::functions::lang::eval<T,U,W,X,Y,V|m>(func: platform::pure::metamodel::function::Function<{T[1],U[1],W[1],X[1],Y[1]->V[m]}>[1], first: T[*], second: U[*], third: W[*], fourth: X[*], fifth: Y[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third), ^List<Any>(values = $fourth), ^List<Any>(values = $fifth)])->cast(@V|m);
+}
+
+function meta::pure::functions::lang::eval<T,U,W,X,Y,Z,V|m>(func: platform::pure::metamodel::function::Function<{T[1],U[1],W[1],X[1],Y[1],Z[1]->V[m]}>[1], first: T[*], second: U[*], third: W[*], fourth: X[*], fifth: Y[*], sixth: Z[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third), ^List<Any>(values = $fourth), ^List<Any>(values = $fifth), ^List<Any>(values = $sixth)])->cast(@V|m);
+}
+
+function meta::pure::functions::lang::eval<T,U,W,X,Y,Z,S,V|m>(func: platform::pure::metamodel::function::Function<{T[1],U[1],W[1],X[1],Y[1],Z[1],S[1]->V[m]}>[1], first: T[*], second: U[*], third: W[*], fourth: X[*], fifth: Y[*], sixth: Z[*], seventh: S[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third), ^List<Any>(values = $fourth), ^List<Any>(values = $fifth), ^List<Any>(values = $sixth), ^List<Any>(values = $seventh)])->cast(@V|m);
+}
+
+function meta::pure::bridge::functions::evaluatedOn(func: platform::pure::metamodel::function::Function<Any>[1], params: List<Any>[*]): Any[*]
+{
+   integerRange(0, $params->size())->map(i |
+      if($params->at($i).values->size() == 1, | [], | $params->at($i).values->meta::pure::bridge::functions::assertFits($func->meta::pure::bridge::functions::multiplicityTaken($i))));
+   $func->platform::pure::functions::lang::evaluate($params);
+}
+
 // How many values a function says its parameter at a position takes: one, for a property.
 function meta::pure::bridge::functions::multiplicityTaken(func: platform::pure::metamodel::function::Function<Any>[1], position: Integer[1]): platform::pure::metamodel::multiplicity::Multiplicity[1]
 {

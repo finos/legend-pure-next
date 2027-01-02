@@ -108,3 +108,42 @@ function <<test.Test>> usecases::functionValues::testAFunctionEndingWithAType():
   assertEquals('A', usecases::functionValues::upper('a'));
   assertError(| usecases::functionValues::upper([]), 'no name');
 }
+
+// The same of more values.
+function usecases::functionValues::shown(names: String[*], show: Function<{String[1], Integer[1], String[*]->String[1]}>[1], others: String[*]): String[1]
+{
+  $show->eval($names, 1, $others)
+}
+
+function <<test.Test>> usecases::functionValues::testEvalOfThreeValues(): Boolean[1]
+{
+  let several = ['a', 'b']->filter(s | $s != 'c');
+  let show = {s: String[1], n: Integer[1], others: String[*] | $s + $n->toString() + $others->size()->toString()};
+  assertEquals('b12', $several->filter(s | $s == 'b')->usecases::functionValues::shown($show, $several));
+  assertEquals('b10', $several->filter(s | $s == 'b')->usecases::functionValues::shown($show, []));
+  assertError(| $several->usecases::functionValues::shown($show, []), {message, position | assert($message->contains('multiplicit'), | $message)});
+}
+
+// A function overloaded for functions and for what they are made of is given either, by its path too.
+function usecases::functionValues::described(f: Function<Any>[1]): String[1]
+{
+  'a function of ' + $f->functionType().parameters->size()->toString()
+}
+
+function usecases::functionValues::described(v: ValueSpecification[1]): String[1]
+{
+  'an expression'
+}
+
+Class usecases::functionValues::Held
+{
+  operation: FunctionDefinition<{String[1]->Any[*]}>[1];
+}
+
+function <<test.Test>> usecases::functionValues::testAFunctionGivenToOneOverloadedForThem(): Boolean[1]
+{
+  let held = ^usecases::functionValues::Held(operation = {s: String[1] | $s + 'x'});
+  assertEquals('a function of 1', $held.operation->usecases::functionValues::described());
+  assertEquals('a function of 1', usecases::functionValues::described($held.operation));
+  assertEquals('an expression', $held.operation.expressionSequence->evaluateAndDeactivate()->at(0)->usecases::functionValues::described());
+}

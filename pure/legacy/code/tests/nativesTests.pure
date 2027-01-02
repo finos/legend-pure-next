@@ -387,3 +387,32 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testCastToTheTypeOfAV
    assertEquals('a', $pair->meta::pure::bridge::functions::castToTypeOf(pair('b', 2)).first);
    assertError(| $values->meta::pure::bridge::functions::castToTypeOf('a')->size(), 'Cast exception: Integer cannot be cast to String');
 }
+
+function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfMoreOfAnyNumberOfValues(): Boolean[1]
+{
+   let several = ['a', 'b']->filter(s | $s != 'c');
+   let one = $several->filter(s | $s == 'b');
+   let none = $several->filter(s | $s == 'c');
+   let three = {a: String[1], s: String[*], n: Integer[1] | $a + $s->size()->toString() + $n->toString()};
+   assertEquals('b21', $three->meta::pure::functions::lang::eval($one, $several, 1));
+   assertEquals('b01', $three->meta::pure::functions::lang::eval($one, $none, 1));
+   assertError(| $three->meta::pure::functions::lang::eval($several, $none, 1), 'Cannot cast a collection of size 2 to multiplicity [1]');
+   let four = {a: String[1], b: String[0..1], c: Integer[1], d: String[*] | [$a, $b->size()->toString(), $c->toString()]->concatenate($d)};
+   assertEquals(['b', '0', '1', 'a', 'b'], $four->meta::pure::functions::lang::eval($one, $none, 1, $several));
+   let seven = {a: String[1], b: Integer[1], c: Integer[1], d: Integer[1], e: Integer[1], f: Integer[1], g: String[*] | $a + ($b + $c + $d + $e + $f + $g->size())->toString()};
+   assertEquals('b17', $seven->meta::pure::functions::lang::eval($one, 1, 2, 3, 4, 5, $several));
+}
+
+// What writes gives nothing in legacy, where next's gives what it wrote.
+function meta::pure::bridge::tests::natives::written(text: String[1]): Nil[0]
+{
+   if($text == '', | meta::pure::functions::io::print('a'), | meta::pure::functions::io::println($text))
+}
+
+function <<test.Test>> meta::pure::bridge::tests::natives::testWhatWritesGivesNothing(): Boolean[1]
+{
+   assertEquals([], meta::pure::bridge::tests::natives::written(''));
+   assertEquals([], meta::pure::bridge::tests::natives::written('b'));
+   assertEquals([], meta::pure::functions::io::print('a', 1));
+   assertEquals([], meta::pure::functions::io::println('a', 1));
+}

@@ -1,0 +1,54 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::pure::metamodel::*;
+import meta::pure::metamodel::function::*;
+
+// A package holding functions alone.
+function usecases::packages::functionsAlone::one(): Integer[1]
+{
+  1
+}
+
+function usecases::packages::namesOf(elements: PackageableElement[*]): String[*]
+{
+  $elements->map(e | $e.name->toOne())
+}
+
+function usecases::packages::childrenOf(package: Package[1]): Integer[1]
+{
+  $package.children->size()
+}
+
+function <<test.Test>> usecases::packages::testAPackageOfFunctionsNamed(): Boolean[1]
+{
+  assertEquals(1, usecases::packages::functionsAlone->usecases::packages::childrenOf());
+  assertEquals('functionsAlone', usecases::packages::functionsAlone->usecases::packages::namesOf());
+}
+
+function <<test.Test>> usecases::packages::testAFunctionNamedAsAnElement(): Boolean[1]
+{
+  assertEquals('one__Integer_1_', usecases::packages::functionsAlone::one__Integer_1_->usecases::packages::namesOf());
+}
+
+function usecases::packages::traced(text: String[1]): Nil[0]
+{
+  if($text == '', | print(''), | println($text, 1))
+}
+
+function <<test.Test>> usecases::packages::testWhatWritesGivesNothing(): Boolean[1]
+{
+  assertEquals([], usecases::packages::traced(''));
+  assertEquals([], usecases::packages::traced('b'));
+}
