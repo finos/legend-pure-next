@@ -69,6 +69,18 @@ function meta::pure::functions::lang::eval<T,U,W,X,Y,Z,S,V|m>(func: platform::pu
    $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third), ^List<Any>(values = $fourth), ^List<Any>(values = $fifth), ^List<Any>(values = $sixth), ^List<Any>(values = $seventh)])->cast(@V|m);
 }
 
+// A function taking legacy's view of a function, given one of next's: it is given the view of it.
+function meta::pure::functions::lang::eval<U,W,V|m>(func: platform::pure::metamodel::function::Function<{meta::pure::metamodel::function::FunctionDefinition<Any>[1],U[1],W[1]->V[m]}>[1], first: platform::pure::metamodel::function::FunctionDefinition<Any>[1], second: U[*], third: W[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = meta::pure::bridge::m3::adapt($first)), ^List<Any>(values = $second), ^List<Any>(values = $third)])->cast(@V|m);
+}
+
+// A function of a property, given one only known to be a property or a qualified one: legacy does not compare them.
+function meta::pure::functions::lang::eval<U,W,V|m>(func: platform::pure::metamodel::function::Function<{meta::pure::metamodel::function::property::Property<Nil, Any|*>[1],U[1],W[1]->V[m]}>[1], first: meta::pure::metamodel::function::property::AbstractProperty<Any>[*], second: U[*], third: W[*]): V[m]
+{
+   $func->meta::pure::bridge::functions::evaluatedOn([^List<Any>(values = $first), ^List<Any>(values = $second), ^List<Any>(values = $third)])->cast(@V|m);
+}
+
 function meta::pure::bridge::functions::evaluatedOn(func: platform::pure::metamodel::function::Function<Any>[1], params: List<Any>[*]): Any[*]
 {
    integerRange(0, $params->size())->map(i |

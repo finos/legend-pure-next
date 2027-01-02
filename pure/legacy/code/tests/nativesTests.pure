@@ -427,3 +427,19 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testViews(): Boolean[
    assertEquals([1, 'a'], meta::pure::bridge::m3::views([1, 'a']));
    assertEmpty(meta::pure::bridge::m3::views([]));
 }
+
+// A function looking at legacy's view of a function is given the view of next's.
+function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfAFunctionTakingLegacysViewOfOne(): Boolean[1]
+{
+   let named = {f: meta::pure::metamodel::function::FunctionDefinition<Any>[1], s: String[1], i: Integer[1] | $s + $i->toString() + $f.expressionSequence->at(0)->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression).functionName->toOne()};
+   assertEquals('x1toUpper', $named->meta::pure::functions::lang::eval({| 'a'->toUpper()}, 'x', 1));
+}
+
+// A function of a property is given one only known to be a property or a qualified one; as many as it takes, one here.
+function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfAFunctionOfAPropertyOnAnyProperty(): Boolean[1]
+{
+   let named = {p: meta::pure::metamodel::function::property::Property<Nil, Any|*>[1], s: String[1], i: Integer[1] | $s + $i->toString() + $p.name->toOne()};
+   let property = meta::pure::bridge::m3::adapt(meta::pure::bridge::tests::model::Person.properties->at(0))->cast(@meta::pure::metamodel::function::property::AbstractProperty<Any>);
+   assertEquals('x1' + $property.name->toOne(), $named->meta::pure::functions::lang::eval($property, 'x', 1));
+   assertError(| $named->meta::pure::functions::lang::eval($property->filter(p | false), 'x', 1), 'Cannot cast a collection of size 0 to multiplicity [1]');
+}

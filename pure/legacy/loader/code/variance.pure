@@ -134,6 +134,29 @@ function meta::pure::bridge::loader::withPropertiesOfAnyArguments(c: platform::p
          ]))))));
 }
 
+// A class with the properties given functions taking any number of values (takingAnyNumber()) saying so: [!].
+function meta::pure::bridge::loader::withPropertiesTakingAnyNumber(c: platform::pure::protocol::grammar::type::Class[1]): platform::pure::protocol::grammar::type::Class[1]
+{
+   let path = $c->path();
+   if(!takingAnyNumber()->exists(p | $p->startsWith($path + '.')), | $c, |
+      ^$c(properties = $c.properties->map(p | if(!takingAnyNumber()->contains($path + '.' + $p.name), | $p, |
+         ^$p(genericType = $p.genericType->match([
+            v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | ^$v(typeArguments = $v.typeArguments->map(a | $a->takingAnyNumberOfValues())),
+            o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+         ]))))));
+}
+
+function meta::pure::bridge::loader::takingAnyNumberOfValues(g: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]): platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1]
+{
+   $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         f: platform::pure::protocol::grammar::type::FunctionType[1] | ^$v(type = ^$f(parameters = $f.parameters->map(p | ^$p(multiplicity = ^platform::pure::protocol::grammar::multiplicity::NilMultiplicity())))),
+         a: Any[1] | $v
+      ]),
+      o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+   ]);
+}
+
 // A class with the marks of its parameters.
 function meta::pure::bridge::loader::withVariances(c: platform::pure::protocol::grammar::type::Class[1], context: Context[1]): platform::pure::protocol::grammar::type::Class[1]
 {

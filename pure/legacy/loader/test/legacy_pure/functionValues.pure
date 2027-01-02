@@ -187,3 +187,80 @@ function <<test.Test>> usecases::functionValues::testFunctionsPutBackInACopy(): 
   assertEquals(2, $copy.aggregateFn->eval([1, 2]));
   assertEquals(1, $copy.mapFn.expressionSequence->size());
 }
+
+// Functions copied with other expressions, whatever class of functions the variable holding them is declared of, and run again from
+// the object they are put back in.
+Class usecases::functionValues::Plain
+{
+  operation: FunctionDefinition<{String[1]->Any[*]}>[1];
+}
+
+function <<test.Test>> usecases::functionValues::testACopyOfAFunctionPutInAnObject(): Boolean[1]
+{
+  let held = ^usecases::functionValues::Plain(operation = {s: String[1] | $s->toUpper()});
+  let other = ^usecases::functionValues::Plain(operation = {s: String[1] | $s->toLower()});
+  let operation = $held.operation;
+  let expressions = $other.operation.expressionSequence->evaluateAndDeactivate();
+  let copy = ^$held(operation = ^$operation(expressionSequence = $expressions));
+  assertEquals('ab', $copy.operation->eval('aB'));
+  assertEquals('AB', $held.operation->eval('aB'));
+}
+
+// A function made of expressions, held by a pair.
+function usecases::functionValues::made(expression: ValueSpecification[1], name: String[1]): Pair<String, FunctionDefinition<Any>>[*]
+{
+  if($name == '', | [], | pair($name, ^FunctionDefinition<{->Any[*]}>(expressionSequence = $expression)))
+}
+
+function <<test.Test>> usecases::functionValues::testAFunctionMadeOfExpressions(): Boolean[1]
+{
+  let held = ^usecases::functionValues::Plain(operation = {s: String[1] | 'a'->toUpper()});
+  let made = $held.operation.expressionSequence->evaluateAndDeactivate()->toOne()->usecases::functionValues::made('f');
+  assertEquals('f', $made.first);
+  assertEquals('toUpper', $made.second.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression).functionName);
+}
+
+// What is read of each of several functions.
+function usecases::functionValues::called<T>(operations: LambdaFunction<{T[1]->Any[*]}>[*]): String[*]
+{
+  $operations->map(o | $o.expressionSequence->at(0)->usecases::functionValues::nameCalled([]))
+}
+
+function usecases::functionValues::nameCalled(v: ValueSpecification[1], other: String[0..1]): String[1]
+{
+  $v->evaluateAndDeactivate()->cast(@SimpleFunctionExpression).functionName->concatenate($other)->at(0)
+}
+
+function <<test.Test>> usecases::functionValues::testReadingEachOfSeveralFunctions(): Boolean[1]
+{
+  assertEquals(['toUpper', 'toLower'], [{s: String[1] | $s->toUpper()}, {s: String[1] | $s->toLower()}]->usecases::functionValues::called());
+}
+
+// A function taking one to look at, given one to run.
+function usecases::functionValues::traced<T|y>(f: FunctionDefinition<{->T[y]}>[1], tracer: Function<{FunctionDefinition<Any>[1], String[1], Integer[1]->String[1]}>[1]): String[1]
+{
+  $tracer->eval($f, 'x', 2)
+}
+
+function <<test.Test>> usecases::functionValues::testEvalOfAFunctionTakingAFunction(): Boolean[1]
+{
+  assertEquals('x2toUpper', usecases::functionValues::traced({| 'a'->toUpper()}, {f: FunctionDefinition<Any>[1], s: String[1], i: Integer[1] |
+    $s + $i->toString() + $f.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression).functionName->toOne()}));
+}
+
+// One of two generic functions, kept as a value.
+function usecases::functionValues::firstOf<T>(xs: T[*]): T[0..1]
+{
+  $xs->first()
+}
+
+Class usecases::functionValues::Chosen
+{
+  func: Function<Any>[1];
+}
+
+function <<test.Test>> usecases::functionValues::testOneOfTwoGenericFunctions(): Boolean[1]
+{
+  let chosen = [true, false]->map(c | ^usecases::functionValues::Chosen(func = if($c, | usecases::functionValues::all_T_MANY__T_MANY_, | usecases::functionValues::firstOf_T_MANY__T_$0_1$_)));
+  assertEquals(['all', 'firstOf'], $chosen.func->map(f | $f->cast(@ConcreteFunctionDefinition<Any>).functionName->toOne()));
+}

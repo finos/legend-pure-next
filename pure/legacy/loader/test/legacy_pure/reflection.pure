@@ -339,3 +339,26 @@ function <<test.Test>> usecases::reflection::testACopyOfALambdaWithAnArgumentCha
   assertEquals(['Ada'], $people->filter(p | $isSenior->eval($p)).firstName);
   assertEquals(['Bob'], $people->filter(p | $isJunior->eval($p)).firstName);
 }
+
+// Elements named as values of an object made or copied.
+function <<test.Test>> usecases::reflection::testElementsNamedInAnObject(): Boolean[1]
+{
+  let types = ^List<Class<Any>>(values = usecases::reflection::Person);
+  assertEquals('Person', $types.values->map(c | $c.name->toOne()));
+  let one = ^InstanceValue(values = 1, genericType = ^GenericType(rawType = Integer), multiplicity = PureOne);
+  let many = ^$one(multiplicity = ZeroMany);
+  assertEquals(ZeroMany, $many->evaluateAndDeactivate().multiplicity);
+  assertEquals(PureOne, $one->evaluateAndDeactivate().multiplicity);
+}
+
+// A lambda of a qualified property reusing the name of one around it.
+Class usecases::reflection::Suffixed
+{
+  names: String[*];
+  suffixed(){ $this.names->map(n | ['1', '2']->map(s | $n + $s)->map(n | $n + '_')) }: String[*];
+}
+
+function <<test.Test>> usecases::reflection::testANameReusedInAQualifiedProperty(): Boolean[1]
+{
+  assertEquals(['a1_', 'a2_'], ^usecases::reflection::Suffixed(names = 'a').suffixed());
+}

@@ -126,3 +126,12 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAnInvariantParamet
    let named = 'function a::first<T,V,U>(all: a::Aggregate<T,V,U>[*]): Any[*]\n{\n  $all->cast(@a::Aggregate<T,V,U>)\n}\n'->placedWithAggregates();
    assert($named->contains('all: a::Aggregate<T, V, U>[*]'), | $named);
 }
+
+// Legacy does not compare how many values function types take: a property it gives functions of another number takes those of any.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAPropertyGivenFunctionsTakingAnotherNumberOfValues(): Boolean[1]
+{
+   let extension = 'Class meta::pure::metamodel::serialization::grammar::GrammarExtension\n{\n  extraInstanceValueHandlers: Function<{Nil[0..1]->String[1]}>[*];\n  other: Function<{Nil[0..1]->String[1]}>[*];\n}\n';
+   let printed = placed($extension);
+   assert($printed->contains('extraInstanceValueHandlers: platform::pure::metamodel::function::Function<{Nil[!]->String[1]}>[*]'), | $printed);
+   assert($printed->contains('other: platform::pure::metamodel::function::Function<{Nil[0..1]->String[1]}>[*]'), | $printed);
+}

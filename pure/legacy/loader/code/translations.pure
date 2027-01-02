@@ -197,3 +197,10 @@ function meta::pure::bridge::loader::ofAnyArguments(): String[*]
       'meta::pure::test::mft::TestParameters.test'
    ];
 }
+
+// Properties legacy gives functions taking another number of values than the one they declare ({Nil[0..1]->String[1]}, given functions
+// of one value): legacy does not compare how many values function types take. A class's path and the property. Theirs take any.
+function meta::pure::bridge::loader::takingAnyNumber(): String[*]
+{
+   'meta::pure::metamodel::serialization::grammar::GrammarExtension.extraInstanceValueHandlers'
+}

@@ -604,7 +604,7 @@ function meta::pure::bridge::loader::holdsLegacyFunctions(g: platform::pure::pro
    $g->match([
       v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$v->isFunctionType() && $v.typeArguments->exists(a | $a->match([
          n: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$n->isFunctionType() && ($n->holdsLegacyFunctions($context) || $n.type->match([
-            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $t.value->endsWith('::Function') && $context.wraps->get($t.value)->isNotEmpty(),
+            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $context.wraps->get($t.value)->exists(w | $w->isNextFunctionClass()),
             o: Any[1] | false
          ])),
          o: Any[1] | false
@@ -613,7 +613,8 @@ function meta::pure::bridge::loader::holdsLegacyFunctions(g: platform::pure::pro
    ]);
 }
 
-// A function giving legacy functions within other objects, with those it names adapted: they are next's.
+// A function giving legacy functions within other objects, with those it names or builds (^FunctionDefinition<{...}>(...)) adapted:
+// they are next's.
 function meta::pure::bridge::loader::withLegacyFunctions(f: platform::pure::protocol::grammar::function::UserDefinedFunction[1], context: Context[1]): platform::pure::protocol::grammar::function::UserDefinedFunction[1]
 {
    ^$f(expressionSequence = $f.expressionSequence->map(e | $e->rewrite(^Rewrite(
@@ -624,9 +625,22 @@ function meta::pure::bridge::loader::withLegacyFunctions(f: platform::pure::prot
       pre = x: Any[1] | $x,
       post = x: Any[1] | $x->match([
          a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | if($a->elementNamed()->exists(n | $n->namesFunction($context)), | $a->adapted('meta::pure::metamodel::function::Function<Any>[1]'), | $a),
+         i: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] | if($i->buildsNextFunction(), | $i->adapted('meta::pure::metamodel::function::LambdaFunction<Any>[1]'), | $i),
          o: Any[1] | $o
       ])
    )))->cast(@platform::pure::protocol::grammar::valuespecification::ValueSpecification));
+}
+
+// Whether a call is a construction of next's function.
+function meta::pure::bridge::loader::buildsNextFunction(i: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1]): Boolean[1]
+{
+   $i.functionName == 'new' && $i.parametersValues->at(0)->match([
+      h: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1] | $h.genericType->exists(g | $g->match([
+         v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $t.value == nextFunction(), o: Any[1] | false]),
+         o: Any[1] | false
+      ])),
+      o: Any[1] | false
+   ]);
 }
 
 function meta::pure::bridge::loader::namesFunction(path: String[1], context: Context[1]): Boolean[1]
@@ -744,6 +758,56 @@ function meta::pure::bridge::loader::copyingLegacyFunction(v: platform::pure::pr
    ]);
 }
 
+// A construction or a copy given a copy of a function (^$a(mapFn = ^$f(expressionSequence = e))) for a property of a function type: the
+// next function that copy, which is legacy's, is run as (meta::pure::bridge::m3::givenBack). Where some class declares a function type
+// for a property of that name and another a legacy class of functions, it is when what is copied is next's, which its type tells.
+function meta::pure::bridge::loader::givingCopiesBack(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let given = {k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $k->match([
+      a: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] | if($a->propertyAssigned()->isEmpty(), | $a, |
+         let value = $a.parametersValues->at(1);
+         let copied = $value->functionCopied();
+         let nexts = if($copied->isEmpty(), | [], | $a->propertyAssigned()->toOne()->takingNextFunctions($context));
+         if(!$nexts->contains(true), | $a, |
+            let back = if($nexts->contains(false),
+                          | expression('meta::pure::bridge::m3::givenBack($__value, $__other)')->withArguments([$value, $copied->toOne()]),
+                          | $value->givenTo('meta::pure::bridge::m3::givenBack'));
+            ^$a(parametersValues = [$a.parametersValues->at(0), $back]->concatenate($a.parametersValues->drop(2)));
+         );),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ])};
+   $v->match([
+      f: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] |
+         if(!['new', 'copy']->exists(n | $n == $f.functionName), | $f,
+            | ^$f(parametersValues = $f.parametersValues->take(1)->concatenate($f.parametersValues->drop(1)->map(a | $a->match([
+                 c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(k | $given->eval($k))),
+                 k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $given->eval($k)
+              ]))))),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ]);
+}
+
+// What is copied, when a value is what copyingLegacyFunction() writes: $f of copied($f)->map(...)->toOne().
+function meta::pure::bridge::loader::functionCopied(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[0..1]
+{
+   $v->match([
+      i: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
+         if([pair(| $i.functionName == 'meta::pure::bridge::m3::copied', | $i.parametersValues->at(0)),
+             pair(| ['platform::pure::functions::lang::toOne', 'platform::pure::functions::collection::map']->exists(n | $n == $i.functionName), | $i.parametersValues->at(0)->functionCopied())],
+            | []),
+      o: Any[1] | []
+   ]);
+}
+
+// Whether each legacy class declaring functions for a property of this name declares a function type, which is next's.
+function meta::pure::bridge::loader::takingNextFunctions(property: String[1], context: Context[1]): Boolean[*]
+{
+   $context.functionsDeclared->keyValues()->filter(d | $d.first->endsWith('.' + $property)).second->map(d | $d.type->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v->isFunctionType(),
+      o: Any[1] | false
+   ]));
+}
+
 // The assignments of a copy, its generic type (classifierOf($x, g)) being told of what is copied now.
 function meta::pure::bridge::loader::classifiedAs(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], copied: platform::pure::protocol::grammar::valuespecification::VariableExpression[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
@@ -851,6 +915,22 @@ function meta::pure::bridge::loader::asLegacyValue(v: platform::pure::protocol::
    ]);
 }
 
+// A construction or a copy with the metamodel elements it names as values (^List<Enumeration<Any>>(values = E), ^$x(multiplicity =
+// ZeroMany)) adapted: the object is legacy code's, which holds legacy's view of them.
+function meta::pure::bridge::loader::withLegacyElementsAssigned(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1], imports: String[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
+{
+   let assigned = {k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $k->match([
+      a: platform::pure::protocol::grammar::valuespecification::FunctionInvocation[1] | if($a->propertyAssigned()->isEmpty(), | $a,
+         | ^$a(parametersValues = [$a.parametersValues->at(0), $a.parametersValues->at(1)->asLegacyValue($imports, $context)]->concatenate($a.parametersValues->drop(2)))),
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ])};
+   if($f->instanceOf(platform::pure::protocol::grammar::valuespecification::DotApplication) || !['new', 'copy']->exists(n | $n == $f.functionName), | $f,
+      | ^$f(parametersValues = $f.parametersValues->take(1)->concatenate($f.parametersValues->drop(1)->map(v | $v->match([
+           c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(k | $assigned->eval($k))),
+           k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $assigned->eval($k)
+        ])))));
+}
+
 // Whether a value names an element of a language: a mapping.
 function meta::pure::bridge::loader::namesLanguageElement(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], imports: String[*], context: Context[1]): Boolean[1]
 {
@@ -923,7 +1003,7 @@ function meta::pure::bridge::loader::adaptingNew(i: platform::pure::protocol::gr
       let assignments = $i.parametersValues->at(1);
       let arguments = $holder.genericType->map(g | $g->argumentsSaid());
       let multiplicities = $holder.genericType->map(g | $g->multiplicitiesSaid());
-      ^$i(parametersValues = [$i.parametersValues->at(0), $assignments->match([
+      ^$i(parametersValues = [if($class == nextFunction(), | $holder->toOne()->ofNextFunction(), | $i.parametersValues->at(0)), $assignments->match([
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(k | $k->adaptedAssignment($class->toOne(), $arguments, $multiplicities, $context))),
          k: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $k->adaptedAssignment($class->toOne(), $arguments, $multiplicities, $context)
       ])]);
@@ -964,6 +1044,18 @@ function meta::pure::bridge::loader::nextFunction(): String[1]
    'platform::pure::metamodel::function::LambdaFunction'
 }
 
+// What is built of a function type, of the class built for it: legacy builds a FunctionDefinition, abstract in next.
+function meta::pure::bridge::loader::ofNextFunction(h: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1]): platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1]
+{
+   ^$h(genericType = $h.genericType->map(g | $g->match([
+      v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | $v.type->match([
+         t: platform::pure::protocol::grammar::type::Type_Pointer[1] | ^$v(type = ^$t(value = nextFunction())),
+         o: Any[1] | $v
+      ]),
+      o: platform::pure::protocol::grammar::type::generics::GenericType_Protocol[1] | $o
+   ])));
+}
+
 // Expressions given to a next function legacy code builds: next's for them.
 function meta::pure::bridge::loader::unwrapped(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
 {
@@ -998,8 +1090,28 @@ function meta::pure::bridge::loader::adaptedAssignment(k: platform::pure::protoc
          let value = if([pair(| $class == nextFunction() && $property == 'expressionSequence', | $f.parametersValues->at(1)->unwrapped()),
                          pair(| $type->isEmpty(), | []),
                          pair(| $context.wraps->get($type->toOne()->split('[')->at(0)->split('<')->at(0))->isEmpty(), | $f.parametersValues->at(1)->keptAsManyAs($type, $multiplicities))],
-                        | $f.parametersValues->at(1)->adapted($type->toOne()->withArguments($arguments))->keptAsManyAs($type, $multiplicities));
+                        | let typed = $type->toOne()->split('[')->at(0)->split('<')->at(0);
+                          let given = if($context.wraps->get($typed)->exists(n | $n->isNextFunctionClass()), | $f.parametersValues->at(1)->withFunctionsOfBranches(), | $f.parametersValues->at(1));
+                          $given->adapted($type->toOne()->withArguments($arguments))->keptAsManyAs($type, $multiplicities););
          if($value->isEmpty(), | $f, | ^$f(parametersValues = [$f.parametersValues->at(0), $value->toOne()]->concatenate($f.parametersValues->drop(2))));,
+      o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
+   ]);
+}
+
+// An if choosing between functions it names (if($c, |f, |g)), where a legacy one is declared: each legacy's view of it. Two generic
+// functions have no type in common in next.
+function meta::pure::bridge::loader::withFunctionsOfBranches(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   $v->match([
+      f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
+         if($f.functionName != 'if', | $f, | ^$f(parametersValues = $f.parametersValues->at(0)->concatenate($f.parametersValues->drop(1)->map(b |
+            let lambda = $b->lambda();
+            if($lambda.expressionSequence->last()->map(e | $e->elementNamed())->isEmpty(), | $b, |
+               let choosing = $lambda->toOne();
+               let block = $choosing.expressionSequence;
+               $b->cast(@platform::pure::protocol::grammar::valuespecification::AtomicValue)->withValue(^$choosing(expressionSequence =
+                  $block->init()->concatenate($block->last()->toOne()->adapted('meta::pure::metamodel::function::Function<Any>[1]'))->toOneMany()));
+            );)))),
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
    ]);
 }
@@ -1386,6 +1498,8 @@ function meta::pure::bridge::loader::placed(e: platform::pure::protocol::grammar
                ->reflected($f.parameters->map(p | $p->functionTyped($context)), $context))->match([
                   u: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | if($stubs->contains($u.name), | $u, | $u->withLegacyFunctionResult($context))
                ]),
+            c: platform::pure::protocol::grammar::type::Class[1] | ^$c(qualifiedProperties = $c.qualifiedProperties->map(q |
+                  ^$q(expressionSequence = $q.expressionSequence->unshadowed('this'->concatenate($q.parameters.name), [])->toOneMany()))),
             a: Any[1] | $a
          ])
       ->cast(@platform::pure::protocol::grammar::PackageableElement);
@@ -1480,11 +1594,11 @@ function meta::pure::bridge::loader::rewriteAmong(imports: String[*], context: C
          a: Any[1] | $a
       ]),
       post = x: Any[1] | $x->match([
-         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withLegacyClassifier()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withFunctionsSeenAsLegacys($context)->withLegacyFunctionsAssigned($context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context)->copyingLegacyFunction(),
+         f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] | $f->withUnquotedColumns()->withLegacyCsv()->withLegacyClassifier()->withRenamedProperty($context)->withLegacyArguments($imports, $context)->withLegacyFunctionArguments($imports, $context)->withFunctionsSeenAsLegacys($context)->withLegacyFunctionsAssigned($context)->withLegacyElementsAssigned($imports, $context)->withLegacyResult($imports, $context)->anysPropertyRead()->inlined($imports, $context)->withManyAccumulated()->castingNextFunction()->castingToAnyArgument($context)->copyingLegacyFunction()->givingCopiesBack($context),
          v: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $v->declaredByNoSource(),
          p: platform::pure::protocol::grammar::function::property::Property[1] | ^$p(name = $context.renamedProperties->get($p.name)->orElse($p.name), genericType = $p.genericType->ofAnyArgument($context)),
          v: platform::pure::protocol::grammar::valuespecification::VariableExpression[1] | ^$v(genericType = $v.genericType->map(g | $g->ofAnyArgument($context))),
-         t: platform::pure::protocol::grammar::type::Class[1] | $t->withVariances($context)->withPropertiesOfAnyArguments()->withFunctionName(),
+         t: platform::pure::protocol::grammar::type::Class[1] | $t->withVariances($context)->withPropertiesOfAnyArguments()->withPropertiesTakingAnyNumber()->withFunctionName(),
          c: platform::pure::protocol::grammar::valuespecification::Collection[1] | ^$c(values = $c.values->map(v | $v->asLegacyValue($imports, $context))),
          i: platform::pure::protocol::grammar::valuespecification::Island[1] | $i->placedIsland($imports, $context),
          k: platform::pure::protocol::grammar::relation::Column[1] | ^$k(name = $k.name->map(n | $n->withoutQuotes())),
@@ -1969,7 +2083,8 @@ function meta::pure::bridge::loader::reflected(v: platform::pure::protocol::gram
          ^$d(parametersValues = $legacyReceiver
             ->concatenate($d.parametersValues->drop(1)->map(p | $p->reflected($functions, $context))));,
       f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1] |
-         ^$f(parametersValues = $f.parametersValues->map(p | $p->reflected($functions, $context))),
+         let ofFunctions = $f.parametersValues->head()->map(p | $p->functionValueType($functions, $context))->isNotEmpty();
+         ^$f(parametersValues = $f.parametersValues->map(p | if($ofFunctions && overElements()->contains($f.functionName), | $p->reflectedOverFunctions($functions, $context), | $p->reflected($functions, $context))));,
       c: platform::pure::protocol::grammar::valuespecification::Collection[1] |
          ^$c(values = $c.values->map(p | $p->reflected($functions, $context))),
       a: platform::pure::protocol::grammar::valuespecification::AtomicValue[1] | $a.value->match([
@@ -1980,6 +2095,24 @@ function meta::pure::bridge::loader::reflected(v: platform::pure::protocol::gram
       ]),
       o: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1] | $o
    ]);
+}
+
+// Next's functions giving each of several values to a lambda, which says nothing of its type.
+function meta::pure::bridge::loader::overElements(): String[*]
+{
+   ['map', 'filter', 'exists', 'forAll']
+}
+
+// A lambda given each of several functions: what its parameter holds is one.
+function meta::pure::bridge::loader::reflectedOverFunctions(v: platform::pure::protocol::grammar::valuespecification::ValueSpecification[1], functions: Pair<String, String>[*], context: Context[1]): platform::pure::protocol::grammar::valuespecification::ValueSpecification[1]
+{
+   let each = $v->lambda();
+   if($each->isEmpty(), | $v->reflected($functions, $context), |
+      let lambda = $each->toOne();
+      let named = $lambda.parameters->map(p | if($p.genericType->isEmpty(), | pair($p.name, ''), | $p->functionTyped($context)));
+      $v->cast(@platform::pure::protocol::grammar::valuespecification::AtomicValue)->withValue(^$lambda(expressionSequence =
+         $lambda.expressionSequence->reflected($named->concatenate($functions->filter(f | !$lambda.parameters.name->contains($f.first))), $context)->toOneMany()));
+   );
 }
 
 // A read of a property named as one some legacy class declares of a function type.

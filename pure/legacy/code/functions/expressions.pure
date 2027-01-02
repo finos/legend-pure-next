@@ -20,7 +20,7 @@ import platform::pure::metamodel::multiplicity::*;
 // Legacy code makes lambdas: a copy of one with other expressions, or one of expressions it wrote. It holds them as legacy objects,
 // with what it put in them, which may be expressions of its own classes it only looks at. Next's are made when one is run.
 
-// What legacy code copies to give it other expressions: a lambda as legacy's view of it, which keeps them as they are. Any other
+// What legacy code copies to give it other expressions: a function as legacy's view of it, which keeps them as they are. Any other
 // object as it is.
 function meta::pure::bridge::m3::copied<T|m>(value: T[m]): T[m]
 {
@@ -30,6 +30,33 @@ function meta::pure::bridge::m3::copied<T|m>(value: T[m]): T[m]
 function meta::pure::bridge::m3::copied<T|m>(lambda: platform::pure::metamodel::function::LambdaFunction<T>[m]): meta::pure::metamodel::function::LambdaFunction<T>[m]
 {
    $lambda->map(l | meta::pure::bridge::m3::adapt($l))->cast(@meta::pure::metamodel::function::LambdaFunction<T>|m)
+}
+
+function meta::pure::bridge::m3::copied<T|m>(function: platform::pure::metamodel::function::FunctionDefinition<T>[m]): meta::pure::metamodel::function::FunctionDefinition<T>[m]
+{
+   $function->map(f | meta::pure::bridge::m3::adapt($f))->cast(@meta::pure::metamodel::function::FunctionDefinition<T>|m)
+}
+
+// What legacy code gives a property of a function type: a function it copied is the next one it is run as. Any other value as it is.
+function meta::pure::bridge::m3::givenBack<T|m>(value: T[m]): T[m]
+{
+   $value
+}
+
+function meta::pure::bridge::m3::givenBack<T|m>(function: meta::pure::metamodel::function::FunctionDefinition<T>[m]): platform::pure::metamodel::function::FunctionDefinition<T>[m]
+{
+   $function->map(f | meta::pure::bridge::m3::unwrap($f))->cast(@platform::pure::metamodel::function::FunctionDefinition<T>|m)
+}
+
+// The same, when what was copied is next's: a copy of legacy's stays legacy's.
+function meta::pure::bridge::m3::givenBack<T|m>(value: T[m], copied: Any[*]): T[m]
+{
+   $value
+}
+
+function meta::pure::bridge::m3::givenBack<T|m>(function: meta::pure::metamodel::function::FunctionDefinition<T>[m], copied: platform::pure::metamodel::function::FunctionDefinition<Any>[*]): platform::pure::metamodel::function::FunctionDefinition<T>[m]
+{
+   $function->meta::pure::bridge::m3::givenBack()
 }
 
 // The next lambda a legacy one is run as: the one it stands for, or a copy of it with what legacy code gave the legacy one. Its type

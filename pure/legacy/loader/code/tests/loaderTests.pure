@@ -995,3 +995,65 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionPutBackIn
    let said = $printed->eval('function a::f(x: a::Aggregate<String, Integer, Any>[1], g: Any[1]): Any[*]\n{\n  ^$x(mapFn = $g->cast($x.mapFn))\n}\n');
    assert($said->contains('mapFn=meta::pure::bridge::m3::nexts($g)->platform::pure::functions::lang::cast(@platform::pure::metamodel::function::Function<{String[1]->Integer[*]}>)'), | $said);
 }
+
+// Legacy builds a FunctionDefinition, which is abstract in next: a lambda is built, legacy's view of it where an object holds legacy functions.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionDefinitionBuiltIsALambda(): Boolean[1]
+{
+   let base = context();
+   let known = ^$base(wraps = newMap($base.wraps->keyValues()->concatenate(pair('meta::pure::metamodel::function::FunctionDefinition', 'platform::pure::metamodel::function::FunctionDefinition'))));
+   let printed = placed(platform::pure::functions::meta::parse('test', 'function a::f(e: Any[1]): Pair<String, meta::pure::metamodel::function::FunctionDefinition<Any>>[1]\n{\n  pair(\'x\', ^FunctionDefinition<{->Any[*]}>(expressionSequence = $e))\n}\n'), $known)
+      ->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('meta::pure::bridge::m3::adapt(^platform::pure::metamodel::function::LambdaFunction<{->Any[*]}>(expressionSequence='), | $printed);
+}
+
+// A metamodel element named as a value of an object made or copied is legacy's view of it.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAnElementNamedInAnObjectIsAdapted(): Boolean[1]
+{
+   let base = context();
+   let known = ^$base(elementTypes = newMap(pair('a::C', 'meta::pure::metamodel::type::Class<a::C>')));
+   let printed = placed(platform::pure::functions::meta::parse('test', 'function a::f(x: a::H[1]): Any[*]\n{\n  ^$x(held = a::C, name = \'n\');\n  ^a::H(held = a::C);\n}\n'), $known)
+      ->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('^$x(held=meta::pure::bridge::m3::adapt(a::C)->cast(@meta::pure::metamodel::type::Class<a::C>), name=\'n\')'), | $printed);
+   assert($printed->contains('^a::H(held=meta::pure::bridge::m3::adapt(a::C)->cast(@meta::pure::metamodel::type::Class<a::C>))'), | $printed);
+}
+
+// A lambda of a qualified property reusing a name in scope, its own parameter's among them, has another.
+function <<test.Test>> meta::pure::bridge::loader::tests::testANameReusedInAQualifiedPropertyIsRenamed(): Boolean[1]
+{
+   let printed = placed('Class a::C\n{\n  q(n: String[1]){ $n->map(n|$n->map(n|$n)) }: String[*];\n}\n');
+   assert($printed->contains('$n->map(n_1|$n_1->map(n_2|$n_2))'), | $printed);
+}
+
+// The parameter of a lambda given each of several functions holds one: what is read of it is asked of legacy's view.
+function <<test.Test>> meta::pure::bridge::loader::tests::testWhatIsReadOfEachOfSeveralFunctions(): Boolean[1]
+{
+   let printed = placed('function a::f(fs: LambdaFunction<{->Any[*]}>[*], xs: a::C[*]): Any[*]\n{\n  $fs->map(f|$f.expressionSequence);\n  $xs->map(x|$x.expressionSequence);\n}\n');
+   assert($printed->contains('$fs->map(f|meta::pure::bridge::m3::reflected($f).expressionSequence)'), | $printed);
+   assert($printed->contains('$xs->map(x|$x.expressionSequence)'), | $printed);
+}
+
+// A function copied with other expressions is legacy's: given to a property of a function type, it is the next one it is run as. Where
+// another class declares a legacy class of functions for a property of that name, the type of what is copied decides.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACopyOfAFunctionGivenToAPropertyOfAFunctionType(): Boolean[1]
+{
+   let base = context();
+   let classes = platform::pure::functions::meta::parse('test', 'Class a::A\n{\n  run: Function<{->Any[*]}>[1];\n  both: Function<{->Any[*]}>[1];\n}\nClass a::B\n{\n  both: Function<Any>[1];\n  seen: Function<Any>[1];\n}\n')
+      ->declared()->cast(@platform::pure::protocol::grammar::type::Class);
+   let known = ^$base(functionsDeclared = newMap($classes->functionsDeclared(^LegacyClasses(byPath = newMap($classes->map(c | pair($c->path(), $c))), imports = newMap([]->cast(@Pair<String, List<String>>))))));
+   let printed = {property: String[1] | placed(platform::pure::functions::meta::parse('test', 'function a::f(x: Any[1], g: Any[1], e: Any[1]): Any[1]\n{\n  ^$x(' + $property + ' = ^$g(expressionSequence = $e))\n}\n'), $known)
+      ->platform::pure::functions::printer::protocol::printProtocolFile()};
+   let copy = 'meta::pure::bridge::m3::copied($g)->platform::pure::functions::collection::map(copied_g|^$copied_g(expressionSequence=$e))->platform::pure::functions::lang::toOne()';
+   assert($printed->eval('run')->contains('^$x(run=meta::pure::bridge::m3::givenBack(' + $copy + '))'), | $printed->eval('run'));
+   assert($printed->eval('both')->contains('^$x(both=meta::pure::bridge::m3::givenBack(' + $copy + ', $g))'), | $printed->eval('both'));
+   assert($printed->eval('seen')->contains('^$x(seen=' + $copy + ')'), | $printed->eval('seen'));
+   assert($printed->eval('other')->contains('^$x(other=' + $copy + ')'), | $printed->eval('other'));
+}
+
+// One of two functions, chosen by an if, where a legacy function is declared: each is adapted, two generic ones having no type in common.
+function <<test.Test>> meta::pure::bridge::loader::tests::testOneOfTwoFunctionsNamed(): Boolean[1]
+{
+   let chosen = expression('if($c, | a::g__Any_1_, | $d)')->withFunctionsOfBranches();
+   let printed = platform::pure::functions::printer::protocol::printValueSpec($chosen);
+   assert($printed->contains('|meta::pure::bridge::m3::adapt(a::g__Any_1_)->cast(@meta::pure::metamodel::function::Function<Any>)'), | $printed);
+   assert($printed->contains('|$d'), | $printed);
+}
