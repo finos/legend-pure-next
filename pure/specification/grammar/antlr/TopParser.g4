@@ -30,18 +30,18 @@ document
 // comments and blank lines — a licence header — and as the lexer skips comments that
 // leaves NEWLINEs alone: the builders then drop it rather than make an empty section.
 implicitSection
-    : NEWLINE* importStatement* sectionContent?
+    : (NEWLINE | BLANK)* importStatement* sectionContent?
     ;
 
 // A named section: ###SectionName followed by imports and content
 // until the next section header or EOF.
 section
-    : SECTION_HEADER NEWLINE* importStatement* sectionContent?
+    : SECTION_HEADER (NEWLINE | BLANK)* importStatement* sectionContent?
     ;
 
 // import path::to::package::*;
 importStatement
-    : IMPORT_STATEMENT SEMICOLON NEWLINE*
+    : IMPORT_STATEMENT SEMICOLON (NEWLINE | BLANK)*
     ;
 
 // Section content is any sequence of non-header, non-import tokens. It does not start with a blank line: those above
@@ -54,6 +54,7 @@ sectionContent
 contentToken
     : contentStart
     | NEWLINE
+    | BLANK
     ;
 
 // Any token that is not a section header constitutes content.

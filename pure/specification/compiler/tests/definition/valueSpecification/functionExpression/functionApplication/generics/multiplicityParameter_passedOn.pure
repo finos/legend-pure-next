@@ -84,7 +84,7 @@ function test::tst_T_m__Function_1__Any_MANY_(s:T~test::tst_T_m__Function_1__Any
     typeParam T -> #String#
     mulParam m -> #[1]#
     Variable s :#T~test::tst_T_m__Function_1__Any_MANY_##[m~test::tst_T_m__Function_1__Any_MANY_]#  ~@VariableExpression@  @38:3-38:4
-    Collection :#LambdaFunction<#{#Nil##[1]#->#String##[1]#}#>#[2]  ~@Collection@  @38:13-38:46
+    Collection :#LambdaFunction<#{#String##[1]#->#String##[1]#}#>#[2]  ~@Collection@  @38:13-38:46
       Lambda(a:@String@[1]) :#LambdaFunction<#{@String@[1]->#String##[1]#}#>#[1]  ~@AtomicValue@  @38:14-38:27
         Variable a :#String##[1]#  ~@VariableExpression@  @38:26-38:27
       Lambda(b:@Any@[*]) :#LambdaFunction<#{@Any@[*]->@String@[1]}#>#[1]  ~@AtomicValue@  @38:30-38:45

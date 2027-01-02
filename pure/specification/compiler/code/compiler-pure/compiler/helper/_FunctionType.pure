@@ -280,10 +280,49 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType(
         pair(| $functionTypes->size() == 1, | $functionTypes->at(0))],
        | let paramCount = $functionTypes->at(0).parameters->size();
          let allSame = $functionTypes->forAll(ft | $ft.parameters->size() == $paramCount);
-         if(!$allSame,
-             | [],
-             | findCommonFunctionType_build($functionTypes, $paramCount, $context)
+         if([pair(| !$allSame, | []),
+             pair(| $functionTypes->forAll(ft | $ft->hasOwnParameters()), | findCommonGenericFunctionType($functionTypes, $paramCount, $context)),
+             pair(| $functionTypes->exists(ft | $ft->hasOwnParameters()), | findCommonFunctionType_ofMixed($functionTypes, $paramCount, $context))],
+            | findCommonFunctionType_build($functionTypes, $paramCount, $context)
          );
+    );
+}
+
+// Some have parameters of their own, others not: each of the first works as the others are used. same<T>, {T[1]->T[1]}, and
+// {String[1]->Integer[1]} give {String[1]->Any[1]}, same giving a String when it is given one.
+function platform::pure::compiler::helper::functionType::findCommonFunctionType_ofMixed(functionTypes:FunctionType[*], paramCount:Integer[1], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
+{
+    let generic = $functionTypes->filter(ft | $ft->hasOwnParameters());
+    // A parameter the others say nothing of fits only itself
+    let fixed = ^$context(ownerTypeParams = $context.ownerTypeParams->concatenate($generic.typeParameters), ownerMulParams = $context.ownerMulParams->concatenate($generic.multiplicityParameters));
+    let others = findCommonFunctionType($functionTypes->filter(ft | !$ft->hasOwnParameters()), $context)->toOne();
+    findCommonFunctionType_build($functionTypes->map(ft | if($ft->hasOwnParameters(), | $ft->instantiate($others, $context), | $ft)), $paramCount, $fixed);
+}
+
+// What functions which all have parameters of their own have in common has parameters too: its first stands for what each
+// call gives the first of each of them, whatever its name, and so on. One which has none at its place in another function
+// fits only itself, as one of the function around does. <T>{T[*]->T[*]} and <U>{U[*]->U[1]} give <T>{T[*]->T[*]}.
+function platform::pure::compiler::helper::functionType::findCommonGenericFunctionType(functionTypes:FunctionType[*], paramCount:Integer[1], context:platform::pure::compiler::CompilerContext[1]):FunctionType[0..1]
+{
+    let first = $functionTypes->at(0);
+    let typeCount = $functionTypes->map(ft | $ft.typeParameters->size())->sort()->at(0);
+    let multiplicityCount = $functionTypes->map(ft | $ft.multiplicityParameters->size())->sort()->at(0);
+    let signature = newFunctionType();
+    let owner = ^$signature(sourceInformation = $first.sourceInformation);
+    let own = ^$owner(typeParameters = $first.typeParameters->take($typeCount)->ownedBy($owner), multiplicityParameters = $first.multiplicityParameters->take($multiplicityCount)->ownedBy($owner));
+    let renamed = $functionTypes->map(ft | let open = ^$ft(typeParameters = [], multiplicityParameters = []);
+                                           $open->renamed($ft, $own, $context););
+    let owners = $functionTypes->concatenate($own);
+    let fixed = ^$context(ownerTypeParams = $context.ownerTypeParams->concatenate($owners.typeParameters), ownerMulParams = $context.ownerMulParams->concatenate($owners.multiplicityParameters));
+    let common = findCommonFunctionType_build($renamed, $paramCount, $fixed)->toOne();
+    // Those nothing is left of say nothing
+    let types = $common->collectFunctionTypeReferencedTypeParameters()->map(tp | scopeKey($tp.owner, $tp.name));
+    let multiplicities = $common->collectFunctionTypeReferencedMultiplicityParameters()->map(mp | scopeKey($mp.owner, $mp.name));
+    let usedTypes = $own.typeParameters->filter(tp | $types->contains(scopeKey($tp.owner, $tp.name)));
+    let usedMultiplicities = $own.multiplicityParameters->filter(mp | $multiplicities->contains(scopeKey($mp.owner, $mp.name)));
+    if($usedTypes->isEmpty() && $usedMultiplicities->isEmpty(),
+        | $common,
+        | ^$common(typeParameters = $usedTypes, multiplicityParameters = $usedMultiplicities, sourceInformation = $own.sourceInformation)
     );
 }
 
@@ -310,8 +349,8 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
                   // VariableExpressions are never resolved by name, and the
                   // wire should reflect the source (no synthesized p<idx>).
                   name = if($pName->isEmpty(), | '', | $pName->toOne()),
-                  // No type the parameters at this position share (String and Integer have no common
-                  // subtype): undefined, as the return type below is when the functions share none.
+                  // None known, as of the T of a function being called, which is not worked out yet: undefined, as the
+                  // return type below is. Types which share nothing (String and Integer) give Nil.
                   genericType = if($commonParamType->isEmpty(), | ^UndefinedGenericType(), | $commonParamType->toOne()),
                   multiplicity = if($sharedParamMul->isEmpty(), | buildUndefinedMultiplicity(), | $sharedParamMul->toOne())
               );
@@ -332,8 +371,8 @@ function platform::pure::compiler::helper::functionType::findCommonFunctionType_
 
     ^FunctionType(
         parameters = $commonParams,
-        // A result which is not known, the body of its function being in error, leaves theirs not known. Otherwise they share
-        // none (the T of each of two generic functions): undefined.
+        // A result which is not known, the body of its function being in error, leaves theirs not known. Otherwise none
+        // is known, as above: undefined.
         returnType = if([pair(| $commonReturnType->isNotEmpty(), | $commonReturnType->toOne()),
                          pair(| $returnTypes->exists(t | $t->instanceOf(CompilerNotSetGenericType)), | ^CompilerNotSetGenericType())],
                         | ^UndefinedGenericType()),

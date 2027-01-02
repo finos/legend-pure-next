@@ -1,4 +1,4 @@
 functions translated            7
 expressions translated        216
 paths computed                967
-elements read from PDBs      4902
+elements read from PDBs      4910

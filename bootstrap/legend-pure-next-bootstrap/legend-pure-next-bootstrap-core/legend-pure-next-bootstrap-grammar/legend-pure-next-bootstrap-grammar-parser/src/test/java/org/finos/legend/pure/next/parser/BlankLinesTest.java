@@ -32,13 +32,25 @@ public class BlankLinesTest
     @ValueSource(strings = {"", "import a::*;", "###Pure", "###Pure\nimport a::*;"})
     public void testBlankLinesAreReadOnce(final String above)
     {
-        TopParser parser = new TopParser(new CommonTokenStream(new TopLexer(CharStreams.fromString(above + "\n".repeat(LINES) + "Class a::B {}\n\nClass a::C {}\n"))));
+        assertReadOnce(above, "\n");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "import a::*;", "###Pure", "###Pure\nimport a::*;"})
+    public void testLinesOfSpacesAreReadOnce(final String above)
+    {
+        assertReadOnce(above, "  \n");
+    }
+
+    private static void assertReadOnce(final String above, final String blankLine)
+    {
+        TopParser parser = new TopParser(new CommonTokenStream(new TopLexer(CharStreams.fromString(above + blankLine.repeat(LINES) + "Class a::B {}\n\nClass a::C {}\n"))));
         parser.setProfile(true);
         parser.document();
         Assertions.assertEquals(0, parser.getNumberOfSyntaxErrors());
         DecisionInfo[] decisions = parser.getParseInfo().getDecisionInfo();
         Assertions.assertEquals(0, ArrayIterate.sumOfInt(decisions, d -> d.ambiguities.size()));
         long read = ArrayIterate.sumOfLong(decisions, d -> d.SLL_TotalLook + d.LL_TotalLook);
-        Assertions.assertTrue(read < 5 * LINES, "tokens read ahead: " + read);
+        Assertions.assertTrue(read < 5L * blankLine.length() * LINES, "tokens read ahead: " + read);
     }
 }

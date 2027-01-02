@@ -1,0 +1,59 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+native function test::same<|m>(x: String[m]): String[m];
+native function test::other<|n>(x: String[n]): String[n];
+
+function test::tst(): String[2]
+{
+  [same_String_m__String_m_, other_String_n__String_n_]->at(0)->eval(['a', 'b'])
+}
+
+###CompiledGraph
+native function test::same_String_m__String_m_(x:@String@[m~test::same_String_m__String_m_]):@String@[m~test::same_String_m__String_m_]  ~NativeFunction<{@String@[m~test::same_String_m__String_m_]->@String@[m~test::same_String_m__String_m_]}>
+
+native function test::other_String_n__String_n_(x:@String@[n~test::other_String_n__String_n_]):@String@[n~test::other_String_n__String_n_]  ~NativeFunction<{@String@[n~test::other_String_n__String_n_]->@String@[n~test::other_String_n__String_n_]}>
+
+function test::tst__String_2_():@String@[2]  ~UserDefinedFunction<{->@String@[2]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[2]#  ~@ArrowInvocation@  @22:63-22:80
+    typeParam T -> #String#
+    typeParam V -> #String#
+    mulParam m -> [2]
+    mulParam n -> #[2]#
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#NativeFunction<#<|m>{#String#[m~{}]->#String#[m~{}]}#>##[1]#  ~@ArrowInvocation@  @22:56-22:62
+      typeParam T -> #NativeFunction<#<|m>{#String#[m~{}]->#String#[m~{}]}#>#
+      Collection :#NativeFunction<#<|m>{#String#[m~{}]->#String#[m~{}]}#>#[2]  ~@Collection@  @22:3-22:55
+        AtomicValue  test::same_String_m__String_m_ :#NativeFunction<<|m>{@String@[m~{}]->@String@[m~{}]}>#[1]  ~@AtomicValue@  @22:4-22:27
+        AtomicValue  test::other_String_n__String_n_ :#NativeFunction<<|n>{@String@[n~{}]->@String@[n~{}]}>#[1]  ~@AtomicValue@  @22:30-22:54
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @22:61-22:61
+    Collection :#String#[2]  ~@Collection@  @22:70-22:79
+      AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @22:71-22:73
+      AtomicValue  'b' :@String@[1]  ~@AtomicValue@  @22:76-22:78
+
+###ReverseIndex
+platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_:
+  test::tst__String_2_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::tst__String_2_
+test::other_String_n__String_n_:
+  test::tst__String_2_
+test::same_String_m__String_m_:
+  test::tst__String_2_
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2
+candidatesRanked: 1

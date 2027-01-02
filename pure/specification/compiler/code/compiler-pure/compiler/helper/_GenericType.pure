@@ -878,7 +878,7 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType_Ar
                     let argContravariant = $contravariant != $typeParams->parameterAt($i)->exists(p | $p->isContravariant());
                     // One not known yet stays so: without it, the type would pass for a complete one.
                     let commonArg = if($typeParams->parameterAt($i)->exists(p | $p->isInvariant()),
-                        | sameArgument($argsAtPos, $context),
+                        | commonArgumentOfInvariant($argsAtPos, $contravariant, $context),
                         | findCommonGenericType($argsAtPos, $argContravariant, $context));
                     if($commonArg->isEmpty(), | ^CompilerNotSetGenericType(), | $commonArg->toOne());
                 });
@@ -890,6 +890,53 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType_Ar
           );,
         | $resultType
     );
+}
+
+// Of types of different classes which functions take, the one which fits all the others, if any: what takes a Number and what
+// takes an Integer both take an Integer. Any adds nothing to the others.
+function platform::pure::compiler::helper::genericType::narrowest(genericTypes:GenericTypeValue[*], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
+{
+    let known = $genericTypes->filter(gt | $gt.type->exists(t | !$t->instanceOf(TypeParameter)));
+    let others = $known->filter(gt | !$gt->isAny());
+    if([pair(| $others->isEmpty() || $known->forAll(gt | typeEquals($gt.type->toOne(), $known->at(0).type->toOne())), | []),
+        pair(| $others->size() < $known->size(), | findCommonGenericType($others, true, $context))],
+       | $known->filter(gt | $known->forAll(other | isCompatibleGenericType($other, $gt, $context)))->head());
+}
+
+// What types have in common for an invariant parameter: `?` if they do not all have the same argument. For what functions take,
+// one taking any (`?`) takes what the others do.
+function platform::pure::compiler::helper::genericType::commonArgumentOfInvariant(arguments:GenericType[*], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[0..1]
+{
+    let decisive = if($contravariant, | $arguments->filter(a | !$a->instanceOf(UndefinedGenericType)), | []);
+    sameArgument(if($decisive->isEmpty(), | $arguments, | $decisive), $context);
+}
+
+function platform::pure::compiler::helper::genericType::commonArgumentOfInvariant(arguments:Multiplicity[*], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Multiplicity[0..1]
+{
+    let decisive = if($contravariant, | $arguments->filter(a | !$a->instanceOf(UndefinedMultiplicity)), | []);
+    sameMultiplicityArgument(if($decisive->isEmpty(), | $arguments, | $decisive), $context);
+}
+
+// Whether no value is of all these types of one class: they have different arguments for an invariant parameter, and nothing is
+// both a Box<String> and a Box<Integer>.
+function platform::pure::compiler::helper::genericType::sharesNoValue(values:GenericTypeValue[*], common:Type[1], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    let types = $common->typeParametersOf($context);
+    let multiplicities = $common->multiplicityParametersOf($context);
+    ($values->forAll(v | $v.typeArguments->size() == $types->size())
+        && integerRange($types->size())->exists(i | $types->at($i)->isInvariant() && $values->map(v | $v.typeArguments->at($i))->haveNoneInCommon($context)))
+    || ($values->forAll(v | $v.multiplicityArguments->size() == $multiplicities->size())
+        && integerRange($multiplicities->size())->exists(i | $multiplicities->at($i)->isInvariant() && $values->map(v | $v.multiplicityArguments->at($i))->haveNoneInCommon($context)));
+}
+
+function platform::pure::compiler::helper::genericType::haveNoneInCommon(arguments:GenericType[*], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $arguments->exists(a | !$a->instanceOf(UndefinedGenericType)) && $arguments->commonArgumentOfInvariant(true, $context)->exists(a | $a->instanceOf(UndefinedGenericType))
+}
+
+function platform::pure::compiler::helper::genericType::haveNoneInCommon(arguments:Multiplicity[*], context:platform::pure::compiler::CompilerContext[1]):Boolean[1]
+{
+    $arguments->exists(a | !$a->instanceOf(UndefinedMultiplicity)) && $arguments->commonArgumentOfInvariant(true, $context)->exists(a | $a->instanceOf(UndefinedMultiplicity))
 }
 
 function platform::pure::compiler::helper::genericType::withCommonMultiplicityArguments(resultType:GenericType[1], values:GenericTypeValue[*], common:Type[1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):GenericType[1]
@@ -908,7 +955,7 @@ function platform::pure::compiler::helper::genericType::withCommonMultiplicityAr
 function platform::pure::compiler::helper::genericType::commonMultiplicityArgument(arguments:Multiplicity[*], declared:MultiplicityParameter[0..1], contravariant:Boolean[1], context:platform::pure::compiler::CompilerContext[1]):Multiplicity[0..1]
 {
     let unknown = $arguments->filter(m | $m->instanceOf(CompilerNotSetMultiplicity) || $m->instanceOf(UndefinedMultiplicity));
-    if([pair(| $declared->exists(d | $d->isInvariant()), | let same = $arguments->sameMultiplicityArgument($context);
+    if([pair(| $declared->exists(d | $d->isInvariant()), | let same = $arguments->commonArgumentOfInvariant($contravariant, $context);
                                                          if($same->isEmpty(), | ^CompilerNotSetMultiplicity(), | $same);),
         pair(| $unknown->isNotEmpty(), | $unknown->at(0)),
         pair(| $contravariant != $declared->exists(d | $d->isContravariant()), | $arguments->findSharedMultiplicity())],
@@ -949,6 +996,10 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
                             // Of different numbers of parameters, they have no function type in common
                             buildInferredGenericType(if($common->isNotEmpty(), | $common->toOne(), | if($contravariant, | Nil, | Any)));,
                           |
+                      let narrowest = if($contravariant, | $nonNullValues->narrowest($context), | []);
+                      if($narrowest->isNotEmpty(),
+                          | $narrowest,
+                          |
                       let commonType = findCommonType($rawTypes, $contravariant, $resolve, $context);
                       if($commonType->isEmpty(),
                           | [],
@@ -963,8 +1014,12 @@ function platform::pure::compiler::helper::genericType::findCommonGenericType(ge
                             let projectedValues = $projected->filter(gt | $gt->instanceOf(GenericTypeValue))->cast(@GenericTypeValue);
                             let withArgs = $projectedValues->filter(gt | $gt.typeArguments->isNotEmpty());
 
-                            findCommonGenericType_Args($resultType, $projectedValues, $withArgs, $common, $contravariant, $context)->withCommonMultiplicityArguments($projectedValues, $common, $contravariant, $context);
+                            if($contravariant && $projectedValues->sharesNoValue($common, $context),
+                                | buildInferredGenericType(Nil),
+                                | findCommonGenericType_Args($resultType, $projectedValues, $withArgs, $common, $contravariant, $context)->withCommonMultiplicityArguments($projectedValues, $common, $contravariant, $context)
+                            );
                       );
+                      ); // end narrowest check
                       ); // end FunctionType check
                       ); // end RelationType check
                 );

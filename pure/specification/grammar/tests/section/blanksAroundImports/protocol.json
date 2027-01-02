@@ -1,0 +1,43 @@
+{
+  "_type" : "PureFile",
+  "sections" : [ {
+    "_type" : "Section",
+    "elements" : [ {
+      "_type" : "Class",
+      "name" : "First",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 3,
+        "endLine" : 12,
+        "startColumn" : 1,
+        "startLine" : 10
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "a::b"
+      }
+    } ],
+    "imports" : [ "a::b::*", "a::c::*", "a::d::*", "a::e::*" ],
+    "parserName" : "Pure"
+  }, {
+    "_type" : "Section",
+    "elements" : [ {
+      "_type" : "Class",
+      "name" : "Second",
+      "p_sourceInformation" : {
+        "_type" : "SourceInformation",
+        "endColumn" : 1,
+        "endLine" : 21,
+        "startColumn" : 1,
+        "startLine" : 19
+      },
+      "package" : {
+        "_type" : "Package_Pointer",
+        "value" : "a::c"
+      }
+    } ],
+    "imports" : [ "a::b::*", "a::c::*" ],
+    "parserName" : "Pure"
+  } ],
+  "sourceId" : "testFile"
+}

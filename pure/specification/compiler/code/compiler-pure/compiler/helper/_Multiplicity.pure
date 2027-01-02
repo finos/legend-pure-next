@@ -277,8 +277,8 @@ function platform::pure::compiler::helper::multiplicity::findSharedMultiplicity(
         pair(| $multiplicities->exists(m | $m->instanceOf(UndefinedMultiplicity)), | []),
         pair(| $multiplicities->exists(m | $m->instanceOf(NilMultiplicity)), | ^NilMultiplicity()),
         pair(| $multiplicities->exists(m | $m->instanceOf(MultiplicityParameter)),
-             | let names = $multiplicities->filter(m | $m->instanceOf(MultiplicityParameter))->cast(@MultiplicityParameter)->map(p | $p.name);
-               if($names->size() == $multiplicities->size() && $names->removeDuplicates()->size() == 1, | $multiplicities->at(0), | ^NilMultiplicity());)],
+             | let keys = $multiplicities->filter(m | $m->instanceOf(MultiplicityParameter))->cast(@MultiplicityParameter)->map(p | scopeKey($p.owner, $p.name));
+               if($keys->size() == $multiplicities->size() && $keys->removeDuplicates()->size() == 1, | $multiplicities->at(0), | ^NilMultiplicity());)],
        | let maxLower = $multiplicities->map(m | $m->multiplicityLowerBound())->sort()->reverse()->at(0);
          let uppers = $multiplicities->map(m | $m->multiplicityUpperBound())->filter(u | $u != -1);
          let minUpper = if($uppers->isEmpty(), | -1, | $uppers->sort()->at(0));

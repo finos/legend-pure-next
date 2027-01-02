@@ -78,6 +78,11 @@ BLOCK_COMMENT
     : '/*' .*? '*/' -> skip
     ;
 
+// Spaces alone: read as an empty line is, before, between and after imports
+BLANK
+    : [ \t]+
+    ;
+
 // Any text (line) that doesn't start with `///`, a string literal, or end at
 // `;`/`\n`. `'` is excluded so STRING_CONTENT can match the opening quote —
 // otherwise CONTENT_LINE would greedy-eat the `'` and the lexer would never

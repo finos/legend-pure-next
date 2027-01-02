@@ -1,0 +1,21 @@
+###Pure  
+  
+import a::b::*;  
+import a::c::*; // the classes of c
+	
+import a::d::*; /* those of d */ 
+   
+import a::e::*;	
+
+  Class a::b::First
+  {
+  }
+
+###Pure
+import a::b::*;   
+// between two
+import a::c::*;
+ 
+Class a::c::Second
+{
+}

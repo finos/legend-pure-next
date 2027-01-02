@@ -1,0 +1,17 @@
+###Pure
+import a::b::*;
+import a::c::*;
+import a::d::*;
+import a::e::*;
+
+Class a::b::First
+{
+}
+
+###Pure
+import a::b::*;
+import a::c::*;
+
+Class a::c::Second
+{
+}

@@ -611,8 +611,8 @@ public final class _Multiplicity
         }
         if (multiplicities.anySatisfy(m -> m instanceof MultiplicityParameter))
         {
-            String name = multiplicities.getFirst() instanceof MultiplicityParameter first ? first._name() : null;
-            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && parameter._name().equals(name)) ? multiplicities.getFirst() : new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
+            String key = multiplicities.getFirst() instanceof MultiplicityParameter first ? scopeKey(first) : null;
+            return multiplicities.allSatisfy(m -> m instanceof MultiplicityParameter parameter && scopeKey(parameter).equals(key)) ? multiplicities.getFirst() : new platform.pure.metamodel.multiplicity.NilMultiplicityImpl(model);
         }
         long maxLower = multiplicities.collectLong(_Multiplicity::lowerBound).max();
         MutableList<Long> uppers = multiplicities.collect(_Multiplicity::upperBound).select(java.util.Objects::nonNull);

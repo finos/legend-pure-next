@@ -1,0 +1,46 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+native function test::take(f: Function<<Z>{Z[1]->Any[*]}>[*]): Integer[1];
+
+// Each lambda has a Z of its own, and so does what they have in common
+function test::tst(): Integer[1]
+{
+  [x|$x, y|'a']->take()
+}
+
+###CompiledGraph
+native function test::take_Function_MANY__Integer_1_(f:Function<<Z>{Z~{}[1]->@Any@[*]}>[*]):@Integer@[1]  ~NativeFunction<{Function<<Z>{Z~{}[1]->@Any@[*]}>[*]->@Integer@[1]}>
+
+function test::tst__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  ArrowInvocation test::take_Function_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @22:16-22:23
+    Collection :#LambdaFunction<#<Z>{Z~{}#[1]#->#Any##[1]#}#>#[2]  ~@Collection@  @22:3-22:15
+      Lambda<Z>(x:#Z~{|}##[1]#) :#LambdaFunction<#<Z>{Z~{}#[1]#->Z~{}#[1]#}#>#[1]  ~@AtomicValue@  @22:4-22:7
+        Variable x :#Z~{|}##[1]#  ~@VariableExpression@  @22:6-22:7
+      Lambda<Z>(y:#Z~{|}##[1]#) :#LambdaFunction<#<Z>{Z~{}#[1]#->@String@[1]}#>#[1]  ~@AtomicValue@  @22:10-22:14
+        AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @22:12-22:14
+
+###ReverseIndex
+test::take_Function_MANY__Integer_1_:
+  test::tst__Integer_1_
+
+###CompilerStats
+inferenceRollbacks: 3
+candidateEvaluations: 1
+candidatesRanked: 0
+rollbackSites:
+  LAMBDA_DISPATCH = 2
+  COLLECTION_DISPATCH = 1

@@ -280,6 +280,12 @@ public class _GenericType
             return _GenericType.buildInferredGenericType(common != null ? common : contravariant ? model.nil() : model.any(), model);
         }
 
+        GenericType narrowest = contravariant ? narrowest(nonNullValues, inScope, model) : null;
+        if (narrowest != null)
+        {
+            return narrowest;
+        }
+
         Type commonType = _Type.findCommonType(rawTypes, contravariant, model);
 
         // Build a GenericType wrapping the common rawType.
@@ -308,6 +314,10 @@ public class _GenericType
 
         // Unify type arguments from the projected GenericTypes
         MutableList<GenericTypeValue> projectedValues = projected.selectInstancesOf(GenericTypeValue.class);
+        if (contravariant && sharesNoValue(projectedValues, commonType, inScope, model))
+        {
+            return buildInferredGenericType(model.nil(), model);
+        }
         MutableList<GenericTypeValue> withArgs = projectedValues.select(gt -> gt._typeArguments() != null && gt._typeArguments().notEmpty());
         if (withArgs.size() == projectedValues.size() && withArgs.notEmpty())
         {
@@ -331,7 +341,7 @@ public class _GenericType
                             && _Variance.isContravariant(typeParams.get(idx)));
 
                     GenericType commonArg = idx < typeParams.size() && _Variance.isInvariant(typeParams.get(idx))
-                            ? sameArgument(argsAtPosition, inScope, model)
+                            ? commonArgumentOfInvariant(argsAtPosition, contravariant, inScope, model)
                             : findCommonGenericType(argsAtPosition, argContravariant, inScope, model);
                     // One not known yet stays so: without it, the type would pass for a complete one.
                     commonArgs.add(commonArg != null ? commonArg : new platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl());
@@ -350,12 +360,69 @@ public class _GenericType
         return result;
     }
 
+    /**
+     * Of types of different classes which functions take, the one which fits all the others, if any: what takes a
+     * {@code Number} and what takes an {@code Integer} both take an {@code Integer}. Any adds nothing to the others.
+     */
+    private static GenericType narrowest(MutableList<GenericTypeValue> genericTypes, MutableSet<String> inScope, MetadataAccess model)
+    {
+        MutableList<GenericTypeValue> known = genericTypes.select(gt -> gt._type() != null && !(gt._type() instanceof TypeParameter));
+        MutableList<GenericTypeValue> others = known.reject(gt -> gt._type() == model.any());
+        if (others.isEmpty() || known.allSatisfy(gt -> gt._type() == known.getFirst()._type()))
+        {
+            return null;
+        }
+        return others.size() < known.size()
+                ? findCommonGenericType(others.collect(gt -> (GenericType) gt), true, inScope, model)
+                : known.detect(gt -> known.allSatisfy(other -> isCompatible(other, gt, false, inScope, model)));
+    }
+
+    /**
+     * What types have in common for an invariant parameter: {@code ?} if they do not all have the same argument. For what
+     * functions take, one taking any ({@code ?}) takes what the others do.
+     */
+    private static GenericType commonArgumentOfInvariant(MutableList<GenericType> arguments, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
+    {
+        MutableList<GenericType> decisive = contravariant ? arguments.reject(a -> a instanceof UndefinedGenericType) : Lists.mutable.empty();
+        return sameArgument(decisive.isEmpty() ? arguments : decisive, inScope, model);
+    }
+
+    private static Multiplicity commonMultiplicityOfInvariant(MutableList<Multiplicity> arguments, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
+    {
+        MutableList<Multiplicity> decisive = contravariant ? arguments.reject(a -> a instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity) : Lists.mutable.empty();
+        return _Multiplicity.sameArgument(decisive.isEmpty() ? arguments : decisive, inScope, model);
+    }
+
+    /**
+     * Whether no value is of all these types of one class: they have different arguments for an invariant parameter, and
+     * nothing is both a {@code Box<String>} and a {@code Box<Integer>}.
+     */
+    private static boolean sharesNoValue(MutableList<GenericTypeValue> values, Type common, MutableSet<String> inScope, MetadataAccess model)
+    {
+        MutableList<TypeParameter> types = common instanceof Class cls && cls._typeParameters() != null ? cls._typeParameters() : Lists.mutable.empty();
+        MutableList<MultiplicityParameter> multiplicities = _Variance.multiplicityParametersOf(common);
+        return values.allSatisfy(v -> v._typeArguments() != null && v._typeArguments().size() == types.size())
+                && types.collectWithIndex((p, i) -> _Variance.isInvariant(p) && haveNoTypeInCommon(values.collect(v -> v._typeArguments().get(i)), inScope, model)).contains(true)
+                || values.allSatisfy(v -> v._multiplicityArguments() != null && v._multiplicityArguments().size() == multiplicities.size())
+                && multiplicities.collectWithIndex((p, i) -> _Variance.isInvariant(p) && haveNoMultiplicityInCommon(values.collect(v -> v._multiplicityArguments().get(i)), inScope, model)).contains(true);
+    }
+
+    private static boolean haveNoTypeInCommon(MutableList<GenericType> arguments, MutableSet<String> inScope, MetadataAccess model)
+    {
+        return arguments.anySatisfy(a -> !(a instanceof UndefinedGenericType)) && commonArgumentOfInvariant(arguments, true, inScope, model) instanceof UndefinedGenericType;
+    }
+
+    private static boolean haveNoMultiplicityInCommon(MutableList<Multiplicity> arguments, MutableSet<String> inScope, MetadataAccess model)
+    {
+        return arguments.anySatisfy(a -> !(a instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity)) && commonMultiplicityOfInvariant(arguments, true, inScope, model) instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity;
+    }
+
     /** What the arguments given for a multiplicity parameter of a class have in common: one not known leaves it not known. */
     private static Multiplicity commonMultiplicityArgument(MultiplicityParameter declared, MutableList<Multiplicity> arguments, boolean contravariant, MutableSet<String> inScope, MetadataAccess model)
     {
         if (declared != null && _Variance.isInvariant(declared))
         {
-            Multiplicity same = _Multiplicity.sameArgument(arguments, inScope, model);
+            Multiplicity same = commonMultiplicityOfInvariant(arguments, contravariant, inScope, model);
             return same != null ? same : new platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicityImpl();
         }
         Multiplicity unknown = arguments.detect(m -> m instanceof platform.pure.metamodel.multiplicity.CompilerNotSetMultiplicity || m instanceof platform.pure.metamodel.multiplicity.UndefinedMultiplicity);

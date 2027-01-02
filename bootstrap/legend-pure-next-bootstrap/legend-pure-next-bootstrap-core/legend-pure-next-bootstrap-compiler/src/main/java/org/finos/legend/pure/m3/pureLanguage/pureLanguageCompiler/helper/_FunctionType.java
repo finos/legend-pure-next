@@ -153,7 +153,52 @@ public final class _FunctionType
         {
             return null;
         }
+        return functionTypes.allSatisfy(_FunctionType::hasOwnParameters) ? findCommonGeneric(functionTypes, paramCount, inScope, model)
+                : functionTypes.anySatisfy(_FunctionType::hasOwnParameters) ? findCommonOfMixed(functionTypes, paramCount, inScope, model)
+                : findCommon(functionTypes, paramCount, inScope, model);
+    }
 
+    /**
+     * Some have parameters of their own, others not: each of the first works as the others are used. {@code same<T>},
+     * {@code {T[1]->T[1]}}, and {@code {String[1]->Integer[1]}} give {@code {String[1]->Any[1]}}, {@code same} giving a
+     * {@code String} when it is given one.
+     */
+    private static FunctionType findCommonOfMixed(MutableList<FunctionType> functionTypes, int paramCount, MutableSet<String> inScope, MetadataAccess model)
+    {
+        // A parameter the others say nothing of fits only itself
+        MutableSet<String> fixed = Sets.mutable.withAll(inScope).withAll(functionTypes.flatCollect(_FunctionType::ownParamKeys));
+        FunctionType others = findCommonFunctionType(functionTypes.reject(_FunctionType::hasOwnParameters), inScope, model);
+        return findCommon(functionTypes.collect(ft -> hasOwnParameters(ft) ? instantiate(ft, others, inScope, model) : ft), paramCount, fixed, model);
+    }
+
+    /**
+     * What functions which all have parameters of their own have in common has parameters too: its first stands for what
+     * each call gives the first of each of them, whatever its name, and so on. One which has none at its place in another
+     * function fits only itself, as one of the function around does. {@code <T>{T[*]->T[*]}} and {@code <U>{U[*]->U[1]}}
+     * give {@code <T>{T[*]->T[*]}}.
+     */
+    private static FunctionType findCommonGeneric(MutableList<FunctionType> functionTypes, int paramCount, MutableSet<String> inScope, MetadataAccess model)
+    {
+        FunctionType first = functionTypes.getFirst();
+        FunctionTypeImpl own = newFunctionType(model)._sourceInformation(first._sourceInformation());
+        copyParameters(first, own, own, model);
+        own._typeParameters(own._typeParameters().take((int) functionTypes.collectInt(ft -> ft._typeParameters().size()).min()));
+        own._multiplicityParameters(own._multiplicityParameters().take((int) functionTypes.collectInt(ft -> ft._multiplicityParameters().size()).min()));
+
+        MutableSet<String> fixed = Sets.mutable.withAll(inScope).withAll(ownParamKeys(own)).withAll(functionTypes.flatCollect(_FunctionType::ownParamKeys));
+        FunctionTypeImpl common = findCommon(functionTypes.collect(ft -> renamed(withoutOwnParameters(ft, model), ft, own, model)), paramCount, fixed, model);
+
+        // Those nothing is left of say nothing
+        MutableSet<String> types = collectReferencedTypeParameters(common).collect(tp -> _GenericType.scopeKey(tp._owner(), tp._name())).toSet();
+        MutableSet<String> multiplicities = collectReferencedMultiplicityParameters(common).collect(_Multiplicity::scopeKey).toSet();
+        return common
+                ._typeParameters(own._typeParameters().select(tp -> types.contains(_GenericType.scopeKey(tp._owner(), tp._name()))))
+                ._multiplicityParameters(own._multiplicityParameters().select(mp -> multiplicities.contains(_Multiplicity.scopeKey(mp))))
+                ._sourceInformation(hasOwnParameters(common) ? own._sourceInformation() : null);
+    }
+
+    private static FunctionTypeImpl findCommon(MutableList<FunctionType> functionTypes, int paramCount, MutableSet<String> inScope, MetadataAccess model)
+    {
         FunctionTypeImpl result = newFunctionType(model);
 
         // Unify parameter types (contravariant: GLB)
@@ -185,7 +230,8 @@ public final class _FunctionType
                 String pName = functionTypes.getFirst()._parameters().get(idx) != null ? functionTypes.getFirst()._parameters().get(idx)._name() : null;
                 VariableExpressionImpl param = _VariableExpression.newVariableExpression(model)
                         ._name(pName == null ? "" : pName); // unnamed source params stay unnamed on the wire
-                // No type the parameters at this position share: undefined, a parameter being always typed.
+                // None known, as of the T of a function being called, which is not worked out yet: undefined, as the return
+                // type below is. Types which share nothing (String and Integer) give Nil.
                 param._genericType(commonParamType != null ? commonParamType : new platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl(model));
                 param._multiplicity(commonParamMul);
                 commonParams.add(param);
@@ -200,10 +246,10 @@ public final class _FunctionType
         if (returnTypes.notEmpty())
         {
             GenericType commonReturnType = _GenericType.findCommonGenericType(returnTypes, false, inScope, model);
-            if (commonReturnType != null)
-            {
-                result._returnType(commonReturnType);
-            }
+            // A result which is not known, the body of its function being in error, leaves theirs not known.
+            result._returnType(commonReturnType != null ? commonReturnType
+                    : returnTypes.anySatisfy(t -> t instanceof platform.pure.metamodel.type.generics.CompilerNotSetGenericType) ? new platform.pure.metamodel.type.generics.CompilerNotSetGenericTypeImpl()
+                    : new platform.pure.metamodel.type.generics.UndefinedGenericTypeImpl(model));
         }
 
         // Unify return multiplicity

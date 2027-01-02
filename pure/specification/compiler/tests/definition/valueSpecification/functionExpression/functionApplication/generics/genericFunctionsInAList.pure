@@ -1,0 +1,64 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+native function test::all<T>(x: T[*]): T[*];
+native function test::one<T>(x: T[*]): T[1];
+native function test::take(f: Function<{String[*]->String[*]}>[*]): Integer[1];
+
+// Each works for any T: what they have in common does too, and gives as many values as the one giving the most.
+function test::ofDifferentResults(): Integer[1]
+{
+  [all_T_MANY__T_MANY_, one_T_MANY__T_1_]->take()
+}
+
+function test::ofTheSame(): Integer[1]
+{
+  [all_T_MANY__T_MANY_, all_T_MANY__T_MANY_]->take()
+}
+
+###CompiledGraph
+native function test::all_T_MANY__T_MANY_(x:T~test::all_T_MANY__T_MANY_[*]):T~test::all_T_MANY__T_MANY_[*]  ~NativeFunction<{T~test::all_T_MANY__T_MANY_[*]->T~test::all_T_MANY__T_MANY_[*]}>
+
+native function test::one_T_MANY__T_1_(x:T~test::one_T_MANY__T_1_[*]):T~test::one_T_MANY__T_1_[1]  ~NativeFunction<{T~test::one_T_MANY__T_1_[*]->T~test::one_T_MANY__T_1_[1]}>
+
+native function test::take_Function_MANY__Integer_1_(f:Function<{@String@[*]->@String@[*]}>[*]):@Integer@[1]  ~NativeFunction<{Function<{@String@[*]->@String@[*]}>[*]->@Integer@[1]}>
+
+function test::ofDifferentResults__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  ArrowInvocation test::take_Function_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @24:42-24:49
+    Collection :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#[2]  ~@Collection@  @24:3-24:41
+      AtomicValue  test::all_T_MANY__T_MANY_ :#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @24:4-24:22
+      AtomicValue  test::one_T_MANY__T_1_ :#NativeFunction<<T>{T~{}[*]->T~{}[1]}>#[1]  ~@AtomicValue@  @24:25-24:40
+
+function test::ofTheSame__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  ArrowInvocation test::take_Function_MANY__Integer_1_ :#Integer##[1]#  ~@ArrowInvocation@  @29:45-29:52
+    Collection :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#[2]  ~@Collection@  @29:3-29:44
+      AtomicValue  test::all_T_MANY__T_MANY_ :#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @29:4-29:22
+      AtomicValue  test::all_T_MANY__T_MANY_ :#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @29:25-29:43
+
+###ReverseIndex
+test::all_T_MANY__T_MANY_:
+  test::ofDifferentResults__Integer_1_
+  test::ofTheSame__Integer_1_
+test::one_T_MANY__T_1_:
+  test::ofDifferentResults__Integer_1_
+test::take_Function_MANY__Integer_1_:
+  test::ofDifferentResults__Integer_1_
+  test::ofTheSame__Integer_1_
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2
+candidatesRanked: 0

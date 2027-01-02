@@ -1,0 +1,108 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+native function test::same<T>(x: T[1]): T[1];
+native function test::ofString(x: String[1]): String[1];
+native function test::any<|m>(x: String[m]): String[m];
+
+// The generic one is taken as the other is used: of a String
+function test::genericFirst(): String[1]
+{
+  [same_T_1__T_1_, ofString_String_1__String_1_]->at(0)->eval('a')
+}
+
+function test::genericLast(): String[1]
+{
+  [ofString_String_1__String_1_, same_T_1__T_1_]->at(0)->eval('a')
+}
+
+function test::ofAnyMultiplicity(): String[1]
+{
+  [any_String_m__String_m_, ofString_String_1__String_1_]->at(0)->eval('a')
+}
+
+###CompiledGraph
+native function test::same_T_1__T_1_(x:T~test::same_T_1__T_1_[1]):T~test::same_T_1__T_1_[1]  ~NativeFunction<{T~test::same_T_1__T_1_[1]->T~test::same_T_1__T_1_[1]}>
+
+native function test::ofString_String_1__String_1_(x:@String@[1]):@String@[1]  ~NativeFunction<{@String@[1]->@String@[1]}>
+
+native function test::any_String_m__String_m_(x:@String@[m~test::any_String_m__String_m_]):@String@[m~test::any_String_m__String_m_]  ~NativeFunction<{@String@[m~test::any_String_m__String_m_]->@String@[m~test::any_String_m__String_m_]}>
+
+function test::genericFirst__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[1]#  ~@ArrowInvocation@  @24:56-24:66
+    typeParam T -> #String#
+    typeParam V -> #String#
+    mulParam m -> #[1]#
+    mulParam n -> #[1]#
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#NativeFunction<#{#String##[1]#->#String##[1]#}#>##[1]#  ~@ArrowInvocation@  @24:49-24:55
+      typeParam T -> #NativeFunction<#{#String##[1]#->#String##[1]#}#>#
+      Collection :#NativeFunction<#{#String##[1]#->#String##[1]#}#>#[2]  ~@Collection@  @24:3-24:48
+        AtomicValue  test::same_T_1__T_1_ :#NativeFunction<<T>{T~{}[1]->T~{}[1]}>#[1]  ~@AtomicValue@  @24:4-24:17
+        AtomicValue  test::ofString_String_1__String_1_ :#NativeFunction<{@String@[1]->@String@[1]}>#[1]  ~@AtomicValue@  @24:20-24:47
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @24:54-24:54
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @24:63-24:65
+
+function test::genericLast__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[1]#  ~@ArrowInvocation@  @29:56-29:66
+    typeParam T -> #String#
+    typeParam V -> #String#
+    mulParam m -> #[1]#
+    mulParam n -> #[1]#
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#NativeFunction<#{#String##[1]#->#String##[1]#}#>##[1]#  ~@ArrowInvocation@  @29:49-29:55
+      typeParam T -> #NativeFunction<#{#String##[1]#->#String##[1]#}#>#
+      Collection :#NativeFunction<#{#String##[1]#->#String##[1]#}#>#[2]  ~@Collection@  @29:3-29:48
+        AtomicValue  test::ofString_String_1__String_1_ :#NativeFunction<{@String@[1]->@String@[1]}>#[1]  ~@AtomicValue@  @29:4-29:31
+        AtomicValue  test::same_T_1__T_1_ :#NativeFunction<<T>{T~{}[1]->T~{}[1]}>#[1]  ~@AtomicValue@  @29:34-29:47
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @29:54-29:54
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @29:63-29:65
+
+function test::ofAnyMultiplicity__String_1_():@String@[1]  ~UserDefinedFunction<{->@String@[1]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[1]#  ~@ArrowInvocation@  @34:65-34:75
+    typeParam T -> #String#
+    typeParam V -> #String#
+    mulParam m -> #[1]#
+    mulParam n -> #[1]#
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#NativeFunction<#{#String##[1]#->#String##[1]#}#>##[1]#  ~@ArrowInvocation@  @34:58-34:64
+      typeParam T -> #NativeFunction<#{#String##[1]#->#String##[1]#}#>#
+      Collection :#NativeFunction<#{#String##[1]#->#String##[1]#}#>#[2]  ~@Collection@  @34:3-34:57
+        AtomicValue  test::any_String_m__String_m_ :#NativeFunction<<|m>{@String@[m~{}]->@String@[m~{}]}>#[1]  ~@AtomicValue@  @34:4-34:26
+        AtomicValue  test::ofString_String_1__String_1_ :#NativeFunction<{@String@[1]->@String@[1]}>#[1]  ~@AtomicValue@  @34:29-34:56
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @34:63-34:63
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @34:72-34:74
+
+###ReverseIndex
+platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_:
+  test::genericFirst__String_1_
+  test::genericLast__String_1_
+  test::ofAnyMultiplicity__String_1_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::genericFirst__String_1_
+  test::genericLast__String_1_
+  test::ofAnyMultiplicity__String_1_
+test::any_String_m__String_m_:
+  test::ofAnyMultiplicity__String_1_
+test::ofString_String_1__String_1_:
+  test::genericFirst__String_1_
+  test::genericLast__String_1_
+  test::ofAnyMultiplicity__String_1_
+test::same_T_1__T_1_:
+  test::genericFirst__String_1_
+  test::genericLast__String_1_
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 6
+candidatesRanked: 3

@@ -1,0 +1,83 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+native function test::all<T>(x: T[*]): T[*];
+native function test::one<T>(x: T[*]): T[1];
+
+// The T of what they have in common is resolved by each call
+function test::ofAString(): String[*]
+{
+  [all_T_MANY__T_MANY_, one_T_MANY__T_1_]->at(0)->eval('a')
+}
+
+function test::ofIntegers(): Integer[*]
+{
+  [all_T_MANY__T_MANY_, one_T_MANY__T_1_]->at(0)->eval([1, 2])
+}
+
+###CompiledGraph
+native function test::all_T_MANY__T_MANY_(x:T~test::all_T_MANY__T_MANY_[*]):T~test::all_T_MANY__T_MANY_[*]  ~NativeFunction<{T~test::all_T_MANY__T_MANY_[*]->T~test::all_T_MANY__T_MANY_[*]}>
+
+native function test::one_T_MANY__T_1_(x:T~test::one_T_MANY__T_1_[*]):T~test::one_T_MANY__T_1_[1]  ~NativeFunction<{T~test::one_T_MANY__T_1_[*]->T~test::one_T_MANY__T_1_[1]}>
+
+function test::ofAString__String_MANY_():@String@[*]  ~UserDefinedFunction<{->@String@[*]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#String##[*]#  ~@ArrowInvocation@  @23:49-23:59
+    typeParam T -> #String#
+    typeParam V -> @String@
+    mulParam m -> #[*]#
+    mulParam n -> #[*]#
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>##[1]#  ~@ArrowInvocation@  @23:42-23:48
+      typeParam T -> #NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#
+      Collection :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#[2]  ~@Collection@  @23:3-23:41
+        AtomicValue  test::all_T_MANY__T_MANY_ :#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @23:4-23:22
+        AtomicValue  test::one_T_MANY__T_1_ :#NativeFunction<<T>{T~{}[*]->T~{}[1]}>#[1]  ~@AtomicValue@  @23:25-23:40
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @23:47-23:47
+    AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @23:56-23:58
+
+function test::ofIntegers__Integer_MANY_():@Integer@[*]  ~UserDefinedFunction<{->@Integer@[*]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[*]#  ~@ArrowInvocation@  @28:49-28:62
+    typeParam T -> #Integer#
+    typeParam V -> #Integer#
+    mulParam m -> #[*]#
+    mulParam n -> #[*]#
+    ArrowInvocation at_T_MANY__Integer_1__T_1_ :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>##[1]#  ~@ArrowInvocation@  @28:42-28:48
+      typeParam T -> #NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#
+      Collection :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#[2]  ~@Collection@  @28:3-28:41
+        AtomicValue  test::all_T_MANY__T_MANY_ :#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @28:4-28:22
+        AtomicValue  test::one_T_MANY__T_1_ :#NativeFunction<<T>{T~{}[*]->T~{}[1]}>#[1]  ~@AtomicValue@  @28:25-28:40
+      AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @28:47-28:47
+    Collection :#Integer#[2]  ~@Collection@  @28:56-28:61
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @28:57-28:57
+      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @28:60-28:60
+
+###ReverseIndex
+platform::pure::functions::collection::at_T_MANY__Integer_1__T_1_:
+  test::ofAString__String_MANY_
+  test::ofIntegers__Integer_MANY_
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::ofAString__String_MANY_
+  test::ofIntegers__Integer_MANY_
+test::all_T_MANY__T_MANY_:
+  test::ofAString__String_MANY_
+  test::ofIntegers__Integer_MANY_
+test::one_T_MANY__T_1_:
+  test::ofAString__String_MANY_
+  test::ofIntegers__Integer_MANY_
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 4
+candidatesRanked: 2

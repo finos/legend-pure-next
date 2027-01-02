@@ -1,0 +1,51 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+import test::*;
+
+native function test::all<T>(x: T[*]): T[*];
+native function test::one<T>(x: T[*]): T[1];
+
+function test::tst(c: Boolean[1]): Function<{String[*]->String[*]}>[1]
+{
+  if($c, |all_T_MANY__T_MANY_, |one_T_MANY__T_1_)
+}
+
+###CompiledGraph
+native function test::all_T_MANY__T_MANY_(x:T~test::all_T_MANY__T_MANY_[*]):T~test::all_T_MANY__T_MANY_[*]  ~NativeFunction<{T~test::all_T_MANY__T_MANY_[*]->T~test::all_T_MANY__T_MANY_[*]}>
+
+native function test::one_T_MANY__T_1_(x:T~test::one_T_MANY__T_1_[*]):T~test::one_T_MANY__T_1_[1]  ~NativeFunction<{T~test::one_T_MANY__T_1_[*]->T~test::one_T_MANY__T_1_[1]}>
+
+function test::tst_Boolean_1__Function_1_(c:@Boolean@[1]):Function<{@String@[*]->@String@[*]}>[1]  ~UserDefinedFunction<{@Boolean@[1]->Function<{@String@[*]->@String@[*]}>[1]}>
+  FunctionInvocation if_Boolean_1__Function_1__Function_1__T_m_ :#NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>##[1]#  ~@FunctionInvocation@  @22:3-22:49
+    typeParam T -> #NativeFunction<#<T>{T~{}#[*]#->T~{}#[*]#}#>#
+    mulParam m -> #[1]#
+    Variable c :#Boolean##[1]#  ~@VariableExpression@  @22:6-22:7
+    Lambda :#LambdaFunction<#{->#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]}#>#[1]  ~@AtomicValue@  @22:10-22:29
+      AtomicValue  test::all_T_MANY__T_MANY_ :#NativeFunction<<T>{T~{}[*]->T~{}[*]}>#[1]  ~@AtomicValue@  @22:11-22:29
+    Lambda :#LambdaFunction<#{->#NativeFunction<<T>{T~{}[*]->T~{}[1]}>#[1]}#>#[1]  ~@AtomicValue@  @22:32-22:48
+      AtomicValue  test::one_T_MANY__T_1_ :#NativeFunction<<T>{T~{}[*]->T~{}[1]}>#[1]  ~@AtomicValue@  @22:33-22:48
+
+###ReverseIndex
+platform::pure::functions::lang::if_Boolean_1__Function_1__Function_1__T_m_:
+  test::tst_Boolean_1__Function_1_
+test::all_T_MANY__T_MANY_:
+  test::tst_Boolean_1__Function_1_
+test::one_T_MANY__T_1_:
+  test::tst_Boolean_1__Function_1_
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 1
+candidatesRanked: 0
