@@ -19,7 +19,7 @@ function test::updatableInPlace::insideMap(): Integer[1]
 function test::updatableInPlace::escaping(): Integer[*]
 {
   let ys = [0, 0]->map(x|$x);
-  let f = i:Integer[1]|$ys->add($i);
+  let f = {i:Integer[1]|$ys->add($i)};
   $ys->add(9);
 }
 
@@ -83,17 +83,17 @@ function test::updatableInPlace::escaping__Integer_MANY_():@Integer@[*]  ~UserDe
         AtomicValue  0 :@Integer@[1]  ~@AtomicValue@  @21:16-21:16
       Lambda(x:#Integer##[1]#) :#LambdaFunction<#{#Integer##[1]#->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @21:24-21:27
         Variable x :#Integer##[1]#  ~@VariableExpression@  @21:26-21:27
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{@Integer@[1]->#Integer##[1..*]#}#>##[1]#  ~@FunctionInvocation@  @22:3-22:35
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{@Integer@[1]->#Integer##[1..*]#}#>##[1]#  ~@FunctionInvocation@  @22:3-22:37
     typeParam T -> #LambdaFunction<#{@Integer@[1]->#Integer##[1..*]#}#>#
     mulParam m -> [1]
     AtomicValue  'f' :@String@[1]  ~@AtomicValue@  @22:7-22:7
-    Lambda(i:@Integer@[1]) :#LambdaFunction<#{@Integer@[1]->#Integer##[1..*]#}#>#[1]  ~@AtomicValue@  @22:11-22:35
+    Lambda(i:@Integer@[1]) :#LambdaFunction<#{@Integer@[1]->#Integer##[1..*]#}#>#[1]  ~@AtomicValue@  @22:11-22:37
       openVar ys :#Integer##[2]#
       resultUpdatableInPlace
-      ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @22:27-22:35
+      ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @22:28-22:36
         typeParam T -> #Integer#
-        Variable ys :#Integer##[2]#  ~@VariableExpression@  @22:24-22:26
-        Variable i :#Integer##[1]#  ~@VariableExpression@  @22:33-22:34
+        Variable ys :#Integer##[2]#  ~@VariableExpression@  @22:25-22:27
+        Variable i :#Integer##[1]#  ~@VariableExpression@  @22:34-22:35
   ArrowInvocation add_T_MANY__T_1__T_$1_MANY$_ :#Integer##[1..*]#  ~@ArrowInvocation@  @23:6-23:13
     typeParam T -> #Integer#
     Variable ys :#Integer##[2]#  ~@VariableExpression@  @23:3-23:5

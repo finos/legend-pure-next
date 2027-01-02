@@ -413,7 +413,7 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
       ###Pure
       function <<test.TestDependency>> __canonical__::__canonical__(): String[1]
       {
-        let thunk = |'hi';
+        let thunk = {|'hi'};
         eval($thunk);
       }
       ''',
@@ -1368,7 +1368,7 @@ function <<test.Test>> platform::extensions::pure::translation::canonical::tests
 
       function <<test.TestDependency>> __canonical__::__canonical__(): String[1]
       {
-        let greet = p:TS_Person[1]|fullName($p);
+        let greet = {p:TS_Person[1]|fullName($p)};
         map(^TS_Person(firstName = 'Ada', lastName = 'L'), $greet);
       }
       ''',

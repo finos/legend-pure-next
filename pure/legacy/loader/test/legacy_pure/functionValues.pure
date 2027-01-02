@@ -84,6 +84,19 @@ function <<test.Test>> usecases::functionValues::testEvalOfAFunctionOfSeveralVal
   assertEquals(0, {s: String[*] | $s->size()}->eval(['a']->usecases::functionValues::named('b')));
 }
 
+// A function of two values, held by a parameter, takes one of any number when it runs.
+function usecases::functionValues::origin(names: String[*], toOrigin: Function<{String[1], Integer[1]->String[0..1]}>[1]): String[0..1]
+{
+  $toOrigin->eval($names, 1)
+}
+
+function <<test.Test>> usecases::functionValues::testEvalOfTwoValues(): Boolean[1]
+{
+  let several = ['a', 'b']->filter(s | $s != 'c');
+  assertEquals('b1', $several->filter(s | $s == 'b')->usecases::functionValues::origin({s: String[1], n: Integer[1] | $s + $n->toString()}));
+  assertError(| $several->usecases::functionValues::origin({s: String[1], n: Integer[1] | []}), {message, position | assert($message->contains('multiplicit'), | $message)});
+}
+
 // What ends a function which fails is the type it is of.
 function usecases::functionValues::upper(name: String[0..1]): String[1]
 {

@@ -164,6 +164,15 @@ function meta::pure::bridge::loader::pending(): String[*]
    ];
 }
 
+// Legacy elements next has at their path too, which mean something else in next: they stay legacy's.
+function meta::pure::bridge::loader::keptElements(): String[*]
+{
+   [
+      // its abstract is a mark legacy code reads (isAbstract), and legacy makes objects of the classes that have it: next's refuses these
+      'meta::pure::profiles::typemodifiers'
+   ];
+}
+
 // Legacy functions whose bodies next cannot compile: kept, failing when called.
 function meta::pure::bridge::loader::notCompiling(): String[*]
 {

@@ -25,17 +25,31 @@ function meta::pure::functions::lang::eval<T,V|m>(func: platform::pure::metamode
 {
    if($param->size() == 1,
       | $func->platform::pure::functions::lang::eval($param->toOne()),
-      | $param->meta::pure::bridge::functions::assertFits($func->meta::pure::bridge::functions::multiplicityTaken());
+      | $param->meta::pure::bridge::functions::assertFits($func->meta::pure::bridge::functions::multiplicityTaken(0));
         $func->cast(@platform::pure::metamodel::function::Function<{T[*]->V[m]}>)->platform::pure::functions::lang::eval($param););
 }
 
-// How many values a function of one parameter says it takes: one, for a property.
-function meta::pure::bridge::functions::multiplicityTaken(func: platform::pure::metamodel::function::Function<Any>[1]): platform::pure::metamodel::multiplicity::Multiplicity[1]
+// The same for a function of two values: each is looked at by itself.
+function meta::pure::functions::lang::eval<T,U,V|m>(func: platform::pure::metamodel::function::Function<{T[1],U[1]->V[m]}>[1], first: T[*], second: U[*]): V[m]
+{
+   let oneFirst = $first->size() == 1;
+   let oneSecond = $second->size() == 1;
+   if(!$oneFirst, | $first->meta::pure::bridge::functions::assertFits($func->meta::pure::bridge::functions::multiplicityTaken(0)), | []);
+   if(!$oneSecond, | $second->meta::pure::bridge::functions::assertFits($func->meta::pure::bridge::functions::multiplicityTaken(1)), | []);
+   if([
+      pair(| $oneFirst && $oneSecond, | $func->platform::pure::functions::lang::eval($first->toOne(), $second->toOne())),
+      pair(| $oneFirst, | $func->cast(@platform::pure::metamodel::function::Function<{T[1],U[*]->V[m]}>)->platform::pure::functions::lang::eval($first->toOne(), $second)),
+      pair(| $oneSecond, | $func->cast(@platform::pure::metamodel::function::Function<{T[*],U[1]->V[m]}>)->platform::pure::functions::lang::eval($first, $second->toOne()))],
+      | $func->cast(@platform::pure::metamodel::function::Function<{T[*],U[*]->V[m]}>)->platform::pure::functions::lang::eval($first, $second));
+}
+
+// How many values a function says its parameter at a position takes: one, for a property.
+function meta::pure::bridge::functions::multiplicityTaken(func: platform::pure::metamodel::function::Function<Any>[1], position: Integer[1]): platform::pure::metamodel::multiplicity::Multiplicity[1]
 {
    $func->platform::pure::functions::meta::genericType()->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).typeArguments
       ->map(a | $a->match([
          v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.type->match([
-            f: platform::pure::metamodel::type::FunctionType[1] | $f.parameters->head().multiplicity,
+            f: platform::pure::metamodel::type::FunctionType[1] | $f.parameters->at($position).multiplicity,
             o: Any[1] | []
          ]),
          o: Any[1] | []

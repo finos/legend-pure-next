@@ -1,0 +1,93 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+function test::letOfALambda(): Integer[1]
+{
+  let add = {i:Integer[1]|$i + 1};
+  let one = {|1};
+  let two = $add->eval($one->eval());
+  $two * 10;
+}
+
+function test::lambdaCalled(): Integer[1]
+{
+  {i:Integer[1]|$i + 1}->eval(1);
+}
+
+###CompiledGraph
+function test::letOfALambda__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>##[1]#  ~@FunctionInvocation@  @17:3-17:33
+    typeParam T -> #LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>#
+    mulParam m -> [1]
+    AtomicValue  'add' :@String@[1]  ~@AtomicValue@  @17:7-17:9
+    Lambda(i:@Integer@[1]) :#LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @17:13-17:33
+      FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @17:27-17:32
+        Variable i :#Integer##[1]#  ~@VariableExpression@  @17:27-17:28
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @17:32-17:32
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{->@Integer@[1]}#>##[1]#  ~@FunctionInvocation@  @18:3-18:16
+    typeParam T -> #LambdaFunction<#{->@Integer@[1]}#>#
+    mulParam m -> [1]
+    AtomicValue  'one' :@String@[1]  ~@AtomicValue@  @18:7-18:9
+    Lambda :#LambdaFunction<#{->@Integer@[1]}#>#[1]  ~@AtomicValue@  @18:13-18:16
+      AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @18:15-18:15
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#Integer##[1]#  ~@FunctionInvocation@  @19:3-19:36
+    typeParam T -> #Integer#
+    mulParam m -> #[1]#
+    AtomicValue  'two' :@String@[1]  ~@AtomicValue@  @19:7-19:9
+    ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @19:17-19:36
+      typeParam T -> #Integer#
+      typeParam V -> #Integer#
+      mulParam m -> #[1]#
+      mulParam n -> #[1]#
+      Variable add :#LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>##[1]#  ~@VariableExpression@  @19:13-19:16
+      ArrowInvocation eval_Function_1__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @19:28-19:35
+        typeParam V -> @Integer@
+        mulParam m -> [1]
+        Variable one :#LambdaFunction<#{->@Integer@[1]}#>##[1]#  ~@VariableExpression@  @19:24-19:27
+  FunctionInvocation times_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @20:3-20:11
+    Variable two :#Integer##[1]#  ~@VariableExpression@  @20:3-20:6
+    AtomicValue  10 :@Integer@[1]  ~@AtomicValue@  @20:10-20:11
+
+function test::lambdaCalled__Integer_1_():@Integer@[1]  ~UserDefinedFunction<{->@Integer@[1]}>
+  ArrowInvocation eval_Function_1__T_n__V_m_ :#Integer##[1]#  ~@ArrowInvocation@  @25:24-25:32
+    typeParam T -> #Integer#
+    typeParam V -> #Integer#
+    mulParam m -> #[1]#
+    mulParam n -> #[1]#
+    Lambda(i:@Integer@[1]) :#LambdaFunction<#{@Integer@[1]->#Integer##[1]#}#>#[1]  ~@AtomicValue@  @25:3-25:23
+      FunctionInvocation plus_Integer_1__Integer_1__Integer_1_ :#Integer##[1]#  ~@FunctionInvocation@  @25:17-25:22
+        Variable i :#Integer##[1]#  ~@VariableExpression@  @25:17-25:18
+        AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @25:22-25:22
+    AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @25:31-25:31
+
+###ReverseIndex
+platform::pure::functions::lang::eval_Function_1__T_n__V_m_:
+  test::lambdaCalled__Integer_1_
+  test::letOfALambda__Integer_1_
+platform::pure::functions::lang::eval_Function_1__V_m_:
+  test::letOfALambda__Integer_1_
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::letOfALambda__Integer_1_
+platform::pure::functions::math::plus_Integer_1__Integer_1__Integer_1_:
+  test::lambdaCalled__Integer_1_
+  test::letOfALambda__Integer_1_
+platform::pure::functions::math::times_Integer_1__Integer_1__Integer_1_:
+  test::letOfALambda__Integer_1_
+
+###CompilerStats
+inferenceRollbacks: 2
+candidateEvaluations: 11
+candidatesRanked: 10
+rollbackSites:
+  CANDIDATE_FAILED = 2

@@ -431,13 +431,12 @@ function platform::pure::compiler::helper::functionType::reconcileInferredFT(exp
                 | platform::pure::compiler::helper::multiplicity::asInferredMultiplicity($p.first.multiplicity->toOne()),
                 | $apMul
             );
-            // Build a fresh VE without sourceInformation, mirroring Java _FunctionType.reconcileInferred
-            // which constructs `new VariableExpressionImpl(model)._name(...)._genericType(...)._multiplicity(...)`
-            // — Java never carries SI through reconciliation, so Pure must not either.
+            // The parameter at the place it is written: the bootstrap keeps it too, whether its type is rebuilt or not.
             ^VariableExpression(
                 name = $actualParam.name->toOne(),
                 genericType = $rGT,
-                multiplicity = $rMul
+                multiplicity = $rMul,
+                sourceInformation = $actualParam.sourceInformation
             )->cast(@VariableExpression);
         ),
         | $actual.parameters

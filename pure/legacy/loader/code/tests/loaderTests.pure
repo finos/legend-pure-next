@@ -25,7 +25,7 @@ function <<test.TestDependency>> meta::pure::bridge::loader::tests::context(): C
       nextImports = ['platform::pure::metamodel::type', 'platform::pure::metamodel::function', 'platform::pure::metamodel'],
       has = set(['b::Done', 'b::done#1', 'platform::pure::functions::meta::genericType#1', 'platform::pure::functions::date::hour#1', 'platform::pure::functions::date::year#1',
          'platform::pure::metamodel::type::Stats', 'platform::pure::metamodel::type::statsOf#1']),
-      keptLegacyClasses = set(['meta::pure::metamodel::type::Stats']),
+      keptLegacyElements = set(['meta::pure::metamodel::type::Stats']),
       renamedProperties = newMap(pair('sourceInformation', 'legacySourceInformation')),
       typeWitnesses = set(['to#2#1', 'check#2#1']),
       notCompiling = set(['a::skipped']),
@@ -886,4 +886,28 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAClassThatIsAFunct
    let printed = placed('Class a::Path<U,V|m> extends Function<{U[1]->V[m]}>\n{\n  start: Integer[1];\n}\nClass a::Other extends a::Person\n{\n  start: Integer[1];\n}\n');
    assert($printed->contains('{\n  name: String[0..1];\n  start: Integer[1];'), | $printed);
    assertEquals(2, $printed->split('name: String')->size());
+}
+
+// A type parameter of an element hides the class of the same name its imports find.
+function <<test.Test>> meta::pure::bridge::loader::tests::testATypeParameterNamedAsAClassIsTheTypeParameter(): Boolean[1]
+{
+   let printed = placed('Class a::Holder<Stats>\n{\n  value: Stats[1];\n  all: List<Stats>[1];\n}\nClass a::Other\n{\n  value: Stats[1];\n}\nfunction a::f<Stats>(x: Stats[1]): Stats[1]\n{\n  $x->cast(@Stats);\n}\n');
+   assert($printed->contains('value: Stats[1];\n  all: List<Stats>[1];'), | $printed);
+   assert($printed->contains('value: meta::pure::metamodel::type::Stats[1]'), | $printed);
+   assert($printed->contains('a::f<Stats>(x: Stats[1]): Stats[1]'), | $printed);
+   assert($printed->contains('cast(@Stats)'), | $printed);
+}
+
+// Legacy's abstract is a mark its code reads, and legacy makes objects of the classes that have it: it stays legacy's, next's compiler
+// refusing these for its own.
+function <<test.Test>> meta::pure::bridge::loader::tests::testLegacysAbstractIsKept(): Boolean[1]
+{
+   let source = platform::pure::functions::meta::parse('source', '###Pure\nProfile meta::pure::profiles::typemodifiers\n{\n  stereotypes: [abstract];\n}\nProfile meta::pure::profiles::other\n{\n  stereotypes: [a];\n}\nClass <<typemodifiers.abstract>> a::Config\n{\n}\n');
+   let next = platform::pure::functions::meta::parse('next', 'Profile platform::pure::profiles::typemodifiers\n{\n  stereotypes: [abstract];\n}\nProfile platform::pure::profiles::other\n{\n  stereotypes: [a];\n}\n')->declared();
+   let context = ['import meta::pure::profiles', 'nextImport platform::pure::profiles']
+      ->context(^SourceFile(module = 'm', from = 'f', to = 't', path = 'source', file = $source), $next, []);
+   let printed = placed($source, $context)->platform::pure::functions::printer::protocol::printProtocolFile();
+   assert($printed->contains('Profile meta::pure::profiles::typemodifiers'), | $printed);
+   assert($printed->contains('Class <<meta::pure::profiles::typemodifiers.abstract>> a::Config'), | $printed);
+   assert(!$printed->contains('Profile meta::pure::profiles::other'), | $printed);
 }

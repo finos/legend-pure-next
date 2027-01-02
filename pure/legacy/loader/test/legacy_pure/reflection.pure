@@ -249,3 +249,17 @@ function <<test.Test>> usecases::reflection::testHowACallIsNamed(): Boolean[1]
   assertEmpty($call.propertyName);
   assertEmpty($call.originalMilestonedProperty);
 }
+
+// Legacy makes objects of an abstract class: what it is marked as is for the code that asks.
+Class <<meta::pure::profiles::typemodifiers.abstract>> usecases::reflection::Settings
+{
+  name: String[1];
+}
+
+function <<test.Test>> usecases::reflection::testAnObjectOfAnAbstractClass(): Boolean[1]
+{
+  let abstract = meta::pure::profiles::typemodifiers->stereotype('abstract');
+  assertEquals('s', ^usecases::reflection::Settings(name = 's').name);
+  assertEquals(['abstract'], usecases::reflection::Settings.stereotypes->filter(s | $s == $abstract).value);
+  assertEmpty(usecases::reflection::Person.stereotypes->filter(s | $s == $abstract));
+}

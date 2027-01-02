@@ -104,8 +104,8 @@ Class meta::pure::bridge::loader::Context
    nextDefaultFunctions: Map<String, String>[1];
    // a legacy metamodel class to the next class it wraps
    wraps: Map<String, String>[1];
-   // legacy classes kept over next's of their path, theirs having properties next's lacks (MapStats.size)
-   keptLegacyClasses: Map<String, Boolean>[1];
+   // legacy elements kept over next's of their path: classes having properties next's lacks (MapStats.size), and keptElements()
+   keptLegacyElements: Map<String, Boolean>[1];
    // legacy functions whose bodies next cannot compile (notCompiling()), kept failing when called
    notCompiling: Map<String, Boolean>[1];
    // legacy elements that are next's at another path (routes()), to next's path
@@ -1141,9 +1141,26 @@ function meta::pure::bridge::loader::withoutNames(f: platform::pure::protocol::g
    ))->cast(@platform::pure::protocol::grammar::function::UserDefinedFunction)->printProtocolUserDefinedFunction();
 }
 
+// The names of the type parameters an element declares.
+function meta::pure::bridge::loader::ownTypeParameters(e: platform::pure::protocol::grammar::PackageableElement[1]): String[*]
+{
+   $e->match([
+      c: platform::pure::protocol::grammar::type::Class[1] | $c.typeParameters.name,
+      f: platform::pure::protocol::grammar::function::PackageableFunction[1] | $f.typeParameters.name,
+      o: platform::pure::protocol::grammar::PackageableElement[1] | []
+   ]);
+}
+
+// What r changes, but for the types named as one of the type parameters given: they hide the classes of these names.
+function meta::pure::bridge::loader::keeping(r: Rewrite[1], typeParameters: String[*]): Rewrite[1]
+{
+   if($typeParameters->isEmpty(), | $r, | ^$r(pointer = p: platform::pure::protocol::grammar::PointerValue[1] |
+      if($p->instanceOf(platform::pure::protocol::grammar::type::Type_Pointer) && $typeParameters->contains($p.value), | $p, | $r.pointer->eval($p))));
+}
+
 function meta::pure::bridge::loader::placed(e: platform::pure::protocol::grammar::PackageableElement[1], stubs: String[*], rewrite: Rewrite[1], context: Context[1]): platform::pure::protocol::grammar::PackageableElement[1]
 {
-   rewrite($e, $rewrite)
+   rewrite($e, $rewrite->keeping($e->ownTypeParameters()))
       ->match([
             f: platform::pure::protocol::grammar::function::UserDefinedFunction[1] | ^$f(expressionSequence = $f.expressionSequence->unshadowed($f.parameters.name, [])
                ->reflected($f.parameters->map(p | $p->functionTyped($context)), $context))->match([
@@ -2039,7 +2056,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
    let wraps = newMap($lines->planned('wraps')->map(w | pair($w->split(' ')->at(0), $w->split(' ')->at(1))));
    let signing = ^Context(imports = [], nextImports = [], has = set([]), next = set([]), nextProfiles = set([]), legacy = set([]), legacyFunctions = set([]),
       legacyFunctionIds = set([]), legacySignatures = newMap([]->cast(@Pair<String, List<String>>)), legacyFunctionParameters = newMap([]->cast(@Pair<String, List<String>>)), nextPackages = set([]), nextDefaultSignatures = set([]),
-      nextDefaultFunctions = newMap([]->cast(@Pair<String, String>)), wraps = $wraps, nextSignatures = set([]), functionProperties = set([]), legacyFunctionHolders = set([]), variances = newMap([]->cast(@Pair<String, List<String>>)), legacyProperties = newMap([]->cast(@Pair<String, String>)), keptLegacyClasses = set([]), notCompiling = set([]), nexts = newMap([]->cast(@Pair<String, String>)),
+      nextDefaultFunctions = newMap([]->cast(@Pair<String, String>)), wraps = $wraps, nextSignatures = set([]), functionProperties = set([]), legacyFunctionHolders = set([]), variances = newMap([]->cast(@Pair<String, List<String>>)), legacyProperties = newMap([]->cast(@Pair<String, String>)), keptLegacyElements = set([]), notCompiling = set([]), nexts = newMap([]->cast(@Pair<String, String>)),
       renamedProperties = newMap([]->cast(@Pair<String, String>)), typeWitnesses = set([]), legacyTypes = newMap([]->cast(@Pair<String, String>)),
       elementTypes = newMap([]->cast(@Pair<String, String>)), nextReturns = newMap([]->cast(@Pair<String, String>)));
    let base = ^Context(
@@ -2058,7 +2075,7 @@ function meta::pure::bridge::loader::context(lines: String[*], sources: SourceFi
       wraps = $wraps,
       nextPackages = set($next->map(e | $e.package->map(p | $p.value))->removeDuplicates()),
       functionProperties = set([]), legacyFunctionHolders = set([]), variances = newMap([]->cast(@Pair<String, List<String>>)), legacyProperties = newMap([]->cast(@Pair<String, String>)),
-      keptLegacyClasses = set($sources.file->map(f | $f->declared())->classesRicherThanNexts($next)),
+      keptLegacyElements = set($sources.file->map(f | $f->declared())->classesRicherThanNexts($next)->concatenate(keptElements())),
       typeWitnesses = set($sources.file->map(f | $f->typeWitnesses())),
       renamedProperties = newMap($sources.file->map(f | $f->declared())->renamedProperties($next->filter(e | $e->path() == 'platform::pure::metamodel::type::Any')
          ->cast(@platform::pure::protocol::grammar::type::Class).properties.name)),
@@ -2173,7 +2190,7 @@ function meta::pure::bridge::loader::without(source: SourceFile[1], paths: Strin
 // legacy code calling it expects them, which next's function of its name and arity does not give.
 function meta::pure::bridge::loader::overLegacyMetamodel(f: platform::pure::protocol::grammar::function::PackageableFunction[1], context: Context[1]): Boolean[1]
 {
-   let types = $context.wraps->keys()->concatenate($context.keptLegacyClasses->keys());
+   let types = $context.wraps->keys()->concatenate($context.keptLegacyElements->keys());
    let legacy = $types->concatenate($types->map(k | $k->split('::')->last()->toOne()));
    $f.parameters.genericType->concatenate($f.returnGenericType)->exists(g | $g->match([
       v: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$v->isFunctionType() && $v.type->match([
@@ -2206,7 +2223,7 @@ function meta::pure::bridge::loader::hasElement(context: Context[1], e: platform
             && grammarCalls()->contains($f.functionName->toOne()) && $context.next->get($f->path()->asNext())->isNotEmpty(),
       a: platform::pure::protocol::grammar::PackageableElement[1] | false
    ]);
-   $context.nexts->get($e->path())->isNotEmpty() || $grammarsNexts || $context.keptLegacyClasses->get($e->key())->isEmpty() && ($context.has->get($e->key())->isNotEmpty()
+   $context.nexts->get($e->path())->isNotEmpty() || $grammarsNexts || $context.keptLegacyElements->get($e->key())->isEmpty() && ($context.has->get($e->key())->isNotEmpty()
       || (!$overLegacyMetamodel && $atNextsPath)
       || $e->match([
             f: platform::pure::protocol::grammar::function::PackageableFunction[1] |

@@ -448,6 +448,7 @@ public final class _FunctionType
                             return new VariableExpressionImpl(model)
                                     ._classifierGenericType(ap._classifierGenericType())
                                     ._name(ap._name())
+                                    ._sourceInformation(ap._sourceInformation())
                                     ._genericType(ap._genericType() instanceof Inferred
                                             && ep._genericType() != null
                                             && _GenericType.isCompatible(ep._genericType(), ap._genericType(), inScope, model) ? _GenericType.asInferred(ep._genericType(), model) : ap._genericType())

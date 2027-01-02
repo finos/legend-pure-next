@@ -355,6 +355,28 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfAnyNumberOf
    assertError(| {s: String[1] | $s->length()}->meta::pure::functions::lang::eval($several), 'Cannot cast a collection of size 2 to multiplicity [1]');
 }
 
+// So for a function of two values, each given by itself (buildBasePureModelFromMapping gives its mappings so).
+function <<test.Test>> meta::pure::bridge::tests::natives::testEvalOfTwoOfAnyNumberOfValues(): Boolean[1]
+{
+   let several = ['a', 'b']->filter(s | $s != 'c');
+   let one = $several->filter(s | $s == 'b');
+   let none = $several->filter(s | $s == 'c');
+   let joined = {s: String[1], n: Integer[1] | $s + $n->toString()};
+   let counted = {s: String[*], n: Integer[1] | $s->size() + $n};
+   assertEquals('b1', $joined->meta::pure::functions::lang::eval($one, 1));
+   assertEquals(3, $counted->meta::pure::functions::lang::eval($several, 1));
+   assertEquals(1, $counted->meta::pure::functions::lang::eval($none, 1));
+   let after = {n: Integer[1], s: String[*] | $n + $s->size()};
+   assertEquals(3, $after->meta::pure::functions::lang::eval(1, $several));
+   assertEquals(1, $after->meta::pure::functions::lang::eval(1, $none));
+   let both = {s: String[*], t: String[*] | $s->size() + $t->size()};
+   assertEquals(2, $both->meta::pure::functions::lang::eval($several, $none));
+   assertEquals(3, $both->meta::pure::functions::lang::eval($one, $several));
+   assertError(| $joined->meta::pure::functions::lang::eval($several, 1), 'Cannot cast a collection of size 2 to multiplicity [1]');
+   assertError(| $joined->meta::pure::functions::lang::eval($none, 1), 'Cannot cast a collection of size 0 to multiplicity [1]');
+   assertError(| $joined->meta::pure::functions::lang::eval('a', [1, 2]->filter(i | $i > 0)), 'Cannot cast a collection of size 2 to multiplicity [1]');
+}
+
 // A cast to the type of a value: what is of it is kept, however many, and anything else refused as next's cast does.
 function <<test.Test>> meta::pure::bridge::tests::natives::testCastToTheTypeOfAValue(): Boolean[1]
 {

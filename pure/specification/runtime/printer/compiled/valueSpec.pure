@@ -614,7 +614,7 @@ function platform::pure::functions::printer::compiled::printCompiledLetSugar(fi:
 {
     let nameArg = $fi.parametersValues->at(0)->cast(@AtomicValue);
     let varName = $nameArg.value->toOne()->cast(@String);
-    'let ' + $varName + ' = ' + printCompiledValueSpec($fi.parametersValues->at(1), $ctx);
+    'let ' + $varName + ' = ' + printCompiledClosed($fi.parametersValues->at(1), $ctx);
 }
 
 function platform::pure::functions::printer::compiled::isCompiledInfixOperator(name: String[1]): Boolean[1]
@@ -657,7 +657,7 @@ function platform::pure::functions::printer::compiled::printCompiledInfixOperand
 
 function platform::pure::functions::printer::compiled::printCompiledOperand(operand: ValueSpecification[1], parenthesised: Boolean[1], ctx: PrintContext[1]): String[1]
 {
-    let rendered = printCompiledValueSpec($operand, $ctx);
+    let rendered = printCompiledClosed($operand, $ctx);
     if ($parenthesised, | '(' + $rendered + ')', | $rendered);
 }
 
@@ -782,21 +782,35 @@ function platform::pure::functions::printer::compiled::escapeStringLiteral(s: St
 //   0 params → `|body`            (bare lambdaPipe)
 //   1 param  → `p|body`           (lambdaParam lambdaPipe)
 //   2+       → `{p1, p2|body}`    (lambdaFunction, braces required)
-// Several statements each end with `;`, in braces whatever the parameters: what
-// follows the lambda would be read as one more of its statements otherwise.
+// Several statements each end with `;`, in braces whatever the parameters, and so
+// is a lambda something follows (printCompiledClosed): it would be read into it.
 // Parameters carry type+multiplicity when known — emit `name: T[m]` so the
 // printed form re-parses with the same parameter signature. Bare-name form
 // is reserved for truly type-less lambdas (parser will infer on re-parse).
 function platform::pure::functions::printer::compiled::printCompiledLambdaFunction(l: LambdaFunction<Any>[1], ctx: PrintContext[1]): String[1]
 {
+    printCompiledLambdaFunction($l, false, $ctx);
+}
+
+// `braced`: in braces even when it could do without.
+function platform::pure::functions::printer::compiled::printCompiledLambdaFunction(l: LambdaFunction<Any>[1], braced: Boolean[1], ctx: PrintContext[1]): String[1]
+{
     let params = $l.parameters->map(p | printCompiledLambdaParam($p, $ctx))->joinStrings(', ');
     let statements = $l.expressionSequence->map(b | printCompiledValueSpec($b, $ctx));
     let several = $statements->size() > 1;
     let body = $statements->joinStrings('; ') + if ($several, | ';', | '');
-    if ($l.parameters->size() < 2 && !$several,
+    if ($l.parameters->size() < 2 && !$several && !$braced,
         | $params + '|' + $body,
         | '{' + $params + '|' + $body + '}'
     );
+}
+
+// A value that something follows (`{x|$x}->eval(1)`, the statements after `let f = {x|$x};`): a lambda in braces, as what follows
+// would be read into its body without them.
+function platform::pure::functions::printer::compiled::printCompiledClosed(v: ValueSpecification[1], ctx: PrintContext[1]): String[1]
+{
+    let lambda = unwrapCompiledLambda($v);
+    if ($lambda->isEmpty(), | printCompiledValueSpec($v, $ctx), | printCompiledLambdaFunction($lambda->toOne(), true, $ctx));
 }
 
 function platform::pure::functions::printer::compiled::printCompiledLambdaParam(p: VariableExpression[1], ctx: PrintContext[1]): String[1]

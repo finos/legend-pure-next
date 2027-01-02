@@ -18,7 +18,7 @@ function test::new::testNew(): Any[*]
   let x = 1;
   let y = 'a';
   let z = [1, 'a'];
-  let k = r:String[1]|2;
+  let k = {r:String[1]|2};
 }
 
 ###CompiledGraph
@@ -40,12 +40,12 @@ function test::new::testNew__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@
     Collection :#Any#[2]  ~@Collection@  @20:11-20:18
       AtomicValue  1 :@Integer@[1]  ~@AtomicValue@  @20:12-20:12
       AtomicValue  'a' :@String@[1]  ~@AtomicValue@  @20:15-20:17
-  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{@String@[1]->@Integer@[1]}#>##[1]#  ~@FunctionInvocation@  @21:3-21:23
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{@String@[1]->@Integer@[1]}#>##[1]#  ~@FunctionInvocation@  @21:3-21:25
     typeParam T -> #LambdaFunction<#{@String@[1]->@Integer@[1]}#>#
     mulParam m -> [1]
     AtomicValue  'k' :@String@[1]  ~@AtomicValue@  @21:7-21:7
-    Lambda(r:@String@[1]) :#LambdaFunction<#{@String@[1]->@Integer@[1]}#>#[1]  ~@AtomicValue@  @21:11-21:23
-      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @21:23-21:23
+    Lambda(r:@String@[1]) :#LambdaFunction<#{@String@[1]->@Integer@[1]}#>#[1]  ~@AtomicValue@  @21:11-21:25
+      AtomicValue  2 :@Integer@[1]  ~@AtomicValue@  @21:24-21:24
 
 ###ReverseIndex
 platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:

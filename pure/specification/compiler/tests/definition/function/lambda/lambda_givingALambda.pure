@@ -1,0 +1,52 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+###Pure
+function test::givingALambda(): Any[*]
+{
+  let taken = {|p:String[1]|true};
+}
+
+function test::givingALambdaAfterAParameter(): Any[*]
+{
+  let taken = {q:String[1]|p:String[1]|true};
+}
+
+###CompiledGraph
+function test::givingALambda__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{->#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]}#>##[1]#  ~@FunctionInvocation@  @17:3-17:33
+    typeParam T -> #LambdaFunction<#{->#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]}#>#
+    mulParam m -> [1]
+    AtomicValue  'taken' :@String@[1]  ~@AtomicValue@  @17:7-17:11
+    Lambda :#LambdaFunction<#{->#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]}#>#[1]  ~@AtomicValue@  @17:15-17:33
+      Lambda(p:@String@[1]) :#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]  ~@AtomicValue@  @17:17-17:32
+        AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @17:29-17:32
+
+function test::givingALambdaAfterAParameter__Any_MANY_():@Any@[*]  ~UserDefinedFunction<{->@Any@[*]}>
+  FunctionInvocation letFunction_String_1__T_m__T_m_ :#LambdaFunction<#{@String@[1]->#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]}#>##[1]#  ~@FunctionInvocation@  @22:3-22:44
+    typeParam T -> #LambdaFunction<#{@String@[1]->#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]}#>#
+    mulParam m -> [1]
+    AtomicValue  'taken' :@String@[1]  ~@AtomicValue@  @22:7-22:11
+    Lambda(q:@String@[1]) :#LambdaFunction<#{@String@[1]->#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]}#>#[1]  ~@AtomicValue@  @22:15-22:44
+      Lambda(p:@String@[1]) :#LambdaFunction<#{@String@[1]->@Boolean@[1]}#>#[1]  ~@AtomicValue@  @22:28-22:43
+        AtomicValue  true :@Boolean@[1]  ~@AtomicValue@  @22:40-22:43
+
+###ReverseIndex
+platform::pure::functions::lang::letFunction_String_1__T_m__T_m_:
+  test::givingALambdaAfterAParameter__Any_MANY_
+  test::givingALambda__Any_MANY_
+
+###CompilerStats
+inferenceRollbacks: 0
+candidateEvaluations: 2
+candidatesRanked: 0
