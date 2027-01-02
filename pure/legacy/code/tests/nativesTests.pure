@@ -416,3 +416,14 @@ function <<test.Test>> meta::pure::bridge::tests::natives::testWhatWritesGivesNo
    assertEquals([], meta::pure::functions::io::print('a', 1));
    assertEquals([], meta::pure::functions::io::println('a', 1));
 }
+
+// Legacy's view of the values, as many as there are; what is not a metamodel object is itself.
+function <<test.Test>> meta::pure::bridge::tests::natives::testViews(): Boolean[1]
+{
+   let add = {n: Integer[1] | $n + 1};
+   assertEquals(1, meta::pure::bridge::m3::views($add)->cast(@meta::pure::metamodel::function::FunctionDefinition<Any>).expressionSequence->size());
+   let view = meta::pure::bridge::m3::views($add);
+   assertIs($view, meta::pure::bridge::m3::views($view));
+   assertEquals([1, 'a'], meta::pure::bridge::m3::views([1, 'a']));
+   assertEmpty(meta::pure::bridge::m3::views([]));
+}

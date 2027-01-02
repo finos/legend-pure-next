@@ -967,3 +967,12 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionNamedWher
    assert($printed->contains('meta::pure::bridge::m3::adapt(a::g__Integer_1_)->cast(@meta::pure::metamodel::function::ConcreteFunctionDefinition<Any>)->a::include()'), | $printed);
    assert($printed->contains('$x->a::include()'), | $printed);
 }
+
+// What is cast to a legacy class of functions is legacy's view of it, wherever it comes from; not what is cast to another class.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAValueCastToALegacyClassOfFunctions(): Boolean[1]
+{
+   let printed = placed('function a::use(x: Any[1]): Any[*]\n{\n  $x->cast(@Function<Any>);\n  $x->cast(@Class<Any>);\n  $x->cast(@Function<{->Any[*]}>);\n}\n');
+   assert($printed->contains('meta::pure::bridge::m3::views($x)->cast(@meta::pure::metamodel::function::Function<Any>)'), | $printed);
+   assert($printed->contains('  $x->cast(@meta::pure::metamodel::type::Class<Any>)'), | $printed);
+   assert($printed->contains('meta::pure::bridge::m3::nexts($x)->cast('), | $printed);
+}

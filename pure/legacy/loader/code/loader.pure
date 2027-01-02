@@ -356,23 +356,30 @@ function meta::pure::bridge::loader::isEmptyList(value: platform::pure::protocol
 }
 
 // A call with each function named in it that it also reads a property from (pair(f.name, f)), or that it casts to a legacy class,
-// adapted: legacy code holds it as a legacy object there.
+// adapted: legacy code holds it as a legacy object there. What else it casts to a legacy class of functions is seen as legacy's too: a
+// function held by a property or a variable may be next's.
 function meta::pure::bridge::loader::withFunctionsSeenAsLegacys(f: platform::pure::protocol::grammar::valuespecification::FunctionExpression[1], context: Context[1]): platform::pure::protocol::grammar::valuespecification::FunctionExpression[1]
 {
    let read = $f.parametersValues->filter(v | $v->elementNamed()->isEmpty())->map(v | $v->elementReadFrom());
-   let castToLegacy = $f.functionName->split('::')->last() == 'cast' && $f.parametersValues->last()->match([
+   let castTo = if($f.functionName->split('::')->last() != 'cast', | [], | $f.parametersValues->last()->match([
       h: platform::pure::protocol::grammar::valuespecification::GenericTypeAndMultiplicityHolder[1] | $h.genericType->match([
-         g: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | !$g->isFunctionType() && $g.type->match([
-            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $context.wraps->get($t.value)->isNotEmpty(),
-            o: Any[1] | false
-         ]),
-         o: Any[*] | false
+         g: platform::pure::protocol::grammar::type::generics::GenericTypeValue[1] | if($g->isFunctionType(), | [], | $g.type->match([
+            t: platform::pure::protocol::grammar::type::Type_Pointer[1] | $context.wraps->get($t.value),
+            o: Any[1] | []
+         ])),
+         o: Any[*] | []
       ]),
-      o: Any[*] | false
-   ]);
+      o: Any[*] | []
+   ]));
+   let castToLegacy = $castTo->isNotEmpty();
+   let castToFunctions = $castTo->exists(n | $n->isNextFunctionClass());
    if($read->isEmpty() && !$castToLegacy, | $f,
-      | ^$f(parametersValues = $f.parametersValues->map(v |
-           if($v->elementNamed()->exists(n | ($castToLegacy || $read->contains($n)) && $n->namesFunction($context)), | $v->adapted('meta::pure::metamodel::function::Function<Any>[1]'), | $v))));
+      | ^$f(parametersValues = integerRange(0, $f.parametersValues->size())->map(i |
+           let v = $f.parametersValues->at($i);
+           if([pair(| $v->elementNamed()->exists(n | ($castToLegacy || $read->contains($n)) && $n->namesFunction($context)), | $v->adapted('meta::pure::metamodel::function::Function<Any>[1]')),
+               pair(| $castToFunctions && $i == 0, | $v->givenTo('meta::pure::bridge::m3::views'))],
+              | $v);
+        )));
 }
 
 // A construction of an object whose type arguments say it holds legacy functions (^Pair<Function<Any>, String>(first = f)), or a copy

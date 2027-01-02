@@ -42,6 +42,19 @@ function meta::pure::bridge::m3::nexts<|m>(values: Any[m]): Any[m]
    $values->meta::pure::bridge::m3::unwrappedAll()->cast(@[m])
 }
 
+// Legacy's view of each value, as adapt() gives it, with the multiplicity of the values: what legacy code casts to a class of
+// functions, to look at it, may be a function of next's. What is not one is itself.
+function meta::pure::bridge::m3::views<|m>(values: Any[m]): Any[m]
+{
+   $values->meta::pure::bridge::m3::viewedAll()->cast(@[m])
+}
+
+// Apart, for the same reason as unwrappedAll().
+function meta::pure::bridge::m3::viewedAll(values: Any[*]): Any[*]
+{
+   $values->map(v | meta::pure::bridge::m3::adapt($v))
+}
+
 // Apart, for map to be the one of [*]: that of [0..1] is chosen for a [m].
 function meta::pure::bridge::m3::unwrappedAll(values: Any[*]): Any[*]
 {

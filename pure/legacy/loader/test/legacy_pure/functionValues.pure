@@ -147,3 +147,18 @@ function <<test.Test>> usecases::functionValues::testAFunctionGivenToOneOverload
   assertEquals('a function of 1', usecases::functionValues::described($held.operation));
   assertEquals('an expression', $held.operation.expressionSequence->evaluateAndDeactivate()->at(0)->usecases::functionValues::described());
 }
+
+// A function held by a property, cast to a class of functions, is looked at as one.
+Class usecases::functionValues::Step
+{
+  operation: Function<{String[1]->Any[*]}>[1];
+}
+
+function <<test.Test>> usecases::functionValues::testAFunctionHeldCastToAClassOfFunctions(): Boolean[1]
+{
+  let step = ^usecases::functionValues::Step(operation = {s: String[1] | $s + 'x'});
+  assertEquals(1, $step.operation->cast(@FunctionDefinition<Any>).expressionSequence->size());
+  let held = $step.operation->cast(@FunctionDefinition<Any>);
+  assertEquals(1, $held.expressionSequence->size());
+  assertEquals('ax', $step.operation->cast(@FunctionDefinition<{String[1]->Any[*]}>)->eval('a'));
+}
