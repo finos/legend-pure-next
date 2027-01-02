@@ -263,3 +263,79 @@ function <<test.Test>> usecases::reflection::testAnObjectOfAnAbstractClass(): Bo
   assertEquals(['abstract'], usecases::reflection::Settings.stereotypes->filter(s | $s == $abstract).value);
   assertEmpty(usecases::reflection::Person.stereotypes->filter(s | $s == $abstract));
 }
+
+// A lambda of a function definition, held by a variable, looks into the one it is given.
+function <<test.Test>> usecases::reflection::testALambdaOfAFunctionDefinition(): Boolean[1]
+{
+  let steps = {f: FunctionDefinition<Any>[1] | $f.expressionSequence->evaluateAndDeactivate()->size()};
+  assertEquals(1, $steps->eval({| 'a'}));
+  assertEquals([2, 1], [1, 2]->map(i | if($i == 1, | $steps->eval({| let a = 'a'; $a;}), | $steps->eval({| 'b'}))));
+}
+
+Class usecases::reflection::Step
+{
+  operation: LambdaFunction<{String[1]->String[1]}>[1];
+}
+
+// A function an object holds, named by a variable, is run and looked into.
+function <<test.Test>> usecases::reflection::testAFunctionOfAnObjectNamedByAVariable(): Boolean[1]
+{
+  let step = ^usecases::reflection::Step(operation = {s: String[1] | $s->toUpper()});
+  let operation = $step.operation;
+  assertEquals('A', $operation->eval('a'));
+  assertEquals(1, $operation.expressionSequence->evaluateAndDeactivate()->size());
+}
+
+// The values an expression gives: legacy evaluates a lambda to them, or to the expression holding them.
+function usecases::reflection::given(f: Function<Any>[1]): Any[*]
+{
+  $f->evaluate([])->map(v | $v->match([i: InstanceValue[1] | $i.values, a: Any[1] | $a]))
+}
+
+function usecases::reflection::literal(f: FunctionDefinition<Any>[1]): InstanceValue[1]
+{
+  $f.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@InstanceValue)
+}
+
+// A lambda made of expressions runs them: one made by hand, and a copy of one with other values.
+function <<test.Test>> usecases::reflection::testALambdaMadeOfExpressions(): Boolean[1]
+{
+  let one = {| 1}->usecases::reflection::literal();
+  let made = ^InstanceValue(genericType = $one.genericType, multiplicity = $one.multiplicity, values = 2);
+  assertEquals(2, ^LambdaFunction<{->Any[*]}>(expressionSequence = $made)->usecases::reflection::given());
+  assertEquals(3, ^LambdaFunction<{->Any[*]}>(expressionSequence = ^$one(values = 3))->usecases::reflection::given());
+  assertEquals(1, ^LambdaFunction<{->Any[*]}>(expressionSequence = $one)->usecases::reflection::given());
+}
+
+// A copy of a lambda with other expressions runs these, and the lambda still its own.
+function <<test.Test>> usecases::reflection::testACopyOfALambdaWithOtherExpressions(): Boolean[1]
+{
+  let one = {| 1};
+  let literal = $one->usecases::reflection::literal();
+  let copy = ^$one(expressionSequence = ^$literal(values = 2));
+  assertEquals(2, $copy->usecases::reflection::given());
+  assertEquals(1, $one->usecases::reflection::given());
+  assertEquals(2, $copy.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@InstanceValue).values);
+}
+
+// A call given other arguments, in a copy of the lambda making it.
+function <<test.Test>> usecases::reflection::testACopyOfALambdaCallingWithOtherArguments(): Boolean[1]
+{
+  let upper = {| 'a'->toUpper()};
+  let call = $upper.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression);
+  let other = {| 'b'}->usecases::reflection::literal();
+  assertEquals('A', $upper->usecases::reflection::given());
+  assertEquals('B', ^$upper(expressionSequence = ^$call(parametersValues = $other))->usecases::reflection::given());
+}
+
+// What is changed in an expression deep in a lambda is run, with what is not: a value of an enumeration, a property, a variable.
+function <<test.Test>> usecases::reflection::testACopyOfALambdaWithAnArgumentChanged(): Boolean[1]
+{
+  let isSenior = {p: usecases::reflection::Person[1] | $p.level == usecases::reflection::Level.SENIOR};
+  let call = $isSenior.expressionSequence->evaluateAndDeactivate()->toOne()->cast(@SimpleFunctionExpression);
+  let junior = {| usecases::reflection::Level.JUNIOR}.expressionSequence->evaluateAndDeactivate()->toOne();
+  let isJunior = ^$isSenior(expressionSequence = ^$call(parametersValues = [$call.parametersValues->evaluateAndDeactivate()->at(0), $junior]));
+  let people = [usecases::reflection::ada(), usecases::reflection::bob()];
+  assertEquals(['Ada'], $people->filter(p | $isSenior->eval($p)).firstName);
+  assertEquals(['Bob'], $people->filter(p | $isJunior->eval($p)).firstName);
+}

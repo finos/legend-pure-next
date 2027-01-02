@@ -493,33 +493,7 @@ public final class PureContext
             {
                 Object exprSeqObj = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(lambda, SLOT_EXPRESSION_SEQUENCE);
                 PureNode[] body = astBuilder.lowerBody(exprSeqObj, cf.layout());
-                Object openVarsObj = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(lambda, SLOT_OPEN_VARIABLES);
-                String[] openVarNames;
-                if (!(openVarsObj instanceof org.finos.legend.pure.truffle.execution.types.PureSequence openVars) || openVars.isEmpty())
-                {
-                    openVarNames = new String[0];
-                }
-                else
-                {
-                    openVarNames = new String[openVars.size()];
-                    for (int i = 0; i < openVars.size(); i++)
-                    {
-                        Object ov = openVars.getBoxed(i);
-                        Object nameObj = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(ov, SLOT_NAME);
-                        if (nameObj instanceof String s)
-                        {
-                            openVarNames[i] = s;
-                        }
-                        else if (ov instanceof String s)
-                        {
-                            openVarNames[i] = s;
-                        }
-                        else
-                        {
-                            openVarNames[i] = String.valueOf(ov);
-                        }
-                    }
-                }
+                String[] openVarNames = openVariableNames(lambda);
                 ParamShapePlan lambdaShape = computeParamShapePlan(lambda);
                 RawLambdaRootNode root = new RawLambdaRootNode(
                         language, lambdaProfileName(lambda),
@@ -538,6 +512,25 @@ public final class PureContext
         {
             throw new RuntimeException("Failed to compile lambda call target", e);
         }
+    }
+
+    /** The variables a lambda reads from where it was written, in the order its body binds them. */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static String[] openVariableNames(Object lambda)
+    {
+        Object held = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(lambda, SLOT_OPEN_VARIABLES);
+        if (!(held instanceof org.finos.legend.pure.truffle.execution.types.PureSequence openVars))
+        {
+            return new String[0];
+        }
+        String[] names = new String[openVars.size()];
+        for (int i = 0; i < names.length; i++)
+        {
+            Object variable = openVars.getBoxed(i);
+            Object name = org.finos.legend.pure.truffle.compiler.helper._Any.readBySlot(variable, SLOT_NAME);
+            names[i] = name instanceof String s ? s : String.valueOf(variable);
+        }
+        return names;
     }
 
     // ---------------------------------------------------------------

@@ -1,0 +1,80 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::test::*;
+
+Class <<test.TestDependency>> meta::pure::bridge::tests::expressions::Routed extends meta::pure::metamodel::valuespecification::ValueSpecification
+{
+}
+
+function <<test.TestDependency>> meta::pure::bridge::tests::expressions::legacyOf(l: platform::pure::metamodel::function::LambdaFunction<Any>[1]): meta::pure::metamodel::function::LambdaFunction<Any>[1]
+{
+   meta::pure::bridge::m3::adapt($l)->cast(@meta::pure::metamodel::function::LambdaFunction<Any>)
+}
+
+function <<test.TestDependency>> meta::pure::bridge::tests::expressions::given(l: meta::pure::metamodel::function::LambdaFunction<Any>[1]): Any[*]
+{
+   $l->meta::pure::functions::lang::evaluate([])
+}
+
+function <<test.Test>> meta::pure::bridge::tests::expressions::testALambdaNothingWasChangedInIsTheOneItStandsFor(): Boolean[1]
+{
+   let lambda = {| 'a'->toUpper()};
+   assertIs($lambda, meta::pure::bridge::m3::unwrap($lambda->meta::pure::bridge::tests::expressions::legacyOf()));
+   assertIs($lambda.expressionSequence->at(0), $lambda->meta::pure::bridge::tests::expressions::legacyOf().expressionSequence->at(0)->meta::pure::bridge::m3::nextExpression());
+}
+
+// What is copied with other expressions runs them, a value, several, or a call with other arguments; the one copied its own.
+function <<test.Test>> meta::pure::bridge::tests::expressions::testACopyRunsWhatItWasGiven(): Boolean[1]
+{
+   let lambda = {| 'a'->toUpper()}->meta::pure::bridge::tests::expressions::legacyOf();
+   let call = $lambda.expressionSequence->at(0)->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression);
+   let literal = $call.parametersValues->at(0)->cast(@meta::pure::metamodel::valuespecification::InstanceValue);
+   let other = ^$literal(values = 'b');
+   assertEquals('b', ^$lambda(expressionSequence = $other)->meta::pure::bridge::tests::expressions::given());
+   assertEquals(['b', 'c'], ^$lambda(expressionSequence = ^$literal(values = ['b', 'c'], multiplicity = meta::pure::bridge::m3::adapt(platform::pure::metamodel::multiplicity::ZeroMany)->cast(@meta::pure::metamodel::multiplicity::Multiplicity)))->meta::pure::bridge::tests::expressions::given());
+   assertEquals('B', ^$lambda(expressionSequence = ^$call(parametersValues = $other))->meta::pure::bridge::tests::expressions::given());
+   assertEquals('A', $lambda->meta::pure::bridge::tests::expressions::given());
+}
+
+// The value of an enumeration is a call in legacy, of a function next has not.
+function <<test.Test>> meta::pure::bridge::tests::expressions::testTheValueOfAnEnumerationInACallIsThatValue(): Boolean[1]
+{
+   let lambda = {| platform::pure::functions::date::DurationUnit.DAYS->toString()}->meta::pure::bridge::tests::expressions::legacyOf();
+   let call = $lambda.expressionSequence->at(0)->cast(@meta::pure::metamodel::valuespecification::SimpleFunctionExpression);
+   let hours = {| platform::pure::functions::date::DurationUnit.HOURS}->meta::pure::bridge::tests::expressions::legacyOf().expressionSequence->at(0);
+   assertEquals('DAYS', $lambda->meta::pure::bridge::tests::expressions::given());
+   assertEquals('HOURS', ^$lambda(expressionSequence = ^$call(parametersValues = $hours))->meta::pure::bridge::tests::expressions::given());
+}
+
+// Legacy code puts expressions of its own classes in a lambda it only looks at: they are kept, and refused when it is run.
+function <<test.Test>> meta::pure::bridge::tests::expressions::testAnExpressionOfAnotherClassIsKeptAndNotRun(): Boolean[1]
+{
+   let lambda = {| 1}->meta::pure::bridge::tests::expressions::legacyOf();
+   let one = $lambda.expressionSequence->at(0);
+   let routed = ^meta::pure::bridge::tests::expressions::Routed(genericType = $one.genericType, multiplicity = $one.multiplicity);
+   let copy = ^$lambda(expressionSequence = $routed);
+   assertIs($routed, $copy.expressionSequence->at(0));
+   assertError(| $copy->meta::pure::bridge::tests::expressions::given(), 'An expression of the class meta::pure::bridge::tests::expressions::Routed cannot be run');
+}
+
+// What is changed in a lambda reading a variable of where it was written reads it still.
+function <<test.Test>> meta::pure::bridge::tests::expressions::testACopyReadsTheVariablesOfTheLambda(): Boolean[1]
+{
+   let suffix = ['b', 'c']->filter(s | $s != 'b')->toOne();
+   let lambda = {| 'a' + $suffix}->meta::pure::bridge::tests::expressions::legacyOf();
+   let other = {| 'd'}->meta::pure::bridge::tests::expressions::legacyOf();
+   assertEquals('ac', $lambda->meta::pure::bridge::tests::expressions::given());
+   assertEquals('ac', ^$lambda(expressionSequence = [$other.expressionSequence->at(0), $lambda.expressionSequence->at(0)])->meta::pure::bridge::tests::expressions::given());
+}

@@ -61,6 +61,13 @@ public abstract class PureLambdaValue extends LambdaFunctionValue implements Sup
         return ast;
     }
 
+    /** A copy is one of the definition, and has what this lambda captured. */
+    @Override
+    public LambdaFunction _copy()
+    {
+        return (LambdaFunction) PureLambda.capturing(super._copy(), _captures());
+    }
+
     /** Only a lambda of no parameter is called this way ({@link PureLambda0}). */
     @Override
     public Object get()

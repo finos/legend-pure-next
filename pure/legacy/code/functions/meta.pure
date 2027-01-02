@@ -275,7 +275,7 @@ function meta::pure::functions::meta::openVariableValues(f: Any[1]): Map<String,
 // An expression evaluated, its open variables given: the body of a lambda of those variables.
 function meta::pure::functions::meta::reactivate(vs: meta::pure::metamodel::valuespecification::ValueSpecification[1], vars: Map<String, List<Any>>[1]): Any[*]
 {
-   let expression = meta::pure::bridge::m3::unwrap($vs)->cast(@platform::pure::metamodel::valuespecification::ValueSpecification);
+   let expression = $vs->meta::pure::bridge::m3::nextExpression();
    let names = $vars->keys();
    let parameters = $names->map(n | $n->meta::pure::bridge::functions::variableOf($vars->get($n)->toOne().values));
    let lambda = ^platform::pure::metamodel::function::LambdaFunction<Any>(parameters = $parameters, expressionSequence = $expression);

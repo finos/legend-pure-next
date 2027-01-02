@@ -243,7 +243,21 @@ public final class PureLambda
         {
             return ((Handler) Proxy.getInvocationHandler(lambda)).captures();
         }
-        return java.util.Collections.emptyMap();
+        java.util.Map<?, ?> copied = CAPTURED_BY_COPIES.get(lambda);
+        return copied == null ? java.util.Collections.emptyMap() : copied;
+    }
+
+    /** What the copies of lambdas captured: a copy is the lambda's definition, whose class has no place for it. */
+    private static final java.util.Map<Object, java.util.Map<?, ?>> CAPTURED_BY_COPIES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code copy}, a copy of a lambda which captured these. */
+    static Object capturing(Object copy, java.util.Map<?, ?> captures)
+    {
+        if (!captures.isEmpty())
+        {
+            CAPTURED_BY_COPIES.put(copy, captures);
+        }
+        return copy;
     }
 
     private static final class Handler implements InvocationHandler
@@ -310,7 +324,7 @@ public final class PureLambda
             {
                 return isElement() ? owner : owner + "$lambda/" + index;
             }
-            return onAst(method, arguments);
+            return name.equals("_copy") ? capturing(onAst(method, arguments), captures) : onAst(method, arguments);
         }
 
         /** Every other call is the lambda's metadata answering for itself. */

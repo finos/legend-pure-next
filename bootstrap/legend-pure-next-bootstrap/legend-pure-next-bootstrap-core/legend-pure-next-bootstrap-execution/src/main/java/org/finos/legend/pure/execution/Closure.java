@@ -77,4 +77,19 @@ public final class Closure extends LambdaFunctionImpl
     {
         return capturedScope;
     }
+
+    /** The class of every closure: it has no interface of its own to name it. */
+    static final String CLASS_PATH = "platform::pure::metamodel::function::LambdaFunction";
+
+    /** The path of the Pure class of a value held by a Java object of the metamodel. */
+    public static String classPath(Object value)
+    {
+        return value instanceof Closure ? CLASS_PATH : value.getClass().getInterfaces()[0].getName().replace(".", "::");
+    }
+
+    /** A copy of {@code original}, with what it captured when it is a closure. */
+    public static Object capturingAs(Object original, Object copy)
+    {
+        return original instanceof Closure closure ? new Closure((LambdaFunction) copy, closure.capturedScope) : copy;
+    }
 }

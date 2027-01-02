@@ -911,3 +911,26 @@ function <<test.Test>> meta::pure::bridge::loader::tests::testLegacysAbstractIsK
    assert($printed->contains('Class <<meta::pure::profiles::typemodifiers.abstract>> a::Config'), | $printed);
    assert(!$printed->contains('Profile meta::pure::profiles::other'), | $printed);
 }
+
+// A variable names what it is given: a function read from a property is reflected on through it too.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionOfAPropertyNamedByAVariableIsLegacy(): Boolean[1]
+{
+   let printed = placed('function a::f(x: a::Person[1]): Any[*]\n{\n  let o = $x.operation;\n  let n = $x.other;\n  [$o.parameters, $o->eval(1), $n.name];\n}\n');
+   assert($printed->contains('[meta::pure::bridge::m3::reflected($o).parameters, $o->eval(1), $n.name]'), | $printed);
+}
+
+// A lambda of a legacy function runs on legacy's view of what it is given, a lambda being next's.
+function <<test.Test>> meta::pure::bridge::loader::tests::testAFunctionGivenToALambdaOfALegacyOneIsLegacy(): Boolean[1]
+{
+   let printed = placed('function a::f(): Any[*]\n{\n  let g = {fd: LambdaFunction<Any>[1], n: Integer[1]|$n};\n  let h = {n: Any[1]|$n};\n  $h->eval({|1});\n  [1]->map(x|$g->eval({|2}, $x));\n}\n');
+   assert($printed->contains('$g->eval(meta::pure::bridge::m3::adapt({|2})->cast(@meta::pure::metamodel::function::LambdaFunction<Any>), $x)'), | $printed);
+   assert($printed->contains('$h->eval({|1})'), | $printed);
+}
+
+// A copy given other expressions is of legacy's view of what is copied, its type told of that.
+function <<test.Test>> meta::pure::bridge::loader::tests::testACopyGivenOtherExpressionsIsOfLegacysView(): Boolean[1]
+{
+   let printed = placed('function a::f(x: a::Lambda[1], g: a::Type[1]): Any[*]\n{\n  ^$x(name = \'a\');\n  ^$x(classifierGenericType = $g, expressionSequence = a::other($x));\n}\n');
+   assert($printed->contains('^$x(name=\'a\');'), | $printed);
+   assert($printed->contains('meta::pure::bridge::m3::copied($x)->platform::pure::functions::collection::map(copied_x|^$copied_x(classifierGenericType=meta::pure::bridge::functions::classifierOf($copied_x, $g), expressionSequence=a::other($x)))->platform::pure::functions::lang::toOne()'), | $printed);
+}

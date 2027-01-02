@@ -22,14 +22,17 @@ function meta::pure::bridge::m3::classifierGenericType(x: Any[0..1]): meta::pure
 {
    $x->map(o |
       let classifier = meta::pure::bridge::m3::unwrap($o).classifierGenericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue);
-      let given = $o->match([
-         w: meta::pure::bridge::Wrapper[1] | $w.classifierGenericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).typeArguments
-            ->filter(a | $a->match([v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.type->exists(t | $t->instanceOf(platform::pure::metamodel::type::FunctionType)), g: Any[1] | false])),
-         a: Any[1] | []
-      ]);
+      let given = $o->match([w: meta::pure::bridge::Wrapper[1] | $w->meta::pure::bridge::m3::givenFunctionType(), a: Any[1] | []]);
       meta::pure::bridge::m3::adapt(if($given->isEmpty(), | $classifier,
          | ^platform::pure::metamodel::type::generics::UserDefinedGenericType(type = $classifier.type, typeArguments = $given)));)
    ->cast(@meta::pure::metamodel::type::generics::GenericType)
+}
+
+// The function type legacy code gave a copy of a function (classifierOf).
+function meta::pure::bridge::m3::givenFunctionType(w: meta::pure::bridge::Wrapper[1]): platform::pure::metamodel::type::generics::GenericType[*]
+{
+   $w.classifierGenericType->cast(@platform::pure::metamodel::type::generics::GenericTypeValue).typeArguments
+      ->filter(a | $a->match([v: platform::pure::metamodel::type::generics::GenericTypeValue[1] | $v.type->exists(t | $t->instanceOf(platform::pure::metamodel::type::FunctionType)), g: Any[1] | false]))
 }
 
 // The next object each value stands for, as unwrap() gives it, with the multiplicity of the values: what legacy code casts to a

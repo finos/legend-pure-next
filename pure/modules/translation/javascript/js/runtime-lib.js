@@ -4125,12 +4125,29 @@ function __markCopy(self) {
 function __copy(base, overrides) {
   // [x] is x: a native typed T[m] (sort, reverse) gives a one-value array when m is [1].
   if (Array.isArray(base) && base.length === 1) base = base[0];
+  if (base?.__isLambdaCopy || (typeof base === "function" && typeof base.__purePath === "string")) return __copyOfLambda(base, overrides);
+  return __copyOfObject(base, overrides);
+}
+function __copyOfObject(base, overrides) {
   const self = __markCopy(__spreadEager(base));
   if (self === null || typeof self !== "object") return self;
   // A copy of an instance an association may point at (its construction tagged it) is one too, built now: a copy
   // written without a scope of its own (constructionNeedsItsScope) is tagged here.
   if (base.__epoch !== void 0) __tagEpoch(self, __epochDepth === 0 ? __nextEpoch++ : __currentEpoch);
   return __readThroughOverride(Object.assign(self, __givenTypeChecked(self, __storedOverrides(overrides))));
+}
+// A lambda is its JavaScript function, its definition read at its address: a copy is a copy of the definition, called as the lambda is.
+// One given another body or other parameters is not at that address: these are translated when it is called
+// (hostEvaluateFunctionDefinition), with the variables the lambda captured. Non-enumerable, as the mark of a copy.
+function __copyOfLambda(lambda, overrides) {
+  const self = __copyOfObject(__pdo(lambda), overrides);
+  const code = typeof lambda === "function" ? lambda : lambda.eval;
+  const sameCode = !("expressionSequence" in overrides) && !("parameters" in overrides);
+  Object.defineProperty(self, "__isLambdaCopy", { value: true });
+  Object.defineProperty(self, "__openVars", { value: lambda.__openVars });
+  if (sameCode && code !== void 0) Object.defineProperty(self, "eval", { value: code });
+  if (!sameCode) delete self.__purePath;
+  return self;
 }
 // What a copy is given, where its type is the one of the class of the object copied: only its arguments may change, as in a new.
 function __givenTypeChecked(self, given) {
@@ -4190,7 +4207,7 @@ function __storedOverrides(overrides) {
 // its own from its own values. Any other is copied.
 function __copyInPlace(base, overrides) {
   if (base === null || typeof base !== "object" || Array.isArray(base) || Object.isFrozen(base)
-      || ("__purePath" in base && !base.__isCopy)) return __copy(base, overrides);
+      || ("__purePath" in base && !base.__isCopy) || base.__isLambdaCopy) return __copy(base, overrides);
   __givenTypeChecked(base, __storedOverrides(overrides));
   __keptDefaults.delete(base);
   return Object.assign(base, overrides);
@@ -4199,7 +4216,7 @@ function __copyInPlace(base, overrides) {
 // (translation.pure, copyStatements) asks it, then writes.
 function __writable(base) {
   if (base === null || typeof base !== "object" || Array.isArray(base) || Object.isFrozen(base)
-      || ("__purePath" in base && !base.__isCopy)) return false;
+      || ("__purePath" in base && !base.__isCopy) || base.__isLambdaCopy) return false;
   __keptDefaults.delete(base);
   return true;
 }

@@ -297,10 +297,11 @@ Class ${WRAPPER}
 function emitUnwrap()
 {
    return `// The next object a legacy object stands for; any other value, or a legacy object built without one, is
-// its own next value.
+// its own next value. A lambda legacy code copied is one of what it gave the copy (expressions.pure).
 function ${UNWRAP}(x: Any[1]): Any[1]
 {
    $x->match([
+      l: meta::pure::metamodel::function::LambdaFunction<Any>[1] | if($l._next->isEmpty(), | $l, | $l->meta::pure::bridge::m3::nextLambda()),
       w: ${WRAPPER}[1] | if($w._next->isEmpty(), | $w, | $w._next->toOne()),
       a: Any[1] | $a
    ])

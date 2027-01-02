@@ -1,0 +1,110 @@
+// ©2026 JP Morgan Chase & Co. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import platform::pure::metamodel::function::*;
+import platform::pure::metamodel::type::generics::*;
+import platform::pure::metamodel::valuespecification::*;
+import platform::pure::metamodel::multiplicity::*;
+
+// Legacy code makes lambdas: a copy of one with other expressions, or one of expressions it wrote. It holds them as legacy objects,
+// with what it put in them, which may be expressions of its own classes it only looks at. Next's are made when one is run.
+
+// What legacy code copies to give it other expressions: a lambda as legacy's view of it, which keeps them as they are. Any other
+// object as it is.
+function meta::pure::bridge::m3::copied<T|m>(value: T[m]): T[m]
+{
+   $value
+}
+
+function meta::pure::bridge::m3::copied<T|m>(lambda: platform::pure::metamodel::function::LambdaFunction<T>[m]): meta::pure::metamodel::function::LambdaFunction<T>[m]
+{
+   $lambda->map(l | meta::pure::bridge::m3::adapt($l))->cast(@meta::pure::metamodel::function::LambdaFunction<T>|m)
+}
+
+// The next lambda a legacy one is run as: the one it stands for, or a copy of it with what legacy code gave the legacy one. Its type
+// is the one legacy code gave it, else says what its last expression gives.
+function meta::pure::bridge::m3::nextLambda(lambda: meta::pure::metamodel::function::LambdaFunction<Any>[1]): platform::pure::metamodel::function::LambdaFunction<Any>[1]
+{
+   let next = $lambda._next->toOne()->cast(@platform::pure::metamodel::function::LambdaFunction<Any>);
+   let given = $lambda->meta::pure::bridge::m3::givenFunctionType()->map(t | $t->cast(@GenericTypeValue).type->cast(@platform::pure::metamodel::type::FunctionType))->head();
+   let unchanged = $lambda.expressionSequence->meta::pure::bridge::m3::areViewsOf($next.expressionSequence);
+   if($unchanged && $given->isEmpty(), | $next, |
+      let expressions = if($unchanged, | $next.expressionSequence, | $lambda.expressionSequence->map(e | $e->meta::pure::bridge::m3::nextExpression()));
+      let last = $expressions->last()->toOne();
+      let type = $given->orElse(^platform::pure::metamodel::type::FunctionType(parameters = $next.parameters, returnType = $last.genericType, returnMultiplicity = $last.multiplicity));
+      ^$next(expressionSequence = $expressions->toOneMany(), parameters = $type.parameters,
+             classifierGenericType = ^UserDefinedGenericType(type = platform::pure::metamodel::function::LambdaFunction, typeArguments = ^UserDefinedGenericType(type = $type)));
+   );
+}
+
+// Whether these are legacy's views of next's objects, in the same order: adapt gives one object always the same view, and legacy
+// code changes one by a copy.
+function meta::pure::bridge::m3::areViewsOf(views: Any[*], nexts: Any[*]): Boolean[1]
+{
+   $views->size() == $nexts->size() && integerRange(0, $views->size())->forAll(i | $views->at($i)->platform::pure::functions::boolean::is(meta::pure::bridge::m3::adapt($nexts->at($i))));
+}
+
+// Next's expression for a legacy one: the one it is the view of, or one made of what legacy code put in it.
+function meta::pure::bridge::m3::nextExpression(expression: meta::pure::metamodel::valuespecification::ValueSpecification[1]): ValueSpecification[1]
+{
+   if($expression->meta::pure::bridge::m3::areViewsOf($expression._next),
+      | $expression._next->toOne()->cast(@ValueSpecification),
+      | $expression->match([
+           v: meta::pure::metamodel::valuespecification::VariableExpression[1] | ^VariableExpression(name = $v.name, genericType = $v->meta::pure::bridge::m3::nextTypeOf(), multiplicity = $v->meta::pure::bridge::m3::nextMultiplicityOf()),
+           f: meta::pure::metamodel::valuespecification::FunctionExpression[1] | $f->meta::pure::bridge::m3::nextCall(),
+           i: meta::pure::metamodel::valuespecification::InstanceValue[1] | $i->meta::pure::bridge::m3::nextValue(),
+           e: meta::pure::metamodel::valuespecification::ValueSpecification[1] |
+              fail('An expression of the class ' + $e->platform::pure::functions::meta::type()->cast(@platform::pure::metamodel::PackageableElement)->platform::pure::functions::meta::elementToPath() + ' cannot be run');
+              []->toOne();
+        ]));
+}
+
+function meta::pure::bridge::m3::nextTypeOf(expression: meta::pure::metamodel::valuespecification::ValueSpecification[1]): GenericType[1]
+{
+   $expression.genericType->meta::pure::bridge::functions::nextGenericType()
+}
+
+function meta::pure::bridge::m3::nextMultiplicityOf(expression: meta::pure::metamodel::valuespecification::ValueSpecification[1]): Multiplicity[1]
+{
+   meta::pure::bridge::m3::unwrap($expression.multiplicity)->cast(@Multiplicity)
+}
+
+// A call: of a property by a dot, of a function by its path; of the value of an enumeration, which legacy calls a function for, that value.
+function meta::pure::bridge::m3::nextCall(call: meta::pure::metamodel::valuespecification::FunctionExpression[1]): ValueSpecification[1]
+{
+   let arguments = $call.parametersValues->map(p | $p->meta::pure::bridge::m3::nextExpression());
+   if($call.func._next->isEmpty() && $call.func.functionName == 'extractEnumValue',
+      | let name = $arguments->at(1)->cast(@AtomicValue).value;
+        ^AtomicValue(value = $arguments->at(0)->cast(@AtomicValue).value->cast(@platform::pure::metamodel::type::Enumeration<Any>)->platform::pure::functions::meta::enumValues()->filter(v | $v->cast(@Enum).name == $name)->toOne(),
+           genericType = $call->meta::pure::bridge::m3::nextTypeOf(), multiplicity = PureOne);,
+      | let func = meta::pure::bridge::m3::unwrap($call.func)->cast(@platform::pure::metamodel::function::Function<Any>);
+        $func->match([
+           p: platform::pure::metamodel::function::property::AbstractProperty<Any>[1] | ^DotApplication(func = $p, functionName = $p.name->toOne(),
+              parametersValues = $arguments, genericType = $call->meta::pure::bridge::m3::nextTypeOf(), multiplicity = $call->meta::pure::bridge::m3::nextMultiplicityOf()),
+           f: platform::pure::metamodel::function::Function<Any>[1] | ^FunctionInvocation(func = $f, functionName = $f->cast(@platform::pure::metamodel::PackageableElement)->platform::pure::functions::meta::elementToPath(),
+              parametersValues = $arguments, genericType = $call->meta::pure::bridge::m3::nextTypeOf(), multiplicity = $call->meta::pure::bridge::m3::nextMultiplicityOf())
+        ]);
+   );
+}
+
+// Legacy's one class of values is two in next: a value, or the expressions giving several. One value which is an expression is that one.
+function meta::pure::bridge::m3::nextValue(instance: meta::pure::metamodel::valuespecification::InstanceValue[1]): ValueSpecification[1]
+{
+   let values = $instance.values->map(v | $v->match([
+      e: meta::pure::metamodel::valuespecification::ValueSpecification[1] | $e->meta::pure::bridge::m3::nextExpression(),
+      a: Any[1] | let value = meta::pure::bridge::m3::unwrap($a);
+                  ^AtomicValue(value = $value, genericType = $value->platform::pure::functions::meta::genericType(), multiplicity = PureOne);
+   ]));
+   if($values->size() == 1, | $values->at(0), | ^Collection(values = $values, genericType = $instance->meta::pure::bridge::m3::nextTypeOf(), multiplicity = $instance->meta::pure::bridge::m3::nextMultiplicityOf()));
+}

@@ -28,6 +28,7 @@
 // top-level consts (an enumeration's `const DurationUnit = …`), and the second
 // declaration throws. The handle also carries the source for diagnostics.
 
+import { asList } from "../../compiler/module/pdbModule/pure-reader.js";
 import { EVALUATE, JS_COMPILE_MODULE, JS_DRAIN_COMPILED_SOURCES, JS_EXECUTE } from "./native-signatures.js";
 
 /**
@@ -113,7 +114,22 @@ function createHostJsNatives(evalJs, memModule = null) {
         if (!roots.has(fn)) roots.set(fn, `${LOCAL_ROOT}/${++rootCount}`);
         return roots.get(fn);
     };
-    const evaluateFunctionDefinition = (fn, args) => {
+    // A copy of a lambda holds what the lambda captured (runtime-lib __copyOfLambda): the variables its body reads are parameters
+    // given before its own, as the definition declares them.
+    const withCaptured = new WeakMap();
+    const capturedOf = (fn) => {
+        if (!withCaptured.has(fn)) {
+            const held = fn.__openVars ?? {};
+            const captured = asList(fn.openVariables).filter((v) => Object.hasOwn(held, v.name));
+            withCaptured.set(fn, captured.length === 0
+                ? { definition: fn, values: [] }
+                : { definition: globalThis.__copy(fn, { parameters: [...captured, ...asList(fn.parameters)] }), values: captured.map((v) => held[v.name]) });
+        }
+        return withCaptured.get(fn);
+    };
+    const evaluateFunctionDefinition = (given, givenArgs) => {
+        const { definition: fn, values } = capturedOf(given);
+        const args = [...values, ...givenArgs];
         const resolve = (path, arity) => {
             const f = memModule && memModule.resolveFn(path, arity);
             if (typeof f !== "function") throw new Error(`evaluate: translator function ${path} is not loaded`);

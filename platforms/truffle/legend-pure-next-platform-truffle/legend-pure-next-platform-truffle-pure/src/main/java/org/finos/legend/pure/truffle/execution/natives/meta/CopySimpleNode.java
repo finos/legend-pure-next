@@ -51,9 +51,11 @@ public final class CopySimpleNode extends PureNode
         Object copyResult = null;
         try
         {
-            Object result = child.executeGeneric(frame);
-            copyResult = doCopy(result, getResolver());
-            return copyResult;
+            Object source = child.executeGeneric(frame);
+            Object original = org.finos.legend.pure.truffle.execution.types.RawClosure.copied(source);
+            copyResult = doCopy(original, getResolver());
+            return source == original ? copyResult : org.finos.legend.pure.truffle.execution.types.RawClosure.capturingAs(source, copyResult,
+                    org.finos.legend.pure.truffle.execution.PureContext.openVariableNames(copyResult));
         }
         finally
         {

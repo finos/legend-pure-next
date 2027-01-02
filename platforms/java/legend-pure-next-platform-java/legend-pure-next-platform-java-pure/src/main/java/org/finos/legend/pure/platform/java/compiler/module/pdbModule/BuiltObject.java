@@ -597,6 +597,10 @@ public abstract class BuiltObject extends PureObject
         copy.sourceInformation = sourceInformation;
         __copyFieldsInto(copy);
         copy.values = values == null || values.isEmpty() ? null : new LinkedHashMap<>(values);
+        if (this instanceof org.finos.legend.pure.m3.platform.pure.metamodel.function.LambdaFunction)
+        {
+            PureLambda.capturing(copy, PureLambda.capturesOf(this));
+        }
         return target;
     }
 

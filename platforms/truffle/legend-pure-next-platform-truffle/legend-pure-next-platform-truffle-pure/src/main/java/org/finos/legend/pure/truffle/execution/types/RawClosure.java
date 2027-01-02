@@ -49,4 +49,30 @@ public record RawClosure(
         String[] capturedNames,
         RootCallTarget callTarget)
 {
+    /** What a copy copies: a lambda's definition, any other value itself. */
+    public static Object copied(Object value)
+    {
+        return value instanceof RawClosure closure ? closure.lambda() : value;
+    }
+
+    /**
+     * A copy of {@code original}, with what it captured when it is a lambda: the variables the copy's definition says it reads, in
+     * that order (the order its compiled body binds them in). Its body is compiled when it is called.
+     */
+    @com.oracle.truffle.api.CompilerDirectives.TruffleBoundary
+    public static Object capturingAs(Object original, Object copy, String[] openVariables)
+    {
+        if (!(original instanceof RawClosure closure))
+        {
+            return copy;
+        }
+        java.util.List<String> names = java.util.List.of(closure.capturedNames());
+        Object[] values = new Object[openVariables.length];
+        for (int i = 0; i < values.length; i++)
+        {
+            int captured = names.indexOf(openVariables[i]);
+            values[i] = captured < 0 ? null : closure.capturedValues()[captured];
+        }
+        return new RawClosure(copy, values, openVariables, null);
+    }
 }

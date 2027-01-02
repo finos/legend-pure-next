@@ -476,7 +476,7 @@ public class MetaNatives
             else if (original instanceof Any any)
             {
                 cgt = any._classifierGenericType();
-                classPath = any.getClass().getInterfaces()[0].getName().replace(".", "::");
+                classPath = org.finos.legend.pure.execution.Closure.classPath(any);
             }
             else
             {
@@ -520,8 +520,8 @@ public class MetaNatives
             {
                 diC.setClassifierGenericType(copyCgt);
             }
-            simpleCopyResult = copy;
-            return _E_ValueSpecification.wrap(copy, genericType, multiplicity, resolver);
+            simpleCopyResult = org.finos.legend.pure.execution.Closure.capturingAs(original, copy);
+            return _E_ValueSpecification.wrap(simpleCopyResult, genericType, multiplicity, resolver);
             }
             finally
             {
@@ -569,7 +569,7 @@ public class MetaNatives
             else if (original instanceof Any any)
             {
                 cgt = any._classifierGenericType();
-                classPath = any.getClass().getInterfaces()[0].getName().replace(".", "::");
+                classPath = org.finos.legend.pure.execution.Closure.classPath(any);
             }
             else
             {
@@ -717,8 +717,8 @@ public class MetaNatives
                 }
             }
 
-            copyResult = copy;
-            return _E_ValueSpecification.wrap(copy, fe._genericType(), fe._multiplicity(), resolver);
+            copyResult = org.finos.legend.pure.execution.Closure.capturingAs(original, copy);
+            return _E_ValueSpecification.wrap(copyResult, fe._genericType(), fe._multiplicity(), resolver);
             }
             finally
             {

@@ -574,10 +574,11 @@ function meta::pure::bridge::m3::newAdapter(x: Any[1]): Any[1]
 }
 
 // The next object a legacy object stands for; any other value, or a legacy object built without one, is
-// its own next value.
+// its own next value. A lambda legacy code copied is one of what it gave the copy (expressions.pure).
 function meta::pure::bridge::m3::unwrap(x: Any[1]): Any[1]
 {
    $x->match([
+      l: meta::pure::metamodel::function::LambdaFunction<Any>[1] | if($l._next->isEmpty(), | $l, | $l->meta::pure::bridge::m3::nextLambda()),
       w: meta::pure::bridge::Wrapper[1] | if($w._next->isEmpty(), | $w, | $w._next->toOne()),
       a: Any[1] | $a
    ])

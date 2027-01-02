@@ -768,3 +768,79 @@ function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCantGive
     assertError(|$f->eval(|let own = ^LA_List<Any>(values = 'a'); ^$own(classifierGenericType = ^UserDefinedGenericType(type = Any));), $refused);
     assertError(|$f->eval(|^$list(values = ~, classifierGenericType = ^UserDefinedGenericType(type = Any))), $refused);
 }
+
+// A lambda copied with another body runs that one, and the one copied still its own.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfALambdaWithAnotherBody(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([2, 1], $f->eval(|
+        let one = {|1};
+        let two = ^$one(expressionSequence = {|2}.expressionSequence);
+        [$two->eval(), $one->eval()];
+    ));
+    assertEquals([2, 3], $f->eval(|
+        let same = {x: Integer[1]|$x};
+        let next = ^$same(expressionSequence = {x: Integer[1]|$x + 1}.expressionSequence);
+        [1, 2]->map($next);
+    ));
+}
+
+// The variables a lambda reads from where it was written are still the ones its copy reads.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfALambdaReadingVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([15, 6], $f->eval(|
+        let some = [5, 6]->filter(i|$i < 6);
+        let many = [1, 2, 3]->filter(i|$i > 1);
+        let add = {x: Integer[1]|$x + $some->toOne() + $many->size()};
+        let call = $add.expressionSequence->toOne();
+        let other = ^$add(expressionSequence = [{|0}.expressionSequence->toOne(), $call]);
+        [$other->eval(8), $other->evaluate([^List<Integer>(values = -1)])->toOne()->cast(@Integer)];
+    ));
+}
+
+// A lambda copied with something else than its body runs as the one copied.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfALambdaKeepingItsBody(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([3, 1], $f->eval(|
+        let one = [1]->filter(i|$i > 0)->toOne();
+        let add = {x: Integer[1]|$x + $one};
+        let copy = ^$add(openVariables = $add.openVariables);
+        [$copy->eval(2), $copy.expressionSequence->size()];
+    ));
+}
+
+// A copy of a copy runs the last body given, whichever of the two copies was given it.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfACopyOfALambda(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([2, 2, 3], $f->eval(|
+        let one = {|1};
+        let two = ^$one(expressionSequence = {|2}.expressionSequence);
+        let kept = ^$two(openVariables = []);
+        let same = ^$one(openVariables = []);
+        let three = ^$same(expressionSequence = {|3}.expressionSequence);
+        [$two->eval(), $kept->eval(), $three->eval()];
+    ));
+}
+
+// A lambda already called runs its own body still, and its copy the one it was given: even when nothing else reads the lambda after.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfALambdaAlreadyCalled(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([2, 3], $f->eval(|
+        let one = {|1};
+        let two = ^$one(expressionSequence = {|2}.expressionSequence);
+        let called = $two->eval();
+        let three = ^$two(expressionSequence = {|3}.expressionSequence);
+        [$called, $three->eval()];
+    ));
+}
+
+// A copy of a copy reads the variables of the first lambda.
+function <<PCT.test>> platform::pure::functions::lang::tests::copy::testCopyOfACopyOfALambdaReadingVariables(f:Function<<Z|y>{Function<{->Z[y]}>[1]->Z[y]}>[1]):Boolean[1]
+{
+    assertEquals([11, 11, 1], $f->eval(|
+        let ten = [1, 10]->filter(i|$i > 1)->toOne();
+        let add = {x: Integer[1]|$x + $ten};
+        let other = ^$add(expressionSequence = [{|0}.expressionSequence->toOne(), $add.expressionSequence->toOne()]);
+        let again = ^$other();
+        [$other->eval(1), $again->eval(1), $again->openVariableValues()->keys()->size()];
+    ));
+}

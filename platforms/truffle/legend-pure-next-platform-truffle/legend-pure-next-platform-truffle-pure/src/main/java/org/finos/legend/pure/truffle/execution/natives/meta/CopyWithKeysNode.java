@@ -306,14 +306,15 @@ public final class CopyWithKeysNode extends PureNode
         {
 
         // Step 1: Evaluate the source object (first arg) — pre-compiled as child node
-        Object original = sourceNode.executeGeneric(frame);
+        Object source = sourceNode.executeGeneric(frame);
+        Object original = org.finos.legend.pure.truffle.execution.types.RawClosure.copied(source);
 
         if (original == null)
         {
             throw new RuntimeException("Cannot copy: null");
         }
         // Holding the only reference to it: the source itself becomes the copy.
-        if (owns(frame) && original instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject object && reusable(object))
+        if (source == original && owns(frame) && original instanceof org.finos.legend.pure.truffle.execution.PureDynamicObject object && reusable(object))
         {
             copyResult = reuse(frame, object);
             return copyResult;
@@ -385,7 +386,9 @@ public final class CopyWithKeysNode extends PureNode
             }
 
             copyResult = copy;
-            return finalizeCopy(copy, classPath, keyValues, eval);
+            finalizeCopy(copy, classPath, keyValues, eval);
+            return source == original ? copy : org.finos.legend.pure.truffle.execution.types.RawClosure.capturingAs(source, copy,
+                    org.finos.legend.pure.truffle.execution.PureContext.openVariableNames(copy));
         }
         finally
         {
